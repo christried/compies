@@ -7,7 +7,7 @@ import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
 import type { NotesDoc } from './notes-doc'
 import type { UncoverRejection } from './uncover'
-import type { BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, ResultView, RoundView, SetGameView, StandingView, WheelView } from './stage'
+import type { BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, ResultView, RoundView, SetGameView, StandingView, WheelView } from './stage'
 
 // Event limits shared by the create form and the server (#1 § Domain rules).
 
@@ -238,6 +238,11 @@ export interface EventView {
    * `settings.hiddenWheel` keeps the setting. The same for every Member; false for an Event whose wheel was never uncovered.
    */
   wheelUncovered: boolean
+  /**
+   * The uncovered wheel of a finished Event (#1031): every Member gets it once the Host has uncovered its Hidden wheel, before or after the Finish;
+   * null otherwise. The page holds it back while the viewer waits for the Award ceremony, like the Standings (#445).
+   */
+  finishedWheel: FinishedWheelView | null
   /** Uncovering the Hidden wheel (#957): why it cannot be done now, null when it can. Only the Host gets it; null for every other Member. */
   uncover: { rejection: UncoverRejection | null } | null
   /** Whether a game is being drawn now (#231): the wheel spins or its Veto window runs. „Pseudo-Games“ is locked meanwhile (LOCKED_WHILE_DRAWN). Only the Host's page needs it; false for every other Member. */
