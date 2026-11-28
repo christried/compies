@@ -2,9 +2,9 @@
 import { Play } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { GAME_GRID } from '~/utils/library/game-grid'
-import { reducedMotion, wheelLabelFlip } from '~/utils/common/motion'
+import { reducedMotion } from '~/utils/common/motion'
 import { SCRAMBLE_FRAME_MS, finalAngle, morphLength, morphStage, removalEase, removalEnd, revealStage, scramble, sliceSpans, wheelAngle, type WheelTiming } from '~/utils/rounds/wheel'
-import { BULB_RADIUS, FLAPPER_HINGE, FLAPPER_PLACEMENT, PIN_RADIUS, PIN_RING_RADIUS, WHEEL_COLOURS, bulbPoints, sliceFill, pinAngles, wheelPoint } from '~/utils/rounds/wheel-look'
+import { WHEEL_COLOURS, WHEEL_RADIUS, sliceFill, wheelLabelSize, wheelLabelText } from '~/utils/rounds/wheel-look'
 import { bulbsLit, nextBulbChange } from '~/utils/rounds/wheel-bulbs'
 import { WHEEL_MAX_PX, mascotWidthFor } from '~/utils/rounds/wheel-mascot'
 import { flapperKick, pinCrossings } from '~/utils/rounds/wheel-pins'
@@ -12,7 +12,6 @@ import { cardPop, labelPop, popOver } from '~/utils/rounds/wheel-stop'
 import { clipStartAt, clipStarted, stopReached } from '~~/shared/draw-timeline'
 import type { HostGameFacts } from '~~/shared/game'
 import type { WheelView } from '~~/shared/stage'
-import { characterCount, cutToCharacters } from '~~/shared/text'
 import { refillAt, refillPlan, type RefillPlan, type RestSlice } from '~/utils/rounds/wheel-refill'
 
 // The Lucky Wheel on the stage (#229, 02-components § LuckyWheel, 04-motion § Lucky Wheel, reference App Spielrunde ?s=wheel).
@@ -32,9 +31,8 @@ import { refillAt, refillPlan, type RefillPlan, type RestSlice } from '~/utils/r
 // the slices move together over 0.6 s and a new slice pops in (#524, utils/rounds/wheel-refill.ts): on the page's own clock from the moment the data
 // arrives, never during a spin. When the Host uncovers a Hidden wheel (#957), the read with the names arrives and every placeholder scrambles into
 // its real name, on the page's own clock as well.
-// The wheel is 340 px at most on a phone and 420 px from md up, and never changes size during a spin.
-// `readOnly` (#1031, 21-spieleabend § FinishedWheel) is the disc alone, for the finished Event's uncovered wheel: no heading, no flapper, no Compibert, no
-// result card, bulbs that stand still and labels upright on the left half, since it never turns. Its parent (FinishedWheel) sizes it and names it.
+// The wheel is 340 px at most on a phone and 420 px from md up, and never changes size during a spin. The disc itself is WheelDisc, which the finished
+// Event's wheel (FinishedWheel, #1031) draws too.
 const props = withDefaults(defineProps<{
   /** The games on the wheel and the latest spin; the Veto part of the read is the Veto window's, not the wheel's. */
   wheel: Pick<WheelView, 'count' | 'slices' | 'spin'>
@@ -48,27 +46,14 @@ const props = withDefaults(defineProps<{
   serverNow: () => number
   /** The Tags and Notes of the games, for the Host's game dialog on the drawn game's tile (#443); null for every other Member. */
   hostGames?: Record<string, HostGameFacts> | null
-  /** The finished Event's wheel (#1031): nothing turns and nothing can be pressed. */
-  readOnly?: boolean
-  /** With `readOnly`: the uncover has just arrived on this open page, so the placeholders flip to the real names once, at mount (wheelLabelFlip). */
-  reveal?: boolean
-}>(), { hostGames: null, readOnly: false, reveal: false })
+}>(), { hostGames: null })
 
 const { t, tm, rt } = useI18n()
 
 /** How long past the stop the loop keeps running: the removal ends at 2.8 s + 0.6 s on a Hidden wheel. */
 const TAIL_MS = 100
-const RADIUS = 180
-const HUB_RADIUS = 22
-const LABEL_MAX = 22
-/** The run a label has from its end (RADIUS - 12) to the hub's rim plus 4 units (#263), and the width of a glyph at weight 800 in em (an estimate). */
-const LABEL_RUN = RADIUS - 12 - HUB_RADIUS - 4
-const GLYPH_EM = 0.66
-/** The Show-Rad's fixed colours, the bulbs' places and the rim's sizes (#519): utils/rounds/wheel-look.ts. */
+/** The Show-Rad's fixed colours (#519): utils/rounds/wheel-look.ts. */
 const COLOURS = WHEEL_COLOURS
-const BULBS = bulbPoints()
-/** The flapper's shape in its local box (the reference's `pFlap`): a blade and its round head, drawn twice, once as the hard shadow. */
-const FLAP_BLADE = 'M15 10 22 54 29 10Z'
 
 const reduced = ref(false)
 
@@ -103,7 +88,7 @@ watch(() => spin.value?.drawId, () => void (reduced.value = reducedMotion()))
  * the flapper) never flips back on a resync.
  */
 const lampClock = useServerTicker(() => props.serverNow(), {
-  until: () => (reduced.value || props.readOnly ? null : Number.POSITIVE_INFINITY),
+  until: () => (reduced.value ? null : Number.POSITIVE_INFINITY),
   every: now => nextBulbChange(timing.value, now) - now,
   restartOn: timing,
   target: rootEl,
@@ -226,21 +211,8 @@ function labelOf(index: number): { text: string, opacity: number } {
   return morphed(text, stage.progress)
 }
 
-const shortened = (text: string) => (characterCount(text) > LABEL_MAX ? `${cutToCharacters(text, LABEL_MAX - 1)}…` : text)
-const fontSize = computed(() => Math.max(10, Math.min(19, 230 / Math.max(count.value, 1) + 6)))
-/** A label's size: the slice's size, or less so the shortened text fits the run from the rim to the hub; the hub would cover a long name (#263). */
-const labelSize = (text: string) => Math.max(9, Math.min(fontSize.value, Math.floor(LABEL_RUN / (characterCount(text) * GLYPH_EM))))
-
-/** A point on the wheel `degrees` clockwise from the top. */
-function point(degrees: number, radius: number): string {
-  const { x, y } = wheelPoint(degrees, radius)
-  return `${x.toFixed(2)},${y.toFixed(2)}`
-}
-function pathOf({ start, end }: { start: number, end: number }): string {
-  if (end - start < 0.01) return ''
-  if (end - start >= 359.99) return `M200,${200 - RADIUS}A${RADIUS},${RADIUS} 0 1 1 200,${200 + RADIUS}A${RADIUS},${RADIUS} 0 1 1 200,${200 - RADIUS}Z`
-  return `M200,200L${point(start, RADIUS)}A${RADIUS},${RADIUS} 0 ${end - start > 180 ? 1 : 0} 1 ${point(end, RADIUS)}Z`
-}
+/** A label as drawn, and its size (#263): utils/rounds/wheel-look.ts. */
+const labelSize = (text: string) => wheelLabelSize(text, count.value)
 // The last slice takes the surface colour when it would otherwise share the first one's fill (#263): a single slice has no neighbour, so it keeps the first fill.
 // During a refill a slice takes the fill of its place in the new layout (in the old one while it leaves), so no colour changes at the end.
 function fillOf(slot: number) {
@@ -249,10 +221,9 @@ function fillOf(slot: number) {
   const total = slice ? slice.fillCount : count.value
   return sliceFill(index, total)
 }
+const fills = computed(() => spans.value.map((_, slot) => fillOf(slot)))
 
-// The Show-Rad's look (#519): the pins, the bulbs and the flapper, each a function of the server's clock, and the template reads only these.
-/** A pin at every slice edge, drawn in the rotor from the one place that works the positions out (utils/rounds/wheel-look.ts). */
-const pins = computed(() => pinAngles(spans.value).map(degrees => wheelPoint(degrees, PIN_RING_RADIUS)))
+// The Show-Rad's look (#519): the bulbs and the flapper, each a function of the server's clock, handed to WheelDisc, which places the pins itself.
 /**
  * Which of the 24 bulbs are lit (#521): a function of the server time alone (utils/rounds/wheel-bulbs.ts). The lamp clock wakes at the pattern's changes, so the
  * same array comes back while the lit set is unchanged and the wheel renders only when a bulb switches (every 0.6 s at rest).
@@ -330,45 +301,15 @@ const reopenClip = useClipReopen()
 // wheel turns only in its last 1.2 s; a viewer who sees it turn needs no line (#955, 16-compibert-gluecksrad.md § Reduced).
 const status = computed(() => (reduced.value && timing.value && clock.value !== null && !stopReached(timing.value, clock.value) ? t('wheel.spinning') : null))
 const headingId = useId()
-
-/**
- * A label of the read-only wheel (#1031), upright: the right half reads outward from the hub as the live wheel does, the left half is turned half a
- * turn and reads inward, so no name stands on its head. The wheel never turns, so this holds.
- */
-function upright(index: number): { transform: string, x: number, anchor: 'start' | 'end' } {
-  const span = spans.value[index]!
-  const middle = (span.start + span.end) / 2
-  return middle > 180
-    ? { transform: `rotate(${middle + 90} 200 200)`, x: 200 - (RADIUS - 12), anchor: 'start' }
-    : { transform: `rotate(${middle - 90} 200 200)`, x: 200 + RADIUS - 12, anchor: 'end' }
-}
-
-// The uncover, live (#1031): the placeholders stand over the real names until their flip, then go. A viewer who opens the page later gets no `reveal`.
-const flipping = ref(props.readOnly && props.reveal && (props.wheel.slices?.length ?? 0) > 0)
-onMounted(() => {
-  if (!flipping.value) return
-  const root = rootEl.value
-  const animations = (props.wheel.slices ?? []).flatMap((_, index) => {
-    const outgoing = root?.querySelector(`[data-flip-out="${index}"]`)
-    const incoming = root?.querySelector(`[data-flip-in="${index}"]`)
-    return outgoing && incoming ? wheelLabelFlip(outgoing, incoming, index) : []
-  })
-  if (animations.length === 0) flipping.value = false
-  else void Promise.all(animations.map(animation => animation.finished)).catch(() => {}).finally(() => (flipping.value = false))
-})
 </script>
 
 <template>
-  <component
-    :is="readOnly ? 'div' : 'section'"
+  <section
     ref="root"
-    :aria-labelledby="readOnly ? undefined : headingId"
-    :class="readOnly ? 'w-full' : '@container flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink'"
+    :aria-labelledby="headingId"
+    class="@container flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink"
   >
-    <div
-      v-if="!readOnly"
-      class="flex w-full items-baseline justify-between gap-3"
-    >
+    <div class="flex w-full items-baseline justify-between gap-3">
       <h2
         :id="headingId"
         class="m-0 font-display text-[22px] leading-tight font-normal"
@@ -383,248 +324,54 @@ onMounted(() => {
       </p>
     </div>
 
-    <!-- The disc is the Show-Rad (#519): a stage piece in fixed colours, hooked for the Dunkel-Check. The top margin
-         clears the flapper, which hangs past the box's top edge; the shadow reaches past its right and bottom edge, inside the card's padding. -->
-    <div
-      data-testid="wheel-disc"
-      class="relative isolate aspect-square w-full"
-      :class="readOnly ? undefined : 'mt-4 max-w-[340px] md:max-w-[420px]'"
+    <!-- The top margin clears the flapper, which hangs past the disc's top edge; the shadow reaches past its right and bottom edge, inside the card's padding. -->
+    <WheelDisc
+      class="mt-4 max-w-[340px] md:max-w-[420px]"
+      :spans="spans"
+      :fills="fills"
+      :angle="angle"
+      :rotor-opacity="refillOpacity"
+      :winner="winner"
+      :drawn-opacity="drawnOpacity"
+      :bulbs="litBulbs"
+      :flapper-angle="flapperAngle"
+      :label="t('wheel.aria', { n: count }, count)"
     >
       <!-- Compibert peeks out from behind the wheel (#526): under the wheel's layer, which is why the svg is positioned. Mounted only while he is there. -->
-      <LuckyWheelMascot
-        v-if="mascotSpin && spin && !readOnly"
-        :key="spin.drawId"
-        :width="mascotWidth"
-        :spin="mascotSpin"
-        :hidden="hidden"
-        :now="clock"
-        :reduced="reduced"
-      />
-      <svg
-        viewBox="0 0 400 400"
-        :role="readOnly ? undefined : 'img'"
-        :aria-label="readOnly ? undefined : t('wheel.aria', { n: count }, count)"
-        :aria-hidden="readOnly ? 'true' : undefined"
-        class="relative z-1 size-full overflow-visible"
-      >
-        <g aria-hidden="true">
-          <!-- The wheel's hard shadow, the backing disc (what an empty wheel and the last slice's surface fill show) and the red band with its outline. -->
-          <circle
-            cx="207"
-            cy="208"
-            r="204"
-            :fill="COLOURS.ink"
-          />
-          <circle
-            cx="200"
-            cy="200"
-            :r="RADIUS"
-            :fill="COLOURS.paper"
-          />
-          <circle
-            cx="200"
-            cy="200"
-            r="190"
-            fill="none"
-            :stroke="COLOURS.red"
-            stroke-width="22"
-          />
-          <circle
-            cx="200"
-            cy="200"
-            r="201"
-            fill="none"
-            :stroke="COLOURS.ink"
-            stroke-width="3.5"
-          />
-        </g>
-        <g
-          data-testid="wheel-rotor"
-          :style="{ transform: `rotate(${angle}deg)`, transformOrigin: '200px 200px', opacity: refillOpacity }"
-        >
-          <template
-            v-for="(span, index) in spans"
-            :key="index"
-          >
-            <path
-              v-if="pathOf(span) !== ''"
-              data-testid="wheel-slice"
-              :d="pathOf(span)"
-              :fill="fillOf(index)"
-              :stroke="COLOURS.ink"
-              :stroke-width="winner === index ? 7 : 3"
-              stroke-linejoin="round"
-              :opacity="winner === index ? drawnOpacity : 1"
-            />
-            <!-- The read-only wheel's labels (#1031) stand upright and turn from the placeholders on a live uncover: the flip animates each text, so the
-                 placement is on the group around it (a CSS transform would replace a text's own `transform`). -->
-            <g
-              v-if="readOnly && pathOf(span) !== '' && span.end - span.start > 4"
-              :transform="upright(index).transform"
-            >
-              <text
-                :data-testid="`wheel-label-${index}`"
-                :data-flip-in="flipping ? index : undefined"
-                :x="upright(index).x"
-                y="200"
-                :text-anchor="upright(index).anchor"
-                dominant-baseline="central"
-                :font-size="labelSize(shortened(labelOf(index).text))"
-                font-weight="800"
-                :fill="COLOURS.ink"
-                style="transform-box: fill-box; transform-origin: center"
-              >{{ shortened(labelOf(index).text) }}</text>
-              <text
-                v-if="flipping"
-                :data-testid="`wheel-placeholder-${index}`"
-                :data-flip-out="index"
-                :x="upright(index).x"
-                y="200"
-                :text-anchor="upright(index).anchor"
-                dominant-baseline="central"
-                :font-size="labelSize(shortened(placeholderAt(index)))"
-                font-weight="800"
-                :fill="COLOURS.ink"
-                style="transform-box: fill-box; transform-origin: center"
-              >{{ shortened(placeholderAt(index)) }}</text>
-            </g>
-            <text
-              v-else-if="pathOf(span) !== '' && span.end - span.start > 4"
-              :data-testid="`wheel-label-${index}`"
-              :transform="labelTransform(index)"
-              :x="200 + RADIUS - 12"
-              y="200"
-              text-anchor="end"
-              dominant-baseline="central"
-              :font-size="labelSize(shortened(labelOf(index).text))"
-              font-weight="800"
-              :fill="COLOURS.ink"
-              :opacity="labelOpacity(index)"
-            >{{ shortened(labelOf(index).text) }}</text>
-          </template>
-          <!-- The pins sit on the slice edges, last in the rotor so they turn with it and lie over the outlines. -->
-          <g
-            data-testid="wheel-pins"
-            aria-hidden="true"
-          >
-            <circle
-              v-for="(pin, index) in pins"
-              :key="index"
-              data-testid="wheel-pin"
-              :cx="pin.x.toFixed(2)"
-              :cy="pin.y.toFixed(2)"
-              :r="PIN_RADIUS"
-              :fill="COLOURS.cream"
-              :stroke="COLOURS.ink"
-              stroke-width="2.5"
-            />
-          </g>
-        </g>
-        <g aria-hidden="true">
-          <!-- What stands still over the rotor: the rim ring and the hub with its hard shadow. -->
-          <circle
-            cx="200"
-            cy="200"
-            :r="RADIUS"
-            fill="none"
-            :stroke="COLOURS.ink"
-            stroke-width="5"
-          />
-          <circle
-            cx="204"
-            cy="204"
-            :r="HUB_RADIUS"
-            :fill="COLOURS.ink"
-          />
-          <circle
-            cx="200"
-            cy="200"
-            :r="HUB_RADIUS"
-            :fill="COLOURS.red"
-            :stroke="COLOURS.ink"
-            stroke-width="4"
-          />
-        </g>
-        <!-- The 24 bulbs on the band (#521 lights them by server time). They stand still. -->
-        <g
-          data-testid="wheel-bulbs"
-          aria-hidden="true"
-        >
-          <circle
-            v-for="(bulb, index) in BULBS"
-            :key="index"
-            data-testid="wheel-bulb"
-            :data-lit="litBulbs[index] ? 'true' : 'false'"
-            :cx="bulb.x.toFixed(2)"
-            :cy="bulb.y.toFixed(2)"
-            :r="BULB_RADIUS"
-            :fill="litBulbs[index] ? COLOURS.bulbLit : COLOURS.bulbUnlit"
-            :stroke="COLOURS.ink"
-            stroke-width="2"
-          />
-        </g>
-        <!-- The flapper at the top, in place of the pointer: it stays where it is while the wheel turns, and its arm kicks at the pins (#522). -->
-        <g
-          v-if="!readOnly"
-          data-testid="wheel-flapper"
-          aria-hidden="true"
-          :transform="FLAPPER_PLACEMENT"
-        >
-          <g
-            data-testid="wheel-flapper-arm"
-            :transform="`rotate(${flapperAngle} ${FLAPPER_HINGE.x} ${FLAPPER_HINGE.y})`"
-          >
-            <!-- Its hard shadow, the same shape offset by (3, 3), drawn as shapes: a CSS filter on an inner SVG element draws badly in Safari. -->
-            <g transform="translate(3 3)">
-              <path
-                :d="FLAP_BLADE"
-                :fill="COLOURS.ink"
-                :stroke="COLOURS.ink"
-                stroke-width="3.5"
-                stroke-linejoin="round"
-              />
-              <circle
-                :cx="FLAPPER_HINGE.x"
-                :cy="FLAPPER_HINGE.y"
-                r="10"
-                :fill="COLOURS.ink"
-                :stroke="COLOURS.ink"
-                stroke-width="3.5"
-                stroke-linejoin="round"
-              />
-            </g>
-            <path
-              :d="FLAP_BLADE"
-              :fill="COLOURS.flapper"
-              :stroke="COLOURS.ink"
-              stroke-width="3.5"
-              stroke-linejoin="round"
-            />
-            <circle
-              :cx="FLAPPER_HINGE.x"
-              :cy="FLAPPER_HINGE.y"
-              r="10"
-              :fill="COLOURS.flapper"
-              :stroke="COLOURS.ink"
-              stroke-width="3.5"
-              stroke-linejoin="round"
-            />
-            <circle
-              :cx="FLAPPER_HINGE.x"
-              :cy="FLAPPER_HINGE.y"
-              r="3.5"
-              :fill="COLOURS.ink"
-            />
-          </g>
-        </g>
-      </svg>
-    </div>
+      <template #behind>
+        <LuckyWheelMascot
+          v-if="mascotSpin && spin"
+          :key="spin.drawId"
+          :width="mascotWidth"
+          :spin="mascotSpin"
+          :hidden="hidden"
+          :now="clock"
+          :reduced="reduced"
+        />
+      </template>
+      <!-- eslint-disable vue/multiline-html-element-content-newline -- SVG text in a slot, which the rule takes for HTML: a line break would be part of the label -->
+      <template #label="{ index }">
+        <text
+          :data-testid="`wheel-label-${index}`"
+          :transform="labelTransform(index)"
+          :x="200 + WHEEL_RADIUS - 12"
+          y="200"
+          text-anchor="end"
+          dominant-baseline="central"
+          :font-size="labelSize(wheelLabelText(labelOf(index).text))"
+          font-weight="800"
+          :fill="COLOURS.ink"
+          :opacity="labelOpacity(index)"
+        >{{ wheelLabelText(labelOf(index).text) }}</text>
+      </template>
+      <!-- eslint-enable vue/multiline-html-element-content-newline -->
+    </WheelDisc>
 
     <!-- The card hugs its tile (#585). The tile is the pool's grid's track as it was at the card's old width C (up to 420 px): two
          columns from C = 324 px, so the tile is (C − 40) / 2, and the card is that plus its padding and border, (C + 16) / 2. Below 324 px
          the grid has one column and the card fills its width, as before. The card's width is set from the section's (@container). -->
     <div
-      v-if="card && !readOnly"
+      v-if="card"
       data-testid="wheel-card"
       :style="cardStyle"
       class="flex w-full max-w-[420px] @min-[324px]:w-[calc((min(100%,420px)_+_16px)/2)] flex-col gap-2 rounded-[14px] border-2 border-line bg-surface-2 p-3"
@@ -658,12 +405,11 @@ onMounted(() => {
 
     <!-- The result for screen readers, announced when the wheel stops. -->
     <p
-      v-if="!readOnly"
       role="status"
       aria-live="polite"
       class="sr-only"
     >
       {{ result ? t('activity.wheel', { game: result.name }) : '' }}
     </p>
-  </component>
+  </section>
 </template>
