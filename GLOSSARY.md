@@ -177,7 +177,7 @@ The Selection mode in which the Host sets every next game (UI: Host-Wahl).
 _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 
 **Hidden wheel**:
-A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result, while the Session still runs, and from then on it is a visible wheel (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
+A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
 
 **Pool preview**:
@@ -197,7 +197,7 @@ The time after a Draw's stop (or after the Host sets a game) in which every Part
 _Avoid_: Veto round, voting time, grace period
 
 **Clip**:
-The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute or close it on their own device, and a Party can cast its Veto while it plays.
+The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
 _Avoid_: Trailer, preview, video
 
 **Veto allowance**:
@@ -251,7 +251,7 @@ One text a Member writes in the Chat, at most 500 characters. Its writer and the
 _Avoid_: Comment, post, Note (a Note belongs to a Vote)
 
 **Emote**:
-One of four fixed pictures a Member sends with a tap, rising above their Profile picture for every Member who has the Event open; never stored, at most one every two seconds (UI: Emote).
+One of four fixed pictures a Member sends with a tap. It flies across the Event page together with its sender's Profile picture for every Member who has the Event open; never stored, at most one every two seconds (UI: Emote).
 _Avoid_: Emoji, reaction, sticker
 
 ## During a Session
@@ -265,8 +265,12 @@ A coin the Host tosses during a running Session; the server decides the side, an
 _Avoid_: Coin toss, random pick
 
 **Countdown**:
-A time the Host sets and starts that runs down to zero for every Member at the same moment.
+A time the Host sets and starts that runs down to zero for every Member at the same moment, optionally with a Countdown title.
 _Avoid_: Timer, stopwatch (it never counts up)
+
+**Countdown title**:
+A text of at most 40 characters the Host gives a Countdown when setting it, saying what it counts down to; every Member sees it, and it lives and dies with that Countdown.
+_Avoid_: Note (a Note belongs to a Vote), label, reason, caption
 
 ## Results
 
@@ -334,7 +338,11 @@ _Avoid_: Theme, colour mode, dark mode
 
 **Sound**:
 Whether a device plays the app's sound. It belongs to the device, not to the User (UI: Ton).
-_Avoid_: Mute, volume
+_Avoid_: Mute, volume (the Volume is how loud; Sound is whether)
+
+**Volume**:
+How loud a device plays the app's sound while Sound is on: one general level for everything, and under it one for the Emotes and one for the Clip. It belongs to the device, not to the User (UI: Lautstärke).
+_Avoid_: Loudness, level (alone), mute
 
 **Reduced motion**:
 Whether a device shows the calm variants of the app's large animations. It belongs to the device, and a device that asks for less motion itself always gets them (UI: Weniger Bewegung).

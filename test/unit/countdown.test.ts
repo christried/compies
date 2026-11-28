@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNTDOWN_MAX_S, COUNTDOWN_MIN_S, countdownEndsAt, countdownRejection, countdownSeconds, countdownState, remainingMsAt, type CountdownFacts } from '../../shared/countdown'
+import { COUNTDOWN_MAX_S, COUNTDOWN_MIN_S, COUNTDOWN_TITLE_MAX, countdownEndsAt, countdownRejection, countdownSeconds, countdownState, countdownTitle, remainingMsAt, type CountdownFacts } from '../../shared/countdown'
 
 // The Countdown's rules (#236, spec #218 § Countdown): the state it is in at a time, how much time is left, and why a Host's
 // change is refused. Instants are epoch ms here; the database and the Event read give Dates and ISO strings, which the same rules take.
@@ -168,5 +168,44 @@ describe('countdownSeconds (the Host types minutes and seconds, #236)', () => {
     expect(countdownSeconds('', '30')).toBeNull()
     expect(countdownSeconds('1', 'x')).toBeNull()
     expect(countdownSeconds('1.5', '0')).toBeNull()
+  })
+})
+
+describe('countdownTitle (the Countdown title, spec #1029 § Countdown title)', () => {
+  it('allows 40 characters', () => {
+    expect(COUNTDOWN_TITLE_MAX).toBe(40)
+  })
+
+  it('is the title trimmed, with each run of whitespace one space', () => {
+    expect(countdownTitle('  Pause  ')).toEqual({ ok: true, title: 'Pause' })
+    expect(countdownTitle('Wer   zuerst\t10\nKills hat')).toEqual({ ok: true, title: 'Wer zuerst 10 Kills hat' })
+  })
+
+  it('is none for an empty title or one of whitespace only', () => {
+    expect(countdownTitle('')).toEqual({ ok: true, title: null })
+    expect(countdownTitle(' \t\n ')).toEqual({ ok: true, title: null })
+  })
+
+  it('takes 40 characters as the User sees them and refuses 41', () => {
+    const forty = 'Challenge: Wer zuerst 10 Kills hat gewin'
+    expect(forty).toHaveLength(40)
+    expect(countdownTitle(forty)).toEqual({ ok: true, title: forty })
+    expect(countdownTitle(`${forty}n`)).toEqual({ ok: false })
+  })
+
+  it('counts an emoji with a skin tone or a family as one character', () => {
+    const forty = '👍🏽'.repeat(20) + '👨‍👩‍👧'.repeat(20)
+    expect(countdownTitle(forty)).toEqual({ ok: true, title: forty })
+    expect(countdownTitle(`${forty}!`)).toEqual({ ok: false })
+  })
+
+  it('counts after trimming and collapsing, so spaces around 40 characters pass', () => {
+    expect(countdownTitle(`  ${'a'.repeat(20)}    ${'b'.repeat(19)}  `)).toEqual({ ok: true, title: `${'a'.repeat(20)} ${'b'.repeat(19)}` })
+  })
+
+  it('refuses control characters that are no whitespace', () => {
+    expect(countdownTitle('Pause\u0000')).toEqual({ ok: false })
+    expect(countdownTitle('Pa\u007fuse')).toEqual({ ok: false })
+    expect(countdownTitle('\u001b[31mPause')).toEqual({ ok: false })
   })
 })

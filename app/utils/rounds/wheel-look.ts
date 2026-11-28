@@ -1,6 +1,8 @@
+import { characterCount, cutToCharacters } from '~~/shared/text'
+
 // The Lucky Wheel's look, the Show-Rad (#519, spec #503; reference `GameWheel.dc.html`, skin `show`): the colours, the geometry of the
 // rim and the places of the bulbs and pins, all in the wheel's 400 × 400 viewBox with its centre at (200, 200). Pure functions, no
-// clock: LuckyWheel.vue draws from them, and the motion tickets (#521 bulbs, #522 flapper) and 0.13.3's pin ticks read the same ones.
+// clock: WheelDisc.vue and LuckyWheel.vue draw from them, and the motion tickets (#521 bulbs, #522 flapper) and 0.13.3's pin ticks read the same ones.
 
 /**
  * The wheel is a stage piece: fixed colours, the Hell values, the same in Hell and Dunkel like the coin of the Coin flip and the
@@ -18,6 +20,36 @@ export const WHEEL_COLOURS = {
 
 /** The slices' fills, in order (reference GameWheel). */
 export const WHEEL_FILLS = ['#ffd23f', '#2ec4b6', '#ff70c3', '#3a86ff'] as const
+
+/**
+ * The fill of the slice at `index` of `total` (#263): the fills in turn, and the last slice takes the paper colour when it would otherwise share the first
+ * one's fill; a single slice has no neighbour, so it keeps the first fill. The Lucky Wheel and the finished wheel's list (#1031) ask this.
+ */
+export function sliceFill(index: number, total: number): string {
+  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? WHEEL_COLOURS.paper : WHEEL_FILLS[index % WHEEL_FILLS.length]!
+}
+
+/** The disc's radius and the hub's, in the viewBox. */
+export const WHEEL_RADIUS = 180
+export const HUB_RADIUS = 22
+
+/** How many characters a label shows before it is cut with „…“. */
+const LABEL_MAX = 22
+/** The run a label has from its end (WHEEL_RADIUS - 12) to the hub's rim plus 4 units (#263), and the width of a glyph at weight 800 in em (an estimate). */
+const LABEL_RUN = WHEEL_RADIUS - 12 - HUB_RADIUS - 4
+const GLYPH_EM = 0.66
+
+/** A slice's label as drawn: the name, cut at `LABEL_MAX` with „…“. */
+export const wheelLabelText = (text: string) => (characterCount(text) > LABEL_MAX ? `${cutToCharacters(text, LABEL_MAX - 1)}…` : text)
+
+/**
+ * The size of a drawn label (`wheelLabelText`) on a wheel of `slices`: the slices' size, or less so the text fits the run from the rim to the hub; the
+ * hub would cover a long name (#263). The Lucky Wheel and the finished wheel (#1031) draw their labels at it.
+ */
+export function wheelLabelSize(text: string, slices: number): number {
+  const fontSize = Math.max(10, Math.min(19, 230 / Math.max(slices, 1) + 6))
+  return Math.max(9, Math.min(fontSize, Math.floor(LABEL_RUN / (characterCount(text) * GLYPH_EM))))
+}
 
 export const BULB_COUNT = 24
 /** The ring the bulbs sit on, on the red band, and a bulb's radius. */

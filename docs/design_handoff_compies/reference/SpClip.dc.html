@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<section aria-label="Clip: Mario Kart 8" style="box-sizing:border-box;width:{{ w }}px;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-card);font-family:var(--cp-font-sans)">
+  <div style="position:relative;height:{{ vh }}px;background:repeating-linear-gradient(135deg,#1d1a22 0 14px,#26222c 14px 28px);display:grid;place-items:center">
+    <span style="font-family:var(--cp-font-mono);font-size:12px;color:#cfc6b8;text-align:center;padding:0 12px">YouTube-Player · 16:9 · nichts darf darüber</span>
+  </div>
+  <div style="height:10px;box-sizing:border-box;border-top:2px solid var(--cp-line);border-bottom:2px solid var(--cp-line);background:var(--cp-surface)"><span style="display:block;height:100%;width:42%;background:var(--cp-hot)"></span></div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px">
+    <sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}"><button type="button" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="volume-2" size="{{ 16 }}" hint-size="16px,16px"></dc-import>Ton aktivieren</button></sc-if>
+    <sc-if value="{{ notBlocked }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Ton aus" style="flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn)"><dc-import name="Icon" icon="volume-2" size="{{ 18 }}" hint-size="18px,18px"></dc-import></button></sc-if>
+    <span aria-hidden="true" style="flex:none;width:2px;height:28px;background:var(--cp-line-soft);border-radius:2px"></span>
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div role="toolbar" aria-label="Emotes" style="display:flex;align-items:center;gap:6px">
+      <sc-for list="{{ emotes }}" as="e" hint-placeholder-count="4"><button type="button" aria-label="{{ e.label }}" aria-disabled="{{ e.dis }}" style="position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:{{ e.sh }};opacity:{{ e.op }};cursor:{{ e.cur }}">
+        <img src="{{ e.src }}" alt="" width="32" height="32" style="display:block">
+        <sc-if value="{{ e.ring }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 60 60" aria-hidden="true" style="position:absolute;inset:-6px;width:56px;height:56px;transform:rotate(-90deg);color:var(--cp-primary);pointer-events:none"><circle cx="30" cy="30" r="28" fill="none" stroke="currentColor" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0.38"></circle></svg></sc-if>
+      </button></sc-for>
+    </div></sc-if>
+    <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Emotes" aria-haspopup="dialog" style="position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:{{ smileBg }};color:var(--cp-ink);box-shadow:{{ smileSh }}">
+      <dc-import name="Icon" icon="smile" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+      <sc-if value="{{ waiting }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 60 60" aria-hidden="true" style="position:absolute;inset:-6px;width:56px;height:56px;transform:rotate(-90deg);color:var(--cp-primary);pointer-events:none"><circle cx="30" cy="30" r="28" fill="none" stroke="currentColor" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0.38"></circle></svg></sc-if>
+    </button></sc-if>
+    <span style="flex:1"></span>
+    <sc-if value="{{ host }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:baseline;gap:6px;font-size:13px;font-weight:700;color:var(--cp-ink-2);white-space:nowrap"><span style="width:8px;height:8px;border-radius:50%;background:var(--cp-hot)"></span>{{ liveLabel }}</span></sc-if>
+    <sc-if value="{{ skipInline }}" hint-placeholder-val="{{ false }}"><button type="button" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="skip-forward" size="{{ 16 }}" hint-size="16px,16px"></dc-import>Clip überspringen</button></sc-if>
+    <button type="button" aria-label="Clip für mich schließen" style="flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn)"><dc-import name="Icon" icon="x" size="{{ 18 }}" hint-size="18px,18px"></dc-import></button>
+    <sc-if value="{{ skipRow }}" hint-placeholder-val="{{ false }}"><button type="button" style="flex:1 0 100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="skip-forward" size="{{ 16 }}" hint-size="16px,16px"></dc-import>Clip überspringen</button></sc-if>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:760,&quot;height&quot;:560},&quot;w&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:720,&quot;tsType&quot;:&quot;number&quot;},&quot;host&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;wait&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;&quot;,&quot;clap&quot;,&quot;tears&quot;,&quot;angry&quot;,&quot;roar&quot;],&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;blocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const PIC={clap:['./assets/emotes/emote-klatschen.svg','Klatschen'],tears:['./assets/emotes/emote-freudentraenen.svg','Tränen vor Lachen'],angry:['./assets/emotes/emote-wuetend.svg','Wütend'],roar:['./assets/emotes/emote-bruellen.svg','Brüllen']};
+class Component extends DCLogic {
+  renderVals(){
+    const p=this.props, w=p.w??720, wide=w>=560, host=!!p.host, wait=p.wait||'', blocked=!!p.blocked;
+    const emotes=Object.keys(PIC).map(k=>{const t=wait===k, dim=!!wait&&!t;return {src:PIC[k][0],label:`${PIC[k][1]} senden`,dis:wait?'true':undefined,ring:t,op:dim?.6:1,sh:wait?'none':'var(--cp-shadow-btn)',cur:wait?'not-allowed':'pointer'};});
+    return {w,vh:Math.round((w-6)*9/16),wide,narrow:!wide,emotes,host,blocked,notBlocked:!blocked,waiting:!!wait,
+      smileBg:'var(--cp-surface)',smileSh:wait?'none':'var(--cp-shadow-btn)',
+      enableLabel:wide?'Ton aktivieren':'Ton an',liveLabel:'Live',
+      skipInline:host&&wide,skipRow:host&&!wide};
+  }
+}
+</script>
+</body>
+</html>

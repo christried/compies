@@ -14,7 +14,7 @@ import type { RoundGame } from '~~/shared/game'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
-import { filesReady, quiet, serveCueFiles, setUpCuePage, tearDownCuePage } from './cue-harness'
+import { filesReady, quiet, serveCueFiles, setLevel, setUpCuePage, tearDownCuePage } from './cue-harness'
 import { LARSI, restoreScreen, serve, stubScreen, viewWithSessions } from './event-page'
 import { members, SESSION, team } from './event-page-states'
 
@@ -242,14 +242,14 @@ describe('the backdrop behind the clip (#587)', () => {
     for (const element of lit()) expect(clipSection()!.contains(element) || veto()!.contains(element), element.outerHTML.slice(0, 80)).toBe(true)
   })
 
-  it('leaves a Member on the Stands, who has no Veto bar, only the clip\'s own button', async () => {
+  it('leaves a Member on the Stands, who has no Veto bar, only the clip\'s own buttons: its Emotes (#1034) and close', async () => {
     const { slug } = serveRunning({ host: false, clip: runningClip(), wheel: idleWheel })
     page = await mountSuspended(EventPage, { route: `/e/${slug}` })
 
     expect(backdrop()).not.toBeNull()
     expect(veto()).toBeNull()
     expect(covered(header())).toBe(true)
-    expect(lit().map(element => element.getAttribute('aria-label') ?? element.textContent?.trim())).toEqual(['Für mich schließen'])
+    expect(lit().map(element => element.getAttribute('aria-label') ?? element.textContent?.trim())).toEqual(['Emote senden: Klatschen', 'Emote senden: Freudentränen', 'Emote senden: Wütend', 'Emote senden: Brüller', 'Emotes', 'Für mich schließen'])
   })
 
   it('shows nothing of it without a clip: no backdrop, no scroll lock, nothing inert', async () => {
@@ -495,13 +495,13 @@ describe('the backdrop behind the clip (#587)', () => {
       expect(root.querySelector('[role="toolbar"][aria-label="Host-Steuerung"]')).toBeNull()
     })
 
-    it('has the same for a Member on the Stands, with only the clip\'s own button lit', async () => {
+    it('has the same for a Member on the Stands, with only the clip\'s own buttons lit', async () => {
       const { slug } = serveRunning({ host: false, clip: runningClip(), wheel: idleWheel })
       const root = await renderOnServer(slug)
 
       expectCovered(root)
       expect(root.querySelector('[data-testid="veto-bar"]')).toBeNull()
-      expect(litIn(root).map(labelled)).toEqual(['Für mich schließen'])
+      expect(litIn(root).map(labelled)).toEqual(['Emote senden: Klatschen', 'Emote senden: Freudentränen', 'Emote senden: Wütend', 'Emote senden: Brüller', 'Emotes', 'Für mich schließen'])
     })
 
     it('has no backdrop and nothing inert without a clip', async () => {
@@ -636,5 +636,29 @@ describe('the Clip under an Emote (#670)', () => {
 
     expect(volumes).toHaveLength(before)
     expect(volumes.every(([volume]) => volume === CLIP_VOLUME)).toBe(true)
+  })
+
+  it('plays the Clip at general × Clip and ducks to half of it (#1024)', async () => {
+    localStorage.setItem('compies-volume-general', '50')
+    localStorage.setItem('compies-volume-clip', '80')
+    await mountWithClip()
+    expect(volumes.at(-1)).toEqual([40])
+
+    say('clap')
+
+    await vi.waitFor(() => expect(volumes.at(-1)).toEqual([20]))
+    await vi.waitFor(() => expect(volumes.at(-1)).toEqual([40]), { timeout: 3000 })
+    expect(volumes.every(([volume]) => volume! <= 40)).toBe(true)
+  })
+
+  it('gives a playing Clip a changed level at once (#1024)', async () => {
+    await mountWithClip()
+    expect(volumes.at(-1)).toEqual([CLIP_VOLUME])
+
+    await setLevel('clip', 30)
+    expect(volumes.at(-1)).toEqual([30])
+
+    await setLevel('general', 50)
+    expect(volumes.at(-1)).toEqual([15])
   })
 })

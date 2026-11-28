@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Compass, Sun, Volume2, Zap } from '@lucide/vue'
+import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
-// (GLOSSARY § Sound), the same state as the header's button, stored as before. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
+// (GLOSSARY § Sound), the same state as the header's button, stored as before; under its row the Volume's three sliders (#1032, 21-spieleabend
+// § SettingsCard), the same block and levels as the header's Sound panel, indented to the text column. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
 // #680): a tap shows it at once and saves it in a cookie; a failed save switches back with a notice. Darstellung is the User's Appearance (GLOSSARY § Appearance,
 // #404): a tap shows it at once and saves it; a failed save switches back with a notice. Rundgang (GLOSSARY: Tour, #649) sets the User's
 // stored Tour version back to 0, so the Tour shows again; a failed reset changes nothing and says so.
@@ -46,20 +47,26 @@ async function resetTour() {
     </h2>
 
     <div class="flex flex-col divide-y-[1.5px] divide-line-soft">
-      <SettingsRow
-        :icon="Volume2"
-        :title="t('common.sound')"
-        :description="t('settings.soundHelp')"
-      >
-        <template #default="{ titleId, descriptionId }">
-          <ToggleSwitch
-            :model-value="sound.enabled.value"
-            :labelledby="titleId"
-            :describedby="descriptionId"
-            @update:model-value="sound.toggle"
-          />
-        </template>
-      </SettingsRow>
+      <div>
+        <SettingsRow
+          :icon="sound.enabled.value ? Volume2 : VolumeX"
+          :title="t('common.sound')"
+          :description="t('settings.soundHelp')"
+        >
+          <template #default="{ titleId, descriptionId }">
+            <ToggleSwitch
+              :model-value="sound.enabled.value"
+              :labelledby="titleId"
+              :describedby="descriptionId"
+              @update:model-value="sound.toggle"
+            />
+          </template>
+        </SettingsRow>
+        <VolumeSliders
+          wide
+          class="pr-4 pb-3 pl-[70px]"
+        />
+      </div>
 
       <SettingsRow
         :icon="Zap"

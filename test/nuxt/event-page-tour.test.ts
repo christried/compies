@@ -360,7 +360,7 @@ describe('the stations of the run (#648)', () => {
     expect(texts[3]).toContain('Dein Team wählst du')
     expect(texts[4]).not.toMatch(/\d/)
     expect(texts[5]).toBe('Hier steht, was im Event passiert: wer beigetreten ist, welche Spiele drankommen und wie sie ausgehen.')
-    expect(texts[6]).toBe('Hier schaltest du den Ton an oder aus.')
+    expect(texts[6]).toBe('Hier machst du den Ton an oder aus und stellst ein, wie laut Rad, Emotes und Clip sind.')
     expect(count()).toBe('8 von 8')
   })
 

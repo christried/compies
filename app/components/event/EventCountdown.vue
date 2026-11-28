@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Pause, Play, RotateCcw, Timer } from '@lucide/vue'
 import type { Component } from 'vue'
-import { countdownClock, PIP_COUNT, type Tone } from '~/utils/event/countdown-card'
+import { MD_QUERY } from '~/composables/common/useMediaQuery'
+import { countdownClock, PIP_COUNT, smallerTitleFit, titleFitGuess, type TitleFit, type Tone } from '~/utils/event/countdown-card'
 import type { CountdownCommand } from '~~/shared/countdown'
 import type { CountdownView } from '~~/shared/stage'
 
@@ -10,7 +11,8 @@ import type { CountdownView } from '~~/shared/stage'
 // down by itself, so every Member sees the same moment (ceil((endsAt − serverNow) / 1000)). `useCountdownCard` owns the frame (`countdownFrame`,
 // a function of those facts and the ticker's value: a viewer who opens the page at 7 s gets the 7 row at once), the status region, the tick
 // on each second and the burst at zero (#363). This component keeps the layout, the frame's mapping to classes, meta, timer text and
-// actions, and the focus hand-over. No pill: the clock shows the state (#802).
+// actions, and the focus hand-over. No pill: the clock shows the state (#802). A Countdown title (#1026, 21-spieleabend § EventCountdown) takes
+// the heading's place in every state; on a phone its size steps down until it fits the head row, so the card's height stays fixed.
 const props = withDefaults(defineProps<{
   countdown: CountdownView
   /** The server's clock in epoch ms (the page's useServerClock): the time left is measured against it, not the User's clock. */
@@ -30,10 +32,44 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 const headingId = useId()
 const actionsRow = useTemplateRef<HTMLElement>('actionsRow')
+const heading = useTemplateRef<HTMLElement>('heading')
 
 const { frame, live, words, durationSet } = useCountdownCard(props)
 
 const host = computed(() => props.hostName ?? t('countdown.hostFallback'))
+
+// The title's size on a phone: guessed by its length until the heading can be measured, then the first size at which it fits on one line
+// (`scrollWidth > clientWidth` overflows), else two lines at 16 px. On desktop it is one line at 28 px, which always fits.
+const wide = useMediaQuery(MD_QUERY)
+const fit = ref<TitleFit>(titleFitGuess(props.countdown.title ?? ''))
+async function measureFit() {
+  const title = props.countdown.title
+  if (title === null) return
+  fit.value = titleFitGuess(title)
+  const element = heading.value
+  // Not laid out (no width): the guess stays. On desktop the size does not step down.
+  if (!element || element.clientWidth === 0 || wide.value !== false) return
+  let next: TitleFit | null = 'large'
+  while (next) {
+    fit.value = next
+    await nextTick()
+    if (element.scrollWidth <= element.clientWidth) return
+    next = smallerTitleFit(next)
+  }
+}
+onMounted(() => {
+  void measureFit()
+  window.addEventListener('resize', measureFit)
+})
+onBeforeUnmount(() => window.removeEventListener('resize', measureFit))
+watch([() => props.countdown.title, wide], () => void measureFit(), { flush: 'post' })
+
+const FIT_CLASS: Record<TitleFit, string> = {
+  large: 'overflow-hidden text-[24px] leading-none whitespace-nowrap',
+  medium: 'overflow-hidden text-[18px] leading-none whitespace-nowrap',
+  small: 'line-clamp-2 text-[16px] leading-[16px] text-balance wrap-anywhere',
+}
+const headingClass = computed(() => (props.countdown.title === null ? 'text-[24px] leading-none' : FIT_CLASS[fit.value]))
 
 const TONE_FILL: Record<Tone, string> = { calm: 'bg-paper-2', run: 'bg-primary', warn: 'bg-warning', err: 'bg-error' }
 const TONE_TEXT: Record<Tone, string> = { calm: 'text-ink', run: 'text-on-primary', warn: 'text-on-warning', err: 'text-on-error' }
@@ -62,7 +98,10 @@ const meta = computed((): string | null => {
 const timerText = computed(() => {
   const { view, s } = frame.value
   if (view === 'done') return t('countdown.sr.timerDone')
-  if (view === 'ready') return t('countdown.sr.timerReady', { duration: durationSet.value })
+  if (view === 'ready') {
+    const title = props.countdown.title
+    return title === null ? t('countdown.sr.timerReady', { duration: durationSet.value }) : t('countdown.sr.timerReadyTitled', { duration: durationSet.value, title })
+  }
   return t(view === 'paused' ? 'countdown.sr.timerPaused' : 'countdown.sr.timer', { duration: words(s) })
 })
 
@@ -124,9 +163,18 @@ watch(actionsKey, () => {
       </span>
       <h2
         :id="headingId"
-        class="m-0 font-display text-[24px] leading-none font-normal md:text-[28px]"
+        ref="heading"
+        :title="countdown.title ?? undefined"
+        class="m-0 min-w-0 flex-1 font-display font-normal md:text-[28px] md:leading-none"
+        :class="headingClass"
       >
-        {{ t('countdown.title') }}
+        <template v-if="countdown.title !== null">
+          <span class="sr-only">{{ t('countdown.titled', { title: countdown.title }) }}</span>
+          <span aria-hidden="true">{{ countdown.title }}</span>
+        </template>
+        <template v-else>
+          {{ t('countdown.title') }}
+        </template>
       </h2>
     </div>
 

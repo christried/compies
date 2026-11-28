@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<section aria-labelledby="{{ uid }}-h" style="box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:14px;border-radius:16px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);padding:{{ pad }};box-shadow:var(--cp-shadow-card);font-family:var(--cp-font-sans);opacity:{{ blockOp }}">
+  <div style="display:flex;align-items:center;gap:10px;min-height:32px;flex-wrap:wrap">
+    <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="ferris-wheel" size="{{ 17 }}" hint-size="17px,17px"></dc-import></span>
+    <h2 id="{{ uid }}-h" style="margin:0;flex:1;min-width:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ hs }}px;line-height:1">Das Rad</h2>
+    <span style="flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-size:12px;font-weight:800"><dc-import name="Icon" icon="eye" size="{{ 13 }}" hint-size="13px,13px"></dc-import>{{ badge }}</span>
+  </div>
+  <span style="font-size:14px;font-weight:700;color:var(--cp-ink-2);text-wrap:pretty">{{ meta }}</span>
+  <div style="display:{{ bodyDisp }};flex-direction:column;align-items:center;gap:{{ gap }};grid-template-columns:{{ cols }}">
+    <div role="img" aria-label="{{ wheelAria }}" style="position:relative;flex:none;width:{{ d }}px;height:{{ d }}px">
+      <sc-if value="{{ hasSlices }}" hint-placeholder-val="{{ true }}">
+        <span style="position:absolute;inset:0;border-radius:50%;box-sizing:border-box;border:var(--cp-bw) solid var(--cp-line);background:{{ conic }};box-shadow:var(--cp-shadow-sm);overflow:hidden">
+          <sc-for list="{{ seps }}" as="s" hint-placeholder-count="5"><span style="position:absolute;left:50%;top:50%;width:50%;height:2px;margin-top:-1px;background:var(--cp-line);transform-origin:0 50%;transform:rotate({{ s.a }}deg)"></span></sc-for>
+          <sc-for list="{{ labels }}" as="l" hint-placeholder-count="5"><span style="position:absolute;left:50%;top:50%;width:{{ lw }}px;height:20px;margin-top:-10px;transform-origin:0 50%;transform:rotate({{ l.a }}deg);display:flex;justify-content:flex-end;align-items:center;padding-right:12px;box-sizing:border-box"><span style="font-size:{{ lfs }}px;font-weight:800;color:#151515;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:{{ lmax }}px;transform:scaleY({{ l.sy }}) rotate({{ l.flip }}deg)">{{ l.n }}</span></span></sc-for>
+        </span>
+        <span style="position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)"></span>
+      </sc-if>
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;inset:0;border-radius:50%;box-sizing:border-box;border:var(--cp-bw) dashed var(--cp-ink-3);background:var(--cp-paper-2);display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--cp-ink-2)">Leer</span></sc-if>
+    </div>
+    <div style="align-self:stretch;display:flex;flex-direction:column;gap:10px;min-width:0">
+      <sc-if value="{{ hasSlices }}" hint-placeholder-val="{{ true }}"><b style="font-size:14px">Noch auf dem Rad · {{ count }}</b>
+      <ul style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:{{ listCols }};gap:4px 16px">
+        <sc-for list="{{ items }}" as="g" hint-placeholder-count="5"><li style="display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px;font-weight:700"><span aria-hidden="true" style="flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ g.c }}"></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ g.n }}</span></li></sc-for>
+      </ul></sc-if>
+      <span style="font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ drawnLine }} <a href="#" style="color:var(--cp-ink);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px">Zum Spielverlauf</a></span>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:760,&quot;height&quot;:420},&quot;vp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desk&quot;,&quot;mob&quot;],&quot;default&quot;:&quot;desk&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;phase&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;open&quot;,&quot;covered&quot;,&quot;flip&quot;],&quot;default&quot;:&quot;open&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;empty&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+let U=0;
+const REAL=['Overcooked 2','Gang Beasts','Codenames','Trackmania','GeoGuessr'];
+const FAKE=['Counter-Strudel','Tetris Tapas','Mario Kartoffel','Rocket Lieg','Fortnight Fortnacht'];
+const COL=['var(--cp-primary)','var(--cp-mint)','var(--cp-pop)','var(--cp-cobalt)','var(--cp-warning)','var(--cp-success)'];
+class Component extends DCLogic {
+  uid='wh'+(++U);
+  renderVals(){
+    const p=this.props, mob=p.vp==='mob', phase=p.phase||'open', empty=!!p.empty;
+    const n=REAL.length, step=360/n, d=mob?240:300, r=d/2;
+    const conic='conic-gradient(from 90deg, '+REAL.map((_,i)=>`${COL[i%COL.length]} ${i*step}deg ${(i+1)*step}deg`).join(', ')+')';
+    const names=phase==='covered'?FAKE:REAL;
+    const labels=names.map((nm,i)=>{const flipping=phase==='flip'&&i<3;const a=(i+.5)*step;return {n:flipping&&i<2?FAKE[i]:nm,a,sy:flipping?(i===0?.08:i===1?.45:1):1,flip:a>90&&a<270?180:0};});
+    const seps=REAL.map((_,i)=>({a:i*step}));
+    return {uid:this.uid,pad:mob?'14px':'16px 18px 18px',hs:mob?24:28,badge:phase==='covered'?'Verdeckt':'Aufgedeckt',blockOp:1,
+      meta:empty?'Kaktus hat das Rad aufgedeckt. Es ist leer: Jedes Spiel wurde gezogen.':'Kaktus hat das Rad nach dem Event aufgedeckt. Gedreht wird hier nicht mehr.',
+      bodyDisp:mob?'flex':'grid',gap:mob?'14px':'28px',cols:`${d}px minmax(0,1fr)`,d,conic,seps,labels,lw:r-6,lfs:mob?11:12,lmax:r-40,
+      hasSlices:!empty,empty,wheelAria:empty?'Das Rad ist leer.':`Das Rad mit ${n} Spielen: ${REAL.join(', ')}.`,
+      count:n,items:REAL.map((g,i)=>({n:g,c:COL[i%COL.length]})),listCols:mob?'minmax(0,1fr)':'repeat(auto-fill,minmax(180px,1fr))',
+      drawnLine:empty?'Alle 6 Spiele wurden gezogen.':'4 Spiele wurden gezogen.'};
+  }
+}
+</script>
+</body>
+</html>

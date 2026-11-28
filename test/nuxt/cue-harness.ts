@@ -1,11 +1,13 @@
-import { registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { expect, vi } from 'vitest'
-import { useRuntimeConfig } from '#imports'
+import { defineComponent } from 'vue'
+import { useRoute, useRuntimeConfig, useSound, useState } from '#imports'
 import type { CueLogEntry } from '~/utils/sound/cue-player'
 import { reducedMotion } from '~/utils/common/motion'
 import { CUE_GROUPS, CUE_IDS, cueFilesOf, wheelCuePlan, wheelVoicePlan, type CueGroup, type CueId } from '~/utils/sound/sound-cues'
 import type { SpinView } from '~~/shared/stage'
+import { VOLUME_DEFAULTS, VOLUME_KEYS, type VolumeKey } from '~/utils/sound/volume'
 import { FakeAudioContext } from '../fake-audio'
 import { kitty, signInAs } from './auth'
 
@@ -83,6 +85,10 @@ export function tearDownCuePage() {
   vi.unstubAllGlobals()
   FakeAudioContext.follows = false
   localStorage.removeItem('compies-sound')
+  // The Volume (#1024): its stored levels and the app's state of them, unread, so the next test starts at 100 / 100 / 100 and reads the storage.
+  for (const key of Object.values(VOLUME_KEYS)) localStorage.removeItem(key)
+  useState('sound-volumes').value = { ...VOLUME_DEFAULTS }
+  useState('sound-volumes-loaded').value = false
   Reflect.deleteProperty(document, 'visibilityState')
   document.documentElement.style.removeProperty('--cp-motion')
   useRuntimeConfig().public.staging = false
@@ -111,3 +117,16 @@ export const wheelPlanOf = (spin: SpinView) => [
   ...wheelCuePlan({ spin, hiddenWheel: false, isHost: false, reducedMotion: reducedMotion() }),
   ...wheelVoicePlan({ spin: { spinStartAt: spin.spinStartAt, stopAt: spin.stopAt }, hiddenWheel: false, reducedMotion: reducedMotion() }),
 ]
+
+/** Moves one level of the Volume as the Sound panel will (#1024): through `useSound`, in a component of its own, mounted on the route the page is on. */
+export async function setLevel(key: VolumeKey, value: number) {
+  const Setter = defineComponent({
+    setup() {
+      useSound().setVolume(key, value)
+      return () => null
+    },
+  })
+  const setter = await mountSuspended(Setter, { route: useRoute().fullPath })
+  setter.unmount()
+  await flushPromises()
+}

@@ -5,6 +5,7 @@ import { YOUTUBE_HOST, YOUTUBE_PAUSED, YOUTUBE_PLAYING, loadYouTubeApi, type You
 import { clipPosition } from '~~/shared/clip'
 import { clipRunning, clipStarted } from '~~/shared/draw-timeline'
 import type { ClipView } from '~~/shared/stage'
+import type { EmoteId } from '~~/shared/emote'
 
 // The synced clip (#230, 04-motion § Clip overlay and § Synchronised moments, 02-components § ClipPlayer): the game's YouTube excerpt
 // over the stage, playing the same second on every device. The Event read carries the clip from the draw's stop on; the overlay opens
@@ -19,6 +20,9 @@ import type { ClipView } from '~~/shared/stage'
 // tap that unlocks sound. The mounted overlay is keyed by the draw, and so is the page's closed state:
 // the next draw's clip shows again after a close, and „Zum Video“ opens this one again while it runs (#956), with the sound this device chose.
 // Under an Emote or the own Party's Veto seal the page's duck lowers the player's volume and brings it back (#670, useClipDuck): it sets the volume only and never mutes or unmutes.
+// The bar carries the four Emote buttons (#1034, 21-spieleabend § ClipOverlay), with the card of a game without a video too: the page's `send`, the page's one wait shared with the
+// Game board's bar. They sit between the sound button and the Host's controls, in the bar and never in the Veto bar. The section is the container `clip`: below 560 px of its
+// width the row gives way to the Smile button, and the Host's „Clip überspringen“ takes a second row of its own (the bar 52 px taller, `--clip-bar-h` 126 instead of 74).
 const props = defineProps<{
   clip: ClipView
   /** The server's time in epoch ms (useServerClock). */
@@ -30,6 +34,8 @@ const props = defineProps<{
   skip: () => Promise<boolean>
   /** This device closed this draw's Clip (#956): the page keeps it, keyed by the draw, so „Zum Video“ can open it again. */
   closed: boolean
+  /** The Emote buttons show in the bar (#1034): not on a finished Event. */
+  emotes?: boolean
 }>()
 
 /** How long the player may take to start with sound before the clip plays muted instead. */
@@ -227,7 +233,7 @@ watch(open, (isOpen) => {
 
 // The page's backdrop (#587) shows exactly while `open` is true: the Clip is neither closed on this device nor ended. A game without a
 // video and a failed player count as open. The page adds that the read still carries the Clip, which ends the backdrop at the Host's skip.
-const emit = defineEmits<{ shown: [shown: boolean], close: [], reopenable: [reopenable: boolean] }>()
+const emit = defineEmits<{ shown: [shown: boolean], close: [], reopenable: [reopenable: boolean], emote: [emote: EmoteId] }>()
 watch(open, value => emit('shown', value), { immediate: true })
 // „Zum Video“ (#956) is offered while the Clip runs (from its start to its end) and this device closed it; the page adds that the read
 // still carries the Clip, which ends the offer at the Host's skip. Before mount (null) nothing is offered.
@@ -257,7 +263,7 @@ onBeforeUnmount(() => {
     <section
       v-if="open"
       :aria-label="t('clip.label', { name: clip.game.name })"
-      class="fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
+      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
       :class="vetoBarShown && 'sideways:inset-x-auto sideways:left-2.5 sideways:mx-0 sideways:w-[calc(100%-30px-var(--cp-veto-side-w))]'"
     >
       <!-- Phone held sideways (#549): the video is as wide as the height left under the header allows, 16:9 kept and never lower than
@@ -265,9 +271,10 @@ onBeforeUnmount(() => {
            44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour.
            Without a video (#555) there is no 16:9 box and no cap: the card is taller than that box on a phone, so the box takes the
            card's height with its padding, and a viewport too low for it scrolls the section as above. -->
+      <!-- The Host's bar below 560 px has two rows (#1034): the video's height is worked out again here, where the container query can reach. -->
       <div
         class="shrink-0"
-        :class="showsPlayer ? 'bg-ink' : 'bg-paper-2'"
+        :class="[showsPlayer ? 'bg-ink' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
       >
         <div
           :class="showsPlayer
@@ -277,6 +284,7 @@ onBeforeUnmount(() => {
           <div
             v-if="showsPlayer"
             ref="stage"
+            data-emote-player
             inert
             role="group"
             :aria-label="t('gameEdit.playerLabel')"
@@ -321,6 +329,17 @@ onBeforeUnmount(() => {
           :label="muted ? t('common.soundOn') : t('common.soundOff')"
           @click="toggleMute"
         />
+        <template v-if="emotes">
+          <span
+            v-if="offersSound || showsPlayer"
+            aria-hidden="true"
+            class="h-7 w-0.5 flex-none rounded-[2px] bg-line-soft"
+          />
+          <EmoteBar
+            placement="clip"
+            @send="emit('emote', $event)"
+          />
+        </template>
         <span class="flex-1" />
         <span
           v-if="isHost"
@@ -332,10 +351,12 @@ onBeforeUnmount(() => {
           />
           <span class="sideways:sr-only">{{ t('clip.live') }}</span>
         </span>
+        <!-- Below 560 px the last row, full width; it stays before „Für mich schließen“ for Tab. -->
         <AppButton
           v-if="isHost"
           variant="secondary"
           size="md"
+          class="@max-[560px]/clip:order-last @max-[560px]/clip:basis-full @max-[560px]/clip:justify-center"
           @click="() => skip()"
         >
           <AppIcon
