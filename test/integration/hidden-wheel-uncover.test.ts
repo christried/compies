@@ -202,6 +202,22 @@ describe('Uncovering a Hidden wheel (#957)', () => {
       expect(await errorOf(await uncover(slug, hostCookie))).toEqual({ status: 409, code: 'wheel_empty' })
     })
 
+    it('refuses a wheel whose last game left the Host archived before the Finish', async () => {
+      // Four games in the Game pool and three Rounds: the fourth game, archived before the Finish, was off the wheel at the Finish.
+      const event = await runningEvent({ ...ONE_GAME, gameCount: 3 }, 2)
+      const pool = [event.a, event.b, ...event.more]
+      const played: string[] = []
+      for (let round = 0; round < 3; round++) played.push((await playTheOneGame(event.slug, pool)).drawn.id)
+      const last = pool.find(game => !played.includes(game.id))!
+      const archived = await request(`/api/games/${last.id}/archived`, { method: 'PUT', headers: { 'content-type': 'application/json', 'cookie': hostCookie }, body: JSON.stringify({ archived: true }) })
+      expect(archived.status).toBe(200)
+      world.clock.advance(1000)
+      await hostFinishes(rig(), { slug: event.slug, host: hostSigned }, { outcome: 'winner', winners: [1] })
+
+      expect((await read(hostCookie, event.slug)).uncover).toEqual({ rejection: 'wheel_empty' })
+      expect(await errorOf(await uncover(event.slug, hostCookie))).toEqual({ status: 409, code: 'wheel_empty' })
+    })
+
     it('refuses a visible wheel', async () => {
       const { slug } = await finishedEvent({ ...ONE_GAME, hiddenWheel: false })
 
