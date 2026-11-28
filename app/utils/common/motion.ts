@@ -135,8 +135,15 @@ export function emoteCut(outer: Element, path: Animation | undefined): Animation
   return outer.animate([{ opacity: 0 }], { duration: motionMs('--cp-dur-fast', '140ms'), easing: 'linear', fill: 'forwards' })
 }
 
-/** An Emote in the corner under Reduced motion: in for 140 ms (`--cp-dur-fast`), a hold of 1.6 s, out for 200 ms. */
-export const EMOTE_CORNER_MS = 1940
+/** An Emote in the corner under Reduced motion (21-spieleabend § 04-motion › Emote flight, Reduced): a hold of 1.6 s and out for 200 ms, after its fade-in of `--cp-dur-fast`. */
+const EMOTE_CORNER_HOLD_MS = 1600
+const EMOTE_CORNER_OUT_MS = 200
+
+/** The corner's fade-in, from the token. */
+const emoteCornerInMs = () => motionMs('--cp-dur-fast', '140ms')
+
+/** The length of an Emote in the corner: the fade-in of the token, the hold and the fade-out (1940 ms with the tokens of today). */
+export const emoteCornerMs = () => emoteCornerInMs() + EMOTE_CORNER_HOLD_MS + EMOTE_CORNER_OUT_MS
 
 /**
  * The calm variant of the flight: the Emote and its sender's picture appear in the Emote corner, hold and fade, with opacity alone and linear: no path, no sway, no scale.
@@ -144,12 +151,14 @@ export const EMOTE_CORNER_MS = 1940
  */
 export function emoteCorner(element: Element): Animation | undefined {
   if (typeof element.animate !== 'function') return undefined
+  const fadeIn = emoteCornerInMs()
+  const total = emoteCornerMs()
   return element.animate([
     { opacity: 0, offset: 0 },
-    { opacity: 1, offset: 140 / EMOTE_CORNER_MS },
-    { opacity: 1, offset: 1740 / EMOTE_CORNER_MS },
+    { opacity: 1, offset: fadeIn / total },
+    { opacity: 1, offset: (fadeIn + EMOTE_CORNER_HOLD_MS) / total },
     { opacity: 0, offset: 1 },
-  ], { duration: EMOTE_CORNER_MS, easing: 'linear', fill: 'both' })
+  ], { duration: total, easing: 'linear', fill: 'both' })
 }
 
 /**

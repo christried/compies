@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { cornerBottom, flightLook, LANE_JITTER_PX, laneCentre, laneCount, pickLane, type PlayerBox } from '~/utils/emote/emote-flight'
+import { CORNER_MAX, cornerBottom, flightLook, LANE_JITTER_PX, laneCentre, laneCount, pickLane, type PlayerBox } from '~/utils/emote/emote-flight'
 import { emoteSeen } from '~/utils/emote/emote-seen'
 import type { EmoteId } from '~~/shared/emote'
 
@@ -36,9 +36,6 @@ interface Options {
   /** `Math.random`, for a test to fix the lane. */
   random?: () => number
 }
-
-/** How many Emotes the corner of Reduced motion shows. */
-const CORNER_MAX = 3
 
 /**
  * The Emotes the Event page is drawing (#1027, spec #1029 § Flying Emotes; 21-spieleabend § EmoteSky). `fly` decides on arrival whether one is drawn (`emoteSeen`) and picks

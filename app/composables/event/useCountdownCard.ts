@@ -55,21 +55,17 @@ export function useCountdownCard(props: CountdownCardInput) {
   let heard: Heard | null = null
   const live = ref('')
   // A Countdown with a Countdown title names it in each message but the last ten's (#1026, 21-spieleabend § EventCountdown).
-  const title = () => props.countdown.title
+  /** `key`'s message, or with a Countdown title its `…Titled` sibling, which names the title. */
+  const withTitle = (key: string, params: Record<string, string> = {}) => {
+    const title = props.countdown.title
+    return title === null ? t(key, params) : t(`${key}Titled`, { ...params, title })
+  }
   const SAYS: Record<Announcement, () => string> = {
-    set: () => title() === null
-      ? t('countdown.live.set', { duration: durationSet.value })
-      : t('countdown.live.set_titled', { duration: durationSet.value, title: title() }),
-    running: () => title() === null
-      ? t('countdown.live.running', { duration: leftNow() })
-      : t('countdown.live.running_titled', { duration: leftNow(), title: title() }),
-    paused: () => title() === null
-      ? t('countdown.live.paused', { duration: leftNow() })
-      : t('countdown.live.paused_titled', { duration: leftNow(), title: title() }),
-    done: () => title() === null ? t('countdown.live.done') : t('countdown.live.done_titled', { title: title() }),
-    reset: () => title() === null
-      ? t('countdown.live.reset', { duration: durationSet.value })
-      : t('countdown.live.reset_titled', { duration: durationSet.value, title: title() }),
+    set: () => withTitle('countdown.live.set', { duration: durationSet.value }),
+    running: () => withTitle('countdown.live.running', { duration: leftNow() }),
+    paused: () => withTitle('countdown.live.paused', { duration: leftNow() }),
+    done: () => withTitle('countdown.live.done'),
+    reset: () => withTitle('countdown.live.reset', { duration: durationSet.value }),
     final: () => t('countdown.live.final'),
   }
   const say = (message: Announcement | null) => {

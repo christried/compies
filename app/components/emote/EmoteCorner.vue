@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FlyingEmoteEntry } from '~/composables/emote/useFlyingEmotes'
-import { EMOTE_CORNER_MS, emoteCorner } from '~/utils/common/motion'
+import { emoteCorner, emoteCornerMs } from '~/utils/common/motion'
 import { flightLook } from '~/utils/emote/emote-flight'
 
 // Where an Emote shows under Reduced motion (#1027; 21-spieleabend § EmoteCorner, Decision 4): the bottom left of the stage, above the bars fixed at the bottom, a column with
@@ -27,7 +27,7 @@ function enter(key: number, element: unknown) {
     clearTimeout(timers.get(key))
     emit('done', key)
   }
-  timers.set(key, setTimeout(end, EMOTE_CORNER_MS + 50))
+  timers.set(key, setTimeout(end, emoteCornerMs() + 50))
   void emoteCorner(element)?.finished?.then(end, end)
 }
 
@@ -51,7 +51,7 @@ onBeforeUnmount(() => timers.forEach(timer => clearTimeout(timer)))
       <EmotePicture
         :emote="entry.emote"
         :user="entry.user"
-        :size="entry.wide ? 56 : 48"
+        :size="flightLook(entry.wide).corner"
         :picture="flightLook(entry.wide).picture"
       />
     </span>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EMOTE_CORNER_MS, emoteCorner, emoteCut, emoteFlight, emotePop, emoteRing } from '~/utils/common/motion'
+import { emoteCorner, emoteCornerMs, emoteCut, emoteFlight, emotePop, emoteRing } from '~/utils/common/motion'
 import { EMOTE_PAGE_WAIT_MS } from '~~/shared/emote'
 import { motion } from './motion'
 
@@ -135,10 +135,25 @@ describe('an Emote in the corner, under Reduced motion', () => {
 
     expect(calls).toHaveLength(1)
     const { keyframes, options } = calls[0]!
-    expect(EMOTE_CORNER_MS).toBe(1940)
+    expect(emoteCornerMs()).toBe(1940)
     expect(options).toMatchObject({ duration: 1940, easing: 'linear', fill: 'both' })
     expect(keyframes.map(frame => frame.offset)).toEqual([0, expect.closeTo(140 / 1940, 6), expect.closeTo(1740 / 1940, 6), 1])
     expect(keyframes.map(frame => frame.opacity)).toEqual([0, 1, 1, 0])
+  })
+
+  it('reads its fade-in from --cp-dur-fast, in the minified spelling too, and keeps the hold and the fade-out', () => {
+    document.documentElement.style.setProperty('--cp-dur-fast', '.1s')
+    try {
+      emoteCorner(document.createElement('span'))
+
+      const { keyframes, options } = calls[0]!
+      expect(emoteCornerMs()).toBe(1900)
+      expect(options.duration).toBe(1900)
+      expect(keyframes.map(frame => frame.offset)).toEqual([0, expect.closeTo(100 / 1900, 6), expect.closeTo(1700 / 1900, 6), 1])
+    }
+    finally {
+      document.documentElement.style.removeProperty('--cp-dur-fast')
+    }
   })
 
   it('stays at its place: no keyframe moves, scales or turns it', () => {

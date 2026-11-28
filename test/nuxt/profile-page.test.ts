@@ -267,6 +267,7 @@ describe('the Profil page', () => {
     beforeEach(() => {
       useState('sound-enabled').value = true
       useState('sound-volumes').value = { general: 100, emotes: 100, clip: 100 }
+      useState('sound-volumes-loaded').value = false
       try {
         for (const key of ['compies-sound', 'compies-volume-general', 'compies-volume-emotes', 'compies-volume-clip']) localStorage.removeItem(key)
       }

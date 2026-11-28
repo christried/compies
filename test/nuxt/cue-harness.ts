@@ -85,9 +85,10 @@ export function tearDownCuePage() {
   vi.unstubAllGlobals()
   FakeAudioContext.follows = false
   localStorage.removeItem('compies-sound')
-  // The Volume (#1024): its stored levels and the app's state of them, so the next test starts at 100 / 100 / 100.
+  // The Volume (#1024): its stored levels and the app's state of them, unread, so the next test starts at 100 / 100 / 100 and reads the storage.
   for (const key of Object.values(VOLUME_KEYS)) localStorage.removeItem(key)
   useState('sound-volumes').value = { ...VOLUME_DEFAULTS }
+  useState('sound-volumes-loaded').value = false
   Reflect.deleteProperty(document, 'visibilityState')
   document.documentElement.style.removeProperty('--cp-motion')
   useRuntimeConfig().public.staging = false

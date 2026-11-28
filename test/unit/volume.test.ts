@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { VOLUME_DEFAULTS, VOLUME_KEYS, clipVolume, cueLevel, loadVolumes, saveLevel } from '../../app/utils/sound/volume'
+import { VOLUME_DEFAULTS, VOLUME_KEYS, clipVolume, cueLevel, loadVolumes, saveVolumeLevel } from '../../app/utils/sound/volume'
 
 // The Volume (#1024, spec #1029 § Volume): three levels per device, kept in this browser's storage beside Sound's entry.
 
@@ -47,17 +47,17 @@ describe('loadVolumes', () => {
   })
 })
 
-describe('saveLevel', () => {
+describe('saveVolumeLevel', () => {
   it('stores a whole level under its own key, and loadVolumes reads it back', () => {
     const storage = storageOf()
-    saveLevel(() => storage, 'emotes', 30)
+    saveVolumeLevel(() => storage, 'emotes', 30)
     expect(storage.items.get('compies-volume-emotes')).toBe('30')
     expect(loadVolumes(() => storage).emotes).toBe(30)
   })
 
   it('throws nothing when the storage is blocked', () => {
-    expect(() => saveLevel(blocked, 'general', 50)).not.toThrow()
-    expect(() => saveLevel(() => ({ getItem: blocked, setItem: blocked }), 'general', 50)).not.toThrow()
+    expect(() => saveVolumeLevel(blocked, 'general', 50)).not.toThrow()
+    expect(() => saveVolumeLevel(() => ({ getItem: blocked, setItem: blocked }), 'general', 50)).not.toThrow()
   })
 
   it('has one key per level beside Sound\'s compies-sound', () => {
@@ -67,16 +67,16 @@ describe('saveLevel', () => {
 
 describe('cueLevel', () => {
   it('is 1 for every cue that is not an Emote\'s, whatever the Emote level', () => {
-    expect(cueLevel('wheel-stop', { general: 100, emotes: 0 })).toBe(1)
-    expect(cueLevel('veto-seal', { general: 30, emotes: 50 })).toBe(1)
+    expect(cueLevel('wheel-stop', { emotes: 0 })).toBe(1)
+    expect(cueLevel('veto-seal', { emotes: 50 })).toBe(1)
   })
 
   it('is the Emote level for the four Emote cues', () => {
-    for (const id of ['emo-clap', 'emo-haha', 'emo-grr', 'emo-roar'] as const) expect(cueLevel(id, { general: 100, emotes: 40 })).toBe(0.4)
+    for (const id of ['emo-clap', 'emo-haha', 'emo-grr', 'emo-roar'] as const) expect(cueLevel(id, { emotes: 40 })).toBe(0.4)
   })
 
   it('is 1 at 100', () => {
-    expect(cueLevel('emo-clap', { general: 100, emotes: 100 })).toBe(1)
+    expect(cueLevel('emo-clap', { emotes: 100 })).toBe(1)
   })
 })
 
