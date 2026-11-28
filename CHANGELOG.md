@@ -4,6 +4,7 @@
 
 ### Neu
 
+- Der Host kann das verdeckte Glücksrad jetzt auch aufdecken, wenn das Event schon abgeschlossen ist, gleich danach oder Wochen später. Ein aufgedecktes Rad bleibt auf der Seite des beendeten Events stehen, für alle und auch später im Archiv, mit den Spielen, die am Ende noch drauf waren ([#1028](https://github.com/christried/compies/issues/1028), [#1031](https://github.com/christried/compies/issues/1031))
 - Der Host kann einem Countdown einen Titel mitgeben, zum Beispiel „Pause“, und alle sehen auf der Karte, wofür er läuft ([#1026](https://github.com/christried/compies/issues/1026))
 - Während ein Clip läuft, schickst du Emotes direkt aus dem Clip heraus: Die vier Knöpfe sitzen neben dem Ton, und die kurze Wartezeit gilt für sie und die am Spielbrett gemeinsam ([#1034](https://github.com/christried/compies/issues/1034))
 
