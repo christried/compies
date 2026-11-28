@@ -1826,6 +1826,12 @@
     "set": "Stellen",
     "range": "Zwischen 5 Sekunden und 99:59.",
     "running": "Der Countdown läuft schon.",
+    "titleField": "Titel",
+    "titleOptional": "optional",
+    "titlePlaceholder": "z. B. Pause",
+    "titleHelp": "Steht oben auf der Karte, für alle.",
+    "titleFull": "Mehr passt nicht.",
+    "titled": "Countdown: {title}",
     "stamp": "Zeit ist um",
     "hostFallback": "Der Host",
     "meta": {
@@ -1837,6 +1843,7 @@
     "sr": {
       "timer": "Noch {duration}",
       "timerReady": "Countdown gestellt auf {duration}",
+      "timer_ready_titled": "{title}: Countdown gestellt auf {duration}",
       "timerPaused": "Pausiert, noch {duration}",
       "timerDone": "Zeit ist um"
     },
@@ -1846,7 +1853,12 @@
       "paused": "Countdown pausiert. Noch {duration}.",
       "final": "Noch 10 Sekunden.",
       "done": "Zeit ist um.",
-      "reset": "Countdown zurückgesetzt: {duration}."
+      "reset": "Countdown zurückgesetzt: {duration}.",
+      "set_titled": "Countdown „{title}“ gestellt: {duration}.",
+      "running_titled": "Countdown „{title}“ läuft. Noch {duration}.",
+      "paused_titled": "Countdown „{title}“ pausiert. Noch {duration}.",
+      "done_titled": "Zeit ist um: {title}.",
+      "reset_titled": "Countdown „{title}“ zurückgesetzt: {duration}."
     },
     "nMinutes": "{n} Minute | {n} Minuten",
     "nSeconds": "{n} Sekunde | {n} Sekunden"

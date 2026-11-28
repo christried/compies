@@ -265,8 +265,12 @@ A coin the Host tosses during a running Session; the server decides the side, an
 _Avoid_: Coin toss, random pick
 
 **Countdown**:
-A time the Host sets and starts that runs down to zero for every Member at the same moment.
+A time the Host sets and starts that runs down to zero for every Member at the same moment, optionally with a Countdown title.
 _Avoid_: Timer, stopwatch (it never counts up)
+
+**Countdown title**:
+A text of at most 40 characters the Host gives a Countdown when setting it, saying what it counts down to; every Member sees it, and it lives and dies with that Countdown.
+_Avoid_: Note (a Note belongs to a Vote), label, reason, caption
 
 ## Results
 

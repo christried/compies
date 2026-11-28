@@ -4,11 +4,31 @@
 // its remaining time (paused); the end of a running one is `startedAt + remainingMs` (ADR 0013: the instants come from Nuxt).
 
 import { msOf, type Instant } from './instant'
+import { characterCount } from './text'
 
 /** The shortest Countdown the Host can set, in seconds (spec #218: 5 s). */
 export const COUNTDOWN_MIN_S = 5
 /** The longest one, in seconds: 99:59. */
 export const COUNTDOWN_MAX_S = 5999
+
+/** The longest Countdown title, in characters as the User sees them (spec #1029 § Countdown title; `characterCount`). */
+export const COUNTDOWN_TITLE_MAX = 40
+
+/** Whitespace of any kind, line breaks and tabs included: a run of it becomes one space. */
+const WHITESPACE_RUN = /\s+/gu
+/** A control character that is left once the whitespace is collapsed (NUL, ESC, DEL …). */
+const CONTROL = /\p{Cc}/u
+
+/**
+ * The Countdown title the Host typed, as it is stored (spec #1029 § Countdown title, 21-spieleabend § CountdownSheet): trimmed, each run of
+ * whitespace one space, null when nothing is left; refused when it holds a control character or more than COUNTDOWN_TITLE_MAX characters.
+ * The sheet and the server's parser both ask it, so they agree at the limit.
+ */
+export function countdownTitle(text: string): { ok: true, title: string | null } | { ok: false } {
+  const title = text.replace(WHITESPACE_RUN, ' ').trim()
+  if (CONTROL.test(title) || characterCount(title) > COUNTDOWN_TITLE_MAX) return { ok: false }
+  return { ok: true, title: title === '' ? null : title }
+}
 
 /** What the rules need of a Countdown: its duration, the time left as it was stored, and the start instant while it runs. */
 export interface CountdownFacts {
