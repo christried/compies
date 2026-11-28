@@ -33,11 +33,11 @@ const realAnimate = Element.prototype.animate
 /** A running Countdown of `durationMs` with `leftMs` left; the server clock is set to match. */
 function runningWith(leftMs: number, durationMs = DURATION): CountdownView {
   serverTime = T0 + durationMs - leftMs
-  return { durationMs, remainingMs: durationMs, startedAt: new Date(T0).toISOString(), lastStartedAt: null }
+  return { durationMs, remainingMs: durationMs, startedAt: new Date(T0).toISOString(), lastStartedAt: null, title: null }
 }
-const READY: CountdownView = { durationMs: DURATION, remainingMs: DURATION, startedAt: null, lastStartedAt: null }
-const pausedAt = (remainingMs: number): CountdownView => ({ durationMs: DURATION, remainingMs, startedAt: null, lastStartedAt: null })
-const DONE: CountdownView = { durationMs: DURATION, remainingMs: 0, startedAt: null, lastStartedAt: null }
+const READY: CountdownView = { durationMs: DURATION, remainingMs: DURATION, startedAt: null, lastStartedAt: null, title: null }
+const pausedAt = (remainingMs: number): CountdownView => ({ durationMs: DURATION, remainingMs, startedAt: null, lastStartedAt: null, title: null })
+const DONE: CountdownView = { durationMs: DURATION, remainingMs: 0, startedAt: null, lastStartedAt: null, title: null }
 
 async function mount(countdown: CountdownView, options: { isHost?: boolean, hostName?: string, attachTo?: HTMLElement, announceSet?: boolean } = {}) {
   mounted = await mountSuspended(EventCountdown, {
@@ -430,7 +430,7 @@ describe('the zero burst (04-motion § Countdown)', () => {
 
   it('plays nothing for a viewer who opened the page after zero: the steady view is on screen', async () => {
     serverTime = T0 + DURATION + 200
-    const page = await mount({ durationMs: DURATION, remainingMs: DURATION, startedAt: new Date(T0).toISOString(), lastStartedAt: null })
+    const page = await mount({ durationMs: DURATION, remainingMs: DURATION, startedAt: new Date(T0).toISOString(), lastStartedAt: null, title: null })
 
     expect(stamp(page).exists()).toBe(true)
     expect(timeOf(page)).toBe('0:00')
@@ -440,7 +440,7 @@ describe('the zero burst (04-motion § Countdown)', () => {
 
   it('plays nothing for one who opened it five seconds after zero', async () => {
     serverTime = T0 + DURATION + 5000
-    const page = await mount({ durationMs: DURATION, remainingMs: DURATION, startedAt: new Date(T0).toISOString(), lastStartedAt: null })
+    const page = await mount({ durationMs: DURATION, remainingMs: DURATION, startedAt: new Date(T0).toISOString(), lastStartedAt: null, title: null })
 
     expect(stamp(page).exists()).toBe(true)
     expect(burstCalls()).toHaveLength(0)
@@ -486,7 +486,7 @@ describe('the zero burst (04-motion § Countdown)', () => {
     await page.setProps({ countdown: READY })
     calls = []
     serverTime = T0
-    await page.setProps({ countdown: { durationMs: DURATION, remainingMs: DURATION, startedAt: new Date(serverTime - DURATION - 100).toISOString(), lastStartedAt: null } })
+    await page.setProps({ countdown: { durationMs: DURATION, remainingMs: DURATION, startedAt: new Date(serverTime - DURATION - 100).toISOString(), lastStartedAt: null, title: null } })
 
     expect(burstCalls()).toHaveLength(0)
   })
@@ -678,7 +678,7 @@ describe('for the screen reader', () => {
     await page.setProps({ countdown: pausedAt(130_000) })
     expect(status(page)).toBe('Countdown pausiert. Noch 2 Minuten 10 Sekunden.')
 
-    await page.setProps({ countdown: { durationMs: DURATION, remainingMs: 130_000, startedAt: new Date(serverTime).toISOString(), lastStartedAt: null } })
+    await page.setProps({ countdown: { durationMs: DURATION, remainingMs: 130_000, startedAt: new Date(serverTime).toISOString(), lastStartedAt: null, title: null } })
     expect(status(page)).toBe('Countdown läuft. Noch 2 Minuten 10 Sekunden.')
 
     await page.setProps({ countdown: READY })
@@ -686,10 +686,10 @@ describe('for the screen reader', () => {
   })
 
   it('writes the start of a ready card, and its own message only when the start also enters the last ten', async () => {
-    const page = await mount({ durationMs: 8000, remainingMs: 8000, startedAt: null, lastStartedAt: null }, { announceSet: true })
+    const page = await mount({ durationMs: 8000, remainingMs: 8000, startedAt: null, lastStartedAt: null, title: null }, { announceSet: true })
     expect(status(page)).toBe('Countdown gestellt: 8 Sekunden.')
 
-    await page.setProps({ countdown: { durationMs: 8000, remainingMs: 8000, startedAt: new Date(serverTime).toISOString(), lastStartedAt: null } })
+    await page.setProps({ countdown: { durationMs: 8000, remainingMs: 8000, startedAt: new Date(serverTime).toISOString(), lastStartedAt: null, title: null } })
 
     expect(status(page)).toBe('Countdown läuft. Noch 8 Sekunden.')
   })
@@ -826,5 +826,89 @@ describe('the card keeps its height', () => {
 
     const host = await mount(READY)
     expect(host.find('[data-testid="countdown-actions"]').exists()).toBe(true)
+  })
+})
+
+describe('the Countdown title (spec #1029 § Countdown title, 21-spieleabend § EventCountdown)', () => {
+  const titled = (countdown: CountdownView, title = 'Pause'): CountdownView => ({ ...countdown, title })
+  /** What the heading shows: its text without the prefix that only the screen reader reads. */
+  const shownHeading = (p: Page) => {
+    const h2 = p.get('h2').element.cloneNode(true) as HTMLElement
+    h2.querySelectorAll('.sr-only').forEach(element => element.remove())
+    return h2.textContent!.trim()
+  }
+
+  it.each([
+    ['Bereit', READY],
+    ['Läuft', null],
+    ['Pausiert', pausedAt(130_000)],
+    ['Zeit ist um', DONE],
+  ] as const)('stands in the heading\'s place while %s, for the Host and for a Member', async (_, countdown) => {
+    for (const isHost of [true, false]) {
+      const page = await mount(titled(countdown ?? runningWith(130_000)), { isHost })
+
+      expect(shownHeading(page)).toBe('Pause')
+      expect(page.get('h2').attributes('title')).toBe('Pause')
+      expect(page.get('h2 .sr-only').text()).toBe('Countdown: Pause')
+      expect(headerRow(page).children).toHaveLength(2)
+      page.unmount()
+    }
+  })
+
+  it('names the card\'s region „Countdown: {title}“, and without a title only „Countdown“', async () => {
+    const page = await mount(titled(READY))
+    expect(page.get('h2').attributes('id')).toBe(page.get('section').attributes('aria-labelledby'))
+    expect(page.get('h2 .sr-only').text()).toBe('Countdown: Pause')
+    expect(page.get('h2 [aria-hidden="true"]').text()).toBe('Pause')
+    page.unmount()
+
+    const plain = await mount(READY)
+    expect(plain.get('h2').text()).toBe('Countdown')
+    expect(plain.get('h2').attributes('title')).toBeUndefined()
+    expect(plain.get('h2').classes()).toContain('text-[24px]')
+  })
+
+  it('steps the heading\'s size down by the title\'s length until it can measure', async () => {
+    const short = await mount(titled(READY, 'Pause'))
+    expect(short.get('h2').classes()).toEqual(expect.arrayContaining(['text-[24px]', 'md:text-[28px]']))
+    short.unmount()
+
+    const medium = await mount(titled(READY, 'Pizza ist da, alle an den Tisch'))
+    expect(medium.get('h2').classes()).toEqual(expect.arrayContaining(['text-[18px]', 'md:text-[28px]']))
+    medium.unmount()
+
+    const long = await mount(titled(READY, 'Challenge: Wer zuerst 10 Kills hat gewin'))
+    expect(long.get('h2').classes()).toEqual(expect.arrayContaining(['text-[16px]', 'line-clamp-2', 'md:text-[28px]']))
+  })
+
+  it('reads the title in the timer text while ready', async () => {
+    const page = await mount(titled(READY))
+
+    expect(timer(page)).toBe('Pause: Countdown gestellt auf 5 Minuten')
+  })
+
+  it('names the title in each message of the status region, and keeps „Noch 10 Sekunden.“ as it is', async () => {
+    const page = await mount(titled(READY), { announceSet: true })
+    expect(status(page)).toBe('Countdown „Pause“ gestellt: 5 Minuten.')
+
+    await page.setProps({ countdown: titled({ ...READY, startedAt: new Date(serverTime).toISOString() }) })
+    expect(status(page)).toBe('Countdown „Pause“ läuft. Noch 5 Minuten.')
+
+    await page.setProps({ countdown: titled(pausedAt(130_000)) })
+    expect(status(page)).toBe('Countdown „Pause“ pausiert. Noch 2 Minuten 10 Sekunden.')
+
+    await page.setProps({ countdown: titled(READY) })
+    expect(status(page)).toBe('Countdown „Pause“ zurückgesetzt: 5 Minuten.')
+
+    await page.setProps({ countdown: titled(DONE) })
+    expect(status(page)).toBe('Zeit ist um: Pause.')
+  })
+
+  it('keeps „Noch 10 Sekunden.“ for a titled Countdown', async () => {
+    await mount(titled(runningWith(11_500)))
+
+    await passTime(1500)
+
+    expect(status(mounted!)).toBe('Noch 10 Sekunden.')
   })
 })

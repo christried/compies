@@ -251,6 +251,24 @@ describe('the uncover in the dock (#957)', () => {
       expect([...primary, ...secondary, ...more]).not.toContain('uncover')
     }
   })
+
+  // After the Finish (#1028, 21-spieleabend § HostDock and Stage [E1, E3]): „Rad aufdecken“ sits in the pill between the ceremony and Einladen
+  // exactly while the Host's rule passes, and the finished layout is as before once it refuses.
+  describe('in a finished Event (#1028)', () => {
+    const FINISHED: Partial<DockInput> = { settings, sessions: [dated('a', 1, { startedAt: '2090-10-30T19:30:00.000Z', endedAt: '2090-10-30T23:00:00.000Z' })], start: { sessionId: null, number: null, rejection: 'no_dated_session' }, event: { phase: 'finished' }, end: { ...COMPLETE!, finish: { rejection: 'wrong_phase' }, lastGame: { rejection: 'wrong_phase' } } }
+
+    it('sits in the pill between Siegerehrung starten and Einladen while the rule passes', () => {
+      expect(hostDockState(input({ ...FINISHED, ...OPEN }))).toMatchObject({ kind: 'finished', primary: 'ceremony', uncover: true })
+      expect(layout({ ...FINISHED, ...OPEN })).toEqual({ primary: ['ceremony'], secondary: ['uncover', 'invite'], more: ['delete'] })
+    })
+
+    it('is gone once the rule refuses, and the finished layout is as before', () => {
+      for (const rejection of ['wheel_uncovered', 'wheel_not_hidden', 'wheel_empty'] as const) {
+        expect(layout({ ...FINISHED, uncover: { rejection } })).toEqual({ primary: ['ceremony'], secondary: ['invite'], more: ['delete'] })
+      }
+      expect(layout({ ...FINISHED, uncover: null })).toEqual({ primary: ['ceremony'], secondary: ['invite'], more: ['delete'] })
+    })
+  })
 })
 
 describe('dockLayout reads the closing decision (#285)', () => {

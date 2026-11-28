@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { countdownRejection, countdownSeconds } from '~~/shared/countdown'
+import { COUNTDOWN_TITLE_MAX, countdownRejection, countdownSeconds, countdownTitle } from '~~/shared/countdown'
+import { characterCount } from '~~/shared/text'
 import type { CountdownView } from '~~/shared/stage'
 
 // The Host sets the Countdown (#236, spec #218 § Countdown): the minutes (0 to 99) and seconds (0 to 59) it runs for, 5 s to 99:59.
 // The dock's „Countdown“ opens it. While one runs the sheet says so and does not let the Host set another (the server refuses it
-// too). Out of range it says so under the fields, as a NoticeBanner, and sends nothing. The page's dialogs send the length and close the sheet once the
-// server took it (EventHostDialogs).
+// too). Out of range it says so under the fields, as a NoticeBanner, and sends nothing. Under the fields the optional Countdown title (#1026,
+// 21-spieleabend § CountdownSheet): at most 40 characters as the User sees them, cut there, with no help line until the limit, where „Mehr passt nicht.“ shows and the counter turns warning (the operator dropped the help line); Enter in it
+// sends like „Stellen“. The page's dialogs send the length and the title and close the sheet once the server took it (EventHostDialogs).
 const props = defineProps<{
   open: boolean
   /** True while the request runs. */
@@ -16,19 +18,24 @@ const props = defineProps<{
   serverNow: () => number
 }>()
 
-const emit = defineEmits<{ close: [], set: [seconds: number] }>()
+const emit = defineEmits<{ close: [], set: [seconds: number, title: string | null] }>()
 
 const { t } = useI18n()
 const minutes = ref('1')
 const seconds = ref('0')
+const title = ref('')
 
-// A sheet that opens again starts from one minute.
+// A sheet that opens again starts from one minute and an empty title: the last Countdown's title does not stick to the next.
 watch(() => props.open, (open) => {
   if (open) {
     minutes.value = '1'
     seconds.value = '0'
+    title.value = ''
   }
 })
+
+/** The title at its limit: the help slot says that no more fits. */
+const titleFull = computed(() => characterCount(title.value) >= COUNTDOWN_TITLE_MAX)
 
 /** The length the fields hold in seconds, or null while they hold none that is allowed. */
 const length = computed(() => countdownSeconds(minutes.value, seconds.value))
@@ -38,8 +45,16 @@ const running = () => props.countdown !== null && countdownRejection('set', prop
 
 function submit() {
   const total = length.value
-  if (total === null || running()) return
-  emit('set', total)
+  const parsed = countdownTitle(title.value)
+  if (total === null || !parsed.ok || props.busy || running()) return
+  emit('set', total, parsed.title)
+}
+
+/** Enter in the title field sends like „Stellen“, unless it ends a composition (an input method's Enter picks a word). */
+function submitOnEnter(event: KeyboardEvent) {
+  if (event.isComposing) return
+  event.preventDefault()
+  submit()
 }
 </script>
 
@@ -64,6 +79,19 @@ function submit() {
           autocomplete="off"
         />
       </div>
+      <TextField
+        v-model="title"
+        :label="t('countdown.titleField')"
+        :tag="t('countdown.titleOptional')"
+        :placeholder="t('countdown.titlePlaceholder')"
+        :help="titleFull ? t('countdown.titleFull') : undefined"
+        :maxlength="COUNTDOWN_TITLE_MAX"
+        cut-at-max
+        warn-at-max
+        autocomplete="off"
+        enterkeyhint="done"
+        @keydown.enter="submitOnEnter"
+      />
       <NoticeBanner
         v-if="length === null"
         tone="critical"

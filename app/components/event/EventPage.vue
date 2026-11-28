@@ -8,6 +8,7 @@ import { stageInstants, stageUnsettled } from '~/utils/event/event-stage'
 import { dateBlockedKey, eventPageState, headerPill, waitsForCeremony, wearsPartyhat } from '~/utils/event/event-page'
 import { historyCorrections } from '~/utils/standings/history-corrections'
 import { livingMemberIds } from '~/utils/chat/members'
+import { emotePop, motionMs, reducedMotion } from '~/utils/common/motion'
 import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
 import type { TourStep } from '~~/shared/tour'
@@ -34,6 +35,8 @@ const ceremonyCues = shallowRef<readonly Cue[]>([])
 // The Clip gets quieter under an Emote and the own Party's Veto seal (#670): the player says which cue sounds, the Clip overlay below sets the volume.
 const duck = createClipDuck()
 provideClipDuck(duck)
+// One wait after an Emote tap for the Game board's bar and the Clip's (#1034, spec #1029 story 49): a tap in either starts it in both.
+provideEmoteWait()
 onScopeDispose(duck.dispose)
 const cues = useCuePlayer({
   onSounding: duck.note,
@@ -46,8 +49,8 @@ const cues = useCuePlayer({
 // What this device shows is heard through the same player (#741): the Standings' sequence asks for its sounds with the function handed down here.
 provideImmediateCue(cues.playNow)
 // An Emote is heard through the same player (#770): its cue is the rule `emoteCue`'s, at the volume it gives, and the player's own Ton and context gates
-// apply. The handler calls it first, before anything that may keep the rise from being drawn (#769): the reaction is heard with the board covered, the
-// avatar scrolled away or the tab hidden.
+// apply. The handler calls it first, before anything that may keep the Emote from being drawn (#769): the reaction is heard with the tab hidden, the
+// Tour up or the air full.
 const playEmoteCue = (message: { userId: string, emote: EmoteId, sound: boolean, serverTime: number }) => {
   const heard = emoteCue({ emote: message.emote, sound: message.sound, own: isOwnEmote(message, data.value?.viewerId), serverTime: message.serverTime, now: serverClock.now() })
   if (heard) cues.playNow(heard.id, 0, heard.volume)
@@ -102,13 +105,26 @@ const feed = computed(() => feedSessions(data.value?.sessions ?? []))
 
 // The cast reaches the casting Party's Users only (a named send, no `event.changed`): their pages read again to show the seal.
 room.on('veto.cast', () => void refresh())
-// An Emote that arrives (#668) rises above its sender's avatar, wherever the room says it came from (the sender's own too: the room passes it back). It is drawn at once: no
-// `serverTime`, no instant ahead (spec § C). An Emote never reaches Nuxt: it writes no Activity entry and no read changes. The header's Compibert reacts to the own Emote (`useHeaderReaction`, #673).
-const { rising, rise, done: riseDone } = useRisingEmotes({ covered: () => covered.value })
+// An Emote that arrives (#668) flies across the page with its sender's Profile picture (#1027), wherever the room says it came from (the sender's own too: the room passes it
+// back). It is drawn at once: no `serverTime`, no instant ahead (spec #719 § C). An Emote never reaches Nuxt: it writes no Activity entry and no read changes. The header's
+// Compibert reacts to the own Emote (`useHeaderReaction`, #673). The sender is the page's read's: a Member it does not know yet, and a Deleted User, has no picture to fly with.
+const emotes = useFlyingEmotes({
+  tour: () => tour.shown.value,
+  sender: (userId) => {
+    const member = data.value?.members.find(entry => entry.id === userId)
+    return member && !member.deleted ? { id: member.id, name: member.name, image: member.image } : undefined
+  },
+  wide: () => wide.value === true,
+  calm: reducedMotion,
+})
 room.on('emote.sent', (message) => {
   playEmoteCue(message)
-  // #769: a cover, a hidden tab and an avatar scrolled away are decided inside `rise` by `emoteSeen`; an Emote that is not seen is dropped, not held.
-  rise(message.userId, message.emote)
+  // The player's box and the bars at the bottom as they are now, then `fly` decides by `emoteSeen` (a hidden tab, the own Tour, the cap): an Emote that is not drawn is dropped, not held.
+  emotes.measure()
+  if (!emotes.fly(message.userId, message.emote)) return
+  // The board still shows who sent it: the sender's avatar pops, where the board is mounted. Matched by the attribute's value, not spliced into a selector: the id comes off the wire.
+  const person = [...document.querySelectorAll<HTMLElement>('[data-user-id]')].find(element => element.dataset.userId === message.userId)
+  if (person) emotePop(person)
 })
 const sendEmote = (emote: EmoteId) => room.send({ type: 'emote.send', emote })
 
@@ -128,6 +144,14 @@ const clipClosed = computed(() => !!data.value?.clip && closedClipDraw.value ===
 const clipReopenable = ref(false)
 const reopenClip = computed(() => (clipClosed.value && clipReopenable.value ? () => void (closedClipDraw.value = null) : null))
 provideClipReopen(() => reopenClip.value)
+// The flights in the air stop under a player that opens in their way (#1027): the page measures again when the Clip shows or goes, once more when its enter (`animate-clip-in`,
+// which scales it) is over, and when the window changes.
+watch(clipShown, () => {
+  emotes.measure()
+  setTimeout(emotes.measure, motionMs('--cp-dur-slow', '360ms') + 40)
+}, { flush: 'post' })
+onMounted(() => window.addEventListener('resize', emotes.measure))
+onBeforeUnmount(() => window.removeEventListener('resize', emotes.measure))
 
 /** Why "Termin fixieren" cannot set a Date right now, or null (#52): the dock's action says so. */
 const setBlocked = computed(() => {
@@ -474,16 +498,6 @@ watch(() => tour.shown.value, (isShown) => {
     <!-- Fixed layers (#587): outside <main>, so they stay usable while the backdrop makes the rest of the page inert. The backdrop comes first,
          it lies under the Clip and the Veto bar by its layer. -->
     <template #layers>
-      <!-- The Emotes that are rising (#668): over the board, under the header, the backdrop, the dock, the sheets, the Clip and the Veto bar by `layer-sticky`. -->
-      <FloatingEmote
-        v-for="entry in rising"
-        :key="entry.key"
-        :emote="entry.emote"
-        :user-id="entry.userId"
-        :anchor-el="entry.anchor"
-        @done="riseDone(entry.key)"
-      />
-
       <ClipBackdrop :shown="clipShown" />
 
       <!-- The synced clip (#230) over the stage; keyed by the draw, as the page's closed state is (#956), so a clip closed on this device shows again with the next draw. The Transition
@@ -502,6 +516,8 @@ watch(() => tour.shown.value, (isShown) => {
           :veto-bar-shown="vetoBarShown"
           :skip="actions.skipClip"
           :closed="clipClosed"
+          :emotes="data.event.phase !== 'finished'"
+          @emote="sendEmote"
           @shown="clipOpen = $event"
           @close="closedClipDraw = data?.clip?.drawId ?? null"
           @reopenable="clipReopenable = $event"
@@ -534,6 +550,13 @@ watch(() => tour.shown.value, (isShown) => {
         v-if="data?.event.isHost && !chatOnPhone"
         :actions="hostActions"
         panel
+      />
+
+      <!-- The Emotes in the air (#1027): the last of the fixed layers and above them all by `layer-emote`, the Clip, the Veto bar, the dock and the sheets included; taps go through. -->
+      <EmoteSky
+        :flights="emotes.flights.value"
+        :ground="emotes.ground.value"
+        @done="emotes.done"
       />
     </template>
   </AppShell>

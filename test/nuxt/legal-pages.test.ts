@@ -143,7 +143,7 @@ describe('legal pages', () => {
     expect(events).toContain('Im Aktivitäts-Feed stehen sie nicht.')
     expect(events).toContain('können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat.')
     expect(events).toContain('Compies ruft sie nicht selbst ab und zeigt keine Vorschau.')
-    expect(events).toContain('Emotes, die Mitglieder auf dem Spielbrett senden, speichert Compies nicht (Abschnitt 21).')
+    expect(events).toContain('Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).')
 
     const retention = sectionText('16.')
     expect(retention).toContain('Die Nachrichten des Chats bleiben ebenfalls gespeichert, solange das Event besteht. Löschst du eine Nachricht oder löscht der Host sie, wird ihr Text sofort in der Datenbank überschrieben und ist in Compies nirgends mehr gespeichert;')
@@ -240,9 +240,24 @@ describe('legal pages', () => {
     expect(text.indexOf('Sitzungs-Cookies (Better Auth)')).toBeGreaterThanOrEqual(0)
     expect(text.indexOf('Sitzungs-Cookies (Better Auth)')).toBeLessThan(text.indexOf(cookie))
     expect(text.indexOf(cookie)).toBeLessThan(text.indexOf('Lokaler Speicher (compies-sound)'))
-    expect(section!.findAll('p')).toHaveLength(12)
-    // The one place the date is pinned: the day of the last change, 26 November 2026 (0.24, §§ 6, 7, 11 and 16 for the Admin page, #942; 0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
-    expect(page.get('main').text()).toContain('Stand: 26. November 2026.')
+    expect(section!.findAll('p')).toHaveLength(15)
+    // The one place the date is pinned: the day of the last change, 28 November 2026 (0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
+    expect(page.get('main').text()).toContain('Stand: 28. November 2026.')
+  })
+
+  it('name the three Volume entries in section 9 right after compies-sound, and the Countdown title in section 11 (#1035, spec #1029)', async () => {
+    const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
+    const sections = page.findAll('section')
+
+    const cookies = sections.find(s => s.get('h2').text() === '9. Cookies und Speicher im Browser')!.findAll('p').map(p => p.text())
+    const sound = cookies.findIndex(p => p.startsWith('Lokaler Speicher (compies-sound)'))
+    expect(cookies[sound + 1]).toBe('Lokaler Speicher (compies-volume-general): merkt sich, wie laut Compies auf diesem Gerät alles spielt, als Zahl von 0 bis 100; der Wert geht nicht an den Server.')
+    expect(cookies[sound + 2]).toBe('Lokaler Speicher (compies-volume-emotes): merkt sich, wie laut die Emotes auf diesem Gerät spielen, als Zahl von 0 bis 100; der Wert geht nicht an den Server.')
+    expect(cookies[sound + 3]).toBe('Lokaler Speicher (compies-volume-clip): merkt sich, wie laut der Clip auf diesem Gerät spielt, als Zahl von 0 bis 100; der Wert geht nicht an den Server.')
+    expect(cookies[sound + 4]).toMatch(/^Lokaler Speicher \(compies-reopen-closed\)/)
+
+    const events = sections.find(s => s.get('h2').text() === '11. Events, Terminvorschläge und Stimmen')!
+    expect(events.text()).toContain('Stellt der Host während einer Session einen Countdown, kann er ihm einen Titel geben; alle Mitglieder des Events sehen ihn, und er wird mit dem Countdown gelöscht, sobald die Session endet.')
   })
 
   it('name the compies-round-notes entry in section 9, right after compies.news.seen, word for word (#838, spec #856)', async () => {

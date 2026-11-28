@@ -95,10 +95,11 @@ const user = useAuthUser()
       :inert="covered || undefined"
       class="sticky bottom-0 layer-sticky md:hidden"
     />
-    <!-- `data-tour-edge` (#460): the Tour's bottom edge of the usable area, where the tab bar shows. -->
+    <!-- `data-tour-edge` (#460): the Tour's bottom edge of the usable area, where the tab bar shows. `data-emote-floor` (#1027): a bar fixed at the bottom, which the Emote corner of Reduced motion sits above. -->
     <div
       v-if="$slots.tabs"
       data-tour-edge="tabs"
+      data-emote-floor
       :inert="covered || undefined"
       class="sticky bottom-0 layer-sticky md:hidden"
     >

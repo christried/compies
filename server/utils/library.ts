@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNotNull, isNull, max, sql, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, max, or, sql, type SQLWrapper } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import type { EventView } from '../../shared/event'
 import { canSeeLibrary, type GamePrice, type GamePriceInput, type GameTag, type GameView, type HostGameFacts, type PoolGame, type PoolGameFace, type RoundGame } from '../../shared/game'
@@ -25,6 +25,11 @@ export function ownedBy(hostId: string | SQLWrapper) {
 /** A game that is not Archived (#725): the games a wheel, a count, a draw and a Member's list are made of. */
 export const notArchived = isNull(games.archivedAt)
 
+/** A game that was not Archived at `at` (#1031): never Archived, or Archived at `at` or later. A finished Event's wheel is made of these at its Finish. */
+function notArchivedAt(at: Date) {
+  return or(isNull(games.archivedAt), gte(games.archivedAt, at))
+}
+
 /** A game that is Archived (#467). */
 export const archivedGame = isNotNull(games.archivedAt)
 
@@ -50,16 +55,22 @@ export const playedRound = and(isNotNull(rounds.resultAt), isNull(rounds.putBack
 /**
  * The games of an Event's Game pool, the Host's own only (`games.created_by = events.host_id`, #722: a pool row of another Host's game, which the 0.15 code could still write
  * while a migration ran, ADR 0007, is in no list), by name. `archived: 'any'` is the Host's list, which carries every pool game; 'no' leaves the Archived ones out, as every
- * Member surface does (#725). The one join behind `readPool` (the ids) and `eventPool` (the views).
+ * Member surface does (#725); an instant leaves out the games Archived before it (notArchivedAt: a finished Event's pool at its Finish, #1031).
+ * The one join behind `readPool` (the ids) and `eventPool` (the views).
  */
-export async function poolGames(db: Db, eventId: string, hostId: string, archived: 'any' | 'no'): Promise<(typeof games.$inferSelect)[]> {
+export async function poolGames(db: Db, eventId: string, hostId: string, archived: 'any' | 'no' | Date): Promise<(typeof games.$inferSelect)[]> {
   const rows = await db
     .select({ game: games })
     .from(eventPoolGames)
     .innerJoin(games, eq(eventPoolGames.gameId, games.id))
-    .where(and(eq(eventPoolGames.eventId, eventId), ownedBy(hostId), archived === 'no' ? notArchived : undefined))
+    .where(and(eq(eventPoolGames.eventId, eventId), ownedBy(hostId), archivedFilter(archived)))
     .orderBy(asc(sql`lower(${games.name})`), asc(games.id))
   return rows.map(row => row.game)
+}
+
+function archivedFilter(archived: 'any' | 'no' | Date) {
+  if (archived === 'any') return undefined
+  return archived === 'no' ? notArchived : notArchivedAt(archived)
 }
 
 /** The answer a missing route gets; the library gives it to everyone who may not see it, and for a game that is not the viewer's own (#455). */

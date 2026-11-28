@@ -20,10 +20,13 @@ const props = withDefaults(defineProps<{
   teams: BoardTeam[]
   /** What the Host's „Korrigieren“ needs (#275); null or missing: no button and no sheet (a Member, a finished Event). */
   corrections?: HistoryCorrections | null
-}>(), { corrections: null })
+  /** A fixed id for the heading, which a jump link then focuses (#1031: the finished stage's, `HISTORY_HEADING_ID`); missing: an id of its own. */
+  jumpId?: string
+}>(), { corrections: null, jumpId: undefined })
 
 const { t } = useI18n()
-const headingId = useId()
+const ownId = useId()
+const headingId = computed(() => props.jumpId ?? ownId)
 
 const nameOf = (team: number) => teamNameAt(props.teams, team, t)
 
@@ -68,6 +71,7 @@ const rows = computed(() => props.results.map((result) => {
   >
     <h2
       :id="headingId"
+      :tabindex="jumpId ? -1 : undefined"
       class="m-0 text-[16px] font-bold"
     >
       {{ t('history.title') }}

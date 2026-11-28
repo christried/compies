@@ -1,4 +1,4 @@
-import { createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
+import { audioContextClass, createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
 import { viewWheelHidden } from '~/utils/event/event-page'
 import { reducedMotion } from '~/utils/common/motion'
 import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
@@ -91,7 +91,7 @@ export function useCuePlayer(input: {
   onSounding?: CuePlayerOptions['onSounding']
 }): { suspended: Readonly<Ref<boolean>>, resume: () => Promise<void>, playNow: CuePlayer['playNow'] } {
   // Order matters: `useSound` registers its read of the stored switch first, so Ton has its stored value when `mounted` turns true.
-  const { enabled } = useSound()
+  const { enabled, volumes } = useSound()
   // The Member's stored Tour version: the one thing of the Tour's start rule that is not in the Event read (#747).
   const { stored: tourSeen } = useTourSeen()
   const mounted = ref(false)
@@ -105,13 +105,13 @@ export function useCuePlayer(input: {
   let player: CuePlayer | null = null
   // The log for the browser check (#537) is the page's own data: dev and staging builds only, never production.
   const exposeLog = exposesCueLog(import.meta.dev, Boolean(useRuntimeConfig().public.staging))
-  const globals = globalThis as { __compiesCueLog?: () => readonly CueLogEntry[], webkitAudioContext?: typeof AudioContext }
+  const globals = globalThis as { __compiesCueLog?: () => readonly CueLogEntry[] }
 
   /** The page's one context and player, made on the first moment the page is mounted and Ton is on: never on the server, never with Ton off. */
   function ensure(): CuePlayer | null {
     if (player) return player
     if (!import.meta.client || !mounted.value || !enabled.value) return null
-    const Context = globalThis.AudioContext ?? globals.webkitAudioContext
+    const Context = audioContextClass()
     if (!Context) return null
     let made: CuePlayer | null = null
     try {
@@ -124,6 +124,7 @@ export function useCuePlayer(input: {
           suspended.value = made?.suspended ?? true
         },
         enabled: enabled.value,
+        volumes: volumes.value,
         onSounding: input.onSounding,
       })
     }
@@ -156,6 +157,9 @@ export function useCuePlayer(input: {
 
   // Not a sync watch: a refetch of the same read is a new object every time, and the player diffs the plan, so it schedules nothing twice.
   watch([() => input.view(), () => input.ready(), () => enabled.value, mounted, () => input.ceremony?.(), () => tourSeen.value], sync)
+
+  // The Volume (#1024): a changed level reaches the bus at once and the next cue; a player made later starts with the levels as they are.
+  watch(volumes, next => player?.setVolumes(next))
 
   // The server clock's offset changed (the first answer, a re-sync): a cue scheduled on the old reading moves with it (#594).
   watch(input.moved, () => player?.refresh())
