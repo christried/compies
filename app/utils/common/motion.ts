@@ -145,11 +145,11 @@ export function emotePop(element: Element): void {
 /**
  * The ring of a tapped Emote button draining over the page's wait, `EMOTE_PAGE_WAIT_MS` (02-components § EmoteBar: „ring stroke-dashoffset linear 2 s“; the margin of #848 makes it 2.15 s, so the ring and the buttons agree): the circle's `pathLength` is 1, so the
  * dash offset runs 0 → 1. It plays under reduced motion too: the ring is information (the hold-to-confirm precedent, 04-motion: „identical fill“). The wait itself is
- * the bar's timer, not this animation.
+ * the bar's timer, not this animation. `elapsedMs`: how much of the wait has passed, for a ring that mounts part-way through it (a Clip that opens in the wait, #1034); it starts there.
  */
-export function emoteRing(element: Element): void {
+export function emoteRing(element: Element, elapsedMs = 0): void {
   if (typeof element.animate !== 'function') return
-  element.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { duration: EMOTE_PAGE_WAIT_MS, easing: 'linear' })
+  element.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { duration: EMOTE_PAGE_WAIT_MS, easing: 'linear', ...(elapsedMs > 0 ? { delay: -elapsedMs } : {}) })
 }
 
 /** How an element travels: `glide` to a new place, `bounce` back after a refusal. */
