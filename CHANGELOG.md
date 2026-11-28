@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Geändert
+
+- Emotes fliegen jetzt über die ganze Event-Seite, zusammen mit dem Profilbild der Person, die sie geschickt hat. Du siehst sie auch, während ein Clip läuft ([#1027](https://github.com/christried/compies/issues/1027))
+
 ## [0.24.0] - 2026-11-26 – Admin-Seite
 
 ### Geändert

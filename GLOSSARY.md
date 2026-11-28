@@ -251,7 +251,7 @@ One text a Member writes in the Chat, at most 500 characters. Its writer and the
 _Avoid_: Comment, post, Note (a Note belongs to a Vote)
 
 **Emote**:
-One of four fixed pictures a Member sends with a tap, rising above their Profile picture for every Member who has the Event open; never stored, at most one every two seconds (UI: Emote).
+One of four fixed pictures a Member sends with a tap. It flies across the Event page together with its sender's Profile picture for every Member who has the Event open; never stored, at most one every two seconds (UI: Emote).
 _Avoid_: Emoji, reaction, sticker
 
 ## During a Session
