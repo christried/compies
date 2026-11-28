@@ -97,3 +97,77 @@ describe('RangeSlider (#516)', () => {
     expect(input(page).attributes('disabled')).toBeDefined()
   })
 })
+
+// The look `volume` (#1032, 21-spieleabend § SoundPanel, VolumeSlider, frames C2a–C2e): the Volume's sliders. jsdom draws nothing, so the states are
+// asserted on the drawn parts' classes; the native input stays the control.
+describe('RangeSlider, the look „volume“ (#1032)', () => {
+  async function mountVolume(props: Record<string, unknown> = {}) {
+    return mountSuspended(RangeSlider, {
+      props: { modelValue: 50, min: 0, max: 100, step: 5, label: 'Allgemein', help: 'Alles, was die App abspielt', valueText: '50 %', look: 'volume', ...props },
+      attachTo: document.body,
+    })
+  }
+  const part = (page: VueWrapper, name: 'track' | 'fill' | 'thumb' | 'value') => page.get(`[data-slider-part="${name}"]`)
+
+  it('at rest: a solid `line` track on `paper-2`, the `primary` fill with its right edge, a `surface` thumb with its shadow, inset 13 px', async () => {
+    const page = await mountVolume()
+
+    expect(part(page, 'track').classes()).toEqual(expect.arrayContaining(['h-2.5', 'rounded-pill', 'border-2', 'border-line', 'bg-paper-2']))
+    expect(part(page, 'track').classes()).not.toContain('border-dashed')
+    expect(part(page, 'fill').classes()).toEqual(expect.arrayContaining(['bg-primary', 'border-r-2', 'border-line']))
+    expect(part(page, 'fill').attributes('style')).toContain('calc(11px + (100% - 22px) * 0.5)')
+    expect(part(page, 'thumb').classes()).toEqual(expect.arrayContaining(['size-[26px]', 'border-line', 'bg-surface', 'shadow-sm', 'peer-focus-visible:focus-ring']))
+    expect(part(page, 'thumb').attributes('style')).toContain('calc(13px + (100% - 26px) * 0.5)')
+    expect(input(page).element.parentElement!.classList).toContain('h-11')
+    expect(part(page, 'value').classes()).toContain('text-ink')
+  })
+
+  it('pressed: the thumb grows to 1.12 and loses its shadow, until the pointer is let go', async () => {
+    const page = await mountVolume()
+
+    await input(page).trigger('pointerdown')
+    expect(part(page, 'thumb').classes()).toEqual(expect.arrayContaining(['scale-[1.12]', 'shadow-none']))
+
+    document.dispatchEvent(new PointerEvent('pointerup'))
+    await flushPromises()
+    expect(part(page, 'thumb').classes()).not.toContain('scale-[1.12]')
+    expect(part(page, 'thumb').classes()).toContain('shadow-sm')
+  })
+
+  it('off: dashed `ink-3` track and thumb, a `paper-2` thumb, a hatched fill and `ink-2` texts, still movable', async () => {
+    const page = await mountVolume({ off: true })
+
+    expect(part(page, 'track').classes()).toEqual(expect.arrayContaining(['border-dashed', 'border-ink-3']))
+    expect(part(page, 'fill').classes()).toContain('bg-[repeating-linear-gradient(-45deg,transparent_0_5px,var(--cp-line-soft)_5px_10px)]')
+    expect(part(page, 'fill').classes()).not.toContain('bg-primary')
+    expect(part(page, 'fill').classes()).not.toContain('border-r-2')
+    expect(part(page, 'thumb').classes()).toEqual(expect.arrayContaining(['border-dashed', 'border-ink-3', 'bg-paper-2', 'shadow-none']))
+    expect(part(page, 'value').classes()).toContain('text-ink-2')
+    expect(page.get('label').classes()).toContain('text-ink-2')
+    expect(input(page).attributes('disabled')).toBeUndefined()
+    expect(input(page).attributes('aria-disabled')).toBeUndefined()
+  })
+
+  it('at 0 and at 100: the fill has no right edge', async () => {
+    for (const modelValue of [0, 100]) {
+      const page = await mountVolume({ modelValue, valueText: `${modelValue} %` })
+
+      expect(part(page, 'fill').classes(), String(modelValue)).not.toContain('border-r-2')
+      expect(part(page, 'fill').classes(), String(modelValue)).toContain('bg-primary')
+      page.unmount()
+    }
+  })
+
+  it('`wide` lays label, slider and value in one row from md up', async () => {
+    const page = await mountVolume({ wide: true })
+
+    expect(page.get('[data-slider="volume"]').classes()).toEqual(expect.arrayContaining(['md:grid-cols-[190px_minmax(0,1fr)_52px]', 'md:[grid-template-areas:"l_s_v"]']))
+  })
+
+  it('leaves the plain look as it was', async () => {
+    const page = await mountSlider()
+
+    expect(page.find('[data-slider="volume"]').exists()).toBe(false)
+    expect(input(page).classes()).toEqual(expect.arrayContaining(['h-11', 'w-full', 'appearance-none']))
+  })
+})

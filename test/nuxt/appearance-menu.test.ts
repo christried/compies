@@ -81,7 +81,7 @@ describe('the Appearance button in the header', () => {
 
     const button = header.get(BUTTON)
     expect(button.element.parentElement!.classList).toContain('max-md:hidden')
-    const sound = header.get('button[aria-label="Ton"]')
+    const sound = header.get('button[data-tour="sound"]')
     expect(button.element.compareDocumentPosition(sound.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     page.unmount()
   })
