@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { FerrisWheel } from '@lucide/vue'
+import { reducedMotion, wheelLabelFlip } from '~/utils/common/motion'
 import { jumpTo, HISTORY_HEADING_ID } from '~/utils/event/jump'
-import { sliceFill } from '~/utils/rounds/wheel-look'
+import { sliceSpans } from '~/utils/rounds/wheel'
+import { bulbsLit } from '~/utils/rounds/wheel-bulbs'
+import { WHEEL_COLOURS, WHEEL_RADIUS, sliceFill, wheelLabelSize, wheelLabelText } from '~/utils/rounds/wheel-look'
 import type { FinishedWheelView } from '~~/shared/stage'
 
-// The uncovered wheel of a finished Event (#1031, 21-spieleabend § FinishedWheel, frames E2, E4, E5): the Lucky Wheel itself, read-only, with the games
+// The uncovered wheel of a finished Event (#1031, 21-spieleabend § FinishedWheel, frames E2, E4, E5): the Lucky Wheel's disc (WheelDisc), at rest, with the games
 // that were on it at the Finish, the same names as a list for reading, and how many games the Draws took off it. The stage lists the block only while the
 // read has the wheel and the viewer does not wait for the Award ceremony (event-stage.ts). `reveal`: the uncover arrived while this page was open, so
 // the placeholders flip to the real names once and the region says so once; a viewer who opens the page later sees the names at once.
@@ -13,11 +16,11 @@ const props = withDefaults(defineProps<{
   /** The Host's name for „{host} hat das Rad aufgedeckt“; empty or missing: „Der Host“. */
   hostName?: string
   reveal?: boolean
-  /** The server's clock in epoch ms (the page's useServerClock); the wheel stands still, so a local clock does too. */
+  /** The server's clock in epoch ms (the page's useServerClock), for the bulbs' pattern at mount; the wheel stands still, so a local clock does too. */
   serverNow?: () => number
 }>(), { hostName: undefined, reveal: false, serverNow: () => Date.now() })
 
-const { t } = useI18n()
+const { t, tm, rt } = useI18n()
 const headingId = useId()
 
 const count = computed(() => props.wheel.slices.length)
@@ -26,8 +29,44 @@ const host = computed(() => props.hostName || t('countdown.hostFallback'))
 const names = computed(() => props.wheel.slices.map(slice => slice.name))
 const wheelLabel = computed(() => (empty.value ? t('wheel.finished.ariaEmpty') : t('wheel.finished.aria', { n: count.value, games: names.value.join(', ') }, count.value)))
 const drawnLine = computed(() => (empty.value ? t('wheel.finished.drawnAll', { n: props.wheel.drawn }, props.wheel.drawn) : t('wheel.finished.drawn', { n: props.wheel.drawn }, props.wheel.drawn)))
-/** What the Lucky Wheel draws: the games without a spin; nothing of the wheel is hidden any more. */
-const wheelView = computed(() => ({ count: count.value, slices: props.wheel.slices, spin: null }))
+// The disc at rest: no spin, no flapper, no Compibert, nothing to press. Its bulbs show the pattern of the moment it mounts and stand still (all lit
+// under Reduced motion), and its labels stand upright, since it never turns.
+const spans = computed(() => sliceSpans(count.value, -1, 0))
+const fills = computed(() => spans.value.map((_, index) => sliceFill(index, count.value)))
+const bulbs = ref(bulbsLit(null, null, false))
+onMounted(() => (bulbs.value = bulbsLit(null, props.serverNow(), reducedMotion())))
+
+/** A label as drawn and its size (#263). */
+const labelOf = (text: string) => ({ text: wheelLabelText(text), size: wheelLabelSize(wheelLabelText(text), count.value) })
+// The placeholders a Member saw before the uncover: the copy's list in its order, one per slice, and „???“ past its end (#949, as LuckyWheel draws them).
+const placeholders = computed(() => (tm('wheel.placeholders') as unknown as Parameters<typeof rt>[0][]).map(message => rt(message)))
+const placeholderAt = (index: number) => placeholders.value[index] ?? t('wheel.placeholderQ')
+
+/**
+ * A label, upright: the right half reads outward from the hub as the live wheel does, the left half is turned half a turn and reads inward, so no
+ * name stands on its head. The wheel never turns, so this holds.
+ */
+function upright(index: number): { transform: string, x: number, anchor: 'start' | 'end' } {
+  const span = spans.value[index]!
+  const middle = (span.start + span.end) / 2
+  return middle > 180
+    ? { transform: `rotate(${middle + 90} 200 200)`, x: 200 - (WHEEL_RADIUS - 12), anchor: 'start' }
+    : { transform: `rotate(${middle - 90} 200 200)`, x: 200 + WHEEL_RADIUS - 12, anchor: 'end' }
+}
+
+// The uncover, live: the placeholders stand over the real names until their flip, then go. A viewer who opens the page later gets no `reveal`.
+const root = useTemplateRef<HTMLElement>('root')
+const flipping = ref(props.reveal && count.value > 0)
+onMounted(() => {
+  if (!flipping.value) return
+  const animations = props.wheel.slices.flatMap((_, index) => {
+    const outgoing = root.value?.querySelector(`[data-flip-out="${index}"]`)
+    const incoming = root.value?.querySelector(`[data-flip-in="${index}"]`)
+    return outgoing && incoming ? wheelLabelFlip(outgoing, incoming, index) : []
+  })
+  if (animations.length === 0) flipping.value = false
+  else void Promise.all(animations.map(animation => animation.finished)).catch(() => {}).finally(() => (flipping.value = false))
+})
 
 // One polite announcement when the wheel appears live: the region is in the DOM first, its text comes after the mount, so a screen reader reads it.
 const live = ref('')
@@ -38,6 +77,7 @@ onMounted(() => {
 
 <template>
   <section
+    ref="root"
     :aria-labelledby="headingId"
     class="flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink shadow-card md:px-4.5 md:pt-4 md:pb-4.5"
   >
@@ -74,15 +114,48 @@ onMounted(() => {
         >
           {{ t('wheel.finished.empty') }}
         </span>
-        <LuckyWheel
+        <WheelDisc
           v-else
-          read-only
-          :reveal="reveal"
-          :wheel="wheelView"
-          :hidden="false"
-          :is-host="false"
-          :server-now="serverNow"
-        />
+          :spans="spans"
+          :fills="fills"
+          :angle="0"
+          :bulbs="bulbs"
+          :flapper-angle="null"
+        >
+          <!-- The labels turn from the placeholders on a live uncover: the flip animates each text, so the placement is on the group around it (a CSS
+               transform would replace a text's own `transform`). -->
+          <!-- eslint-disable vue/multiline-html-element-content-newline -- SVG text in a slot, which the rule takes for HTML: a line break would be part of the label -->
+          <template #label="{ index }">
+            <g :transform="upright(index).transform">
+              <text
+                :data-testid="`wheel-label-${index}`"
+                :data-flip-in="flipping ? index : undefined"
+                :x="upright(index).x"
+                y="200"
+                :text-anchor="upright(index).anchor"
+                dominant-baseline="central"
+                :font-size="labelOf(names[index] ?? '').size"
+                font-weight="800"
+                :fill="WHEEL_COLOURS.ink"
+                style="transform-box: fill-box; transform-origin: center"
+              >{{ labelOf(names[index] ?? '').text }}</text>
+              <text
+                v-if="flipping"
+                :data-testid="`wheel-placeholder-${index}`"
+                :data-flip-out="index"
+                :x="upright(index).x"
+                y="200"
+                :text-anchor="upright(index).anchor"
+                dominant-baseline="central"
+                :font-size="labelOf(placeholderAt(index)).size"
+                font-weight="800"
+                :fill="WHEEL_COLOURS.ink"
+                style="transform-box: fill-box; transform-origin: center"
+              >{{ labelOf(placeholderAt(index)).text }}</text>
+            </g>
+          </template>
+          <!-- eslint-enable vue/multiline-html-element-content-newline -->
+        </WheelDisc>
       </div>
 
       <div class="flex min-w-0 flex-col gap-2.5 self-stretch">

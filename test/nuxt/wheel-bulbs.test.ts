@@ -162,10 +162,14 @@ describe('the bulbs at rest', () => {
 })
 
 describe('how often the wheel renders at rest', () => {
-  it('renders when a bulb switches and not at every frame: twice in 1.2 s', async () => {
-    let renders = 0
+  it('renders when a bulb switches and not at every frame: twice in 1.2 s, the wheel and its disc each', async () => {
+    const renders: Record<string, number> = {}
     serverMs = START
-    page = await mountSuspended(LuckyWheel, { props: { wheel: wheelOf(null), hidden: false, isHost: false, serverNow }, global: { mixins: [{ updated: () => void renders++ }] } })
+    const counted = { updated(this: { $options: { __name?: string } }) {
+      const name = this.$options.__name ?? '?'
+      renders[name] = (renders[name] ?? 0) + 1
+    } }
+    page = await mountSuspended(LuckyWheel, { props: { wheel: wheelOf(null), hidden: false, isHost: false, serverNow }, global: { mixins: [counted] } })
     await flushPromises()
 
     // 76 frames of 16 ms from an even phase: two switches (at 0.6 s and 1.2 s).
@@ -175,7 +179,7 @@ describe('how often the wheel renders at rest', () => {
       await flushPromises()
     }
 
-    expect(renders).toBe(2)
+    expect(renders).toEqual({ LuckyWheel: 2, WheelDisc: 2 })
   })
 })
 
