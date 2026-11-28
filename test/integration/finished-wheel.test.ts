@@ -8,7 +8,7 @@ import { clockToEnd, clockToStop, hostEntersResult, hostFinishes, hostSpins, pla
 
 // The uncovered wheel of a finished Event (#1031, spec #1029 § The uncover after the Finish, stories 6 to 13): once the Host has uncovered the Hidden
 // wheel, during the Session or after the Finish, every Member reads the games that were on it at the Finish with their real names (`wheelAtFinishOf`):
-// played and vetoed games are off it, a game archived after the Finish stays on it. Nothing is stored at the Finish, and no wheel without an uncover.
+// played and vetoed games are off it, a game archived before the Finish too, a game archived after the Finish stays on it. Nothing is stored at the Finish, and no wheel without an uncover.
 
 describe('The wheel of a finished Event (#1031)', () => {
   const world = hiddenWheelWorld()
@@ -27,6 +27,7 @@ describe('The wheel of a finished Event (#1031)', () => {
 
   const read = async (cookie: string, slug: string) => JSON.parse(await rawRead(cookie, slug)) as EventView
   const uncover = (slug: string) => request(`/api/e/${slug}/uncover`, { method: 'POST', headers: { cookie: hostCookie } })
+  const archive = (gameId: string) => request(`/api/games/${gameId}/archived`, { method: 'PUT', headers: { 'content-type': 'application/json', 'cookie': hostCookie }, body: JSON.stringify({ archived: true }) })
   const gameOf = async (drawId: string) => (await db.select({ gameId: draws.gameId }).from(draws).where(eq(draws.id, drawId)))[0]!.gameId
   const namesOf = (view: EventView) => view.finishedWheel?.slices.map(slice => slice.name)
 
@@ -91,11 +92,25 @@ describe('The wheel of a finished Event (#1031)', () => {
     const drawn = await playOne(slug)
     await finish(slug)
     const archived = pool.find(game => !drawn.includes(game.id))!
-    const response = await request(`/api/games/${archived.id}/archived`, { method: 'PUT', headers: { 'content-type': 'application/json', 'cookie': hostCookie }, body: JSON.stringify({ archived: true }) })
-    expect(response.status).toBe(200)
+    expect((await archive(archived.id)).status).toBe(200)
     expect((await uncover(slug)).status).toBe(200)
 
     expect(namesOf(await read(playerCookie, slug))).toContain(archived.name)
+  })
+
+  it('keeps a game the Host archived before the Finish off the wheel', async () => {
+    const { slug, a, b, more } = await runningEvent({ ...NO_WINDOW, gameCount: 1 }, 2)
+    const pool = [a, b, ...more]
+    const drawn = await playOne(slug)
+    const archived = pool.find(game => !drawn.includes(game.id))!
+    expect((await archive(archived.id)).status).toBe(200)
+    world.clock.advance(1000)
+    await finish(slug)
+    expect((await uncover(slug)).status).toBe(200)
+
+    const view = await read(playerCookie, slug)
+    expect(namesOf(view)).toEqual(by(pool, [...drawn, archived.id]))
+    expect(view.finishedWheel!.drawn).toBe(1)
   })
 
   it('keeps a wheel the Host uncovered during the Session on the finished page', async () => {
