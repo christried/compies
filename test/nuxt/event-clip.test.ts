@@ -14,7 +14,7 @@ import type { RoundGame } from '~~/shared/game'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
-import { filesReady, quiet, serveCueFiles, setUpCuePage, tearDownCuePage } from './cue-harness'
+import { filesReady, quiet, serveCueFiles, setLevel, setUpCuePage, tearDownCuePage } from './cue-harness'
 import { LARSI, restoreScreen, serve, stubScreen, viewWithSessions } from './event-page'
 import { members, SESSION, team } from './event-page-states'
 
@@ -636,5 +636,29 @@ describe('the Clip under an Emote (#670)', () => {
 
     expect(volumes).toHaveLength(before)
     expect(volumes.every(([volume]) => volume === CLIP_VOLUME)).toBe(true)
+  })
+
+  it('plays the Clip at general × Clip and ducks to half of it (#1024)', async () => {
+    localStorage.setItem('compies-volume-general', '50')
+    localStorage.setItem('compies-volume-clip', '80')
+    await mountWithClip()
+    expect(volumes.at(-1)).toEqual([40])
+
+    say('clap')
+
+    await vi.waitFor(() => expect(volumes.at(-1)).toEqual([20]))
+    await vi.waitFor(() => expect(volumes.at(-1)).toEqual([40]), { timeout: 3000 })
+    expect(volumes.every(([volume]) => volume! <= 40)).toBe(true)
+  })
+
+  it('gives a playing Clip a changed level at once (#1024)', async () => {
+    await mountWithClip()
+    expect(volumes.at(-1)).toEqual([CLIP_VOLUME])
+
+    await setLevel('clip', 30)
+    expect(volumes.at(-1)).toEqual([30])
+
+    await setLevel('general', 50)
+    expect(volumes.at(-1)).toEqual([15])
   })
 })
