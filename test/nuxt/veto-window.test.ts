@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import VetoWindow from '~/components/VetoWindow.vue'
+import VetoWindow from '~/components/rounds/VetoWindow.vue'
 import type { BoardTeam } from '~~/shared/event'
 import type { SpinView, VetoDrawView, VetoView, WheelView } from '~~/shared/stage'
 import { windowMsFor } from '../draw-offsets'

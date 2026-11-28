@@ -2,9 +2,9 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, type PropType } from 'vue'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import CeremonyLayer from '~/components/CeremonyLayer.vue'
-import ShareDialog from '~/components/ShareDialog.vue'
-import { loadGsap } from '~/utils/gsap'
+import CeremonyLayer from '~/components/ceremony/CeremonyLayer.vue'
+import ShareDialog from '~/components/event/ShareDialog.vue'
+import { loadGsap } from '~/utils/common/gsap'
 import { CEREMONY_GAGS, CEREMONY_LEAD_MS, ceremonyTimeline, type CeremonyGag } from '~~/shared/ceremony'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { CeremonyView } from '~~/shared/stage'
@@ -19,7 +19,7 @@ import { motion } from './motion'
 // A test can make the GSAP chunk fail to load, hold it back (`hold`: a promise the chunk waits for) or make the run's build throw.
 const chunk = vi.hoisted(() => ({ fail: false, loads: 0, hold: null as Promise<unknown> | null, buildFails: false }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     chunk.loads++
     if (chunk.hold) await chunk.hold
@@ -27,8 +27,8 @@ mockNuxtImport('loadGsap', async () => {
     return real()
   }
 })
-vi.mock('~/utils/ceremony-run', async (importOriginal) => {
-  const original = await importOriginal<typeof import('~/utils/ceremony-run')>()
+vi.mock('~/utils/ceremony/ceremony-run', async (importOriginal) => {
+  const original = await importOriginal<typeof import('~/utils/ceremony/ceremony-run')>()
   return {
     ...original,
     buildRun: ((...args: Parameters<typeof original.buildRun>) => {

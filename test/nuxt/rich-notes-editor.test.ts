@@ -1,6 +1,6 @@
 import { Editor, getSchema } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createNotesExtensions } from '~/utils/notes-extensions'
+import { createNotesExtensions } from '~/utils/notes/notes-extensions'
 import { parseNotes } from '~~/shared/notes-doc'
 
 // The notes editor (#454, ADR 0019): the extension list's schema is the shared module's list, what is pasted is narrowed to it, and the component

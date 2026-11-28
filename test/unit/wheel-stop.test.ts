@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bezier } from '~/utils/wheel'
-import { cardPop, labelPop, popOver } from '~/utils/wheel-stop'
+import { bezier } from '~/utils/rounds/wheel'
+import { cardPop, labelPop, popOver } from '~/utils/rounds/wheel-stop'
 
 // The pops at the stop (#523, 04-motion § Lucky Wheel `stop`): the drawn label `scaleY 0 -> 1.25 -> 1` and the result card
 // `scale .6 -> 1.08 -> 1` with its opacity, each 0.42 s on `EASE.pop` over the whole run, three keyframes at the eased progress 0, 0.5 and 1

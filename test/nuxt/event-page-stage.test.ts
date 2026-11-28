@@ -1,6 +1,6 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshEvent } from '~/composables/useEventView'
+import { refreshEvent } from '~/composables/event/useEventView'
 import type { RoundGame } from '~~/shared/game'
 import type { RoundView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'

@@ -1,7 +1,7 @@
 import { Crown, Lock, Swords, Users } from '@lucide/vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import RadioCardGroup from '~/components/RadioCardGroup.vue'
+import RadioCardGroup from '~/components/form/RadioCardGroup.vue'
 
 // RadioCardGroup (02-components § RadioCardGroup): big choice cards in a radio group. A locked option shows
 // „Bald verfügbar“, carries aria-disabled and can be chosen neither by click nor by keyboard.

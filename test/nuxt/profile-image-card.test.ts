@@ -3,7 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, getHeader, readRawBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProfilePage from '~/pages/profil.vue'
-import { ImageConversionError } from '~/utils/image-resize'
+import { ImageConversionError } from '~/utils/common/image-resize'
 import { CENTRE_CROP, PROFILE_IMAGE_TARGET } from '~~/shared/image'
 import { kitty, signInAs } from './auth'
 
@@ -12,7 +12,7 @@ import { kitty, signInAs } from './auth'
 
 // The canvas does the real work (needs a browser); the card only sees a Blob.
 const toCardWebp = vi.hoisted(() => vi.fn())
-vi.mock('~/utils/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
+vi.mock('~/utils/common/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
 
 const withPicture = { ...kitty, image: 'https://example.com/kitty_tv.png' }
 const uploaded = '/api/images/profile-abcdefghijklmnop.webp'

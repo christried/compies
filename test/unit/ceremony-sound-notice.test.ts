@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ceremonyAwaitsSound } from '../../app/utils/ceremony'
+import { ceremonyAwaitsSound } from '../../app/utils/ceremony/ceremony'
 import { PHASES, type Phase } from '../../shared/phase'
 import { defaultSettings } from '../../shared/settings'
 import type { CeremonyView } from '../../shared/stage'

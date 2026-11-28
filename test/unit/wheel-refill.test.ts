@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sliceSpans } from '~/utils/wheel'
-import { refillAt, refillPlan, type RestSlice } from '~/utils/wheel-refill'
+import { sliceSpans } from '~/utils/rounds/wheel'
+import { refillAt, refillPlan, type RestSlice } from '~/utils/rounds/wheel-refill'
 
 // The refill (#524, 04-motion § Lucky Wheel, put back and refill): when the games on a resting wheel change, the slices that stay move to
 // their new places over 0.6 s on `EASE.io`, a new slice scales in over 0.3 s on `EASE.pop`, a slice that leaves closes over the 0.6 s, and

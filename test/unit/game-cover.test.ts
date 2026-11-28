@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gameCover } from '../../app/utils/game-cover'
+import { gameCover } from '../../app/utils/library/game-cover'
 
 // The picture of a game, as a tile, a card and the game dialog show it (#443): the image, else the Clip's YouTube thumbnail, else none.
 

@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import DateTimeField from '~/components/DateTimeField.vue'
-import TagInput from '~/components/TagInput.vue'
-import TextField from '~/components/TextField.vue'
+import DateTimeField from '~/components/form/DateTimeField.vue'
+import TagInput from '~/components/library/TagInput.vue'
+import TextField from '~/components/form/TextField.vue'
 import { TAG_MAX, type GameTag } from '~~/shared/game'
 
 // The surface and border of a text-like field (#362): a TagInput's box and a TextField's input wear the same chrome,

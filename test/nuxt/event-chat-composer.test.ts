@@ -2,7 +2,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import type { RoomSocketOptions } from '~/utils/room-socket'
+import type { RoomSocketOptions } from '~/utils/event/room-socket'
 import type { Message } from '~~/shared/chat'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'

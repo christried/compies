@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
-import EventStepper from '~/components/stepper/EventStepper.vue'
-import { useStepperPill } from '~/composables/useStepperPill'
+import EventStepper from '~/components/setup/EventStepper.vue'
+import { useStepperPill } from '~/composables/setup/useStepperPill'
 
 // The stepper's layout (#144): step list on desktop, progress bar, sticky footer and info sheet on phones. Both
 // layouts are in the markup; CSS shows one of them, so the tests read each by its own landmark.

@@ -2,8 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import RevealPopover from '~/components/RevealPopover.vue'
-import { useRevealPopover } from '~/composables/useRevealPopover'
+import RevealPopover from '~/components/common/RevealPopover.vue'
+import { useRevealPopover } from '~/composables/common/useRevealPopover'
 
 // The shared „a trigger opens a popover“ behaviour (#616): a mouse resting on the trigger opens it and leaving closes it after 120 ms, the
 // focus opens it too, a click pins it until a click outside, a second click or Esc, and Esc, a scroll and a resize close it.

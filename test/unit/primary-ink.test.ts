@@ -28,7 +28,7 @@ describe('text on the primary fill', () => {
   })
 })
 
-// The icon chip of a notice (`CHIP` in app/utils/notice.ts) draws its icon in the on-token of its fill. The info chip had
+// The icon chip of a notice (`CHIP` in app/utils/common/notice.ts) draws its icon in the on-token of its fill. The info chip had
 // `text-ink`: 2.54:1 on the Dunkel blue. Its on-token is ink in Hell, so the swap changes nothing there; the other three
 // tones already had theirs.
 describe('the icon chip of a notice', () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isInviteLinkPath } from '~/utils/auth-guard'
+import { isInviteLinkPath } from '~/utils/profile/auth-guard'
 
 // `/e/…` carries two links (ADR 0006): the Invite link `/e/<slug>-<token>` goes to InviteEntry (#10), the Event
 // link `/e/<slug>` to the Event page.

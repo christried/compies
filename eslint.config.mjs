@@ -15,7 +15,7 @@ const recordCast = {
 // every Web Animation for a fraction of a millisecond on production from 0.5 to 0.10 (#370). motionMs() parses the unit.
 const durationToken = {
   selector: 'CallExpression[callee.name="motionToken"][arguments.0.value=/^--cp-dur-/]',
-  message: 'Read a duration token with motionMs() from app/utils/motion.ts, which parses ms and s (#370).',
+  message: 'Read a duration token with motionMs() from app/utils/common/motion.ts, which parses ms and s (#370).',
 }
 
 export default withNuxt(
@@ -86,7 +86,7 @@ export default withNuxt(
   },
   {
     // The mascot and the Standings keep their one-word names from the design handoff.
-    files: ['app/components/Compibert.vue', 'app/components/Leaderboard.vue'],
+    files: ['app/components/compibert/Compibert.vue', 'app/components/standings/Leaderboard.vue'],
     rules: { 'vue/multi-word-component-names': 'off' },
   },
 )

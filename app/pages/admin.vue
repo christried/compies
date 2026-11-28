@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AdminView } from '~~/shared/admin'
-import { canSeeAdmin } from '~/utils/construction'
-import { ADMIN_KEY } from '~/utils/event-data'
+import { canSeeAdmin } from '~/utils/construction/construction'
+import { ADMIN_KEY } from '~/utils/event/event-data'
 
 // The Admin page (#682, spec #938, screen 26 „Plattform-Admin“): the Platform admin's page, in the hub shell. It reads once on load and again when the Platform
 // admin returns to the tab, as Home does (ADR 0001), so a User who just signed in shows up without a reload and the page polls nothing. The sections are components:

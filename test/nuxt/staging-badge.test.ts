@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
-import StagingBadge from '~/components/StagingBadge.vue'
+import StagingBadge from '~/components/shell/StagingBadge.vue'
 
 // The flag is set at build time (nuxt.config.ts, #178); the test sets it the way the build would.
 describe('StagingBadge (#178)', () => {

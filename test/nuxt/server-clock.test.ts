@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { CLOCK_READY_GRACE_MS, useServerClock } from '~/composables/useServerClock'
-import { useServerTicker } from '~/composables/useServerTicker'
+import { CLOCK_READY_GRACE_MS, useServerClock } from '~/composables/event/useServerClock'
+import { useServerTicker } from '~/composables/event/useServerTicker'
 import { envelope, type ClientMessage, type Envelope, type RoomMessage, type RoomMessageType } from '~~/shared/realtime'
 
 // The server's clock on the client (#162, spec #153 § Clock sync): six probes on every open, the offset of the fastest

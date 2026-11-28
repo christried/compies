@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import CeremonyPersonCell from '~/components/CeremonyPersonCell.vue'
-import type { CeremonyPerson } from '~/utils/ceremony'
+import CeremonyPersonCell from '~/components/ceremony/CeremonyPersonCell.vue'
+import type { CeremonyPerson } from '~/utils/ceremony/ceremony'
 
 // The person cell of the Award ceremony (#328, review 0.9 S4 and F7): the picture, the name and the „+N“ of one person of a Winner. A cell
 // (`cells()` in Siegerehrung Unentschieden.dc.html) has the Team ring, the name and a 2.5 px „+N“ circle at 0.3 of the size; a grid card's

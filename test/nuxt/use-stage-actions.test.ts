@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { useStageActions } from '~/composables/useStageActions'
+import { useStageActions } from '~/composables/event/useStageActions'
 
 // The Host's and the Players' changes on the stage (#257, B3): each one posts to its path, and a refused one shows the
 // shared error copy. The page holds no request string; these paths are the server's. Each test gets its own slug:

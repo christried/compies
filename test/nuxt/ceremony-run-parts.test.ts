@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runPartsOf } from '~/utils/ceremony-run'
+import { runPartsOf } from '~/utils/ceremony/ceremony-run'
 
 // The parts the Pokal-Lauf moves (#312, #314): the stage's `data-part` hooks. A missing one makes `runPartsOf` null, so the layer builds no run
 // and the static end frame stays. The share row (#314) is one of them. It needs a DOM, which the unit project (node) has none of.

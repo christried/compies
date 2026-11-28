@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import de from '~~/i18n/locales/de.json'
-import type { Translate } from '../../app/utils/settings-summary'
-import { shareFileName, shareImageCopy } from '../../app/utils/share-image'
+import type { Translate } from '../../app/utils/setup/settings-summary'
+import { shareFileName, shareImageCopy } from '../../app/utils/event/share-image'
 
 /** vue-i18n's `t` for the cases the adapter needs: named values and „einzahl | mehrzahl“ by the plural argument. */
 const t: Translate = (key, named = {}, plural) => {

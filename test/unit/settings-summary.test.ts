@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import de from '~~/i18n/locales/de.json'
-import { modeText, pointsText, settingsSentence, summaryRows, type Translate } from '../../app/utils/settings-summary'
+import { modeText, pointsText, settingsSentence, summaryRows, type Translate } from '../../app/utils/setup/settings-summary'
 import { defaultSettings, type EventSettings } from '../../shared/settings'
 
 // The sentence and the key/value list that the Fertig screen (#144) and later the Event page (#148) show.

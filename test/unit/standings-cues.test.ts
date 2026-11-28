@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { COUNT_TICK_MS, countAt, countTicks } from '../../app/utils/count-up'
-import { STAMP_DELAY_MS } from '../../app/utils/motion'
-import { CUE_IDS, CUE_GROUPS, claimCues, cueFilesOf, standingsCues, type ArrivalCue, type CueId, type StandingsCueInput } from '../../app/utils/sound-cues'
+import { COUNT_TICK_MS, countAt, countTicks } from '../../app/utils/common/count-up'
+import { STAMP_DELAY_MS } from '../../app/utils/common/motion'
+import { CUE_IDS, CUE_GROUPS, claimCues, cueFilesOf, standingsCues, type ArrivalCue, type CueId, type StandingsCueInput } from '../../app/utils/sound/sound-cues'
 import type { StandingView } from '../../shared/stage'
 
 // The Standings' sounds (#741, spec #718): which cue is due how long after the sequence starts, from ranks, points and team positions only.

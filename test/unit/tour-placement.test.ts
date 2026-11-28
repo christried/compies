@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { placeTour, TOUR_LAYOUT, TOUR_NARROW_BELOW, type TourPlacementInput, type TourThing } from '../../app/utils/tour-placement'
+import { placeTour, TOUR_LAYOUT, TOUR_NARROW_BELOW, type TourPlacementInput, type TourThing } from '../../app/utils/tour/tour-placement'
 
 // Where the Tour's bubble stands and where its hole is (#460): one pure function, the port of `lay()` of
 // `docs/design_handoff_compies/reference/RundgangStage.dc.html`. The literals below are what that function gives for these windows and things.

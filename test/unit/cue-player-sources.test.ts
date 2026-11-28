@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createCuePlayer } from '../../app/utils/cue-player'
-import type { Cue, CueId } from '../../app/utils/sound-cues'
+import { createCuePlayer } from '../../app/utils/sound/cue-player'
+import type { Cue, CueId } from '../../app/utils/sound/sound-cues'
 import { bytesOf, FakeAudioContext } from '../fake-audio'
 
 // What the cue player of #743 (spec #718 § Engine changes) added to the player of #531: a rate a cue is started at, plans by source (the read's

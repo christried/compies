@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildRun, runGeometry, runPartsOf, type RunBox } from '~/utils/ceremony-run'
-import type { RigState } from '~/utils/compibert-rig'
-import type { Box } from '~/utils/ceremony-tie-run'
-import { loadGsap } from '~/utils/gsap'
-import { ceremonyCuePlan } from '~/utils/sound-cues'
+import { buildRun, runGeometry, runPartsOf, type RunBox } from '~/utils/ceremony/ceremony-run'
+import type { RigState } from '~/utils/compibert/compibert-rig'
+import type { Box } from '~/utils/ceremony/ceremony-tie-run'
+import { loadGsap } from '~/utils/common/gsap'
+import { ceremonyCuePlan } from '~/utils/sound/sound-cues'
 import { CEREMONY_ROW_MS, CHIP_STEP_MS, ceremonyTimeline } from '~~/shared/ceremony'
 
 // The Pokal-Lauf's easing and duration (CODING_STANDARDS § Motion, ADR 0015, S1 of the 0.9 review): the tweens of the built timeline carry the
