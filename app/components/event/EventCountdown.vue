@@ -100,7 +100,7 @@ const timerText = computed(() => {
   if (view === 'done') return t('countdown.sr.timerDone')
   if (view === 'ready') {
     const title = props.countdown.title
-    return title === null ? t('countdown.sr.timerReady', { duration: durationSet.value }) : t('countdown.sr.timer_ready_titled', { duration: durationSet.value, title })
+    return title === null ? t('countdown.sr.timerReady', { duration: durationSet.value }) : t('countdown.sr.timerReadyTitled', { duration: durationSet.value, title })
   }
   return t(view === 'paused' ? 'countdown.sr.timerPaused' : 'countdown.sr.timer', { duration: words(s) })
 })

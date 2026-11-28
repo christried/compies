@@ -1869,7 +1869,7 @@
     "sr": {
       "timer": "Noch {duration}",
       "timerReady": "Countdown gestellt auf {duration}",
-      "timer_ready_titled": "{title}: Countdown gestellt auf {duration}",
+      "timerReadyTitled": "{title}: Countdown gestellt auf {duration}",
       "timerPaused": "Pausiert, noch {duration}",
       "timerDone": "Zeit ist um"
     },
@@ -1880,11 +1880,11 @@
       "final": "Noch 10 Sekunden.",
       "done": "Zeit ist um.",
       "reset": "Countdown zurückgesetzt: {duration}.",
-      "set_titled": "Countdown „{title}“ gestellt: {duration}.",
-      "running_titled": "Countdown „{title}“ läuft. Noch {duration}.",
-      "paused_titled": "Countdown „{title}“ pausiert. Noch {duration}.",
-      "done_titled": "Zeit ist um: {title}.",
-      "reset_titled": "Countdown „{title}“ zurückgesetzt: {duration}."
+      "setTitled": "Countdown „{title}“ gestellt: {duration}.",
+      "runningTitled": "Countdown „{title}“ läuft. Noch {duration}.",
+      "pausedTitled": "Countdown „{title}“ pausiert. Noch {duration}.",
+      "doneTitled": "Zeit ist um: {title}.",
+      "resetTitled": "Countdown „{title}“ zurückgesetzt: {duration}."
     },
     "nMinutes": "{n} Minute | {n} Minuten",
     "nSeconds": "{n} Sekunde | {n} Sekunden"
