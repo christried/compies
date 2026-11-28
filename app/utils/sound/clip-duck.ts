@@ -6,11 +6,15 @@ import { CUE_LENGTHS } from './cue-lengths'
 // TypeScript, no Vue and no DOM: the cue player tells `note` which cue sounds (`onSounding`), the Clip overlay hands `attach` the player's
 // `setVolume`. The duck sets the volume only: it never mutes or unmutes, so a muted Clip stays muted and a blocked phone's tap unmutes into
 // the lowered volume. It lives on the page's one duck, so it is local to the device and sends nothing.
+//
+// The Clip's level (#1024, spec #1029 § Volume): the Volume's general × Clip (`clipVolume` of volume.ts), which `provideClipDuck` hands in and
+// changes with `setClipVolume`. The duck's level and its tunables are shares of it in percent, so the duck lowers to half of the Clip's level
+// whatever it is, and the sink is given the share times the level. At a level of 100 the sink gets the numbers from before.
 
-// The tunables, all of them, and nowhere else: a tuning by ear edits these lines only.
-/** The Clip's normal volume: YouTube's default, which nothing else in the app sets. */
+// The tunables, all of them, and nowhere else: a tuning by ear edits these lines only. The two volumes are percent of the Clip's level (#1024).
+/** The Clip's normal volume: all of the Clip's level, which is YouTube's default of 100 at the Volume's defaults. */
 export const CLIP_VOLUME = 100
-/** The volume while a ducking cue sounds: a starting value, about -6 dB (the scale's curve is undocumented). */
+/** The volume while a ducking cue sounds, as a share of the Clip's level: a starting value, about -6 dB (the scale's curve is undocumented). */
 export const DUCK_VOLUME = 50
 /** From the normal volume to `DUCK_VOLUME`, counted from the cue's start with no lead-in. */
 export const DUCK_DOWN_MS = 100
@@ -59,20 +63,24 @@ export interface ClipDuck {
    * an earlier visit, and a player made during a duck starts lowered). One sink at a time: a new attach replaces the old. Returns the detach.
    */
   attach: (sink: (volume: number) => void) => () => void
-  /** The level now, a float between the duck volume and `CLIP_VOLUME`. */
+  /** The Clip's level, 0 to 100 (general × Clip, #1024): the sink is given the new volume at once, at rest and during a duck. */
+  setClipVolume: (volume: number) => void
+  /** The level now, a float between the duck volume and `CLIP_VOLUME`: a share of the Clip's level in percent, not what the sink is given. */
   readonly level: number
   /** Stops the timer and lets go of the sink. */
   dispose: () => void
 }
 
-export function createClipDuck(options: { config?: DuckConfig, now?: () => number } = {}): ClipDuck {
+export function createClipDuck(options: { config?: DuckConfig, now?: () => number, clipVolume?: number } = {}): ClipDuck {
   const config = options.config ?? DEFAULT_DUCK_CONFIG
   const now = options.now ?? (() => performance.now())
+  /** The Clip's level, 0 to 100: what the sink gets at rest. */
+  let clipVolume = options.clipVolume ?? CLIP_VOLUME
   let level = CLIP_VOLUME
   let sounds: Sounding[] = []
   let sink: ((volume: number) => void) | null = null
-  /** The last whole number the sink was given, so a tick that moves the level by less than one gives it nothing. */
-  let sent = CLIP_VOLUME
+  /** The last whole number the sink was given, so a tick that moves the volume by less than one gives it nothing. */
+  let sent = Math.round(clipVolume)
   let timer: ReturnType<typeof setInterval> | null = null
   let lastTick = 0
 
@@ -82,16 +90,23 @@ export function createClipDuck(options: { config?: DuckConfig, now?: () => numbe
     timer = null
   }
 
+  /** What the sink is given: the duck's share of the Clip's level, as a whole number. */
+  const volumeNow = () => Math.round(level / CLIP_VOLUME * clipVolume)
+
+  /** Gives the sink the volume now when it differs from the last one it was given. */
+  function send() {
+    const rounded = volumeNow()
+    if (rounded === sent) return
+    sent = rounded
+    sink?.(rounded)
+  }
+
   function tick() {
     const at = now()
     sounds = sounds.filter(sound => sound.endMs > at)
     level = duckStep(level, duckHeld(sounds, at), at - lastTick, config)
     lastTick = at
-    const rounded = Math.round(level)
-    if (rounded !== sent) {
-      sent = rounded
-      sink?.(rounded)
-    }
+    send()
     if (sounds.length === 0 && level === CLIP_VOLUME) stop()
   }
 
@@ -106,11 +121,15 @@ export function createClipDuck(options: { config?: DuckConfig, now?: () => numbe
     },
     attach(next) {
       sink = next
-      sent = Math.round(level)
+      sent = volumeNow()
       next(sent)
       return () => {
         if (sink === next) sink = null
       }
+    },
+    setClipVolume(volume) {
+      clipVolume = volume
+      send()
     },
     get level() {
       return level
