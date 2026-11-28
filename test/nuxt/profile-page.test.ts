@@ -327,6 +327,9 @@ describe('the Profil page', () => {
       const named = (input: HTMLInputElement) => document.querySelector(`label[for="${input.id}"]`)!.textContent!.trim()
       expect(ranges(card).map(named)).toEqual(['Allgemein', 'Emotes', 'Clip'])
       expect(ranges(card).map(input => input.value)).toEqual(['100', '100', '100'])
+      // From md up each slider is one row, indented to the text column (21-spieleabend § SettingsCard, frame C6).
+      for (const input of ranges(card)) expect(input.closest('[data-slider="volume"]')!.classList).toContain('md:grid-cols-[190px_minmax(0,1fr)_52px]')
+      expect(ranges(card)[0]!.closest('[role="group"]')!.parentElement!.classList).toContain('pl-[70px]')
 
       await headerSound(page).trigger('click')
       await flushPromises()
