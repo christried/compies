@@ -113,6 +113,20 @@ describe('The wheel of a finished Event (#1031)', () => {
     expect(view.finishedWheel!.drawn).toBe(1)
   })
 
+  it('counts a game drawn and played, then archived before the Finish, as drawn', async () => {
+    const { slug, a, b, more } = await runningEvent({ ...NO_WINDOW, gameCount: 1 }, 2)
+    const pool = [a, b, ...more]
+    const drawn = await playOne(slug)
+    expect((await archive(drawn[0]!)).status).toBe(200)
+    world.clock.advance(1000)
+    await finish(slug)
+    expect((await uncover(slug)).status).toBe(200)
+
+    const view = await read(playerCookie, slug)
+    expect(namesOf(view)).toEqual(by(pool, drawn))
+    expect(view.finishedWheel!.drawn).toBe(1)
+  })
+
   it('keeps a wheel the Host uncovered during the Session on the finished page', async () => {
     const { slug, a, b, more } = await runningEvent({ ...NO_WINDOW, gameCount: 1 }, 2)
     const drawn = await playOne(slug)
