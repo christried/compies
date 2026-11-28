@@ -197,7 +197,7 @@ The time after a Draw's stop (or after the Host sets a game) in which every Part
 _Avoid_: Veto round, voting time, grace period
 
 **Clip**:
-The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute or close it on their own device, and a Party can cast its Veto while it plays.
+The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
 _Avoid_: Trailer, preview, video
 
 **Veto allowance**:
@@ -334,7 +334,11 @@ _Avoid_: Theme, colour mode, dark mode
 
 **Sound**:
 Whether a device plays the app's sound. It belongs to the device, not to the User (UI: Ton).
-_Avoid_: Mute, volume
+_Avoid_: Mute, volume (the Volume is how loud; Sound is whether)
+
+**Volume**:
+How loud a device plays the app's sound while Sound is on: one general level for everything, and under it one for the Emotes and one for the Clip. It belongs to the device, not to the User (UI: Lautstärke).
+_Avoid_: Loudness, level (alone), mute
 
 **Reduced motion**:
 Whether a device shows the calm variants of the app's large animations. It belongs to the device, and a device that asks for less motion itself always gets them (UI: Weniger Bewegung).
