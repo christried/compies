@@ -32,9 +32,11 @@ describe('useSound().volumes', () => {
     clearStorage()
     // A fresh app state, as after a reload.
     useState('sound-volumes').value = { general: 100, emotes: 100, clip: 100 }
+    useState('sound-volumes-loaded').value = false
   })
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     clearStorage()
   })
 
@@ -75,12 +77,11 @@ describe('useSound().volumes', () => {
   })
 
   it('keeps a change until the reload when the storage is blocked, without an error', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    // A stand-in: a spy on Storage.prototype does not block this environment's localStorage.
+    const blocked = () => {
       throw new Error('SecurityError')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('SecurityError')
-    })
+    }
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
     const { wrapper, sound } = await mountReader()
     expect(wrapper.text()).toBe('100/100/100')
 
@@ -90,6 +91,26 @@ describe('useSound().volumes', () => {
     expect(wrapper.text()).toBe('20/100/100')
     const another = await mountReader()
     expect(another.wrapper.text()).toBe('20/100/100')
+  })
+
+  it('keeps a change until the reload where the storage reads but refuses writes, for a reader that mounts later too', async () => {
+    // A storage that reads what it holds and refuses every write, as a full or write-protected one does.
+    const held = new Map([['compies-volume-emotes', '70']])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => held.get(key) ?? null,
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+    })
+    const { wrapper, sound } = await mountReader()
+    expect(wrapper.text()).toBe('100/70/100')
+
+    expect(() => sound().setVolume('emotes', 30)).not.toThrow()
+    await flushPromises()
+
+    const another = await mountReader()
+    expect(another.wrapper.text()).toBe('100/30/100')
+    expect(wrapper.text()).toBe('100/30/100')
   })
 
   it('keeps the levels while Sound is off', async () => {
