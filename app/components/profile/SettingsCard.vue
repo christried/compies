@@ -62,7 +62,10 @@ async function resetTour() {
             />
           </template>
         </SettingsRow>
-        <VolumeSliders class="pr-4 pb-3 pl-[70px]" />
+        <VolumeSliders
+          wide
+          class="pr-4 pb-3 pl-[70px]"
+        />
       </div>
 
       <SettingsRow
