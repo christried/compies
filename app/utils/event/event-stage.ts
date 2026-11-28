@@ -18,12 +18,12 @@ export type PageKind = 'setup' | 'poll' | 'teams' | 'running' | 'between' | 'don
  * `sessionNeeded`: the Host's notice that the last game needs a new Session. `setup`: the Event is not set up. `poll`: the Date poll. `pool`: the Host's live pool warning (#234).
  * `wheel`: the Lucky Wheel (#229). `rounds`: the open Rounds. `standings`: the Standings (#274). `history`: the Spielverlauf of the finished stage (#277). `countdown`: the Countdown (#236). `coin`: the Coin flip (#235).
  * `board`: the Game board. `cards`: the Sessions and „So wird gespielt“. `stay`: the teams stay between two Sessions.
- * `pending`: the finished stage's card that says the Award ceremony is still to come (#445).
+ * `pending`: the finished stage's card that says the Award ceremony is still to come (#445). `finishedWheel`: the finished Event's uncovered wheel, read-only (#1031).
  */
-export type Block = 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending'
+export type Block = 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel'
 
 // `end` is required: the page reads it for the Standings and the finish (#274, #288). `rounds` and `results` are optional: the Host dock has neither, and a missing list counts as none (#278, #441). `ceremonyShown` is optional too, and a view without it counts as shown (#445); `ceremonyHeld` is the viewer's own hold, set by the page only.
-export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
+export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
 
 /** A block takes its new place this long after its moment (#441), so the news is on the page before the stage moves under the viewer. */
 export const RISE_DELAY_MS = 500
@@ -133,6 +133,9 @@ const PIECES: StagePiece[] = [
   },
   // The Spielverlauf, the Rounds with their Results, on the finished stage only (#277). It needs the first Result, which a finished Event has.
   { block: 'history', at: { finished: 5 }, present: (view, ctx) => played(view) && !ctx.waiting },
+  // The uncovered wheel of a finished Event (#1031, 21-spieleabend § HostDock and Stage): what was left after what was played, so right after the Spielverlauf. The read has it
+  // once the Host uncovered the Hidden wheel, during the Session or after the Finish; it waits for the Award ceremony like the Standings and the Spielverlauf (#445).
+  { block: 'finishedWheel', at: { finished: 6 }, present: (view, ctx) => Boolean(view.finishedWheel) && !ctx.waiting },
   // The Host's pool warning (#234) comes after the drawn Round: wheel and open Rounds first (story 15, review 0.7 F12). The data decides who has it: the read sends it to the Host.
   { block: 'pool', at: { running: 7 }, present: view => Boolean(view.setGame?.poolWarning) },
   // The Countdown (#236), under the Rounds.
@@ -150,7 +153,7 @@ const PIECES: StagePiece[] = [
   // The teams stay between two Sessions.
   { block: 'stay', at: { between: 7 } },
   // The Sessions and „So wird gespielt“, read-only already in a finished Event (#277).
-  { block: 'cards', at: { setup: 6, poll: 5, teams: 6, running: 12, between: 6, done: 7, finished: 6 } },
+  { block: 'cards', at: { setup: 6, poll: 5, teams: 6, running: 12, between: 6, done: 7, finished: 7 } },
   // The clip (#230): an overlay, no block. It closes at its end, and the read then drops it.
   { instants: view => (view.clip ? [Date.parse(view.clip.endsAt)] : []) },
   // The Award ceremony (#309): an overlay, no block. At its end the dock's „Siegerehrung starten“ is free again.
