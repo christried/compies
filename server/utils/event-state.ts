@@ -9,6 +9,7 @@ import {
   bonusVetoCounts,
   bonusVetoRejection,
   gamesLeft,
+  gamesTakenFromPool,
   isBeingDrawn,
   roundsStarted,
   setRejection,
@@ -429,6 +430,11 @@ export function uncoverReason(state: EventState<'sessions' | 'rounds' | 'pool'>,
  */
 export function wheelAtFinishOf(state: EventState<'rounds' | 'pool'>): string[] {
   return state.eventRow.phase === 'finished' ? gamesLeftOf(state) : []
+}
+
+/** How many games the Draws took off a finished Event's wheel (#1031): from the draws (gamesTakenFromPool), whatever the library did with them later. Parts: rounds. */
+export function wheelDrawnOf(state: EventState<'rounds'>): number {
+  return gamesTakenFromPool(state.draws, roundRowsOf(state)).length
 }
 
 /**

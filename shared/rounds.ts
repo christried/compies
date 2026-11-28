@@ -111,6 +111,15 @@ export function gamesLeft(pool: readonly string[], draws: readonly DrawFacts[], 
   return pool.filter(id => !gameTaken(id, draws, rounds))
 }
 
+/**
+ * The games the Draws took off the wheel (#1031): every game of the Game pool taken in this Event (gameTaken), played and vetoed alike, each once, in the
+ * order of their first draw. Read from the draws alone, so a game the library has archived since still counts; a library game was never on the wheel.
+ */
+export function gamesTakenFromPool(draws: readonly DrawFacts[], rounds: readonly RoundFacts[]): string[] {
+  const taken = draws.filter(draw => draw.source === 'pool' && gameTaken(draw.gameId, draws, rounds)).map(draw => draw.gameId)
+  return [...new Set(taken)]
+}
+
 /** Why the Host cannot set the next game now, in the order they are checked. */
 export type SetRejection = 'not_host' | 'not_set_up' | 'no_running_session' | TeamsRejection | 'game_count_reached' | 'round_being_drawn'
 
