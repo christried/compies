@@ -100,6 +100,21 @@ describe('the samples off the Event page (the Profil card)', () => {
     expect(bus()).toBeCloseTo(1)
   })
 
+  it('plays one UI tick per key step of „Allgemein“', async () => {
+    await mountCard()
+    await samplesReady()
+
+    const general = sliderNamed('Allgemein')
+    for (const key of ['ArrowLeft', 'PageDown', 'Home']) {
+      general.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await flushPromises()
+    }
+
+    await vi.waitFor(() => expect(startedOf(TICK)).toHaveLength(3))
+    await quiet()
+    expect(startedOf(TICK)).toHaveLength(3)
+  })
+
   it('plays nothing on the release of „Clip“', async () => {
     await mountCard()
     await samplesReady()

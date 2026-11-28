@@ -87,8 +87,10 @@ export function clipVolume(volumes: Pick<Volumes, 'general' | 'clip'>): number {
   return volumes.general * volumes.clip / 100
 }
 
-/** A slider's step for the arrow keys (21-spieleabend § VolumeSlider): ±5. */
-export const VOLUME_STEP = 5
+/** A slider's steps (21-spieleabend § SoundPanel › Accessibility): a drag moves in whole numbers, the arrow keys ±5, PageUp and PageDown ±10. */
+export const VOLUME_STEP = 1
+export const VOLUME_KEY_STEP = 5
+export const VOLUME_PAGE_STEP = 10
 
 /**
  * The cue a slider plays on release so the level just set is heard (#1032, 21-spieleabend § SoundPanel): „Allgemein“ one UI tick (the board's
