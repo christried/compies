@@ -1,4 +1,4 @@
-import { clampLevel, loadVolumes, saveLevel, VOLUME_DEFAULTS, type VolumeKey, type Volumes } from '~/utils/sound/volume'
+import { clampVolumeLevel, loadVolumes, saveVolumeLevel, VOLUME_DEFAULTS, type VolumeKey, type Volumes } from '~/utils/sound/volume'
 
 // Ton: one switch per device, stored in this browser (05-assets § Sound cues), that the Clip's sound and the cue player (`useCuePlayer`, #531) read. Off means silence; nothing else changes.
 // Beside it the Volume (#1024, spec #1029 § Volume): three levels per device, general, Emotes and Clip, each 0 to 100 and 100 by default, in the
@@ -42,9 +42,9 @@ export function useSound() {
 
   /** One level, 0 to 100 (rounded and clamped): every reader sees it at once, and this browser keeps it where it can. */
   function setVolume(key: VolumeKey, value: number) {
-    const level = clampLevel(value)
+    const level = clampVolumeLevel(value)
     volumes.value = { ...volumes.value, [key]: level }
-    saveLevel(storage, key, level)
+    saveVolumeLevel(storage, key, level)
   }
 
   return { enabled: readonly(enabled), toggle, volumes: readonly(volumes), setVolume }
