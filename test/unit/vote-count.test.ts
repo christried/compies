@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { voteCountTone } from '~/utils/vote-look'
+import { voteCountTone } from '~/utils/poll/vote-look'
 import { build, colour, contrast, dark, light } from './css-tokens'
 
 // The vote count on the Event page is coloured by the Has voted rule (#798): everyone green, some yellow, nobody red.

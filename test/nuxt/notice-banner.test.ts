@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import NoticeBanner from '~/components/NoticeBanner.vue'
+import NoticeBanner from '~/components/common/NoticeBanner.vue'
 
 // NoticeBanner (#172): an inline notice in three tones next to the success one. Each tone is a pale tint of its
 // token on the surface, so an important note stands out from the dotted page; the ✕ is there only when a page

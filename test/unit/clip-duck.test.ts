@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLIP_VOLUME, DUCK_DOWN_MS, DUCK_STEP_MS, DUCK_UP_MS, DUCK_VOLUME, DUCKING_CUES, createClipDuck, duckHeld, duckStep } from '../../app/utils/clip-duck'
-import { CUE_LENGTHS } from '../../app/utils/cue-lengths'
-import { CUE_IDS, EMOTE_CUE, type CueId } from '../../app/utils/sound-cues'
+import { CLIP_VOLUME, DUCK_DOWN_MS, DUCK_STEP_MS, DUCK_UP_MS, DUCK_VOLUME, DUCKING_CUES, createClipDuck, duckHeld, duckStep } from '../../app/utils/sound/clip-duck'
+import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
+import { CUE_IDS, EMOTE_CUE, type CueId } from '../../app/utils/sound/sound-cues'
 
 // What a Member hears of the Clip under a cue (#670, spec #927): the Clip's volume goes down for as long as a ducking cue sounds and comes back
 // after it. The pure steps are tested on their own; the duck is tested through the values its sink (the player's `setVolume`) is given.

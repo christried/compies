@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CUE_LENGTHS } from '../../app/utils/cue-lengths'
-import { CUE_GROUPS, CUE_IDS, CUE_VOLUME } from '../../app/utils/sound-cues'
+import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
+import { CUE_GROUPS, CUE_IDS, CUE_VOLUME } from '../../app/utils/sound/sound-cues'
 
 // A new cue is one row in each table keyed by cue id (#740). Sorted key sets, so the order tickets add rows in does not matter: a row
 // missing from a table, or left over for an id that is gone, fails here (and the missing one fails typecheck first).

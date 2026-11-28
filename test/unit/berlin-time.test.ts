@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { berlinYear, formatFullDay, formatMonthYear, formatShortDay, formatShortDayYear, formatSlotDay, formatSlotTime, formatSessionWhen, formatSlotWhen } from '../../app/utils/berlin-time'
+import { berlinYear, formatFullDay, formatMonthYear, formatShortDay, formatShortDayYear, formatSlotDay, formatSlotTime, formatSessionWhen, formatSlotWhen } from '../../app/utils/common/berlin-time'
 
 describe('berlin-time', () => {
   it('formats a day as weekday and day.month in Berlin time', () => {

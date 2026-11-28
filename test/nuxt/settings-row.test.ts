@@ -2,7 +2,7 @@ import { Volume2 } from '@lucide/vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
-import SettingsRow from '~/components/SettingsRow.vue'
+import SettingsRow from '~/components/profile/SettingsRow.vue'
 
 // SettingsRow (02-components § SettingsRow, #400): one setting on the Profil page's card „Einstellungen“. A plain button
 // stands in for the control, so the row's contract is tested on its own.

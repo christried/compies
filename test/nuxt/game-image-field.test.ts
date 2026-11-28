@@ -2,14 +2,14 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, getHeader, readRawBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameForm from '~/components/GameForm.vue'
-import { ImageConversionError } from '~/utils/image-resize'
+import GameForm from '~/components/library/GameForm.vue'
+import { ImageConversionError } from '~/utils/common/image-resize'
 import type { GameView } from '~~/shared/game'
 import { kitty, signInAs } from './auth'
 
 // The canvas does the real work (needs a browser); the form only sees a Blob.
 const toCardWebp = vi.hoisted(() => vi.fn())
-vi.mock('~/utils/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
+vi.mock('~/utils/common/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
 
 const created: GameView = {
   id: '00000000-0000-4000-8000-0000000000b1',

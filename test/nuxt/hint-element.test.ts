@@ -2,8 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import AppSheet from '~/components/AppSheet.vue'
-import HintElement from '~/components/HintElement.vue'
+import AppSheet from '~/components/common/AppSheet.vue'
+import HintElement from '~/components/common/HintElement.vue'
 
 // The hint element (#515, 02-components § HintElement): a „?“ button with a popover for a short text or a slot. It opens by the shared reveal
 // behaviour (#616: mouse hover, focus; a click pins it, a second click closes it); Esc, a press outside and a scroll outside close it; Esc and a

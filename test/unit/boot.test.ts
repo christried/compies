@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bootSplashDue } from '~/utils/boot-splash'
+import { bootSplashDue } from '~/utils/shell/boot-splash'
 import { bootCookie } from '~~/shared/boot'
 import type { AuthUser } from '~~/shared/auth'
 

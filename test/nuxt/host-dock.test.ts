@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { Crown } from '@lucide/vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import HostDock, { type DockAction } from '~/components/HostDock.vue'
+import HostDock, { type DockAction } from '~/components/event/HostDock.vue'
 
 function action(label: string, overrides: Partial<DockAction> = {}): DockAction {
   return { key: label, label, icon: Crown, group: 'Event', run: () => {}, ...overrides }

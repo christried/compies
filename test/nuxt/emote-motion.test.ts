@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EMOTE_REDUCED_MS, EMOTE_RISE_MS, emoteRing, emoteRise } from '~/utils/motion'
+import { EMOTE_REDUCED_MS, EMOTE_RISE_MS, emoteRing, emoteRise } from '~/utils/common/motion'
 import { EMOTE_PAGE_WAIT_MS } from '~~/shared/emote'
 import { motion } from './motion'
 

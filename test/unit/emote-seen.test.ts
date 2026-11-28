@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emoteSeen, type EmoteSight } from '../../app/utils/emote-seen'
+import { emoteSeen, type EmoteSight } from '../../app/utils/emote/emote-seen'
 
 // The rule of #769 (spec #719 § C): an arrived Emote is drawn only where the Game board is seen. A pure decision over facts the page reads from the browser.
 

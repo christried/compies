@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameNotesDisclosure from '~/components/GameNotesDisclosure.vue'
+import GameNotesDisclosure from '~/components/notes/GameNotesDisclosure.vue'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { eventNotesContext } from './helpers/event-notes-context'
 import { BLANK_NOTES, FORMATTED_HREF, FORMATTED_NOTES, readFormatted } from './helpers/formatted-notes'

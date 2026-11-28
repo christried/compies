@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { noteRows } from '../../app/utils/notes'
+import { noteRows } from '../../app/utils/poll/notes'
 
 const members = [{ id: 'a', name: 'Anna' }, { id: 'b', name: 'Ben' }, { id: 'c', name: 'Cem' }]
 

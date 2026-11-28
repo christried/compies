@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { archiveChip, filterArchive, type ArchiveChip, type ArchiveView } from '~~/shared/archive'
-import { ARCHIVE_KEY } from '~/utils/event-data'
-import { CHIP_BUTTON, CHIP_OFF, CHIP_ON } from '~/utils/chip-look'
+import { ARCHIVE_KEY } from '~/utils/event/event-data'
+import { CHIP_BUTTON, CHIP_OFF, CHIP_ON } from '~/utils/form/chip-look'
 
 // The Archive (#882, spec #683): every finished Event the User is a Member of, newest Finish first, as the server sends it. Each card opens the
 // Event's own page. The list shows six skeleton cards in the Archive shape while it loads (three on phones, #884), an empty state for a User with no finished Event, and a generic

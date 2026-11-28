@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { rigMarkup, viewWidth } from '../../app/utils/compibert-rig'
+import { rigMarkup, viewWidth } from '../../app/utils/compibert/compibert-rig'
 
 // The rig's SVG text for one instance (#311): per-instance ids, open lids and the variant's own viewBox. Pure text in, text out.
 const asset = (name: string) => readFileSync(resolve(import.meta.dirname, `../../app/assets/compibert/compibert-${name}.svg`), 'utf8')

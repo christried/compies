@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { eventNotesKey, type EventNotesContext } from '~/composables/useEventNotes'
+import { eventNotesKey, type EventNotesContext } from '~/composables/notes/useEventNotes'
 
 /**
  * The Event page's Event notes context (#821) for a component that is mounted on its own: `global` goes into the mount options, and `context` is the one the page

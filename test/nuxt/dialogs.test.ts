@@ -2,10 +2,10 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
-import AppSheet from '~/components/AppSheet.vue'
-import ConfirmModal from '~/components/ConfirmModal.vue'
-import DateConfirmDialog from '~/components/DateConfirmDialog.vue'
-import DateRescheduleDialog from '~/components/DateRescheduleDialog.vue'
+import AppSheet from '~/components/common/AppSheet.vue'
+import ConfirmModal from '~/components/common/ConfirmModal.vue'
+import DateConfirmDialog from '~/components/poll/DateConfirmDialog.vue'
+import DateRescheduleDialog from '~/components/poll/DateRescheduleDialog.vue'
 
 // Sheets and dialogs are teleported to the body, so these tests query the document. Each test starts
 // from an empty body, since teleported content can outlive the test that mounted it.

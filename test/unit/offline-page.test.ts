@@ -9,7 +9,7 @@ import { clean, light, normalise, tokens } from './css-tokens'
 // either file turns this red.
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, `../../${path}`), 'utf8')
 const page = read('public/offline.html')
-const component = read('app/components/FullScreenState.vue')
+const component = read('app/components/common/FullScreenState.vue')
 
 const style = clean(page.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '')
 /** The page's own `@media (min-width: 61.25rem)` block (`md`, 980 px) and everything outside every media block. */

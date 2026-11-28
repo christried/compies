@@ -33,8 +33,8 @@ export default defineNuxtConfig({
     defineNuxtModule({
       meta: { name: 'lazy-chunks-no-prefetch' },
       setup(_options, nuxt) {
-        // `src` is relative to the app folder for the app's own files (`components/RichNotesEditor.vue`) and to the project for a package.
-        const lazy = /(?:^|[\\/])(?:node_modules[\\/](?:gsap|@tiptap|prosemirror-[^\\/]+|linkifyjs|orderedmap|rope-sequence|w3c-keyname|crelt)[\\/]|components[\\/](?:RichNotes(?:Editor|Toolbar|LinkControl)|BootSplash)\.vue$|utils[\\/]notes-extensions\.ts$|RichNotesEditor\.[^.\\/]+\.css$)/
+        // `src` is relative to the app folder for the app's own files (`components/notes/RichNotesEditor.vue`) and to the project for a package.
+        const lazy = /(?:^|[\\/])(?:node_modules[\\/](?:gsap|@tiptap|prosemirror-[^\\/]+|linkifyjs|orderedmap|rope-sequence|w3c-keyname|crelt)[\\/]|components[\\/](?:notes[\\/]RichNotes(?:Editor|Toolbar|LinkControl)|shell[\\/]BootSplash)\.vue$|utils[\\/]notes[\\/]notes-extensions\.ts$|RichNotesEditor\.[^.\\/]+\.css$)/
         nuxt.hook('build:manifest', (manifest) => {
           for (const chunk of Object.values(manifest)) {
             // The editor's stylesheet is an entry of its own, with no `src`: it is named by its file.
@@ -60,6 +60,10 @@ export default defineNuxtConfig({
       },
     }),
   ],
+  // The three folders are sorted into areas (#459, CODING_STANDARDS.md § Folders): a component keeps its file name as its
+  // name, with no prefix of its area's folder, and the composables and utils of every area are auto-imported as before.
+  components: [{ path: '~/components', pathPrefix: false }],
+  imports: { dirs: ['composables/**', 'utils/**'] },
   devtools: { enabled: true },
 
   app: {
@@ -92,7 +96,7 @@ export default defineNuxtConfig({
     },
   },
   // The cue ids' leaf is imported explicitly and re-exported by sound-cues.ts, so the auto-import scan would see CUE_IDS twice (#828).
-  ignore: ['app/utils/cue-ids.ts'],
+  ignore: ['app/utils/sound/cue-ids.ts'],
 
   compatibilityDate: '2026-10-22',
   vite: { plugins: [tailwindcss()] },

@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameTile from '~/components/GameTile.vue'
+import GameTile from '~/components/library/GameTile.vue'
 import { GAME_NAME_MAX, type HostGameFacts, type PoolGameFace } from '~~/shared/game'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { kitty, signInAs } from './auth'
@@ -9,7 +9,7 @@ import { restoreScreen, stubScreen } from './event-page'
 import { eventNotesContext } from './helpers/event-notes-context'
 import { BLANK_NOTES } from './helpers/formatted-notes'
 import { ensureGeometry } from './helpers/notes-editor'
-import type { EventNotesContext } from '~/composables/useEventNotes'
+import type { EventNotesContext } from '~/composables/notes/useEventNotes'
 
 // The Notes button on the Event page's tiles (#858): a tile of the Spielepool and the wheel's result card show it to the Host, for a game with Event notes or Game notes; its
 // footer „Bearbeiten“ closes the popover or the sheet and opens that tile's game dialog in the edit mode. The Round card's tile (`notesButton` unset) and a Member's have none.

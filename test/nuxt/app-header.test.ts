@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { DOMWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
-import AppShell from '~/components/AppShell.vue'
-import type { EventContext } from '~/utils/event-page'
+import AppShell from '~/components/shell/AppShell.vue'
+import type { EventContext } from '~/utils/event/event-page'
 import { kitty, signInAs } from './auth'
 
 // The header's three kinds (#426, 15-header-eventseite § AppHeader). jsdom applies no CSS, so what is visible at a width is asserted on

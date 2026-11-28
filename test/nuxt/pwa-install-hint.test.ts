@@ -1,8 +1,8 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import PwaInstallHint from '~/components/PwaInstallHint.vue'
-import { PWA_STORAGE_KEY } from '~/utils/install-hint'
+import PwaInstallHint from '~/components/hub/PwaInstallHint.vue'
+import { PWA_STORAGE_KEY } from '~/utils/hub/install-hint'
 
 // The install banner on Home (#676, spec #927 § The install hint, screen 29): what a User sees and what the page stores. The device is stubbed
 // (`matchMedia` for the pointer and the display mode, the user agent, the touch points) and so is the browser's install prompt, held by a fake.

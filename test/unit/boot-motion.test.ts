@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bootRun, letterTimes } from '~/utils/boot-motion'
+import { bootRun, letterTimes } from '~/utils/shell/boot-motion'
 
 // The splash's run-in (#674, spec #927, 04-motion § Boot „Reinsprinten“): each letter springs up at the moment Compibert's snout passes it. The Lab's
 // rule is `t = (letterCentreX − snoutStartX) / D × T`; the splash adds the upper clamp and a start distance that always lies outside the viewport.

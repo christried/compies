@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canSeeAdmin, constructionSite } from '../../app/utils/construction'
+import { canSeeAdmin, constructionSite } from '../../app/utils/construction/construction'
 
 describe('constructionSite', () => {
   it('`/archiv` is no unbuilt area, it has its own page (#882)', () => {

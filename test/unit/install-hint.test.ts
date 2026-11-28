@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { installHint, laterEntry, parseEntry, platformOf, PWA_LATER_DAYS, PWA_STORAGE_KEY, type PwaEntry } from '../../app/utils/install-hint'
+import { installHint, laterEntry, parseEntry, platformOf, PWA_LATER_DAYS, PWA_STORAGE_KEY, type PwaEntry } from '../../app/utils/hub/install-hint'
 
 // The install hint's deciding rule is pure: the device facts, the stored entry and `now` come in (#676, spec #927 § The install hint).
 

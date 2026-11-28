@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import FilterSelect from '~/components/FilterSelect.vue'
+import FilterSelect from '~/components/form/FilterSelect.vue'
 
 // FilterSelect (#362): the select with the drawn chevron, as a filter chip (`chip`) or as the 52 px field of the form
 // (`field`). The chip is ink when something is chosen; the empty option is the value „“.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { guardRoute, isInviteLinkPath, safeRedirect } from '../../app/utils/auth-guard'
+import { guardRoute, isInviteLinkPath, safeRedirect } from '../../app/utils/profile/auth-guard'
 
 function route(fullPath: string) {
   const url = new URL(fullPath, 'http://localhost')

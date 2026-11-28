@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BACK_FOR_MS, LOST_AFTER_MS, RECONNECTING_AFTER_MS, bannerChangeIn, bannerFor } from '../../app/utils/connection-banner'
+import { BACK_FOR_MS, LOST_AFTER_MS, RECONNECTING_AFTER_MS, bannerChangeIn, bannerFor } from '../../app/utils/event/connection-banner'
 
 // The ConnectionBanner's timing (#156, 02-components § ConnectionBanner): nothing for the first 2 s without a
 // connection, „wird wiederhergestellt“ from 2 s, „verloren“ from 15 s, „Wieder da“ for 2 s once it is back.
