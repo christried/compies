@@ -158,6 +158,7 @@ onBeforeUnmount(() => {
     <div
       ref="toolbar"
       role="toolbar"
+      data-emote-floor
       :aria-label="t('dock.label')"
       class="fixed bottom-6 left-1/2 layer-dock hidden -translate-x-1/2 items-center gap-2 rounded-pill border-(length:--cp-bw) border-line bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card md:flex"
       :class="centre"
@@ -282,6 +283,7 @@ onBeforeUnmount(() => {
       type="button"
       class="outline-memphis hit-44 fixed right-3.5 bottom-24 layer-dock grid size-14 place-items-center rounded-pill border-(length:--cp-bw) border-line bg-primary text-on-primary shadow-btn lift md:hidden"
       :aria-label="t('dock.label')"
+      data-emote-floor
       aria-haspopup="dialog"
       :aria-expanded="sheetOpen"
       @click="sheetOpen = true"
