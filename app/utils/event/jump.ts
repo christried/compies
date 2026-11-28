@@ -8,6 +8,9 @@ export function pollHeadingId(number: number | null): string {
   return `poll-session-${number ?? 1}`
 }
 
+/** The id of the Spielverlauf's heading on the finished stage (#1031): the finished wheel's „Zum Spielverlauf“ jumps to it. */
+export const HISTORY_HEADING_ID = 'history-finished'
+
 /** Scrolls the page to its top (#586): smooth unless motion is reduced. The window scrolls in both layouts. */
 export function scrollToTop(): void {
   window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })

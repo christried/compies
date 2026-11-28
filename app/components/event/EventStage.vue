@@ -2,7 +2,7 @@
 import { Lock, Volume2 } from '@lucide/vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
 import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, type StageCounted } from '~/utils/event/event-stage'
-import { modalOpen, scrollToTop } from '~/utils/event/jump'
+import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import type { StandingsNews } from '~/utils/standings/standings-news'
 import { REFLOW_CLASS, reducedMotion, riseFade, unwatched } from '~/utils/common/motion'
@@ -74,6 +74,13 @@ watch(() => props.view.countdown === null, (none) => {
 })
 
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
+
+// Whether this stage has shown the finished Event with its Hidden wheel still covered (#1031): a finished wheel that arrives after that was uncovered while the
+// page is open, and it plays the uncover and announces it. A stage that opens on an uncovered wheel (load, a client navigation) shows the names at once.
+const sawFinishedCovered = ref(false)
+watch(() => props.view.event.phase === 'finished' && !props.view.wheelUncovered, (covered) => {
+  if (covered) sawFinishedCovered.value = true
+}, { immediate: true })
 
 // The settings editor (#147): the Host opens it from the dock, and from a notice while the Event is not set up.
 const canEditSettings = computed(() => props.view.event.isHost && settingsEditable(props.view.event.phase))
@@ -226,8 +233,18 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
             :results="view.results"
             :open="[]"
             :teams="view.teams"
+            :jump-id="HISTORY_HEADING_ID"
           />
         </div>
+
+        <!-- The finished Event's uncovered wheel (#1031): read-only, after the Spielverlauf. -->
+        <FinishedWheel
+          v-else-if="block === 'finishedWheel'"
+          :wheel="view.finishedWheel!"
+          :host-name="hostName"
+          :reveal="sawFinishedCovered"
+          :server-now="serverNow"
+        />
 
         <EventCountdown
           v-else-if="block === 'countdown'"

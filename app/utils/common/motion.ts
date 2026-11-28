@@ -73,6 +73,29 @@ export function chatRise(element: Element): Animation | undefined {
   return element.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], options)
 }
 
+/** How long the crossfade of a finished Event's uncovered wheel runs under reduced motion (21-spieleabend § FinishedWheel › Motion). */
+const WHEEL_FLIP_FADE_MS = 200
+
+/**
+ * The uncover of a finished Event's wheel, when the block appears live (#1031, 21-spieleabend § FinishedWheel › Motion, 04-motion „Reveal transform“): a slice's
+ * placeholder flips away, 300 ms on `--cp-ease-in` from scaleY 1 to 0 (the flip to 90°), and its real name flips back in after it, 300 ms on `--cp-ease-pop`
+ * from 0 to 1; each slice starts `--cp-stagger` after the one before, at most `--cp-stagger-max` late. Reduced: the two crossfade in 200 ms, linear, every
+ * slice at once. Returns the animations, none where an element cannot animate.
+ */
+export function wheelLabelFlip(outgoing: Element, incoming: Element, index: number): Animation[] {
+  if (typeof outgoing.animate !== 'function' || typeof incoming.animate !== 'function') return []
+  if (reducedMotion()) {
+    const options = { duration: WHEEL_FLIP_FADE_MS, easing: 'linear', delay: 0, fill: 'both' } as const
+    return [outgoing.animate([{ opacity: 1 }, { opacity: 0 }], options), incoming.animate([{ opacity: 0 }, { opacity: 1 }], options)]
+  }
+  const half = 300
+  const delay = Math.min(index * motionMs('--cp-stagger', '40ms'), motionMs('--cp-stagger-max', '400ms'))
+  return [
+    outgoing.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: half, easing: motionToken('--cp-ease-in', 'cubic-bezier(.7,0,.84,0)'), delay, fill: 'both' }),
+    incoming.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: half, easing: motionToken('--cp-ease-pop', 'cubic-bezier(.34,1.56,.64,1)'), delay: delay + half, fill: 'both' }),
+  ]
+}
+
 // Emotes (21-spieleabend § 04-motion addition › Emote flight, #1027). Web Animations, not GSAP (ADR 0015): a picture that flies once and is gone.
 
 /** The tracks of a flight run on three nested elements, so they do not fight over one `transform`: the path and the opacity, the sway, the pop. */
