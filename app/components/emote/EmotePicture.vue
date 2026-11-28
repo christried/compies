@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EmoteSender } from '~/composables/emote/useFlyingEmotes'
 import { EMOTE_PICTURE } from '~/utils/emote/emote-art'
-import { PICTURE_OVERHANG } from '~/utils/emote/emote-flight'
+import { PICTURE_OVERHANG, type EmotePictureSize } from '~/utils/emote/emote-flight'
 import type { EmoteId } from '~~/shared/emote'
 
 // An Emote with its sender's Profile picture (#1027, 21-spieleabend § EmoteSky › Elements): the Emote's picture, and at its bottom right the sender's, a circle with the
@@ -13,7 +13,7 @@ const props = defineProps<{
   /** The Emote's size in px. */
   size: number
   /** The Profile picture's size in px. */
-  picture: 22 | 28
+  picture: EmotePictureSize
 }>()
 
 const sender = computed(() => {
