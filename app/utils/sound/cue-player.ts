@@ -1,5 +1,5 @@
 import { CUE_VOLUME, type Cue, type CueId } from './sound-cues'
-import { busGain, cueLevel, VOLUME_DEFAULTS, type Volumes } from './volume'
+import { busGain, cueLevel, VOLUME_DEFAULTS, type CueVolumes } from './volume'
 
 // The cue player (#531, spec #504 § The cue player): it hands every cue of a plan to the audio clock ahead of time, at the cue's server
 // time minus the server's now, and keeps what it holds in step with the plan it is given (the plan is a pure function of the viewer's Event
@@ -17,6 +17,11 @@ type PlanSource = 'read' | 'ceremony'
 const PLAN_SOURCES: readonly PlanSource[] = ['read', 'ceremony']
 /** Whether a cue that leaves its source's plan is stopped even when it is due or sounding (a cut), or rings out. */
 const CUTS: Record<PlanSource, boolean> = { read: false, ceremony: true }
+
+/** The browser's audio context class, under its old WebKit name where the standard one is missing (older Safari), or undefined without Web Audio. */
+export function audioContextClass(): typeof AudioContext | undefined {
+  return globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+}
 
 /** The members of `AudioContext` the player reads: the unit test passes a fake that implements these. */
 export type CueContext = Pick<AudioContext, 'currentTime' | 'state' | 'destination' | 'resume' | 'createGain' | 'createBufferSource' | 'decodeAudioData' | 'addEventListener' | 'removeEventListener'>
@@ -39,9 +44,6 @@ export interface CuePlayerOptions {
    */
   onSounding?: (cue: { id: CueId, delayMs: number }) => void
 }
-
-/** What the cue player reads of the Volume: the general level (the bus) and the Emote level (the four Emote cues). The Clip's is the duck's. */
-export type CueVolumes = Pick<Volumes, 'general' | 'emotes'>
 
 /** What the player did with one cue, for the browser check (`window.__compiesCueLog`, #537). */
 export interface CueLogEntry {
