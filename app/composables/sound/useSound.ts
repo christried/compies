@@ -11,6 +11,9 @@ const storage = () => localStorage
 export function useSound() {
   const enabled = useState('sound-enabled', () => true)
   const volumes = useState<Volumes>('sound-volumes', () => ({ ...VOLUME_DEFAULTS }))
+  // The levels are read from the storage once per page, by the first reader that mounts: from then on the state is the truth, so where the storage
+  // reads but refuses writes a level changed since is not read back over by a reader that mounts later.
+  const volumesLoaded = useState('sound-volumes-loaded', () => false)
 
   onMounted(() => {
     try {
@@ -19,9 +22,11 @@ export function useSound() {
     catch {
       // Storage blocked: keep the default.
     }
-    // Storage blocked: what the state holds stays, so a change made since the last reload is not lost when another reader mounts.
+    if (volumesLoaded.value) return
+    volumesLoaded.value = true
+    // Storage blocked: what the state holds stays.
     const stored = loadVolumes(storage, volumes.value)
-    // Every reader mounts this: only a level that differs is a change, so the cue player and the Clip are not told the same levels again.
+    // Only a level that differs is a change, so the cue player and the Clip are not told the same levels again.
     if ((Object.keys(stored) as VolumeKey[]).some(key => stored[key] !== volumes.value[key])) volumes.value = stored
   })
 
