@@ -35,6 +35,8 @@ const ceremonyCues = shallowRef<readonly Cue[]>([])
 // The Clip gets quieter under an Emote and the own Party's Veto seal (#670): the player says which cue sounds, the Clip overlay below sets the volume.
 const duck = createClipDuck()
 provideClipDuck(duck)
+// One wait after an Emote tap for the Game board's bar and the Clip's (#1034, spec #1029 story 49): a tap in either starts it in both.
+provideEmoteWait()
 onScopeDispose(duck.dispose)
 const cues = useCuePlayer({
   onSounding: duck.note,
@@ -514,6 +516,8 @@ watch(() => tour.shown.value, (isShown) => {
           :veto-bar-shown="vetoBarShown"
           :skip="actions.skipClip"
           :closed="clipClosed"
+          :emotes="data.event.phase !== 'finished'"
+          @emote="sendEmote"
           @shown="clipOpen = $event"
           @close="closedClipDraw = data?.clip?.drawId ?? null"
           @reopenable="clipReopenable = $event"
