@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import ClipBackdrop from '~/components/ClipBackdrop.vue'
+import ClipBackdrop from '~/components/rounds/ClipBackdrop.vue'
 import { clean, theme } from '../unit/css-tokens'
 
 // The Clip's backdrop (#587): a full-viewport scrim of its own, outside the Clip's section, while a Clip shows on this device. It has no

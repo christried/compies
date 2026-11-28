@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isApplePlatform } from '../../app/utils/platform'
+import { isApplePlatform } from '../../app/utils/common/platform'
 
 // The save shortcut is ⌘ on an Apple platform and Strg elsewhere (#465): the hint's text follows this check.
 describe('isApplePlatform', () => {

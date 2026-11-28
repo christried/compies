@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CUE_GROUPS, cueFilesOf, tourStepCue } from '../../app/utils/sound-cues'
+import { CUE_GROUPS, cueFilesOf, tourStepCue } from '../../app/utils/sound/sound-cues'
 import { MEMBER_TOUR } from '../../shared/tour'
 
 // The Tour's voice (#747, spec #718): which step sounds which cue, and which group of files the Tour's rule reaches. The Tour's own start rule is

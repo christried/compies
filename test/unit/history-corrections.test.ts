@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { historyCorrections } from '../../app/utils/history-corrections'
+import { historyCorrections } from '../../app/utils/standings/history-corrections'
 
 // The history's „Korrigieren“ (#275, #283): offered to the Host only, while the Event has not finished, and only when the Event has its settings and its end.
 describe('historyCorrections', () => {

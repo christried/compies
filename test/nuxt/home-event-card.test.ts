@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import HomeEventCard from '~/components/HomeEventCard.vue'
+import HomeEventCard from '~/components/hub/HomeEventCard.vue'
 import type { HomeEvent } from '~~/shared/event'
 
 // The Home card (screen M1, #347): one type hierarchy, the PhasePill, the Host line, the Best slot or the

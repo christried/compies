@@ -1,4 +1,4 @@
-import { CUE_FILE_FOLDER, CUE_IDS, type CueId } from '../../app/utils/sound-cues'
+import { CUE_FILE_FOLDER, CUE_IDS, type CueId } from '../../app/utils/sound/sound-cues'
 import { isRecord } from '../../shared/record'
 
 // Which file each cue ships and where it is from (#536): the shape of `public/sounds/cues/credits.json` and its parser, read by the file test (sound-files.test.ts). Every

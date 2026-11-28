@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameBoard from '~/components/GameBoard.vue'
+import GameBoard from '~/components/board/GameBoard.vue'
 import type { Place } from '~~/shared/board'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import { defaultSettings, type EventSettings } from '~~/shared/settings'

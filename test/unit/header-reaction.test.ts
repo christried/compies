@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { EMOTE_IDS } from '~~/shared/emote'
-import { baseFor, connectionReaction, EMOTE_STATE, emoteReaction, vetoReaction } from '../../app/utils/header-reaction'
-import type { BannerState } from '../../app/utils/connection-banner'
-import { admitReaction, reactionSeconds, RIG_REACTIONS } from '../../app/utils/rig-reaction'
-import { ARRIVAL_LATE_MS, type VetoArrivalState } from '../../app/utils/sound-cues'
+import { baseFor, connectionReaction, EMOTE_STATE, emoteReaction, vetoReaction } from '../../app/utils/compibert/header-reaction'
+import type { BannerState } from '../../app/utils/event/connection-banner'
+import { admitReaction, reactionSeconds, RIG_REACTIONS } from '../../app/utils/compibert/rig-reaction'
+import { ARRIVAL_LATE_MS, type VetoArrivalState } from '../../app/utils/sound/sound-cues'
 
 // What the header's Compibert does on the Event page (#673, spec #927): a pure plan of the own Emote, the reveal's arrival and the connection.
 // The rig owns the timer (rig-reaction.ts); the composable (useHeaderReaction) owns the wiring.

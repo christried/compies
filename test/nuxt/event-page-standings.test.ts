@@ -2,8 +2,8 @@ import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { getQuery, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Leaderboard from '~/components/Leaderboard.vue'
-import { refreshEvent } from '~/composables/useEventView'
+import Leaderboard from '~/components/standings/Leaderboard.vue'
+import { refreshEvent } from '~/composables/event/useEventView'
 import type { RoundGame } from '~~/shared/game'
 import type { CeremonyView, ResultView } from '~~/shared/stage'
 import { defaultSettings } from '~~/shared/settings'
@@ -14,7 +14,7 @@ import { afterResult, ENDED, FIRST, members, mount, mountedPage, openRound, play
 // Counts the GSAP chunk's loads (ADR 0015): opening a finished Event after the run's end must not ask for it, a click on a replay may. Calls through.
 const chunk = vi.hoisted(() => ({ loads: 0 }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return () => {
     chunk.loads++
     return real()

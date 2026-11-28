@@ -1,6 +1,6 @@
 # 09 Neuigkeiten (Changelog)
 
-Route `/neuigkeiten`, public (works signed out), `AppShell kind="bare"`. Source: `CHANGELOG.md` (Keep a Changelog + SemVer), bundled at build time (`?raw` import in `app/utils/changelog.ts`) and parsed by `shared/changelog.ts`, the parser the changelog guard test uses, newest Release first, `[Unreleased]` dropped. **Ref:** `reference/Neuigkeiten.dc.html` (switch Desktop 1440 / Mobil 390, states Standard, Erster Besuch, Reduzierte Bewegung, Versionslabel; Tweak „Musterblöcke“ shows Entfernt, Sicherheit, inline code, nested list, link).
+Route `/neuigkeiten`, public (works signed out), `AppShell kind="bare"`. Source: `CHANGELOG.md` (Keep a Changelog + SemVer), bundled at build time (`?raw` import in `app/utils/hub/changelog.ts`) and parsed by `shared/changelog.ts`, the parser the changelog guard test uses, newest Release first, `[Unreleased]` dropped. **Ref:** `reference/Neuigkeiten.dc.html` (switch Desktop 1440 / Mobil 390, states Standard, Erster Besuch, Reduzierte Bewegung, Versionslabel; Tweak „Musterblöcke“ shows Entfernt, Sicherheit, inline code, nested list, link).
 
 **New tokens: none.** Everything uses existing colour, type, radius, shadow, layer and motion tokens.
 

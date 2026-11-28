@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CUE_GROUPS, CUE_IDS, cueFilesOf } from '../../app/utils/sound-cues'
+import { CUE_GROUPS, CUE_IDS, cueFilesOf } from '../../app/utils/sound/sound-cues'
 
 // The Game board's sounds (#742, spec #718): its three files. The group's rule is a row of the table in
 // sound-cues.test.ts, the hooks themselves are test/nuxt/game-board-cues.test.ts, the files an Event page requests test/nuxt/event-cues-board.test.ts.

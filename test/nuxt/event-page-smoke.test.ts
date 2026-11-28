@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import AppShell from '~/components/AppShell.vue'
+import AppShell from '~/components/shell/AppShell.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import { kitty, signInAs } from './auth'
 import { stubScreen } from './event-page'

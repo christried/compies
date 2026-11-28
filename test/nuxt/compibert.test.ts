@@ -1,10 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Compibert from '~/components/Compibert.vue'
-import CompibertRig from '~/components/CompibertRig.vue'
-import EmptyState from '~/components/EmptyState.vue'
-import FullScreenState from '~/components/FullScreenState.vue'
+import Compibert from '~/components/compibert/Compibert.vue'
+import CompibertRig from '~/components/compibert/CompibertRig.vue'
+import EmptyState from '~/components/common/EmptyState.vue'
+import FullScreenState from '~/components/common/FullScreenState.vue'
 import { motion } from './motion'
 
 // The party hat (#38, 02-components § Compibert, 04-motion § Compibert): the header head wears it on the Event page; it pops once when it

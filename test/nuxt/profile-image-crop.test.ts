@@ -4,14 +4,14 @@ import { createError, getHeader, readRawBody } from 'h3'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ProfilePage from '~/pages/profil.vue'
-import { ImageConversionError } from '~/utils/image-resize'
+import { ImageConversionError } from '~/utils/common/image-resize'
 import { CENTRE_CROP, PROFILE_IMAGE_TARGET } from '~~/shared/image'
 import { kitty, signInAs } from './auth'
 
 // The crop of the Profile picture on the card „Profil“ (#910): a square tile with a round preview, drag, arrow keys and the zoom slider, the WebP made
 // again at rest, and „Speichern“ sending the crop the User sees. Prior art: game-image-crop.test.ts (the cover field's crop); the canvas is mocked.
 const toCardWebp = vi.hoisted(() => vi.fn())
-vi.mock('~/utils/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
+vi.mock('~/utils/common/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
 
 const WIDE = { width: 2000, height: 1000 }
 const TALL = { width: 800, height: 1600 }

@@ -5,11 +5,11 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { provideFormAttempt } from '~/composables/useFormAttempt'
-import DateTimeField from '~/components/DateTimeField.vue'
-import IconButton from '~/components/IconButton.vue'
-import SegmentedControl from '~/components/SegmentedControl.vue'
-import TextField from '~/components/TextField.vue'
+import { provideFormAttempt } from '~/composables/form/useFormAttempt'
+import DateTimeField from '~/components/form/DateTimeField.vue'
+import IconButton from '~/components/common/IconButton.vue'
+import SegmentedControl from '~/components/form/SegmentedControl.vue'
+import TextField from '~/components/form/TextField.vue'
 
 describe('IconButton', () => {
   it('renders the 40 px surface button by default', async () => {

@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import NumberStepper from '~/components/NumberStepper.vue'
+import NumberStepper from '~/components/form/NumberStepper.vue'
 
 // NumberStepper (02-components § NumberStepper): a spinbutton with a minus and a plus button. At a limit the
 // button stays focusable but is aria-disabled, does nothing and says why.

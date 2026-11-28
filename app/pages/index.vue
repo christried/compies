@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
 import type { HomeView } from '~~/shared/event'
-import { HOME_EVENTS_KEY } from '~/utils/event-data'
+import { HOME_EVENTS_KEY } from '~/utils/event/event-data'
 
 // Home (screen M1, #12): every Event the User is a Member of, in the order the server sends (open
 // polls to vote on, other open polls, Dates upcoming first). Users with the Host permission get „Neue Terminumfrage“.

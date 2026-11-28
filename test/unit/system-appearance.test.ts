@@ -146,8 +146,8 @@ describe('the stylesheets under app/', () => {
     expect(withDark).toEqual(expect.arrayContaining([
       'app/assets/css/compies-tokens.css',
       'app/assets/css/compies-theme.css',
-      'app/components/Compibert.vue',
-      'app/components/CompibertRig.vue',
+      'app/components/compibert/Compibert.vue',
+      'app/components/compibert/CompibertRig.vue',
     ]))
     expect(files.flatMap(f => twinGaps(f.css).map(selector => `${f.path}: ${selector}`))).toEqual([])
   })

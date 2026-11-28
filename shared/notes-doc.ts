@@ -38,7 +38,7 @@ export function notesLinkHref(raw: unknown): string | null {
 /** The `rel` of every link in a note, rendered (RichNotes) and written by the editor's Link: no `nofollow`, since the links are the Host's own (#454, #820). */
 export const NOTES_LINK_REL = 'noopener noreferrer'
 
-/** The marks a text node may carry in a paragraph or a list item; a heading takes the editor's `NotesHeading` list (app/utils/notes-extensions.ts), no bold (Lilita has one weight, #820). */
+/** The marks a text node may carry in a paragraph or a list item; a heading takes the editor's `NotesHeading` list (app/utils/notes/notes-extensions.ts), no bold (Lilita has one weight, #820). */
 const PARAGRAPH_MARKS: readonly NotesMark['type'][] = ['bold', 'italic', 'link']
 const HEADING_MARKS: readonly NotesMark['type'][] = ['italic', 'link']
 

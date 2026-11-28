@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import { POLL_INTERVAL_MS } from '~/composables/usePollRefresh'
+import { POLL_INTERVAL_MS } from '~/composables/event/usePollRefresh'
 import { kitty, signInAs } from './auth'
 import { sanneAndLarsi, serve, view } from './event-page'
 

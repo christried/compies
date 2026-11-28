@@ -1,8 +1,8 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
-import BootSplash from '~/components/BootSplash.vue'
-import { loadGsap } from '~/utils/gsap'
+import BootSplash from '~/components/shell/BootSplash.vue'
+import { loadGsap } from '~/utils/common/gsap'
 import { bootCookie } from '~~/shared/boot'
 import { stubInView } from './in-view'
 import { motion } from './motion'
@@ -15,7 +15,7 @@ import { motion } from './motion'
 // Counts the loads of GSAP that the splash asks for, and calls through; a test can hold the chunk back.
 const loaded = vi.hoisted(() => ({ calls: 0, held: null as Promise<void> | null }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     loaded.calls++
     await loaded.held

@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CUE_LENGTHS } from '../../app/utils/cue-lengths'
+import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
 import { CUE_CREDITS_URL, parseCredits } from './sound-credits'
-import { CUE_FILE_EXTENSION, CUE_FILE_FOLDER, CUE_IDS, cueFileUrl, type CueId } from '../../app/utils/sound-cues'
+import { CUE_FILE_EXTENSION, CUE_FILE_FOLDER, CUE_IDS, cueFileUrl, type CueId } from '../../app/utils/sound/sound-cues'
 
 // The cue files of 0.13.3 (#531, #536): the sounds the app ships, each at most the length of `CUE_LENGTHS` (which test/unit/cue-lengths.test.ts holds against `compibert-sound.md`), and the credits file
 // that says where each is from. The hub-pages criterion of the ticket („the files are not requested on the hub pages“) is pinned
@@ -72,12 +72,12 @@ describe('where the files are named and the player is mounted', () => {
     .filter(file => /\.(ts|vue)$/.test(file))
     .map(file => ({ file: file.replaceAll('\\', '/'), text: readFileSync(join(root, 'app', file), 'utf8') }))
 
-  it('names the sound folder in app/utils/sound-cues.ts only', () => {
-    expect(files.filter(({ text }) => text.includes('/sounds/')).map(({ file }) => file)).toEqual(['utils/sound-cues.ts'])
+  it('names the sound folder in app/utils/sound/sound-cues.ts only', () => {
+    expect(files.filter(({ text }) => text.includes('/sounds/')).map(({ file }) => file)).toEqual(['utils/sound/sound-cues.ts'])
   })
 
   it('calls useCuePlayer( in the Event page only, so no hub page requests a file', () => {
-    const callers = files.filter(({ file, text }) => file !== 'composables/useCuePlayer.ts' && text.includes('useCuePlayer(')).map(({ file }) => file)
-    expect(callers).toEqual(['components/EventPage.vue'])
+    const callers = files.filter(({ file, text }) => file !== 'composables/sound/useCuePlayer.ts' && text.includes('useCuePlayer(')).map(({ file }) => file)
+    expect(callers).toEqual(['components/event/EventPage.vue'])
   })
 })

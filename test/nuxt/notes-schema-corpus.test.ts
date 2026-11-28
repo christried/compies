@@ -1,6 +1,6 @@
 import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
-import { createNotesExtensions } from '~/utils/notes-extensions'
+import { createNotesExtensions } from '~/utils/notes/notes-extensions'
 import { NOTES_LINK_REL, parseNotes } from '~~/shared/notes-doc'
 
 // ADR 0019: the editor's schema is exactly the server's list (#820, review 0.16 F3). Every document `parseNotes` accepts must come back from the editor's Tiptap

@@ -1,11 +1,11 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshEvent } from '~/composables/useEventView'
-import AppShell from '~/components/AppShell.vue'
+import { refreshEvent } from '~/composables/event/useEventView'
+import AppShell from '~/components/shell/AppShell.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import { loadGsap } from '~/utils/gsap'
-import type { RoomSocketOptions } from '~/utils/room-socket'
+import { loadGsap } from '~/utils/common/gsap'
+import type { RoomSocketOptions } from '~/utils/event/room-socket'
 import type { EmoteId } from '~~/shared/emote'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'
@@ -38,7 +38,7 @@ mockNuxtImport('createRoomSocket', () => createRoomSocket)
 // A test can make the GSAP chunk fail once (`fail`) or hold it back (`held`): the header and the rig both load it through `loadGsap`.
 const chunk = vi.hoisted(() => ({ fail: 0, held: null as Promise<void> | null }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     await chunk.held
     if (chunk.fail > 0) {

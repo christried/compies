@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SpinView } from '~~/shared/stage'
-import { mascotMoments } from '../../app/utils/wheel-mascot'
-import { REVEAL_AFTER_MS } from '../../app/utils/wheel'
-import { wheelCuePlan, wheelVoicePlan, type Cue, type WheelCueInput, type WheelVoiceInput } from '../../app/utils/sound-cues'
+import { mascotMoments } from '../../app/utils/rounds/wheel-mascot'
+import { REVEAL_AFTER_MS } from '../../app/utils/rounds/wheel'
+import { wheelCuePlan, wheelVoicePlan, type Cue, type WheelCueInput, type WheelVoiceInput } from '../../app/utils/sound/sound-cues'
 
 // Compibert's voice at the wheel (#671, spec #718 § Secrecy „The Hidden wheel“): `cb-hype`, `cb-gulp` and `cb-yay` are a function of the
 // spin's two instants, the Hidden wheel setting and reduced motion, exactly what he is told (`mascotMoments`). Expected instants come from

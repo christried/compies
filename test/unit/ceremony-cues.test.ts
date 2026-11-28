@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CUE_LENGTHS } from '../../app/utils/cue-lengths'
-import { CUE_GROUPS, ROW_STEP_SEMITONES, ceremonyCuePlan, cueFilesOf } from '../../app/utils/sound-cues'
+import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
+import { CUE_GROUPS, ROW_STEP_SEMITONES, ceremonyCuePlan, cueFilesOf } from '../../app/utils/sound/sound-cues'
 import { CEREMONY_ROW_MS, CEREMONY_RUN_MS, CHIP_STEP_MS, GRID_FROM_WINNERS, ceremonyTimeline, type CeremonyGag, type RunShape } from '../../shared/ceremony'
 
 // The Award ceremony's cue plan (#743, spec #718): which sound is due at which instant of the run, a pure function of the run's start, its shape on
