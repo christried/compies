@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { announce, countdownFrame, durationWords, heardAt, lastSecondAt, PIP_COUNT } from '../../app/utils/event/countdown-card'
+import { announce, countdownFrame, durationWords, heardAt, lastSecondAt, PIP_COUNT, smallerTitleFit, titleFitGuess } from '../../app/utils/event/countdown-card'
 import de from '../../i18n/locales/de.json'
 import type { CountdownFacts } from '../../shared/countdown'
 
@@ -248,5 +248,26 @@ describe('the duration in words, for the screen reader', () => {
     [0, '0 Sekunden'],
   ])('%i s reads %s', (seconds, words) => {
     expect(durationWords(seconds, t)).toBe(words)
+  })
+})
+
+describe('the Countdown title\'s size on a phone (21-spieleabend § EventCountdown)', () => {
+  it('guesses by length before it can measure: up to 22 characters large, up to 31 medium, longer small', () => {
+    expect(titleFitGuess('Pause')).toBe('large')
+    expect(titleFitGuess('a'.repeat(22))).toBe('large')
+    expect(titleFitGuess('a'.repeat(23))).toBe('medium')
+    expect(titleFitGuess('a'.repeat(31))).toBe('medium')
+    expect(titleFitGuess('a'.repeat(32))).toBe('small')
+    expect(titleFitGuess('Challenge: Wer zuerst 10 Kills hat gewin')).toBe('small')
+  })
+
+  it('counts an emoji as one character', () => {
+    expect(titleFitGuess('👨‍👩‍👧'.repeat(22))).toBe('large')
+  })
+
+  it('steps down from large to medium to small, and no further', () => {
+    expect(smallerTitleFit('large')).toBe('medium')
+    expect(smallerTitleFit('medium')).toBe('small')
+    expect(smallerTitleFit('small')).toBeNull()
   })
 })

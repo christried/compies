@@ -404,8 +404,8 @@ describe('the Countdown on the Event page', () => {
     const read = (slug: string, running: boolean) => viewWithSessions(slug, [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
       event: { isHost: false, phase: 'running' }, settings: defaultSettings(), runningSessionId: `session-${slug}-0`,
       countdown: running
-        ? { durationMs: 60_000, remainingMs: 60_000, startedAt: iso(Date.now() + endsIn - 60_000), lastStartedAt: iso(Date.now() + endsIn - 60_000) }
-        : { durationMs: 60_000, remainingMs: endsIn, startedAt: null, lastStartedAt: iso(Date.now() - 60_000) },
+        ? { durationMs: 60_000, remainingMs: 60_000, startedAt: iso(Date.now() + endsIn - 60_000), lastStartedAt: iso(Date.now() + endsIn - 60_000), title: null }
+        : { durationMs: 60_000, remainingMs: endsIn, startedAt: null, lastStartedAt: iso(Date.now() - 60_000), title: null },
     })
     const served = serve(slug => read(slug, true))
     return { slug: served.slug, set: (running: boolean) => served.set(read(served.slug, running)) }

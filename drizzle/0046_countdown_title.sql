@@ -1,0 +1,2 @@
+ALTER TABLE "countdowns" ADD COLUMN "title" text;--> statement-breakpoint
+ALTER TABLE "countdowns" ADD CONSTRAINT "countdowns_title_form_check" CHECK ("countdowns"."title" IS NULL OR ("countdowns"."title" <> '' AND "countdowns"."title" = btrim("countdowns"."title")));

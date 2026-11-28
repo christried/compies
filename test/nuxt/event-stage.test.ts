@@ -34,7 +34,7 @@ const blocks = (sessions: SessionSpec[], fields: Fields = {}) => eventPageState(
 const ONE_RUNNING = [dated(1, SAT, { startedAt: SAT }), undated()]
 const RUNNING: Fields = { phase: 'running' }
 const WHEEL: Fields = { wheel: { count: 2, slices: null, spin: null, vetoes: { left: [2, 2], own: null, revealed: null, draw: null } } }
-const COUNTDOWN: Fields = { countdown: { durationMs: 60_000, remainingMs: 60_000, startedAt: null, lastStartedAt: null } }
+const COUNTDOWN: Fields = { countdown: { durationMs: 60_000, remainingMs: 60_000, startedAt: null, lastStartedAt: null, title: null } }
 const TOSS: Fields = { coin: { id: 'toss-1', side: 'heads', startedAt: SAT, landsAt: SUN } }
 const POOL_WARNING: Fields = { setGame: { rejection: null, spinRejection: null, respin: false, left: [], poolWarning: { needed: 10, have: 2 } } }
 const endOf = (played: number, gameCount: number, tie: number[] | null = null): Fields => ({ end: { played, gameCount, complete: played >= gameCount, tie, decided: false, finish: null, lastGame: null } })
@@ -487,7 +487,7 @@ const resultAt = (resultAtMs: number, correctedAt: number | null = null): Result
   roundId: 'r1', number: 1, game: round('r1').game, places: [], corrected: correctedAt !== null, correctedAt: correctedAt === null ? null : at(correctedAt), resultAt: at(resultAtMs),
 })
 const countdownAt = (startedAt: number | null, lastStartedAt: number | null = null): NonNullable<EventView['countdown']> => ({
-  durationMs: 60_000, remainingMs: 60_000, startedAt: startedAt === null ? null : at(startedAt), lastStartedAt: lastStartedAt === null ? null : at(lastStartedAt),
+  durationMs: 60_000, remainingMs: 60_000, startedAt: startedAt === null ? null : at(startedAt), lastStartedAt: lastStartedAt === null ? null : at(lastStartedAt), title: null,
 })
 const tossAt = (commit: number): NonNullable<EventView['coin']> => ({ id: 'toss-2', side: 'heads', startedAt: at(commit + 1500), landsAt: at(commit + 5100) })
 
