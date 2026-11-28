@@ -1,4 +1,5 @@
 import { CUE_VOLUME, type Cue, type CueId } from './sound-cues'
+import { busGain, cueLevel, VOLUME_DEFAULTS, type Volumes } from './volume'
 
 // The cue player (#531, spec #504 § The cue player): it hands every cue of a plan to the audio clock ahead of time, at the cue's server
 // time minus the server's now, and keeps what it holds in step with the plan it is given (the plan is a pure function of the viewer's Event
@@ -30,12 +31,17 @@ export interface CuePlayerOptions {
   onChange?: () => void
   /** Ton (`useSound().enabled`); on unless said otherwise. */
   enabled?: boolean
+  /** The Volume's general and Emote levels (`useSound().volumes`, #1024); 100 / 100 unless said otherwise. */
+  volumes?: CueVolumes
   /**
    * Told once of every cue `playNow` scheduled (#670): its id and delay. The Clip's duck listens (`clip-duck.ts`). Never for a skipped cue, with Ton off or
    * after `dispose`, and never for a cue of a plan.
    */
   onSounding?: (cue: { id: CueId, delayMs: number }) => void
 }
+
+/** What the cue player reads of the Volume: the general level (the bus) and the Emote level (the four Emote cues). The Clip's is the duck's. */
+export type CueVolumes = Pick<Volumes, 'general' | 'emotes'>
 
 /** What the player did with one cue, for the browser check (`window.__compiesCueLog`, #537). */
 export interface CueLogEntry {
@@ -51,7 +57,10 @@ export interface CueLogEntry {
   outcome: 'scheduled' | 'late' | 'skipped' | 'cancelled'
   /** The playback rate it was handled at: 1 = the file's own pitch (#743). */
   rate: number
-  /** The gain the cue was handled at, 0 to 1: `CUE_VOLUME[id] / 100`, times the factor of a `playNow` (#770). A skipped cue carries what it would have had. */
+  /**
+   * The gain the cue was handled at, 0 to 1: `CUE_VOLUME[id] / 100`, times the factor of a `playNow` (#770), times its level and the bus's general level
+   * at that moment (#1024). A skipped cue carries what it would have had.
+   */
   volume: number
   /** How many times the cue was moved after it was scheduled (the clock's offset changed, #594); absent when it never was. */
   moved?: number
@@ -60,6 +69,8 @@ export interface CueLogEntry {
 export interface CuePlayer {
   /** Off: cancels everything pending and stops what sounds (a cue of `playNow` too) and schedules nothing. On: reconciles the last plans. */
   setEnabled: (on: boolean) => void
+  /** The Volume's levels (#1024): the general one moves the bus at once, a sounding cue included; the Emote one reaches the next Emote cue. */
+  setVolumes: (volumes: CueVolumes) => void
   /**
    * The WHOLE current plan of one source (`'read'` unless said otherwise); the player diffs it against what it holds of that source and never
    * touches the other's. A cue that leaves a `'read'` plan while it is due rings out; one that leaves a `'ceremony'` plan is stopped even while it
@@ -119,6 +130,7 @@ interface Immediate { source: AudioBufferSourceNode, when: number, line: CueLogE
 export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
   const { context, serverNow, loadFile, onChange, onSounding } = options
   let enabled = options.enabled ?? true
+  let volumes: CueVolumes = { ...(options.volumes ?? VOLUME_DEFAULTS) }
   let disposed = false
   const plans: Record<PlanSource, readonly Cue[]> = { read: [], ceremony: [] }
   const entries = new Map<string, Entry>()
@@ -126,15 +138,20 @@ export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
   const buffers = new Map<CueId, BufferSlot>()
   const log: CueLogEntry[] = []
 
-  // One bus: every cue runs source -> its own gain -> bus -> destination. No master volume (#504). The bus stays as it is: the Clip's duck lives in clip-duck.ts and lowers the YouTube player, not the cues (#670).
+  // One bus: every cue runs source -> its own gain -> bus -> destination. The bus carries the Volume's general level (#1024, which reverses „no master
+  // volume“ of #504); a cue's own gain carries its `CUE_VOLUME` and, for the four Emote cues, the Emote level. The Clip's duck lives in clip-duck.ts and
+  // lowers the YouTube player, not the cues (#670).
   const bus = context.createGain()
-  bus.gain.value = 1
+  bus.gain.value = busGain(volumes)
   bus.connect(context.destination)
 
   const running = () => context.state === 'running'
 
+  /** A cue's own gain under the bus: its volume, the factor of a `playNow` and its level (the Emote level for an Emote cue). */
+  const gainOf = (id: CueId, factor: number) => CUE_VOLUME[id] / 100 * factor * cueLevel(id, volumes)
+
   function record(cue: Cue, outcome: CueLogEntry['outcome'], when: number, factor = 1): CueLogEntry {
-    const volume = CUE_VOLUME[cue.id] / 100 * factor
+    const volume = gainOf(cue.id, factor) * busGain(volumes)
     const line: CueLogEntry = { id: cue.id, at: cue.at, when, currentTime: context.currentTime, perf: globalThis.performance?.now() ?? 0, outcome, rate: cue.rate ?? 1, volume }
     log.push(line)
     if (log.length > LOG_LIMIT) log.splice(0, log.length - LOG_LIMIT)
@@ -206,7 +223,7 @@ export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
     source.buffer = buffer
     source.playbackRate.value = rate
     const gain = context.createGain()
-    gain.gain.value = CUE_VOLUME[id] / 100 * factor
+    gain.gain.value = gainOf(id, factor)
     source.connect(gain)
     gain.connect(bus)
     source.start(when)
@@ -338,6 +355,11 @@ export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
       const now = serverNow()
       for (const [key, entry] of entries) cancel(key, entry, now)
       stopImmediates()
+    },
+    setVolumes(next) {
+      if (disposed) return
+      volumes = { general: next.general, emotes: next.emotes }
+      bus.gain.value = busGain(volumes)
     },
     refresh() {
       if (!disposed) reconcile()

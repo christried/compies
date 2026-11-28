@@ -91,7 +91,7 @@ export function useCuePlayer(input: {
   onSounding?: CuePlayerOptions['onSounding']
 }): { suspended: Readonly<Ref<boolean>>, resume: () => Promise<void>, playNow: CuePlayer['playNow'] } {
   // Order matters: `useSound` registers its read of the stored switch first, so Ton has its stored value when `mounted` turns true.
-  const { enabled } = useSound()
+  const { enabled, volumes } = useSound()
   // The Member's stored Tour version: the one thing of the Tour's start rule that is not in the Event read (#747).
   const { stored: tourSeen } = useTourSeen()
   const mounted = ref(false)
@@ -124,6 +124,7 @@ export function useCuePlayer(input: {
           suspended.value = made?.suspended ?? true
         },
         enabled: enabled.value,
+        volumes: volumes.value,
         onSounding: input.onSounding,
       })
     }
@@ -156,6 +157,9 @@ export function useCuePlayer(input: {
 
   // Not a sync watch: a refetch of the same read is a new object every time, and the player diffs the plan, so it schedules nothing twice.
   watch([() => input.view(), () => input.ready(), () => enabled.value, mounted, () => input.ceremony?.(), () => tourSeen.value], sync)
+
+  // The Volume (#1024): a changed level reaches the bus at once and the next cue; a player made later starts with the levels as they are.
+  watch(volumes, next => player?.setVolumes(next))
 
   // The server clock's offset changed (the first answer, a re-sync): a cue scheduled on the old reading moves with it (#594).
   watch(input.moved, () => player?.refresh())
