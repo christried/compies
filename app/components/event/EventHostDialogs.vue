@@ -135,8 +135,8 @@ const bonusVetoOpen = ref(false)
 const countdownOpen = ref(false)
 const countdownSetting = ref(false)
 
-function setCountdown(seconds: number) {
-  return send('PUT', 'countdown', { body: { seconds }, busy: countdownSetting, done: () => (countdownOpen.value = false) })
+function setCountdown(seconds: number, title: string | null) {
+  return send('PUT', 'countdown', { body: { seconds, title }, busy: countdownSetting, done: () => (countdownOpen.value = false) })
 }
 
 // The Bonus Veto (#233): the sheet grants one per hold and stays open; the refetch shows the new count. The hold learns whether it was taken.
