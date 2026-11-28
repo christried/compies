@@ -22,12 +22,13 @@ export async function readCountdown(db: Db, eventId: string): Promise<CountdownR
 }
 
 /** The Countdown as the Event read and the change answers send it: the stored facts; the time left is computed from them. */
-export function countdownView(row: Pick<CountdownRow, 'durationMs' | 'remainingMs' | 'startedAt' | 'lastStartedAt'>): CountdownView {
+export function countdownView(row: Pick<CountdownRow, 'durationMs' | 'remainingMs' | 'startedAt' | 'lastStartedAt' | 'title'>): CountdownView {
   return {
     durationMs: row.durationMs,
     remainingMs: row.remainingMs,
     startedAt: row.startedAt ? isoInstant(row.startedAt) : null,
     lastStartedAt: row.lastStartedAt ? isoInstant(row.lastStartedAt) : null,
+    title: row.title,
   }
 }
 
@@ -38,8 +39,11 @@ async function requireRunningSession({ tx, eventRow, now }: Change): Promise<voi
   if (!runningOf((await readEventState(tx, eventRow, now, ['sessions'])).sessions)) throw apiError('no_running_session')
 }
 
-/** The Host sets the Countdown to `seconds` (ready at its full duration), creating it or replacing a paused or ended one. */
-export async function setCountdown(change: Change, seconds: number): Promise<CountdownView> {
+/**
+ * The Host sets the Countdown to `seconds` (ready at its full duration) with its Countdown title (null for none), creating it or replacing a
+ * paused or ended one. The set is the title's only write: start, pause and reset keep it (spec #1029 § Countdown title).
+ */
+export async function setCountdown(change: Change, seconds: number, title: string | null): Promise<CountdownView> {
   await requireRunningSession(change)
   const current = await readCountdown(change.tx, change.eventRow.id)
   const rejection = countdownRejection('set', current ?? null, change.now)
@@ -48,8 +52,8 @@ export async function setCountdown(change: Change, seconds: number): Promise<Cou
   const durationMs = seconds * 1000
   const [row] = await change.tx
     .insert(countdowns)
-    .values({ eventId: change.eventRow.id, durationMs, remainingMs: durationMs, startedAt: null })
-    .onConflictDoUpdate({ target: countdowns.eventId, set: { durationMs, remainingMs: durationMs, startedAt: null } })
+    .values({ eventId: change.eventRow.id, durationMs, remainingMs: durationMs, startedAt: null, title })
+    .onConflictDoUpdate({ target: countdowns.eventId, set: { durationMs, remainingMs: durationMs, startedAt: null, title } })
     .returning()
   return countdownView(row!)
 }

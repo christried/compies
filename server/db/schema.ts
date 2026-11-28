@@ -483,7 +483,11 @@ export const countdowns = pgTable('countdowns', {
   startedAt: timestamp('started_at', { withTimezone: true }),
   // Last started or resumed (#441): the stage block of the Countdown rises at it. Pause, reset and zero leave it, so a paused Countdown keeps its place; nothing filters on it.
   lastStartedAt: timestamp('last_started_at', { withTimezone: true }),
+  // The Countdown title (#1026, spec #1029 § Countdown title): set with the Countdown, kept by start, pause and reset; null for none. Its
+  // length is counted in graphemes by `countdownTitle` (shared/countdown.ts), which SQL cannot count, so the CHECK holds only its form.
+  title: text('title'),
 }, table => [
+  check('countdowns_title_form_check', sql`${table.title} IS NULL OR (${table.title} <> '' AND ${table.title} = btrim(${table.title}))`),
   check('countdowns_duration_check', sql`${table.durationMs} BETWEEN 5000 AND 5999000`),
   check('countdowns_remaining_check', sql`${table.remainingMs} BETWEEN 0 AND ${table.durationMs}`),
 ])
