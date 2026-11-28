@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<meta name="ext-resource-dependency" content="./assets/emotes/emote-klatschen.svg">
+<meta name="ext-resource-dependency" content="./assets/emotes/emote-freudentraenen.svg">
+<meta name="ext-resource-dependency" content="./assets/emotes/emote-wuetend.svg">
+<meta name="ext-resource-dependency" content="./assets/emotes/emote-bruellen.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="./tokens/compies-tokens.css">
+<script src="./tokens/lucide-subset.js"></script>
+<style>body{margin:0;background:#fff3df}a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:var(--cp-focus)}button{font:inherit;color:inherit}</style>
+</helmet>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffd23f"></rect><circle cx="50" cy="46" r="20" fill="#fffdf8" stroke="#151515" stroke-width="4"></circle><circle cx="64" cy="62" r="9" fill="#ff70c3" stroke="#151515" stroke-width="4"></circle></svg></template>
+<div data-theme="light" lang="de" style="width:max-content;min-width:100%;box-sizing:border-box;padding:80px;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-weight:500;font-size:16px;line-height:1.45;display:flex;flex-direction:column;gap:110px">
+
+  <section style="display:flex;flex-direction:column;gap:28px;max-width:1880px">
+    <span style="font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cp-ink-2)">Reference · Event page · 0.25</span>
+    <h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:96px;line-height:.92">Spieleabend</h1>
+    <p style="margin:0;max-width:86ch;font-size:19px;text-wrap:pretty">Five new visual elements for 0.25: the Emote's flight across the page, the Emote buttons on the Clip, the volume panel, the Countdown card with a title, and the uncovered wheel on the finished page. Handoff: <b>21-spieleabend.md</b>. One new token (<b>--cp-z-emote</b>). Every name and picture here is made up: initials on a tint, no real User.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <sc-for list="{{ toc }}" as="t" hint-placeholder-count="6"><a href="{{ t.href }}" style="display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 6px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-weight:800;text-decoration:none"><span style="display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cp-primary);border:2px solid var(--cp-line);font-family:var(--cp-font-num);font-size:14px;box-sizing:border-box">{{ t.no }}</span>{{ t.n }}</a></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <sc-for list="{{ dec }}" as="d" hint-placeholder-count="6">
+        <div style="flex:0 0 300px;display:flex;flex-direction:column;gap:8px;padding:18px 20px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+          <b style="font-family:var(--cp-font-display);font-weight:400;font-size:24px;line-height:1">{{ d.t }}</b>
+          <span style="font-size:15px;text-wrap:pretty">{{ d.b }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:18px 22px;border:var(--cp-bw) solid var(--cp-line);border-radius:20px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm);max-width:1200px">
+      <sc-for list="{{ switches }}" as="g" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span style="flex:none;width:110px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ g.n }}</span>
+          <div role="radiogroup" aria-label="{{ g.n }}" style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--cp-line);background:{{ o.bg }};color:{{ o.fg }};font-size:14px;font-weight:800;cursor:pointer" style-focus="outline:3px solid var(--cp-focus);outline-offset:3px">{{ o.n }}</button></sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">?theme=both|light|dark · ?motion=reduced (live demo)</span>
+    </div>
+  </section>
+
+  <section id="live" style="display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;gap:22px;align-items:flex-start">
+      <span style="flex:none;display:grid;place-items:center;min-width:64px;height:64px;box-sizing:border-box;padding:0 12px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-primary);box-shadow:var(--cp-shadow-sm);font-family:var(--cp-font-num);font-size:24px">A0</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:52px;line-height:1">Live: Emote-Flug</h2>
+        <p style="margin:0;max-width:96ch;font-size:18px;text-wrap:pretty">Tap an Emote or run the burst (3 per second for 6 s, the room's sound limit) and watch the lanes, the cap and the fade. „Reduziert“ shows the calm variant in the Emote corner. The demo uses the real numbers from 21-spieleabend § Emote flight.</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <sc-for list="{{ demoBtns }}" as="b" hint-placeholder-count="4"><button type="button" onClick="{{ b.go }}" aria-label="{{ b.label }}" style="display:grid;place-items:center;width:56px;height:56px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);cursor:pointer" style-active="transform:translate(4px,4px);box-shadow:none"><img src="{{ b.src }}" alt="" width="40" height="40"></button></sc-for>
+      <button type="button" onClick="{{ burst }}" style="height:56px;padding:0 20px;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800;cursor:pointer">3 pro Sekunde, 6 s</button>
+      <sc-for list="{{ demoOpts }}" as="g" hint-placeholder-count="3"><div role="radiogroup" aria-label="{{ g.n }}" style="display:flex;gap:6px;align-items:center;margin-left:10px"><span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ g.n }}</span><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--cp-line);background:{{ o.bg }};color:{{ o.fg }};font-size:14px;font-weight:800;cursor:pointer">{{ o.n }}</button></sc-for></div></sc-for>
+      <span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2);margin-left:10px">{{ demoStat }}</span>
+    </div>
+    <div data-theme="{{ demoTheme }}" style="align-self:flex-start;border:3px solid #151515;border-radius:20px;overflow:hidden">
+      <div style="zoom:{{ demoZoom }}">
+        <div ref="{{ demoRef }}" style="position:relative;width:{{ demoW }}px;height:{{ demoH }}px;overflow:hidden;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans)">
+          <div style="position:absolute;left:0;right:0;top:0;height:{{ demoHdr }}px;box-sizing:border-box;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;align-items:center;gap:12px;padding:0 20px"><img src="./assets/compibert/compibert-head.svg" alt="" width="32" height="32"><b style="font-size:15px">Herbst-Zocken</b></div>
+          <div style="position:absolute;left:0;top:{{ demoHdr }}px;width:{{ demoStageW }}px;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:22px">
+            <sc-for list="{{ demoBlocks }}" as="b" hint-placeholder-count="4"><div style="height:{{ b.h }}px;border-radius:16px;border:2px dashed var(--cp-line-soft);background:repeating-linear-gradient(135deg,transparent 0 12px,var(--cp-line-soft) 12px 13px);display:grid;place-items:center;font-family:var(--cp-font-mono);font-size:14px;color:var(--cp-ink-2)">{{ b.n }}</div></sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="5">
+  <section id="{{ sec.id }}" style="display:flex;flex-direction:column;gap:40px">
+    <div style="display:flex;gap:22px;align-items:flex-start;max-width:1600px">
+      <span style="flex:none;display:grid;place-items:center;min-width:64px;height:64px;box-sizing:border-box;padding:0 12px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-primary);box-shadow:var(--cp-shadow-sm);font-family:var(--cp-font-num);font-size:24px">{{ sec.no }}</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:52px;line-height:1">{{ sec.title }}</h2>
+        <ul style="margin:0;padding-left:22px;max-width:1180px;font-size:18px;line-height:1.5;display:flex;flex-direction:column;gap:4px;text-wrap:pretty">
+          <sc-for list="{{ sec.notes }}" as="n" hint-placeholder-count="3"><li>{{ n }}</li></sc-for>
+        </ul>
+      </div>
+    </div>
+
+    <sc-for list="{{ sec.frames }}" as="f" hint-placeholder-count="2">
+    <div id="{{ f.id }}" style="display:flex;flex-direction:column;gap:14px;scroll-margin-top:40px">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;max-width:1500px"><a href="{{ f.href }}" style="display:inline-grid;place-items:center;min-width:44px;height:32px;box-sizing:border-box;padding:0 10px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-family:var(--cp-font-mono);font-size:15px;font-weight:700;text-decoration:none" style-hover="color:var(--cp-paper)">{{ f.id }}</a><b style="font-size:22px;font-weight:800">{{ f.cap }}</b><span style="flex-basis:100%;font-size:16px;color:var(--cp-ink-2);text-wrap:pretty;max-width:120ch">{{ f.sub }}</span></div>
+      <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:{{ f.wrap }}">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ th.n }}</span>
+        <div data-theme="{{ th.k }}" lang="de" style="box-sizing:border-box;border:3px solid #151515;border-radius:20px;overflow:hidden;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);padding:{{ f.pad }};font-family:var(--cp-font-sans);font-size:15px;line-height:1.45">
+
+          <sc-if value="{{ f.isPage }}" hint-placeholder-val="{{ false }}">
+          <div style="zoom:{{ f.z }}">
+          <div style="position:relative;width:{{ f.W }}px;height:{{ f.H }}px;overflow:hidden">
+            <sc-if value="{{ f.desk }}" hint-placeholder-val="{{ false }}"><header style="position:absolute;left:0;right:0;top:0;height:64px;box-sizing:border-box;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;align-items:center;gap:12px;padding:0 24px">
+              <img src="./assets/compibert/compibert-head.svg" alt="" width="34" height="34" style="display:block"><span style="font-family:var(--cp-font-display);font-size:22px;text-transform:uppercase;line-height:1;margin-right:12px">Compies</span>
+              <span style="align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 11px;border-bottom:3px solid var(--cp-hot)"><b style="font-size:14px;line-height:16px">Events</b><span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--cp-ink-2);line-height:16px">Herbst-Zocken<span style="display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 7px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ f.pillBg }};color:var(--cp-ink);font-size:11px;font-weight:800"><span style="width:6px;height:6px;border-radius:50%;background:{{ f.pillDot }}"></span>{{ f.pill }}</span></span></span>
+              <span style="padding:0 11px;font-size:14px;font-weight:600;color:var(--cp-ink-2)">Archiv</span><span style="padding:0 11px;font-size:14px;font-weight:600;color:var(--cp-ink-2)">Bibliothek</span><span style="padding:0 11px;font-size:14px;font-weight:600;color:var(--cp-ink-2)">Profil</span>
+              <span style="flex:1"></span>
+              <span style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-sm);font-size:14px;font-weight:800"><dc-import name="Icon" icon="link" size="{{ 16 }}" hint-size="16px,16px"></dc-import>Einladen</span>
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)"><dc-import name="Icon" icon="sun" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:{{ f.sndBg }};color:{{ f.sndFg }};box-shadow:{{ f.sndSh }}"><dc-import name="Icon" icon="{{ f.sndIcon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:#cfe9da;color:#151515;font-weight:800">K</span>
+            </header>
+            <div style="position:absolute;left:0;top:64px;width:1100px;box-sizing:border-box;padding:24px 24px 40px;display:flex;flex-direction:column;gap:22px">
+              <sc-for list="{{ f.blocks }}" as="b" hint-placeholder-count="4">
+                <sc-if value="{{ b.head }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.k }}</span><h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:44px;line-height:1">{{ b.t }}</h1></div></sc-if>
+                <sc-if value="{{ b.ph }}" hint-placeholder-val="{{ true }}"><div style="height:{{ b.h }}px;border-radius:16px;border:2px dashed var(--cp-line-soft);background:repeating-linear-gradient(135deg,transparent 0 12px,var(--cp-line-soft) 12px 13px);display:grid;place-items:center;font-family:var(--cp-font-mono);font-size:14px;color:var(--cp-ink-2)">{{ b.n }}</div></sc-if>
+                <sc-if value="{{ b.actions }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800"><dc-import name="Icon" icon="share-2" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Bild teilen</span><span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800"><dc-import name="Icon" icon="play" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Siegerehrung ansehen</span></div></sc-if>
+                <sc-if value="{{ b.wheel }}" hint-placeholder-val="{{ false }}"><div style="outline:{{ b.ol }};outline-offset:8px;border-radius:18px"><dc-import name="SpWheel" vp="desk" phase="{{ b.phase }}" hint-size="100%,420px"></dc-import></div></sc-if>
+              </sc-for>
+            </div>
+            <aside style="position:absolute;right:0;top:64px;bottom:0;width:340px;box-sizing:border-box;border-left:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);padding:18px;display:flex;flex-direction:column;gap:14px"><b style="font-size:15px;border-bottom:3px solid var(--cp-hot);align-self:flex-start;padding-bottom:6px">Aktivität</b><div style="flex:1;border-radius:12px;border:2px dashed var(--cp-line-soft);background:repeating-linear-gradient(135deg,transparent 0 12px,var(--cp-line-soft) 12px 13px);display:grid;place-items:center;font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">Feed</div></aside>
+            </sc-if>
+
+            <sc-if value="{{ f.mob }}" hint-placeholder-val="{{ false }}"><header style="position:absolute;left:0;right:0;top:0;height:56px;box-sizing:border-box;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;align-items:center;gap:10px;padding:0 14px">
+              <img src="./assets/compibert/compibert-head.svg" alt="" width="30" height="30" style="display:block">
+              <span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px"><b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Herbst-Zocken</b><span style="flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ f.pillBg }};color:var(--cp-ink);font-size:12px;font-weight:800"><span style="width:7px;height:7px;border-radius:50%;background:{{ f.pillDot }}"></span>{{ f.pill }}</span></span>
+              <span style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:{{ f.sndBg }};color:{{ f.sndFg }};box-shadow:{{ f.sndSh }}"><dc-import name="Icon" icon="{{ f.sndIcon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <span style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:#cfe9da;color:#151515;font-weight:800">K</span>
+            </header>
+            <div style="position:absolute;left:0;right:0;top:56px;box-sizing:border-box;padding:16px 14px;display:flex;flex-direction:column;gap:18px">
+              <sc-for list="{{ f.blocks }}" as="b" hint-placeholder-count="4">
+                <sc-if value="{{ b.head }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.k }}</span><h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:34px;line-height:1">{{ b.t }}</h1></div></sc-if>
+                <sc-if value="{{ b.ph }}" hint-placeholder-val="{{ true }}"><div style="height:{{ b.h }}px;border-radius:16px;border:2px dashed var(--cp-line-soft);background:repeating-linear-gradient(135deg,transparent 0 12px,var(--cp-line-soft) 12px 13px);display:grid;place-items:center;font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ b.n }}</div></sc-if>
+                <sc-if value="{{ b.actions }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800"><dc-import name="Icon" icon="share-2" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Bild teilen</span><span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800"><dc-import name="Icon" icon="play" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Siegerehrung ansehen</span></div></sc-if>
+                <sc-if value="{{ b.wheel }}" hint-placeholder-val="{{ false }}"><dc-import name="SpWheel" vp="mob" phase="{{ b.phase }}" hint-size="100%,640px"></dc-import></sc-if>
+              </sc-for>
+            </div>
+            <nav style="position:absolute;left:0;right:0;bottom:0;height:76px;box-sizing:border-box;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:grid;grid-template-columns:1fr 1fr">
+              <span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:800;border-top:3px solid var(--cp-hot);margin-top:-3px"><dc-import name="Icon" icon="layout-grid" size="{{ 20 }}" hint-size="20px,20px"></dc-import>Event</span>
+              <span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--cp-ink-2)"><dc-import name="Icon" icon="history" size="{{ 20 }}" hint-size="20px,20px"></dc-import>Aktivität</span>
+            </nav>
+            </sc-if>
+
+            <sc-if value="{{ f.hasDock }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:550px;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-card);white-space:nowrap">
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="crown" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <sc-for list="{{ f.dock }}" as="d" hint-placeholder-count="3"><span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:{{ d.bg }};color:{{ d.fg }};box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800;outline:{{ d.ol }};outline-offset:5px"><dc-import name="Icon" icon="{{ d.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ d.n }}</span></sc-for>
+              <span style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);font-size:15px;font-weight:800"><dc-import name="Icon" icon="ellipsis" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Mehr</span>
+            </div></sc-if>
+            <sc-if value="{{ f.hasCrown }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:14px;bottom:96px;display:grid;place-items:center;width:56px;height:56px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn)"><dc-import name="Icon" icon="crown" size="{{ 24 }}" hint-size="24px,24px"></dc-import></span></sc-if>
+
+            <sc-if value="{{ f.hasClip }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:{{ f.clipL }}px;top:{{ f.clipT }}px"><dc-import name="SpClip" w="{{ f.clipW }}" host="{{ f.clipHost }}" wait="{{ f.clipWait }}" hint-size="720px,480px"></dc-import></div></sc-if>
+
+            <sc-if value="{{ f.vetoD }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:24px;right:364px;bottom:{{ f.vetoB }}px;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-card)"><span style="font-family:var(--cp-font-timer);font-size:40px;line-height:1">0:41</span><div style="flex:1;display:flex;flex-direction:column;line-height:1.3"><b style="font-size:14px">Euer Team: 1 Veto übrig</b><span style="font-size:12px;color:var(--cp-ink-2)">Jede:r im Team darf. Pro Spiel 1 Veto.</span></div><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:260px;height:48px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-hot);color:var(--cp-on-hot);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="ban" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Veto halten</span></div></sc-if>
+            <sc-if value="{{ f.vetoM }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:10px;right:10px;bottom:90px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 10px 10px 16px;border-radius:20px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-card)"><span style="font-family:var(--cp-font-timer);font-size:34px;line-height:1">0:41</span><div style="flex:1;display:flex;flex-direction:column;line-height:1.3"><b style="font-size:14px">Euer Team: 1 Veto übrig</b><span style="font-size:12px;color:var(--cp-ink-2)">Jede:r im Team darf.</span></div><span style="flex:1 0 100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-hot);color:var(--cp-on-hot);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="ban" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Veto halten</span></div></sc-if>
+
+            <sc-if value="{{ f.hasPop }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-label="Ton" style="position:absolute;right:76px;top:72px;width:320px;box-sizing:border-box;border-radius:16px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-card);overflow:hidden"><dc-import name="SpVolume" mode="pop" on="{{ f.popOn }}" drag="{{ f.popDrag }}" hint-size="100%,330px"></dc-import></div></sc-if>
+
+            <sc-if value="{{ f.hasSheet }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:var(--cp-overlay)"></div>
+              <div role="dialog" aria-label="{{ f.sheetT }}" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;border-radius:20px 20px 0 0;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:0 -4px 0 var(--cp-shadow-ink);padding:8px 0 20px;display:flex;flex-direction:column">
+                <span style="align-self:center;width:40px;height:5px;border-radius:5px;background:var(--cp-line-soft)"></span>
+                <div style="display:flex;align-items:center;gap:10px;padding:6px 10px 6px 16px"><b style="flex:1;font-family:var(--cp-font-display);font-weight:400;font-size:24px;line-height:1">{{ f.sheetT }}</b><span style="display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)"><dc-import name="Icon" icon="x" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></div>
+                <sc-if value="{{ f.sheetVol }}" hint-placeholder-val="{{ false }}"><dc-import name="SpVolume" mode="sheet" on="{{ f.sheetOn }}" hint-size="100%,330px"></dc-import></sc-if>
+                <sc-if value="{{ f.sheetEmo }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Emotes" style="display:grid;grid-template-columns:repeat(4,72px);justify-content:space-between;padding:10px 16px 4px"><sc-for list="{{ emoPics }}" as="e" hint-placeholder-count="4"><span style="display:grid;place-items:center;width:72px;height:72px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn)"><img src="{{ e.src }}" alt="" width="56" height="56"></span></sc-for></div></sc-if>
+                <sc-if value="{{ f.sheetHost }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px;padding:6px 16px 0"><sc-for list="{{ f.dock }}" as="d" hint-placeholder-count="3"><span style="display:flex;align-items:center;justify-content:center;gap:8px;height:52px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:{{ d.bg }};color:{{ d.fg }};box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800;outline:{{ d.ol }};outline-offset:4px"><dc-import name="Icon" icon="{{ d.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ d.n }}</span></sc-for><span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2);padding-top:6px">Mehr</span><span style="display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;box-sizing:border-box;border-radius:14px;border:2px solid var(--cp-line-soft);font-size:16px;font-weight:700"><dc-import name="Icon" icon="trash-2" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Event löschen · 1 s halten</span></div></sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ f.hasNofly }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:{{ f.nf.l }}px;top:{{ f.nf.t }}px;width:{{ f.nf.w }}px;height:{{ f.nf.h }}px;box-sizing:border-box;border:3px dashed var(--cp-focus);background:repeating-linear-gradient(45deg,transparent 0 10px,rgba(31,95,224,.18) 10px 12px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px"><span style="padding:6px 10px;border-radius:8px;background:var(--cp-focus);color:#fff;font-family:var(--cp-font-mono);font-size:{{ f.nf.fs }}px;font-weight:700">keine Flüge über dem Player</span></div></sc-if>
+            <sc-for list="{{ f.lanes }}" as="l" hint-placeholder-count="0"><span style="position:absolute;left:{{ l.x }}px;top:{{ l.t }}px;height:{{ l.h }}px;width:0;border-left:2px dashed var(--cp-focus);opacity:.55"></span></sc-for>
+            <sc-for list="{{ f.flyers }}" as="q" hint-placeholder-count="0"><span style="position:absolute;left:{{ q.x }}px;top:{{ q.y }}px;transform:translateX(-50%);pointer-events:none"><dc-import name="SpFlyer" emote="{{ q.e }}" who="{{ q.who }}" size="{{ q.sz }}" op="{{ q.op }}" rot="{{ q.rot }}" sc="{{ q.sc }}" hint-size="64px,64px"></dc-import></span></sc-for>
+            <sc-if value="{{ f.hasStack }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:{{ f.stackL }}px;bottom:{{ f.stackB }}px;display:flex;flex-direction:column;gap:10px;padding:{{ f.stackPad }};outline:{{ f.stackOl }};outline-offset:6px;border-radius:12px"><sc-for list="{{ f.stack }}" as="q" hint-placeholder-count="3"><dc-import name="SpFlyer" emote="{{ q.e }}" who="{{ q.who }}" px="{{ q.px }}" op="{{ q.op }}" hint-size="56px,56px"></dc-import></sc-for></div></sc-if>
+            <sc-for list="{{ f.notes }}" as="n" hint-placeholder-count="0"><span style="position:absolute;left:{{ n.x }}px;top:{{ n.y }}px;padding:6px 10px;border-radius:8px;background:var(--cp-focus);color:#fff;font-family:var(--cp-font-mono);font-size:{{ n.fs }}px;font-weight:700;white-space:nowrap">{{ n.t }}</span></sc-for>
+          </div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ f.isCd }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:26px">
+            <sc-for list="{{ f.cards }}" as="c" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:8px;width:{{ c.w }}px"><span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ c.cap }}</span><dc-import name="SpCountdown" st="{{ c.st }}" host="{{ c.host }}" vp="{{ c.vp }}" title="{{ c.title }}" s="{{ c.s }}" hint-size="100%,214px"></dc-import></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isClip }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:26px">
+            <sc-for list="{{ f.clips }}" as="c" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:8px"><span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ c.cap }}</span><dc-import name="SpClip" w="{{ c.w }}" host="{{ c.host }}" wait="{{ c.wait }}" blocked="{{ c.blocked }}" hint-size="720px,480px"></dc-import></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isVol }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start">
+            <sc-for list="{{ f.vols }}" as="c" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:8px;width:{{ c.w }}px"><span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ c.cap }}</span><div style="box-sizing:border-box;border-radius:16px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-card);overflow:hidden"><dc-import name="SpVolume" mode="pop" on="{{ c.on }}" vals="{{ c.vals }}" drag="{{ c.drag }}" focus="{{ c.focus }}" hint-size="100%,330px"></dc-import></div></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isHb }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:34px;flex-wrap:wrap">
+            <sc-for list="{{ f.hbs }}" as="h" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:120px"><span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:{{ h.bg }};color:{{ h.fg }};box-shadow:{{ h.sh }};outline:{{ h.ol }};outline-offset:3px"><dc-import name="Icon" icon="{{ h.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span><span style="font-size:13px;font-weight:800;text-align:center">{{ h.n }}</span><span style="font-family:var(--cp-font-mono);font-size:11px;color:var(--cp-ink-2);text-align:center">{{ h.d }}</span></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isProf }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start">
+            <sc-for list="{{ f.profs }}" as="c" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:8px;width:{{ c.w }}px"><span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ c.cap }}</span>
+              <section style="display:flex;flex-direction:column;border-radius:20px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-card);padding:18px 0 6px">
+                <h2 style="margin:0;padding:0 18px 6px;font-family:var(--cp-font-display);font-weight:400;font-size:20px;line-height:1.1">Einstellungen</h2>
+                <dc-import name="SpVolume" mode="card" vp="{{ c.vp }}" on="{{ c.on }}" hint-size="100%,300px"></dc-import>
+                <div style="display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 16px;border-top:1.5px solid var(--cp-line-soft)"><span style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:12px;border:2px solid var(--cp-line);background:var(--cp-paper-2)"><dc-import name="Icon" icon="zap" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span><div style="flex:1;display:flex;flex-direction:column;line-height:1.3"><b style="font-size:15px">Weniger Bewegung</b><span style="font-size:12px;color:var(--cp-ink-2)">Ruhige Fassung aller großen Animationen.</span></div><span style="position:relative;flex:none;width:52px;height:30px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-paper-2)"><span style="position:absolute;top:50%;left:3px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface);transform:translateY(-50%)"></span></span></div>
+              </section></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isSheet }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start">
+            <sc-for list="{{ f.sheets }}" as="c" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:8px;width:{{ c.w }}px"><span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ c.cap }}</span>
+              <div role="dialog" aria-label="Countdown stellen" style="box-sizing:border-box;border-radius:{{ c.rad }};border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-modal);display:flex;flex-direction:column">
+                <div style="display:flex;align-items:center;gap:10px;padding:14px 12px 10px 20px;border-bottom:1.5px solid var(--cp-line-soft)"><b style="flex:1;font-family:var(--cp-font-display);font-weight:400;font-size:24px;line-height:1">Countdown stellen</b><span style="display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line)"><dc-import name="Icon" icon="x" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></div>
+                <div style="display:flex;flex-direction:column;gap:14px;padding:18px 20px">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:800">Minuten</span><span style="display:flex;align-items:center;height:48px;padding:0 14px;box-sizing:border-box;border-radius:12px;border:var(--cp-bw) {{ c.fbs }} {{ c.fbc }};background:{{ c.fbg }};font-size:16px;font-weight:600;color:{{ c.ffg }}">{{ c.min }}</span></label>
+                    <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:800">Sekunden</span><span style="display:flex;align-items:center;height:48px;padding:0 14px;box-sizing:border-box;border-radius:12px;border:var(--cp-bw) {{ c.fbs }} {{ c.fbc }};background:{{ c.fbg }};font-size:16px;font-weight:600;color:{{ c.ffg }}">00</span></label>
+                  </div>
+                  <label style="display:flex;flex-direction:column;gap:6px">
+                    <span style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:800">Titel</span><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">optional</span></span>
+                    <span style="display:flex;align-items:center;height:48px;padding:0 14px;box-sizing:border-box;border-radius:12px;border:var(--cp-bw) {{ c.fbs }} {{ c.fbc }};background:{{ c.fbg }};font-size:16px;font-weight:600;color:{{ c.tfg }};outline:{{ c.tol }};outline-offset:3px;white-space:nowrap;overflow:hidden">{{ c.tval }}<sc-if value="{{ c.caret }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;width:2px;height:22px;background:var(--cp-ink);margin-left:1px"></span></sc-if></span>
+                    <span style="display:flex;gap:10px;font-size:12px;font-weight:700"><span style="flex:1;color:var(--cp-ink-2)">{{ c.hint }}</span><span style="font-variant-numeric:tabular-nums;color:{{ c.cntC }}">{{ c.cnt }} / 40</span></span>
+                  </label>
+                  <sc-if value="{{ c.running }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:2px solid var(--cp-line);background:var(--cp-paper-2);font-size:14px;font-weight:700"><span style="flex:none;color:var(--cp-info-fg)"><dc-import name="Icon" icon="info" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>Es läuft schon ein Countdown. Setz ihn erst zurück.</div></sc-if>
+                </div>
+                <div style="display:flex;justify-content:flex-end;padding:12px 20px 18px;border-top:1.5px solid var(--cp-line-soft)"><span style="display:inline-flex;align-items:center;height:48px;padding:0 22px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) {{ c.bbs }} {{ c.bbc }};background:{{ c.bbg }};color:{{ c.bfg }};box-shadow:{{ c.bsh }};font-size:16px;font-weight:800">Stellen</span></div>
+              </div></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isWheel }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start">
+            <sc-for list="{{ f.wheels }}" as="c" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:8px;width:{{ c.w }}px"><span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">{{ c.cap }}</span><dc-import name="SpWheel" vp="{{ c.vp }}" phase="{{ c.phase }}" empty="{{ c.empty }}" hint-size="100%,420px"></dc-import></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isAnat }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:56px;align-items:flex-end;flex-wrap:wrap;padding:12px 8px">
+            <div style="display:flex;flex-direction:column;gap:14px;align-items:center"><dc-import name="SpFlyer" emote="clap" who="Kaktus" px="{{ 128 }}" hint-size="128px,128px"></dc-import><span style="font-family:var(--cp-font-mono);font-size:12px;color:var(--cp-ink-2);text-align:center;max-width:220px">2× · Emote 64 · Bild 28 (44 %) · rechts unten, 22 % drüber · Ring 2 px line · shadow-sm</span></div>
+            <sc-for list="{{ anat }}" as="a" hint-placeholder-count="8"><div style="display:flex;flex-direction:column;gap:10px;align-items:center"><dc-import name="SpFlyer" emote="{{ a.e }}" who="{{ a.who }}" size="{{ a.sz }}" hint-size="64px,64px"></dc-import><span style="font-family:var(--cp-font-mono);font-size:12px;color:var(--cp-ink-2)">{{ a.cap }}</span></div></sc-for>
+          </div></sc-if>
+
+          <sc-if value="{{ f.isTl }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:18px;width:1100px">
+            <sc-for list="{{ tl }}" as="r" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:center"><b style="font-size:14px">{{ r.n }}</b><div style="position:relative;height:40px;border-radius:10px;border:2px solid var(--cp-line);background:var(--cp-surface);overflow:hidden"><sc-for list="{{ r.segs }}" as="s" hint-placeholder-count="3"><span style="position:absolute;top:0;bottom:0;left:{{ s.l }}%;width:{{ s.w }}%;background:{{ s.bg }};border-right:2px solid var(--cp-line);display:flex;align-items:center;padding:0 8px;box-sizing:border-box;font-size:12px;font-weight:800;color:var(--cp-ink);white-space:nowrap;overflow:hidden">{{ s.t }}</span></sc-for></div></div></sc-for>
+            <div style="display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px"><span></span><div style="display:flex;justify-content:space-between;font-family:var(--cp-font-mono);font-size:12px;color:var(--cp-ink-2)"><span>0</span><span>0,9 s</span><span>1,8 s</span><span>2,7 s</span><span>3,6 s</span></div></div>
+          </div></sc-if>
+
+        </div>
+      </div>
+      </sc-for>
+      </div>
+    </div>
+    </sc-for>
+  </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PIC={clap:'./assets/emotes/emote-klatschen.svg',tears:'./assets/emotes/emote-freudentraenen.svg',angry:'./assets/emotes/emote-wuetend.svg',roar:'./assets/emotes/emote-bruellen.svg'};
+const EM=['clap','tears','angry','roar'];
+const WHO=['Kaktus','Toastbrot','Gurke','Nachteule','Rakete','Pudel','Brezel','Funke','Matcha','Zebra'];
+const TINT=['#f6d3c4','#e3d8f6','#cfe9da','#f6e3a8','#d2e3f3','#f3d0e1','#e9dcc8','#d6ecec'];
+const tintOf=w=>{let h=0;for(const c of w)h=(h*31+c.charCodeAt(0))>>>0;return TINT[h%TINT.length];};
+const T40='Pizza ist da, alle an den Tisch, sofort!';
+const B=o=>Object.assign({head:false,ph:false,actions:false,wheel:false,k:'',t:'',n:'',h:0,phase:'open',ol:'none'},o);
+const RUN_D=[B({head:true,k:'Session 1 von 1 läuft seit 20:34',t:'Session 1 läuft'}),B({ph:true,n:'Glücksrad',h:330}),B({ph:true,n:'Offene Runde',h:120}),B({ph:true,n:'Tabelle',h:200}),B({ph:true,n:'Spielbrett mit Emote-Leiste',h:360})];
+const RUN_M=[B({head:true,k:'Session 1 von 1 läuft seit 20:34',t:'Session 1 läuft'}),B({ph:true,n:'Glücksrad',h:300}),B({ph:true,n:'Offene Runde',h:130}),B({ph:true,n:'Tabelle',h:220}),B({ph:true,n:'Spielbrett',h:300})];
+const FIN=(wheel,mob)=>[B({head:true,k:'Beendet · Sa 25.10., 20:15 bis 23:40',t:'Herbst-Zocken ist durch'}),B({actions:true}),B({ph:true,n:'Endstand (Standings)',h:mob?360:300}),B({ph:true,n:'Spielverlauf',h:mob?420:340}),...(wheel?[B({wheel:true,phase:'open',ol:mob?'none':'3px dashed var(--cp-focus)'})]:[]),B({ph:true,n:'Sessions · So wird gespielt',h:mob?380:220})];
+const D=(n,icon,kind,ol)=>({n,icon,bg:kind==='p'?'var(--cp-primary)':'var(--cp-surface)',fg:kind==='p'?'var(--cp-on-primary)':'var(--cp-ink)',ol:ol?'3px dashed var(--cp-focus)':'none'});
+const FIN_DOCK=[D('Siegerehrung starten','party-popper','p'),D('Rad aufdecken','eye','s',true),D('Einladen','link','s')];
+const q=(x,y,i,o)=>Object.assign({x,y,e:EM[i%4],who:WHO[i%WHO.length],op:1,rot:0,sc:1,sz:'lg'},o||{});
+// A2: 1440 × 900, lanes at 72 + 96·i, 3/s, 3.6 s life: y = 908 − 1008·age/3.6, fade from 70 %
+const deskFly=()=>{const lanes=[3,9,1,12,6,0,10,4,13,7,2],ages=[.15,.48,.82,1.15,1.48,1.82,2.15,2.48,2.82,3.15];
+  return ages.map((a,i)=>{const y=Math.round(908-1008*a/3.6),op=a>2.52?Math.max(0,1-(a-2.52)/1.08):a<.2?.75:1,rot=[-5,4,-3,6,-6,2,-4,5,-2,3][i];return q(72+96*lanes[i]+[-8,6,10,-4,0,-10,8,-6,4,2][i],y,i,{op:+op.toFixed(2),rot,sc:a<.24?.9:1});});};
+const mobFly=()=>{const lanes=[2,0,3,1,4,2,0,3],ages=[.15,.48,.82,1.15,1.48,1.82,2.15,2.48];
+  return ages.map((a,i)=>{const y=Math.round(852-932*a/2.8),op=a>1.96?Math.max(0,1-(a-1.96)/.84):a<.2?.75:1;return q(48+72*lanes[i]+[-6,6,4,-4,0,8,-8,2][i],y,i+3,{op:+op.toFixed(2),rot:[-4,5,-6,3,-2,6,-5,2][i],sz:'sm',sc:a<.24?.9:1});});};
+const deskLanes=(stopAt)=>Array.from({length:14},(_,i)=>{const x=72+96*i,closed=stopAt&&x+40>360&&x-40<1080;return {x,t:closed?stopAt:0,h:closed?900-stopAt:900};});
+const mobLanes=(stopAt)=>Array.from({length:5},(_,i)=>({x:48+72*i,t:stopAt||0,h:844-(stopAt||0)}));
+const clipFlyD=()=>[q(72,140,0,{rot:-4}),q(168,520,1,{rot:5}),q(264,300,2,{op:.9}),q(1128,620,3,{rot:-3}),q(1224,90,4,{op:.3}),q(1320,380,5,{rot:6}),q(552,520,6,{op:.25,rot:3}),q(840,640,7,{op:.8,rot:-5}),q(456,760,8,{rot:4}),q(1032,820,9,{op:.8,sc:.9})];
+const clipFlyM=()=>[q(48,300,0,{sz:'sm',op:.3}),q(192,420,1,{sz:'sm',op:.75,rot:4}),q(336,560,2,{sz:'sm',rot:-5}),q(120,660,3,{sz:'sm',rot:3}),q(264,760,4,{sz:'sm',op:.85})];
+const SND={on:{bg:'var(--cp-surface)',fg:'var(--cp-ink)',sh:'var(--cp-shadow-sm)',icon:'volume-2'},onOpen:{bg:'var(--cp-primary)',fg:'var(--cp-on-primary)',sh:'none',icon:'volume-2'},off:{bg:'var(--cp-paper-2)',fg:'var(--cp-error-fg)',sh:'none',icon:'volume-x'},offOpen:{bg:'var(--cp-primary)',fg:'var(--cp-on-primary)',sh:'none',icon:'volume-x'}};
+const P=o=>{const mob=o.vp==='mob',s=SND[o.snd||'on'];return Object.assign({isPage:true,desk:!mob,mob,W:mob?390:1440,H:mob?844:900,z:mob?.8:.55,pad:'0',wrap:'wrap',
+  pill:o.finished?'Beendet':'Läuft',pillBg:o.finished?'var(--cp-paper-2)':'var(--cp-primary)',pillDot:o.finished?'var(--cp-ink-3)':'var(--cp-hot)',
+  sndBg:s.bg,sndFg:s.fg,sndSh:s.sh,sndIcon:s.icon,blocks:mob?RUN_M:RUN_D,hasDock:false,dock:[],hasCrown:false,hasClip:false,clipL:0,clipT:0,clipW:720,clipHost:false,clipWait:'',
+  vetoD:false,vetoM:false,vetoB:20,hasPop:false,popOn:true,popDrag:-1,hasSheet:false,sheetT:'',sheetVol:false,sheetOn:true,sheetEmo:false,sheetHost:false,
+  hasNofly:false,nf:{l:0,t:0,w:0,h:0,fs:14},lanes:[],flyers:[],hasStack:false,stack:[],stackL:24,stackB:24,stackPad:'0',stackOl:'none',notes:[]},o);};
+const C=o=>Object.assign({isPage:false,isCd:false,isClip:false,isVol:false,isHb:false,isProf:false,isSheet:false,isWheel:false,isAnat:false,isTl:false,pad:'28px',wrap:'nowrap'},o);
+const href=id=>'#'+id;
+const st=(px,i)=>({e:EM[i%4],who:WHO[(i+2)%WHO.length],px,op:i===0?.55:1});
+class Component extends DCLogic {
+  state={theme:'both',motion:'full',dvp:'desk',stat:'bereit'};
+  demoRef=React.createRef(); live=[]; recent=[]; queue=[];
+  componentDidMount(){
+    const u=new URLSearchParams(location.search);
+    const t=u.get('theme'), m=u.get('motion');
+    if(t&&['both','light','dark'].includes(t)) this.setState({theme:t});
+    if(m==='reduced') this.setState({motion:'reduced'});
+  }
+  componentWillUnmount(){ clearInterval(this._b); }
+  demoCfg(){ const mob=this.state.dvp==='mob'; return mob?{w:390,h:844,lanes:5,lane0:48,laneW:72,size:48,dur:2800,cap:8,stackL:12,stackB:24,mob}:{w:1440,h:900,lanes:14,lane0:72,laneW:96,size:64,dur:3600,cap:12,stackL:24,stackB:24,mob}; }
+  send(e){
+    const host=this.demoRef.current; if(!host) return;
+    const c=this.demoCfg(), who=WHO[Math.floor(Math.random()*WHO.length)];
+    const reduced=this.state.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const a=Math.round(c.size*(c.mob?.46:.44)), off=-Math.round(a*.22);
+    const html=`<img src="${PIC[e]}" alt="" width="${c.size}" height="${c.size}" style="display:block"><span style="position:absolute;right:${off}px;bottom:${off}px;width:${a}px;height:${a}px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:${tintOf(who)};box-shadow:var(--cp-shadow-sm);display:grid;place-items:center;font:800 ${Math.round(a*.46)}px var(--cp-font-sans);color:#151515">${who[0]}</span>`;
+    if(reduced){
+      let stack=host.querySelector('[data-stack]');
+      if(!stack){ stack=document.createElement('div'); stack.dataset.stack='1'; stack.style.cssText=`position:absolute;left:${c.stackL}px;bottom:${c.stackB}px;display:flex;flex-direction:column;gap:10px;pointer-events:none;z-index:5`; host.appendChild(stack); }
+      while(stack.children.length>=3) stack.firstChild.remove();
+      const el=document.createElement('span'); el.style.cssText=`position:relative;display:block;width:${c.size}px;height:${c.size}px`; el.innerHTML=html; stack.appendChild(el);
+      el.animate([{opacity:0},{opacity:1}],{duration:140,easing:'linear',fill:'both'});
+      setTimeout(()=>{ const f=el.animate([{opacity:1},{opacity:0}],{duration:200,easing:'linear',fill:'both'}); f.onfinish=()=>el.remove(); },140+1600);
+      this.setState({stat:`ruhig · Ecke ${stack.children.length}/3`}); return;
+    }
+    if(this.live.length>=c.cap){ this.setState({stat:`verworfen (Deckel ${c.cap})`}); return; }
+    const k=Math.floor(c.lanes/2), free=[...Array(c.lanes).keys()].filter(i=>!this.recent.includes(i));
+    const lane=free[Math.floor(Math.random()*free.length)]; this.recent=[...this.recent,lane].slice(-k);
+    const x=c.lane0+c.laneW*lane+Math.round((Math.random()*2-1)*12)-c.size/2;
+    const outer=document.createElement('span'); outer.style.cssText=`position:absolute;left:${x}px;top:0;width:${c.size}px;height:${c.size}px;pointer-events:none;z-index:5;will-change:transform,opacity`;
+    const sway=document.createElement('span'); sway.style.cssText='display:block;width:100%;height:100%';
+    const pop=document.createElement('span'); pop.style.cssText='position:relative;display:block;width:100%;height:100%'; pop.innerHTML=html;
+    sway.appendChild(pop); outer.appendChild(sway); host.appendChild(outer);
+    const y0=c.h+8, y1=-(c.size+40);
+    const fly=outer.animate([{transform:`translateY(${y0}px)`,opacity:0},{opacity:1,offset:.06},{opacity:1,offset:.7},{transform:`translateY(${y1}px)`,opacity:0}],{duration:c.dur,easing:'linear',fill:'both'});
+    const dir=Math.random()<.5?-1:1;
+    sway.animate([{transform:`translateX(${-10*dir}px) rotate(${-6*dir}deg)`},{transform:`translateX(${10*dir}px) rotate(${6*dir}deg)`}],{duration:c.dur/3,easing:'cubic-bezier(.65,0,.35,1)',direction:'alternate',iterations:3,fill:'both'});
+    pop.animate([{transform:'scale(.6)'},{transform:'scale(1)'}],{duration:240,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'both'});
+    this.live.push(outer); this.setState({stat:`${this.live.length} in der Luft`});
+    fly.onfinish=()=>{ outer.remove(); this.live=this.live.filter(n=>n!==outer); this.setState({stat:`${this.live.length} in der Luft`}); };
+  }
+  burst=()=>{ clearInterval(this._b); let n=0; this._b=setInterval(()=>{ this.send(EM[Math.floor(Math.random()*4)]); if(++n>=18) clearInterval(this._b); },333); };
+  renderVals(){
+    const S=this.state, both=S.theme==='both';
+    const themes=both?[{k:'light',n:'Hell'},{k:'dark',n:'Dunkel'}]:[{k:S.theme,n:S.theme==='dark'?'Dunkel':'Hell'}];
+    const seg=(n,arr,cur,set)=>({n,opts:arr.map(([k,l])=>({n:l,on:cur===k?'true':'false',bg:cur===k?'var(--cp-ink)':'var(--cp-surface)',fg:cur===k?'var(--cp-paper)':'var(--cp-ink)',pick:()=>set(k)}))});
+    const switches=[seg('Thema',[['both','Beide'],['light','Hell'],['dark','Dunkel']],S.theme,k=>this.setState({theme:k}))];
+    const dc=this.demoCfg();
+    const demoOpts=[seg('Breite',[['desk','1440'],['mob','390']],S.dvp,k=>{this.live.forEach(n=>n.remove());this.live=[];this.recent=[];this.setState({dvp:k,stat:'bereit'});}),seg('Bewegung',[['full','Voll'],['reduced','Reduziert']],S.motion,k=>this.setState({motion:k}))];
+    const sections=[
+      {id:'A',no:'A',title:'Emote-Flug',notes:['The Emote and its sender\'s Profile picture fly from the bottom edge to the top, over everything (new layer --cp-z-emote 55: above Clip, Veto bar, sheets and modals; below toasts and confetti). pointer-events: none, aria-hidden.','Lanes: 96 px (desktop) / 72 px (phone) wide; a new flight takes a random lane not used by the last ⌊lanes / 2⌋ flights, ±12 px jitter. Path: viewport bottom + 8 → −(size + 40). 3.6 s desktop / 2.8 s phone, linear; sway ±10 px and ±6° over 3 half-waves; pop .6 → 1 in 240 ms ease-pop; opacity 0 → 1 in the first 6 %, 1 → 0 over the last 30 %.','At 3 per second: about 11 in the air on desktop (cap 12), 8 on a phone (cap 8). A flight over the cap is dropped, never queued: a wall that lags is worse than a missing one.','Over an open Clip: a flight never enters the YouTube player\'s box (YouTube forbids covering it, #509). A lane that crosses the box ends at its bottom edge + 8 at the same speed; it fades over its last 30 % as usual.'],
+        frames:[
+          C({id:'A1',href:href('A1'),cap:'Anatomie',sub:'Emote 64 / 48 px, Profile picture 28 / 22 px at the bottom right, 22 % outside. The picture has a 2 px line ring and shadow-sm so it reads on any background, the Clip included. A User without a picture gets the initial on a tint (as UserAvatar). No name: the picture is enough, and a name would need 3× the room.',isAnat:true,wrap:'wrap'}),
+          P({id:'A2',href:href('A2'),cap:'1440 · Flug auf der Event-Seite, 3 pro Sekunde',sub:'Steady state at 3 per second: ten flights in the air. Blue dashes are the 14 lanes (not drawn in the app).',vp:'desk',lanes:deskLanes(0),flyers:deskFly()}),
+          P({id:'A3',href:href('A3'),cap:'390 · Flug, 3 pro Sekunde',sub:'Five lanes of 72 px, 2.8 s, eight in the air at most. Over the header and the tab bar like everywhere else.',vp:'mob',lanes:mobLanes(0),flyers:mobFly()}),
+          P({id:'A4',href:href('A4'),cap:'1440 · über offenem Clip und Veto-Bar',sub:'Six lanes pass the player; the eight that cross it stop at its bottom edge (fading). Flights cross the Clip\'s own bar and the Veto bar; taps go through.',vp:'desk',hasClip:true,clipL:360,clipT:77,clipW:720,vetoD:true,lanes:deskLanes(490),hasNofly:true,nf:{l:363,t:80,w:714,h:402,fs:16},flyers:clipFlyD()}),
+          P({id:'A5',href:href('A5'),cap:'390 · über offenem Clip und Veto-Bar',sub:'The player spans the phone\'s width, so every lane ends under it (y = player bottom + 8): a shorter rise, same speed.',vp:'mob',hasClip:true,clipL:14,clipT:69,clipW:362,vetoM:true,lanes:mobLanes(280),hasNofly:true,nf:{l:17,t:72,w:356,h:200,fs:12},flyers:clipFlyM()}),
+          C({id:'A6',href:href('A6'),cap:'Zeitleiste eines Flugs',sub:'Desktop (3.6 s). The phone runs the same shape in 2.8 s. The sound (room rule: 3 per second) starts with the pop.',isTl:true}),
+          P({id:'A7',href:href('A7'),cap:'Reduziert · 1440: die Emote-Ecke',sub:'Reduced motion: no flight. The Emote and the picture appear in the Emote corner, bottom left of the stage: fade in 140 ms, hold 1.6 s, fade out 200 ms. Newest at the bottom, three at most; a fourth removes the oldest at once.',vp:'desk',hasStack:true,stackL:24,stackB:24,stackPad:'6px',stackOl:'3px dashed var(--cp-focus)',stack:[st(56,0),st(56,1),st(56,2)]}),
+          P({id:'A8',href:href('A8'),cap:'Reduziert · 390 und über Clip + Veto-Bar',sub:'The corner sits 12 px above the highest fixed bar at the bottom: the tab bar, or the Veto bar while it shows, or the Host crown. Never over the player.',vp:'mob',hasClip:true,clipL:14,clipT:69,clipW:362,vetoM:true,hasStack:true,stackL:12,stackB:220,stackPad:'4px',stackOl:'3px dashed var(--cp-focus)',stack:[st(48,0),st(48,1),st(48,2)]})
+        ]},
+      {id:'B',no:'B',title:'Emote-Buttons am Clip',notes:['The Game board\'s four Emote buttons, again in the Clip\'s bar: after the sound button and a 2 px line-soft divider, before the spacer. Same buttons (44, img 32), same wait (one per User for 2.15 s, shared with the board\'s bar: a tap in one starts the ring in both).','They stay in the Clip\'s own bar, so they never touch „Veto“ or the Veto bar (a separate layer at the bottom) and keep 8 px gaps to mute, close and „Clip überspringen“.','Below a Clip width of 560 px (a container query on the Clip, so a phone held sideways counts too) the four become the one Smile button; it opens the Emote sheet, raised to --cp-z-modal so it sits above the Clip and the Veto bar.'],
+        frames:[
+          P({id:'B1',href:href('B1'),cap:'1440 · Member, Clip offen, Veto-Bar',sub:'The Emote row sits left in the bar, the Veto bar stays at the bottom of the stage.',vp:'desk',hasClip:true,clipL:360,clipT:77,clipW:720,vetoD:true}),
+          C({id:'B2',href:href('B2'),cap:'Clip-Leiste · 720 px, alle Zustände',sub:'Member · Member waiting (Tränen tapped: ring drains over 2.15 s, the other three at 60 %, all aria-disabled + „Kurz warten“) · Host (Live + „Clip überspringen“) · sound blocked („Ton aktivieren“ replaces the sound button).',isClip:true,clips:[{cap:'Member',w:720,host:false,wait:'',blocked:false},{cap:'Member · Warten',w:720,host:false,wait:'tears',blocked:false},{cap:'Host',w:720,host:true,wait:'',blocked:false},{cap:'Host · Ton blockiert',w:720,host:true,wait:'',blocked:true}]}),
+          P({id:'B3',href:href('B3'),cap:'390 · Member und Veto-Bar',sub:'Phone: sound · Smile · spacer · close. The Veto bar keeps its place above the tab bar.',vp:'mob',hasClip:true,clipL:14,clipT:69,clipW:362,vetoM:true}),
+          P({id:'B4',href:href('B4'),cap:'390 · Host',sub:'Host phone: sound · Smile · spacer · Live · close, then „Clip überspringen“ full width in a second row (the bar is 52 px taller; --clip-bar-h becomes 126 for the Host below 560).',vp:'mob',hasClip:true,clipL:14,clipT:69,clipW:362,clipHost:true,hasCrown:true}),
+          P({id:'B5',href:href('B5'),cap:'390 · Emote-Sheet über dem Clip',sub:'The sheet opens above the Clip and the Veto bar (--cp-z-modal). A pick sends, closes the sheet and starts the ring on the Smile button.',vp:'mob',hasClip:true,clipL:14,clipT:69,clipW:362,vetoM:true,hasSheet:true,sheetT:'Emotes',sheetEmo:true}),
+          C({id:'B6',href:href('B6'),cap:'Clip-Leiste · 362 px und quer (540 px)',sub:'Phone portrait and a phone held sideways (the Clip beside the Veto bar\'s right column is narrower than 560).',isClip:true,clips:[{cap:'362 · Member',w:362,host:false,wait:'',blocked:false},{cap:'362 · Member · Warten',w:362,host:false,wait:'clap',blocked:false},{cap:'362 · Ton blockiert',w:362,host:false,wait:'',blocked:true},{cap:'540 · quer · Host',w:540,host:true,wait:'',blocked:false}]})
+        ]},
+      {id:'C',no:'C',title:'Lautstärke',notes:['The header\'s Sound button no longer toggles: it opens the panel (aria-haspopup="dialog", aria-expanded). On top the switch „Ton“ (the device\'s Sound, as before), under it three sliders 0–100 %: Allgemein (wheel, fanfare, Compibert, UI cues), Emotes, Clip. All per device, like Sound.','≥ md: a 320 px popover under the button, right edges aligned, 8 px gap. < md: the bottom sheet „Ton“ with the same content.','Sound off: the sliders stay visible with their values but are aria-disabled (dashed track and thumb, hatched fill) and a note says why. The header button\'s off look: volume-x in error-fg on paper-2, no shadow (pressed in).','Profil › Einstellungen: the same sliders under the row „Ton“, indented to the text column (70 px).'],
+        frames:[
+          P({id:'C1',href:href('C1'),cap:'1440 · Popover offen',sub:'The open button is primary, pressed into its shadow. Focus goes to the switch; Esc and a click outside close and return focus to the button.',vp:'desk',snd:'onOpen',hasPop:true,popOn:true}),
+          C({id:'C2',href:href('C2'),cap:'Panel · alle Zustände',sub:'At rest · dragging „Emotes“ (thumb 1.12, shadow gone) · keyboard focus on „Clip“ · Ton aus.',isVol:true,wrap:'wrap',vols:[{cap:'an',w:320,on:true,vals:'80,70,100',drag:-1,focus:-1},{cap:'an · ziehen (Emotes)',w:320,on:true,vals:'80,35,100',drag:1,focus:-1},{cap:'an · Fokus (Clip)',w:320,on:true,vals:'80,70,60',drag:-1,focus:2},{cap:'aus',w:320,on:false,vals:'80,70,100',drag:-1,focus:-1},{cap:'an · alles 0',w:320,on:true,vals:'0,0,0',drag:-1,focus:-1}]}),
+          C({id:'C3',href:href('C3'),cap:'Header-Button',sub:'40 px in a 44 px hit area, as today.',isHb:true,wrap:'wrap',hbs:[{n:'An',d:'volume-2 · surface',...SND.on,ol:'none'},{n:'An · offen',d:'primary · gedrückt',...SND.onOpen,ol:'none'},{n:'Aus',d:'volume-x error-fg · paper-2',...SND.off,ol:'none'},{n:'Aus · offen',d:'primary · volume-x',...SND.offOpen,ol:'none'},{n:'Fokus',d:'3 px focus, 3 px Abstand',...SND.on,ol:'3px solid var(--cp-focus)'}].map(h=>({n:h.n,d:h.d,bg:h.bg,fg:h.fg,sh:h.sh,icon:h.icon,ol:h.ol}))}),
+          P({id:'C4',href:href('C4'),cap:'390 · Sheet „Ton“',sub:'Below md the button opens the bottom sheet; same rows, full width.',vp:'mob',snd:'onOpen',hasSheet:true,sheetT:'Ton',sheetVol:true,sheetOn:true}),
+          P({id:'C5',href:href('C5'),cap:'390 · Sheet, Ton aus',sub:'Off: the note, the disabled sliders. Turning the switch on enables them in place, nothing moves.',vp:'mob',snd:'offOpen',hasSheet:true,sheetT:'Ton',sheetVol:true,sheetOn:false}),
+          C({id:'C6',href:href('C6'),cap:'Profil › Einstellungen',sub:'Desktop card (640) and phone (362), on and off. The sliders belong to the row „Ton“; the next row starts after them.',isProf:true,wrap:'wrap',profs:[{cap:'1440 · an',w:640,vp:'desk',on:true},{cap:'1440 · aus',w:640,vp:'desk',on:false},{cap:'390 · an',w:362,vp:'mob',on:true},{cap:'390 · aus',w:362,vp:'mob',on:false}]})
+        ]},
+      {id:'D',no:'D',title:'Countdown mit Titel',notes:['The title takes the heading\'s place: „Pause“ instead of „Countdown“. The timer disc stays, the accessible name is „Countdown: Pause“. Without a title the card is today\'s.','Desktop: one line, Lilita 28 (40 characters need ≈ 520 px of ≈ 960).','Phone: the card has no status pill since #802, so the heading has ≈ 286 px (≈ 27 average characters at 24 px; with a pill it would be ≈ 13). The first step that fits on one line wins: Lilita 24, then 18 (fits a typical 40); else two lines at 16 / 16 px, balanced. Every step fits the row\'s 32 px, so the card\'s height stays fixed per role and viewport.','Field „Titel“ (optional) in „Countdown stellen“, under the time, hint „z. B. Pause“, counter n / 40, maxlength 40. Empty = no title.'],
+        frames:[
+          C({id:'D1',href:href('D1'),cap:'1440 · Host, Titel mit 40 Zeichen',sub:'Bereit · Läuft · letzte zehn (7) · Pausiert · Zeit ist um. Stage width 1052.',isCd:true,cards:['ready','run','final','paused','done'].map(s=>({cap:s,st:s,host:true,vp:'desk',title:T40,s:7,w:1052}))}),
+          C({id:'D2',href:href('D2'),cap:'1440 · Member, kurzer Titel',sub:'Same states for a Member („Pause“).',isCd:true,cards:['ready','run','final','paused','done'].map(s=>({cap:s,st:s,host:false,vp:'desk',title:'Pause',s:3,w:1052}))}),
+          C({id:'D3',href:href('D3'),cap:'390 · Host, Titel mit 40 Zeichen (eine Zeile, 18 px)',sub:'',isCd:true,wrap:'wrap',cards:['ready','run','final','paused','done'].map(s=>({cap:s,st:s,host:true,vp:'mob',title:T40,s:7,w:362}))}),
+          C({id:'D4',href:href('D4'),cap:'390 · Member, Titel mit 11 Zeichen (eine Zeile)',sub:'',isCd:true,cards:['ready','run','final','paused','done'].map(s=>({cap:s,st:s,host:false,vp:'mob',title:'Kurze Pause',s:4,w:362}))}),
+          C({id:'D5',href:href('D5'),cap:'390 · Grenzen der Kopfzeile',sub:'No title (today) · 18 characters at 24 · 27 characters at 24 (just fits) · 31 characters at 18 · 40 wide capitals at 16 on two lines (worst case).',isCd:true,cards:[{cap:'ohne Titel',st:'run',host:false,vp:'mob',title:'',s:7,w:362},{cap:'18 Zeichen · 24 px',st:'run',host:false,vp:'mob',title:'Gleich geht’s los!',s:7,w:362},{cap:'27 Zeichen · 24 px',st:'run',host:false,vp:'mob',title:'Pause bis zum großen Finale',s:7,w:362},{cap:'31 Zeichen · 18 px',st:'run',host:false,vp:'mob',title:'Pause bis zum großen Finale!!!!',s:7,w:362},{cap:'40 breite Zeichen · 16 px, zwei Zeilen',st:'run',host:false,vp:'mob',title:'WOW MEGA WUMMS MAMMUT WOMBAT MOMENT WOW!',s:7,w:362}]}),
+          C({id:'D6',href:href('D6'),cap:'Sheet „Countdown stellen“',sub:'Desktop side sheet 420 / phone bottom sheet 390: empty (focus on Minuten as today) · typing · 40 / 40 · a Countdown runs.',isSheet:true,wrap:'wrap',sheets:[
+            {cap:'leer',w:420,rad:'20px',min:'5',tval:'z. B. Pause',tfg:'var(--cp-ink-2)',tol:'none',caret:false,cnt:0,cntC:'var(--cp-ink-2)',hint:'Steht oben auf der Karte, für alle.',running:false},
+            {cap:'tippen',w:420,rad:'20px',min:'10',tval:'Pizza ist da',tfg:'var(--cp-ink)',tol:'3px solid var(--cp-focus)',caret:true,cnt:12,cntC:'var(--cp-ink-2)',hint:'Steht oben auf der Karte, für alle.',running:false},
+            {cap:'40 / 40',w:390,rad:'20px 20px 0 0',min:'10',tval:T40,tfg:'var(--cp-ink)',tol:'3px solid var(--cp-focus)',caret:true,cnt:40,cntC:'var(--cp-warning-fg)',hint:'Mehr passt nicht.',running:false},
+            {cap:'läuft schon',w:390,rad:'20px 20px 0 0',min:'5',tval:'z. B. Pause',tfg:'var(--cp-ink-2)',tol:'none',caret:false,cnt:0,cntC:'var(--cp-ink-2)',hint:'Steht oben auf der Karte, für alle.',running:true}
+          ].map(c=>Object.assign(c,{fbs:c.running?'dashed':'solid',fbc:c.running?'var(--cp-ink-3)':'var(--cp-line)',fbg:c.running?'var(--cp-paper-2)':'var(--cp-surface)',ffg:c.running?'var(--cp-ink-2)':'var(--cp-ink)',bbs:c.running?'dashed':'solid',bbc:c.running?'var(--cp-ink-3)':'var(--cp-line)',bbg:c.running?'var(--cp-paper-2)':'var(--cp-primary)',bfg:c.running?'var(--cp-ink-2)':'var(--cp-on-primary)',bsh:c.running?'none':'var(--cp-shadow-btn)'}))})
+        ]},
+      {id:'E',no:'E',title:'Aufgedecktes Rad',notes:['A finished Event with a Hidden wheel: the Host\'s dock offers „Rad aufdecken“ (plain button, no hold) between „Siegerehrung starten“ and „Einladen“. It leaves the dock once tapped.','The block „Das Rad“ shows for everyone from then on: after the Spielverlauf, before the cards. It never spins: no pointer, no button, read-only LuckyWheel with the games still on it, a list of them, and a line to the Spielverlauf for the drawn ones.','While the finished stage waits for the Award ceremony (#445) the block waits too, like the Standings and the Spielverlauf.'],
+        frames:[
+          P({id:'E1',href:href('E1'),cap:'1440 · Host, vor dem Aufdecken',sub:'Dock: Siegerehrung starten (primary) · Rad aufdecken · Einladen · Mehr. No wheel block yet.',vp:'desk',finished:true,H:1150,blocks:FIN(false,false),hasDock:true,dock:FIN_DOCK}),
+          P({id:'E2',href:href('E2'),cap:'1440 · nach dem Aufdecken (Member)',sub:'The block (dashed outline) between Spielverlauf and the cards.',vp:'desk',finished:true,H:1640,blocks:FIN(true,false)}),
+          P({id:'E3',href:href('E3'),cap:'390 · Host, Dock-Sheet',sub:'The crown opens the sheet: the same three actions as 52 px buttons, then Mehr.',vp:'mob',finished:true,blocks:FIN(false,true),hasSheet:true,sheetT:'Host',sheetHost:true,dock:FIN_DOCK}),
+          P({id:'E4',href:href('E4'),cap:'390 · nach dem Aufdecken',sub:'Stacked; the wheel is 240 px, the list under it.',vp:'mob',finished:true,H:2480,blocks:FIN(true,true)}),
+          C({id:'E5',href:href('E5'),cap:'Block „Das Rad“ · Zustände',sub:'Desktop at rest · the uncover moment (slices flip from the placeholder names to the real ones, 04-motion „Reveal transform“, staggered) · phone · every game drawn (empty wheel).',isWheel:true,wrap:'wrap',wheels:[{cap:'1052 · aufgedeckt',w:1052,vp:'desk',phase:'open',empty:false},{cap:'1052 · Moment des Aufdeckens (t ≈ 180 ms)',w:1052,vp:'desk',phase:'flip',empty:false},{cap:'362 · aufgedeckt',w:362,vp:'mob',phase:'open',empty:false},{cap:'362 · leer',w:362,vp:'mob',phase:'open',empty:true}]})
+        ]}
+    ];
+    const only=new URLSearchParams(location.search).get('sec');
+    if(only){ const keep=sections.filter(s=>s.id===only[0]); sections.length=0; sections.push(...keep); const fid=only.length>1?only:null; if(fid&&sections[0]) sections[0].frames=sections[0].frames.filter(f=>f.id===fid); }
+    const toc=sections.map(s=>({no:s.no,n:s.title,href:'#'+s.id}));
+    toc.unshift({no:'A0',n:'Live-Demo',href:'#live'});
+    const dec=[
+      {t:'Over everything, not the player',b:'Flights cross the whole page and the Clip\'s card, but never the YouTube picture (#509). Lanes that cross it stop under it.'},
+      {t:'Lanes and a cap',b:'Lanes keep three per second apart; a cap (12 / 8) drops the surplus instead of queuing it.'},
+      {t:'The Emote corner',b:'Reduced motion pops the Emote bottom left, above the fixed bars, three at most.'},
+      {t:'One wait, two bars',b:'The Clip\'s Emote row and the board\'s share one wait. Below 560 px of Clip: one Smile button + sheet.'},
+      {t:'Ton opens a panel',b:'Switch + three sliders. Popover ≥ md, sheet below. Off = disabled sliders with a reason.'},
+      {t:'The title is the heading',b:'Up to 40 characters replace „Countdown“; on a phone they wrap into the same 32 px.'},
+      {t:'Read-only wheel',b:'„Das Rad“ after the Spielverlauf; „Rad aufdecken“ in the finished dock.'}
+    ];
+    const anat=[...EM.map((e,i)=>({e,who:WHO[i],sz:'lg',cap:'1440 · 64'})),...EM.map((e,i)=>({e,who:WHO[i+4],sz:'sm',cap:'390 · 48'}))];
+    const tl=[
+      {n:'Weg (translateY)',segs:[{l:0,w:100,bg:'var(--cp-paper-2)',t:'linear · bottom + 8 → −(size + 40)'}]},
+      {n:'Deckkraft',segs:[{l:0,w:6,bg:'var(--cp-primary)',t:'0 → 1'},{l:6,w:64,bg:'var(--cp-surface)',t:'1'},{l:70,w:30,bg:'var(--cp-paper-2)',t:'1 → 0'}]},
+      {n:'Pop (scale)',segs:[{l:0,w:6.7,bg:'var(--cp-pop)',t:'.6 → 1'},{l:6.7,w:93.3,bg:'var(--cp-surface)',t:'1 · ease-pop 240 ms'}]},
+      {n:'Wiegen (x, Drehung)',segs:[{l:0,w:33.3,bg:'var(--cp-mint)',t:'−10 → 10 px · −6° → 6°'},{l:33.3,w:33.3,bg:'var(--cp-surface)',t:'zurück'},{l:66.6,w:33.4,bg:'var(--cp-mint)',t:'hin · ease-io'}]},
+      {n:'Ton',segs:[{l:0,w:12,bg:'var(--cp-hot)',t:'Cue'},{l:12,w:88,bg:'var(--cp-surface)',t:''}]}
+    ];
+    const demoBtns=EM.map(e=>({src:PIC[e],label:e,go:()=>this.send(e)}));
+    return {themes,switches,sections,toc,dec,anat,tl,emoPics:EM.map(e=>({src:PIC[e]})),
+      demoRef:this.demoRef,demoBtns,burst:this.burst,demoOpts,demoStat:S.stat,demoTheme:S.theme==='dark'?'dark':'light',
+      demoZoom:dc.mob?.8:.55,demoW:dc.w,demoH:dc.h,demoHdr:dc.mob?56:64,demoStageW:dc.mob?390:1100,
+      demoBlocks:(dc.mob?[['Glücksrad',300],['Offene Runde',130],['Tabelle',220],['Spielbrett',300]]:[['Glücksrad',330],['Offene Runde',120],['Tabelle',200],['Spielbrett',360]]).map(([n,h])=>({n,h}))};
+  }
+}
+</script>
+</body>
+</html>

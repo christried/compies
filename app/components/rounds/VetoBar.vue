@@ -62,6 +62,7 @@ watch(secondsLeft, () => {
     <section
       v-if="shown && own"
       data-testid="veto-bar"
+      data-emote-floor
       :aria-label="t('veto.title')"
       class="fixed right-2.5 left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-(length:--cp-bw) border-line bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-[16px] sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:left-6 md:flex-nowrap md:rounded-pill"
       :class="docked ? 'bottom-[162px] md:bottom-[100px]' : 'bottom-[90px] md:bottom-5'"

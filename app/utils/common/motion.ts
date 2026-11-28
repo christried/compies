@@ -1,4 +1,5 @@
 import { MD_QUERY } from '../../composables/common/useMediaQuery'
+import { SWAY_DEG, SWAY_PX } from '../emote/emote-flight'
 import { EMOTE_PAGE_WAIT_MS } from '~~/shared/emote'
 
 /** Whether motion is reduced, by the device or the in-app setting: the tokens put it in `--cp-motion` for JS. */
@@ -62,7 +63,7 @@ export function hatPop(element: Element): void {
 
 /**
  * A Message that arrived in the Chat (#761, 02-components § ChatPanel: „new message `y 8→0, fade` `dur-base`“): it rises 8 px into place while it fades in. 04-motion has no Chat entry, so the curve
- * is the UI default `--cp-ease-out`, the same pick `emoteRise` makes. Under reduced motion the opacity alone (04-motion § UI enters: „Reduced: opacity only“), in the same time.
+ * is the UI default `--cp-ease-out`, as for every UI enter. Under reduced motion the opacity alone (04-motion § UI enters: „Reduced: opacity only“), in the same time.
  * Returns the animation, or nothing where an element cannot animate.
  */
 export function chatRise(element: Element): Animation | undefined {
@@ -72,46 +73,115 @@ export function chatRise(element: Element): Animation | undefined {
   return element.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], options)
 }
 
-// Emotes (04-motion § Emote rise, #668). Web Animations, not GSAP (ADR 0015): a picture that rises once and is gone.
-
-/** The rise of an Emote: 1.4 s (04-motion: „Total 1.4“). `FloatingEmote` lets go of its element this long after it starts (plus a frame's grace). */
-export const EMOTE_RISE_MS = 1400
-/** The rise under reduced motion: the pop in place 0.2 s, the hold 0.8 s, the fade 0.3 s. */
-export const EMOTE_REDUCED_MS = 1300 // 0.2 pop + 0.8 hold + 0.3 fade
+/** How long the crossfade of a finished Event's uncovered wheel runs under reduced motion (21-spieleabend § FinishedWheel › Motion). */
+const WHEEL_FLIP_FADE_MS = 200
 
 /**
- * An Emote's picture rising above its sender's avatar: `y 10→−6, scale .4→1.15, opacity 0→1` (the pop, to 0.15 s), `y −6→−44` (to 0.8 s), `y −64, opacity 0` (to 1.4 s).
- * The handoff's times are seconds, so the offsets are their fractions of the run. The pop is physical and takes `--cp-ease-pop` (01-tokens: „emotes“); the climb and the
- * fade take `--cp-ease-out`, a pick of this build, since 04-motion names no curve for them. Under reduced motion the picture pops in place and fades, with no geometry.
- * Returns the animation (its `finished` ends the rise), or nothing where an element cannot animate.
+ * The uncover of a finished Event's wheel, when the block appears live (#1031, 21-spieleabend § FinishedWheel › Motion, 04-motion „Reveal transform“): a slice's
+ * placeholder flips away, 300 ms on `--cp-ease-in` from scaleY 1 to 0 (the flip to 90°), and its real name flips back in after it, 300 ms on `--cp-ease-pop`
+ * from 0 to 1; each slice starts `--cp-stagger` after the one before, at most `--cp-stagger-max` late. Reduced: the two crossfade in 200 ms, linear, every
+ * slice at once. Returns the animations, none where an element cannot animate.
  */
-export function emoteRise(element: Element): Animation | undefined {
-  if (typeof element.animate !== 'function') return undefined
-  const out = motionToken('--cp-ease-out', 'cubic-bezier(.16,1,.3,1)')
+export function wheelLabelFlip(outgoing: Element, incoming: Element, index: number): Animation[] {
+  if (typeof outgoing.animate !== 'function' || typeof incoming.animate !== 'function') return []
   if (reducedMotion()) {
-    return element.animate([
-      { transform: 'scale(.8)', opacity: 0, offset: 0, easing: out },
-      { transform: 'scale(1)', opacity: 1, offset: 0.2 / 1.3 },
-      { transform: 'scale(1)', opacity: 1, offset: 1.0 / 1.3 },
-      { transform: 'scale(1)', opacity: 0, offset: 1 },
-    ], { duration: EMOTE_REDUCED_MS, fill: 'both' })
+    const options = { duration: WHEEL_FLIP_FADE_MS, easing: 'linear', delay: 0, fill: 'both' } as const
+    return [outgoing.animate([{ opacity: 1 }, { opacity: 0 }], options), incoming.animate([{ opacity: 0 }, { opacity: 1 }], options)]
   }
+  const half = 300
+  const delay = Math.min(index * motionMs('--cp-stagger', '40ms'), motionMs('--cp-stagger-max', '400ms'))
+  return [
+    outgoing.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: half, easing: motionToken('--cp-ease-in', 'cubic-bezier(.7,0,.84,0)'), delay, fill: 'both' }),
+    incoming.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: half, easing: motionToken('--cp-ease-pop', 'cubic-bezier(.34,1.56,.64,1)'), delay: delay + half, fill: 'both' }),
+  ]
+}
+
+// Emotes (21-spieleabend § 04-motion addition › Emote flight, #1027). Web Animations, not GSAP (ADR 0015): a picture that flies once and is gone.
+
+/** The tracks of a flight run on three nested elements, so they do not fight over one `transform`: the path and the opacity, the sway, the pop. */
+export interface FlightParts { outer: Element, sway: Element, pop: Element }
+
+const px = (value: number) => `${Math.round(value * 100) / 100}px`
+
+/**
+ * An Emote flying up the page with its sender's picture. `outer` runs the path (`flightPath`: the `translateY` of its top edge), linear, and the opacity: in over the first
+ * 6 %, out over the last 30 %. `pop` scales .6 → 1 in 240 ms on `--cp-ease-pop`. `sway` swings −10 → 10 px and −6° → 6° on `--cp-ease-io`, three times there and back, each
+ * a third of the full flight (`swayMs`, also for a shortened flight, so every flight sways at the same pace), starting on the right when `startRight`.
+ * Returns the path's animation (its `finished` ends the flight), or nothing where an element cannot animate. Reduced motion has no flight: `emoteCorner`.
+ */
+export function emoteFlight(parts: FlightParts, path: { from: number, to: number, duration: number }, { swayMs, startRight }: { swayMs: number, startRight: boolean }): Animation | undefined {
+  if (typeof parts.outer.animate !== 'function') return undefined
+  const at = (share: number) => `translateY(${px(path.from + (path.to - path.from) * share)})`
+  parts.pop.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], { duration: 240, easing: motionToken('--cp-ease-pop', 'cubic-bezier(.34,1.56,.64,1)'), fill: 'both' })
+  parts.sway.animate(
+    [{ transform: `translateX(${-SWAY_PX}px) rotate(${-SWAY_DEG}deg)` }, { transform: `translateX(${SWAY_PX}px) rotate(${SWAY_DEG}deg)` }],
+    { duration: swayMs / 3, iterations: 3, direction: startRight ? 'alternate-reverse' : 'alternate', easing: motionToken('--cp-ease-io', 'cubic-bezier(.65,0,.35,1)'), fill: 'both' },
+  )
+  return parts.outer.animate([
+    { transform: at(0), opacity: 0, offset: 0 },
+    { transform: at(0.06), opacity: 1, offset: 0.06 },
+    { transform: at(0.7), opacity: 1, offset: 0.7 },
+    { transform: at(1), opacity: 0, offset: 1 },
+  ], { duration: path.duration, easing: motionToken('--cp-ease-linear', 'linear'), fill: 'both' })
+}
+
+/**
+ * A flight in the air when the Clip's player opens in its way: its path stops where it is and it fades in `--cp-dur-fast` (140 ms), linear. Returns the fade, whose end is
+ * the flight's.
+ */
+export function emoteCut(outer: Element, path: Animation | undefined): Animation | undefined {
+  path?.pause()
+  if (typeof outer.animate !== 'function') return undefined
+  return outer.animate([{ opacity: 0 }], { duration: motionMs('--cp-dur-fast', '140ms'), easing: 'linear', fill: 'forwards' })
+}
+
+/** An Emote in the corner under Reduced motion (21-spieleabend § 04-motion › Emote flight, Reduced): a hold of 1.6 s and out for 200 ms, after its fade-in of `--cp-dur-fast`. */
+const EMOTE_CORNER_HOLD_MS = 1600
+const EMOTE_CORNER_OUT_MS = 200
+
+/** The corner's fade-in, from the token. */
+const emoteCornerInMs = () => motionMs('--cp-dur-fast', '140ms')
+
+/** The length of an Emote in the corner: the fade-in of the token, the hold and the fade-out (1940 ms with the tokens of today). */
+export const emoteCornerMs = () => emoteCornerInMs() + EMOTE_CORNER_HOLD_MS + EMOTE_CORNER_OUT_MS
+
+/**
+ * The calm variant of the flight: the Emote and its sender's picture appear in the Emote corner, hold and fade, with opacity alone and linear: no path, no sway, no scale.
+ * Returns the animation, or nothing where an element cannot animate.
+ */
+export function emoteCorner(element: Element): Animation | undefined {
+  if (typeof element.animate !== 'function') return undefined
+  const fadeIn = emoteCornerInMs()
+  const total = emoteCornerMs()
   return element.animate([
-    { transform: 'translateY(10px) scale(.4)', opacity: 0, offset: 0, easing: motionToken('--cp-ease-pop', 'cubic-bezier(.34,1.56,.64,1)') },
-    { transform: 'translateY(-6px) scale(1.15)', opacity: 1, offset: 0.15 / 1.4, easing: out },
-    { transform: 'translateY(-44px) scale(1)', opacity: 1, offset: 0.8 / 1.4, easing: out },
-    { transform: 'translateY(-64px) scale(1)', opacity: 0, offset: 1 },
-  ], { duration: EMOTE_RISE_MS, fill: 'both' })
+    { opacity: 0, offset: 0 },
+    { opacity: 1, offset: fadeIn / total },
+    { opacity: 1, offset: (fadeIn + EMOTE_CORNER_HOLD_MS) / total },
+    { opacity: 0, offset: 1 },
+  ], { duration: total, easing: 'linear', fill: 'both' })
+}
+
+/**
+ * The sender's avatar on the Game board when their Emote takes off (21-spieleabend § EmoteSky › Accessibility): `scale 1 → 1.06 → 1` in `--cp-dur-base` on `--cp-ease-pop`, so the
+ * board still shows who sent it. On the picture, as `pop` is. Nothing under reduced motion.
+ */
+export function emotePop(element: Element): void {
+  const picture = element.firstElementChild
+  if (!picture || reducedMotion() || typeof picture.animate !== 'function') return
+  picture.animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
+    { duration: motionMs('--cp-dur-base', '220ms'), easing: motionToken('--cp-ease-pop', 'cubic-bezier(.34,1.56,.64,1)') },
+  )
 }
 
 /**
  * The ring of a tapped Emote button draining over the page's wait, `EMOTE_PAGE_WAIT_MS` (02-components § EmoteBar: „ring stroke-dashoffset linear 2 s“; the margin of #848 makes it 2.15 s, so the ring and the buttons agree): the circle's `pathLength` is 1, so the
  * dash offset runs 0 → 1. It plays under reduced motion too: the ring is information (the hold-to-confirm precedent, 04-motion: „identical fill“). The wait itself is
- * the bar's timer, not this animation.
+ * the bar's timer, not this animation. `elapsedMs`: how much of the wait has passed, for a ring that mounts part-way through it (a Clip that opens in the wait, #1034); it starts there.
  */
-export function emoteRing(element: Element): void {
+export function emoteRing(element: Element, elapsedMs = 0): void {
   if (typeof element.animate !== 'function') return
-  element.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { duration: EMOTE_PAGE_WAIT_MS, easing: 'linear' })
+  element.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { duration: EMOTE_PAGE_WAIT_MS, easing: 'linear', ...(elapsedMs > 0 ? { delay: -elapsedMs } : {}) })
 }
 
 /** How an element travels: `glide` to a new place, `bounce` back after a refusal. */

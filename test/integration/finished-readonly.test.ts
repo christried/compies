@@ -15,7 +15,7 @@ import { stubAuthEnv } from './sign-in'
 // A finished Event is read-only for good (#277, spec #272): every write answers `wrong_phase`, and nothing it was asked to change changes.
 // The table is list-driven: each write route of the Event API is one entry, sent by the User it needs (the Host, or a Player for the routes
 // a Player uses). The guard test reads the folder of the routes and fails when a write is not in the table or in the explicit list of
-// writes that a finished Event still takes (rotate and the ceremony) or that write nothing (room).
+// writes that a finished Event still takes (rotate, the ceremony, a Message's delete and the uncover) or that write nothing (room).
 
 const host = { provider: 'discord', id: '1', name: 'Hostess', email: 'host@example.com', image: undefined } as const
 const players = {
@@ -128,7 +128,6 @@ describe('a finished Event is read-only', () => {
       { file: 'countdown/reset.post.ts', name: 'reset the Countdown', as: 'host', method: 'POST', path: `/api/e/${slug}/countdown/reset` },
       { file: 'finish.post.ts', name: 'finish the Event again', as: 'host', method: 'POST', path: `/api/e/${slug}/finish`, body: { outcome: 'winner', winners: [1] } },
       { file: 'last-game.post.ts', name: 'add a last game', as: 'host', method: 'POST', path: `/api/e/${slug}/last-game` },
-      { file: 'uncover.post.ts', name: 'uncover the wheel', as: 'host', method: 'POST', path: `/api/e/${slug}/uncover` },
       { file: 'messages/index.post.ts', name: 'write a Message', as: 'player', method: 'POST', path: `/api/e/${slug}/messages`, body: { id: '00000000-0000-4000-8000-00000000f001', text: 'Hallo' } },
       { file: 'games/[gameId]/notes.put.ts', name: 'save Event notes', as: 'host', method: 'PUT', path: `/api/e/${slug}/games/${kart}/notes`, body: { notes: notesFromLines(['Eine Notiz']) } },
     ]
@@ -136,8 +135,8 @@ describe('a finished Event is read-only', () => {
 
   /** The writes a finished Event still takes or that write nothing: a new write must be in the table above, or here with its reason. */
   // The ceremony is the second write a finished Event takes (#309): the Host starts it there, and a Player is refused with not_host (own case below). Deleting a Message is the third (#760, own case below);
-  // the Event's own delete sits outside the folder this guard reads.
-  const STILL_TAKEN = new Set(['rotate.post.ts', 'ceremony.post.ts', 'messages/[id].delete.ts'])
+  // the Event's own delete sits outside the folder this guard reads. The uncover of a Hidden wheel is the fourth (#1028): its own rule decides, tested in hidden-wheel-uncover.test.ts.
+  const STILL_TAKEN = new Set(['rotate.post.ts', 'ceremony.post.ts', 'messages/[id].delete.ts', 'uncover.post.ts'])
   const WRITES_NOTHING = new Set(['room.post.ts'])
 
   /** What a refused write must leave as it was: the Event row, its Sessions, its open and drawn Rounds, its Countdown and the feed. */

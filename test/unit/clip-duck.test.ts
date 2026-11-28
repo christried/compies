@@ -257,3 +257,68 @@ describe('createClipDuck', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe('the Clip\'s level (#1024)', () => {
+  /** A duck whose Clip level (general × Clip) is `clipVolume`, with a recording sink. */
+  function at(clipVolume: number) {
+    const duck = createClipDuck({ clipVolume })
+    const volumes: number[] = []
+    duck.attach(v => volumes.push(v))
+    return { duck, volumes, last: () => volumes.at(-1) }
+  }
+
+  it('gives the sink the Clip\'s level at rest', () => {
+    expect(at(64).volumes).toEqual([64])
+    expect(at(100).volumes).toEqual([100])
+  })
+
+  it('ducks to half of the Clip\'s level and comes back to it', () => {
+    const { duck, volumes, last } = at(64)
+
+    duck.note({ id: 'emo-clap', delayMs: 0 })
+    vi.advanceTimersByTime(DUCK_DOWN_MS + DUCK_STEP_MS)
+    expect(last()).toBe(32)
+
+    vi.advanceTimersByTime(settleMs('emo-clap'))
+    expect(last()).toBe(64)
+    expect(Math.min(...volumes)).toBe(32)
+    expect(Math.max(...volumes)).toBe(64)
+  })
+
+  it('reaches the sink at once when the level changes, at rest and during a duck', () => {
+    const { duck, last } = at(100)
+
+    duck.setClipVolume(40)
+    expect(last()).toBe(40)
+
+    duck.note({ id: 'veto-seal', delayMs: 0 })
+    vi.advanceTimersByTime(DUCK_DOWN_MS + DUCK_STEP_MS)
+    expect(last()).toBe(20)
+    duck.setClipVolume(80)
+    expect(last()).toBe(40)
+
+    vi.advanceTimersByTime(settleMs('veto-seal'))
+    expect(last()).toBe(80)
+  })
+
+  it('gives the same level once only', () => {
+    const { duck, volumes } = at(50)
+    duck.setClipVolume(50)
+    expect(volumes).toEqual([50])
+  })
+
+  it('is silent at 0, under a duck too', () => {
+    const { duck, volumes } = at(0)
+    duck.note({ id: 'veto-seal', delayMs: 0 })
+    vi.advanceTimersByTime(2000)
+    expect(volumes.every(volume => volume === 0)).toBe(true)
+  })
+
+  it('is today\'s numbers at 100: 100 at rest, 50 under a duck', () => {
+    const { duck, last } = at(100)
+    expect(last()).toBe(100)
+    duck.note({ id: 'veto-seal', delayMs: 0 })
+    vi.advanceTimersByTime(DUCK_DOWN_MS + DUCK_STEP_MS)
+    expect(last()).toBe(50)
+  })
+})

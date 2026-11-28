@@ -1,4 +1,5 @@
 import { countdownState, remainingMsAt, type CountdownFacts } from '~~/shared/countdown'
+import { characterCount } from '~~/shared/text'
 
 // What the Countdown card shows at a time (#340, 13-countdown § CountdownCard). One pure function of the stored facts and the ticker's
 // value: nothing here remembers when the viewer arrived, so a viewer who mounts at 7.4 s left gets the 7 row at once.
@@ -117,4 +118,22 @@ export function durationWords(totalSeconds: number, t: (key: 'countdown.nMinutes
   if (minutes > 0) parts.push(t('countdown.nMinutes', minutes))
   if (seconds > 0 || minutes === 0) parts.push(t('countdown.nSeconds', seconds))
   return parts.join(' ')
+}
+
+// The Countdown title in the heading's place on a phone (#1026, 21-spieleabend § EventCountdown): the first size that fits on one line wins,
+// Lilita 24, then 18, else two lines at 16 / 16 px; each fits the head row's 32 px, so the card's height stays fixed. The card measures the
+// heading once it is mounted; before that (the server render) it guesses by the title's length.
+
+/** `large`: 24 px. `medium`: 18 px. `small`: two lines at 16 / 16 px. */
+export type TitleFit = 'large' | 'medium' | 'small'
+
+/** The size a title most likely fits at, by its length in characters as the User sees them: up to 22 large, up to 31 medium. */
+export function titleFitGuess(title: string): TitleFit {
+  const length = characterCount(title)
+  return length <= 22 ? 'large' : length <= 31 ? 'medium' : 'small'
+}
+
+/** The next smaller size to try when the title overflows its line at `fit`, or null at the smallest. */
+export function smallerTitleFit(fit: TitleFit): TitleFit | null {
+  return fit === 'large' ? 'medium' : fit === 'medium' ? 'small' : null
 }
