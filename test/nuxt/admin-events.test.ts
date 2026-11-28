@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminEvents from '~/components/AdminEvents.vue'
+import AdminEvents from '~/components/admin/AdminEvents.vue'
 import AdminPage from '~/pages/admin.vue'
 import type { AdminEvent, AdminView } from '~~/shared/admin'
 import { kitty, signInAs } from './auth'

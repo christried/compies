@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeNotePopover } from '../../app/utils/note-popover'
+import { placeNotePopover } from '../../app/utils/common/note-popover'
 
 // Where the Note popover sits next to its cell (#125): above by default, below when there is no room,
 // always on screen, with the arrow still pointing at the cell.

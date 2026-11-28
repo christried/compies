@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import StandsZone from '~/components/StandsZone.vue'
+import StandsZone from '~/components/board/StandsZone.vue'
 
 // The Tribüne's border while a person is dragged over it (#496): the focus colour wins on drag-over and the line colour
 // is back at rest. The line class is no longer static, so it cannot override the focus class in the stylesheet.

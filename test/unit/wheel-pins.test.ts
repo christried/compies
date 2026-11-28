@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { finalAngle, wheelAngle, type WheelTiming } from '../../app/utils/wheel'
-import { flapperKick, pinCrossings } from '../../app/utils/wheel-pins'
+import { finalAngle, wheelAngle, type WheelTiming } from '../../app/utils/rounds/wheel'
+import { flapperKick, pinCrossings } from '../../app/utils/rounds/wheel-pins'
 
 // The flapper's kicks (#522, spec #503 § The motion, 04-motion § Lucky Wheel): which pin passes the top when, worked out from the
 // angle function itself, and the flapper's angle at a server time from those crossings. Pure functions of the spin and one clock value.

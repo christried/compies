@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import WhatsNewDialog from '~/components/WhatsNewDialog.vue'
+import WhatsNewDialog from '~/components/hub/WhatsNewDialog.vue'
 import ImpressumPage from '~/pages/impressum.vue'
 import type { AuthUser } from '~~/shared/auth'
 import { kitty, signInAs } from './auth'
@@ -35,7 +35,7 @@ const { fixture } = vi.hoisted(() => ({
 `,
 }))
 
-vi.mock('~/utils/changelog', async (importOriginal) => {
+vi.mock('~/utils/hub/changelog', async (importOriginal) => {
   const { parseChangelog } = await import('~~/shared/changelog')
   return { ...await importOriginal<object>(), RELEASES: parseChangelog(fixture).releases }
 })

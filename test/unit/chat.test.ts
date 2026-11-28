@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupMessages, markDeleted, mergeMessages, splitMessageText } from '~/utils/chat'
+import { groupMessages, markDeleted, mergeMessages, splitMessageText } from '~/utils/chat/chat'
 import type { DeletedMessage, LiveMessage, Message } from '~~/shared/chat'
 
 // The Chat's pure rules (#761, spec #719 § A): the Messages of one writer within two minutes of each other sit under one name line, and a page read again merges into

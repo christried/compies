@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import ToggleSwitch from '~/components/ToggleSwitch.vue'
+import ToggleSwitch from '~/components/form/ToggleSwitch.vue'
 
 // ToggleSwitch (02-components § ToggleSwitch): an on/off setting with a visible label and help (#145, „Pseudo-Games“).
 

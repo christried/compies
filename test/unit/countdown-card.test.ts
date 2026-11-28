@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { announce, countdownFrame, durationWords, heardAt, lastSecondAt, PIP_COUNT } from '../../app/utils/countdown-card'
+import { announce, countdownFrame, durationWords, heardAt, lastSecondAt, PIP_COUNT } from '../../app/utils/event/countdown-card'
 import de from '../../i18n/locales/de.json'
 import type { CountdownFacts } from '../../shared/countdown'
 

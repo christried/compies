@@ -8,7 +8,7 @@ Delivery: 48 kHz, mono (stereo only where noted), peaks ≤ −1 dBTP, `.ogg` + 
 
 **Relative volume** (Vol) is relative to the loudest cue, the fanfare = 100. Mix bus: `sfx` (UI + moments) and `cb` (Compibert voice), both behind one global mute.
 
-**Deviation (0.17, #671, #746, #747):** one bus, not `sfx` and `cb`: every cue, the Compibert voice's too, goes through the one bus, with no master volume (`app/utils/cue-player.ts`).
+**Deviation (0.17, #671, #746, #747):** one bus, not `sfx` and `cb`: every cue, the Compibert voice's too, goes through the one bus, with no master volume (`app/utils/sound/cue-player.ts`).
 
 ## Rules
 - **Global mute** in the header, stored per device. Muted = silence, animation unchanged.

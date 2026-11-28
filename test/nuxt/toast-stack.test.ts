@@ -1,10 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { Crown } from '@lucide/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import HostDock from '~/components/HostDock.vue'
-import ToastStack from '~/components/ToastStack.vue'
-import { useHostDock } from '~/composables/useHostDock'
-import { useToast } from '~/composables/useToast'
+import HostDock from '~/components/event/HostDock.vue'
+import ToastStack from '~/components/shell/ToastStack.vue'
+import { useHostDock } from '~/composables/event/useHostDock'
+import { useToast } from '~/composables/shell/useToast'
 
 describe('ToastStack', () => {
   beforeEach(() => {

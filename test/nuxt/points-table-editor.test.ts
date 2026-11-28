@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import PointsTableEditor from '~/components/PointsTableEditor.vue'
+import PointsTableEditor from '~/components/setup/PointsTableEditor.vue'
 import type { PointsTable } from '~~/shared/settings'
 
 // PointsTableEditor (02-components § PointsTableEditor): the preset cards, one row per team, and for a custom

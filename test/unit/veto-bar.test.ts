@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockText } from '../../app/utils/veto-bar'
+import { clockText } from '../../app/utils/rounds/veto-bar'
 
 // The Veto window's clock as `m:ss` wherever its time is shown (#505): the inline window and the fixed bar.
 

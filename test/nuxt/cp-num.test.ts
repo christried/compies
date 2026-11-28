@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import CpNum from '~/components/CpNum.vue'
+import CpNum from '~/components/common/CpNum.vue'
 
 // CpNum counts (#276, 04-motion § Leaderboard: 0.6 s power2.out, at most 15 changes a second). The digits are `aria-hidden` when `say` is given, and
 // `say` always holds the final value, so a screen reader is never read a count. rAF, timers and Date are fakes: the test moves the clock.

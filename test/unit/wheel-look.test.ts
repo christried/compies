@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sliceSpans } from '../../app/utils/wheel'
-import { BULB_COUNT, bulbPoints, pinAngles, wheelPoint } from '../../app/utils/wheel-look'
+import { sliceSpans } from '../../app/utils/rounds/wheel'
+import { BULB_COUNT, bulbPoints, pinAngles, wheelPoint } from '../../app/utils/rounds/wheel-look'
 
 // The Show-Rad's look as pure functions (#519, spec #503): where the pins and bulbs stand (which bulbs are lit: wheel-bulbs.test.ts). The pin
 // positions are worked out here once: the flapper's kicks (#522) and the pin ticks of 0.13.3 read them from the same function.

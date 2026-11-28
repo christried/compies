@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { useInstallPrompt } from '~/composables/useInstallPrompt'
+import { useInstallPrompt } from '~/composables/hub/useInstallPrompt'
 
 // The browser's install prompt (#676, spec #927): the browser fires `beforeinstallprompt` early, on any page, so a client plugin catches it at app
 // start, keeps the page from showing the browser's own mini-bar and holds the event until Home asks. What a page can observe is `useInstallPrompt()`.

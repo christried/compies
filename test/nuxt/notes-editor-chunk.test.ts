@@ -1,9 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameDialog from '~/components/GameDialog.vue'
-import GameForm from '~/components/GameForm.vue'
-import RichNotesEditorFallback from '~/components/RichNotesEditorFallback.vue'
+import GameDialog from '~/components/library/GameDialog.vue'
+import GameForm from '~/components/library/GameForm.vue'
+import RichNotesEditorFallback from '~/components/notes/RichNotesEditorFallback.vue'
 import type { PoolGameFace } from '~~/shared/game'
 import { kitty, signInAs } from './auth'
 import { eventNotesContext } from './helpers/event-notes-context'
@@ -13,8 +13,8 @@ import { ensureGeometry } from './helpers/notes-editor'
 // a retry (#822, review 0.16 F5). The import of the editor's file is rejected by a mock that the tests switch; this file imports the editor nowhere else, so
 // the first import is the one the page makes.
 const chunk = vi.hoisted(() => ({ fail: true, asked: 0 }))
-vi.mock('~/components/RichNotesEditor.vue', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('~/components/RichNotesEditor.vue')>()
+vi.mock('~/components/notes/RichNotesEditor.vue', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('~/components/notes/RichNotesEditor.vue')>()
   // A getter: the import itself resolves, and the failure is the read of the component, which is where the loading code meets it.
   return {
     get default() {

@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import RichNotesEditor from '~/components/RichNotesEditor.vue'
+import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
 import type { NotesDoc } from '~~/shared/notes-doc'
 import { ensureGeometry, editorOf, toolbarButton } from './helpers/notes-editor'
 import { motion } from './motion'

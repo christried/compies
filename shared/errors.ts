@@ -1,6 +1,6 @@
 // The error contract of the Event API (#1 § URLs and API). A refused request answers with an HTTP
 // status and one of these codes as its statusMessage; the UI turns the code into copy
-// (app/utils/api-error.ts). Links that lead nowhere keep their generic wording instead ("Event not
+// (app/utils/common/api-error.ts). Links that lead nowhere keep their generic wording instead ("Event not
 // found", "Event deleted"), because every such link must look the same (ADR 0006).
 
 export const API_ERROR_STATUS = {

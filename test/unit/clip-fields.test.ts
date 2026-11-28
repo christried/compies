@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editClipField, openClipFields, type ClipFields } from '../../app/utils/clip-fields'
+import { editClipField, openClipFields, type ClipFields } from '../../app/utils/library/clip-fields'
 
 // The three clip fields of the game form (#508): the two the Host edited last hold, the third follows.
 // Written as Start / Ende / Länge, `held` after it.

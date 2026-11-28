@@ -5,7 +5,7 @@ import { APPEARANCE_COOKIE, APPEARANCES, appearanceCookieValue, isAppearance } f
 import type { AuthUser } from '../../shared/auth'
 import { users } from '../../server/db/schema'
 import { clean, normalise, theme } from './css-tokens'
-import { THEME_COLORS, renderedAppearance, shownLook, themeColorMetas } from '../../app/utils/appearance'
+import { THEME_COLORS, renderedAppearance, shownLook, themeColorMetas } from '../../app/utils/shell/appearance'
 
 // A User's Appearance (#401, GLOSSARY): Hell, Dunkel or System, light unless they choose otherwise. The page renders the signed-in User's,
 // signed out the device's cookie (#403), and the browser bar takes the page background of that look.

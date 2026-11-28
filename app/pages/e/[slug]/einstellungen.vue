@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import EventSetupWizard from '~/components/stepper/EventSetupWizard.vue'
-import { draftFromEvent, settingsBody, type EventDraft, type StepKey } from '~/utils/event-draft'
+import EventSetupWizard from '~/components/setup/EventSetupWizard.vue'
+import { draftFromEvent, settingsBody, type EventDraft, type StepKey } from '~/utils/setup/event-draft'
 import { countSeats, placeOf } from '~~/shared/board'
 import { canSeeLibrary } from '~~/shared/game'
 import { eventPath } from '~~/shared/links'

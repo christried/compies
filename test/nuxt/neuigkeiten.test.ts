@@ -35,7 +35,7 @@ Mehr Platz in der Terminumfrage.
 `,
 }))
 
-vi.mock('~/utils/changelog', async (importOriginal) => {
+vi.mock('~/utils/hub/changelog', async (importOriginal) => {
   const { parseChangelog } = await import('~~/shared/changelog')
   return { ...await importOriginal<object>(), RELEASES: parseChangelog(fixture).releases }
 })

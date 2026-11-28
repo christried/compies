@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import PhasePill from '~/components/PhasePill.vue'
+import PhasePill from '~/components/common/PhasePill.vue'
 
 // The Phase chip (02-components § PhasePill). The small size (#426, 15-header-eventseite) is the one under „Events“ in the Event page's header.
 describe('PhasePill', () => {

@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import LuckyWheel from '~/components/LuckyWheel.vue'
-import { pinCrossings } from '~/utils/wheel-pins'
+import LuckyWheel from '~/components/rounds/LuckyWheel.vue'
+import { pinCrossings } from '~/utils/rounds/wheel-pins'
 import type { SpinView, WheelView } from '~~/shared/stage'
 import { stubInView } from './in-view'
 
@@ -11,8 +11,8 @@ import { stubInView } from './in-view'
 // watched, and does not kick under reduced motion. The kick's numbers are pinned in test/unit/wheel-pins.test.ts.
 
 // The crossings are worked out once per spin (#584 Q3): the spy counts how often the component asks for them.
-vi.mock('~/utils/wheel-pins', async (original) => {
-  const actual = await original<typeof import('~/utils/wheel-pins')>()
+vi.mock('~/utils/rounds/wheel-pins', async (original) => {
+  const actual = await original<typeof import('~/utils/rounds/wheel-pins')>()
   return { ...actual, pinCrossings: vi.fn(actual.pinCrossings) }
 })
 

@@ -1,9 +1,9 @@
 import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshEvent } from '~/composables/useEventView'
-import type { CueLogEntry } from '~/utils/cue-player'
-import { CUE_GROUPS, ceremonyCuePlan, cueFilesOf, ROW_STEP_SEMITONES, type CueId } from '~/utils/sound-cues'
+import { refreshEvent } from '~/composables/event/useEventView'
+import type { CueLogEntry } from '~/utils/sound/cue-player'
+import { CUE_GROUPS, ceremonyCuePlan, cueFilesOf, ROW_STEP_SEMITONES, type CueId } from '~/utils/sound/sound-cues'
 import { ceremonyTimeline, type CeremonyGag } from '~~/shared/ceremony'
 import type { RoundGame } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
@@ -23,7 +23,7 @@ import { motion } from './motion'
 // A test can make the GSAP chunk fail to load (#312's layer then shows its static end frame).
 const chunk = vi.hoisted(() => ({ fail: false }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     if (chunk.fail) throw new Error('chunk failed')
     return real()

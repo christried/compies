@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { EventView } from '../../shared/event'
-import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows } from '../../app/utils/stage-smoke'
+import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows } from '../../app/utils/event/stage-smoke'
 
 // The stage smoke's plan (#675, note 19-rauch-auf-der-buehne): which windows slow it down, the rate in them and the five shapes. A pure
 // function of the viewer's own Event read, as the sound cues are: no clock in it, so every device, a late joiner included, holds the same plan.

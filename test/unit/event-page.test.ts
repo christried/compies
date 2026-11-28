@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateBlockedKey, eventPageState, headerPill, pagePill, pollingNumber, sessionMenuKeys, shownSessionNumbers, startedIn, teamsStay, type PageInput, unevenNoticeIn, waitsForCeremony, wearsPartyhat } from '../../app/utils/event-page'
+import { dateBlockedKey, eventPageState, headerPill, pagePill, pollingNumber, sessionMenuKeys, shownSessionNumbers, startedIn, teamsStay, type PageInput, unevenNoticeIn, waitsForCeremony, wearsPartyhat } from '../../app/utils/event/event-page'
 import type { MemberView } from '../../shared/event'
 import type { RoundGame } from '../../shared/game'
 import type { ResultView, StandingView } from '../../shared/stage'

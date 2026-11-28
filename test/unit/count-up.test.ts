@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNT_TICK_MS, countAt } from '../../app/utils/count-up'
+import { COUNT_TICK_MS, countAt } from '../../app/utils/common/count-up'
 
 // The count-up of a number in the Standings (#276, 04-motion § Leaderboard: 0.6 s power2.out, at most 15 changes a second).
 

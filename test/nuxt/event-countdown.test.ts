@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import EventCountdown from '~/components/EventCountdown.vue'
+import EventCountdown from '~/components/event/EventCountdown.vue'
 import type { CountdownView } from '~~/shared/stage'
 import { stubInView } from './in-view'
 

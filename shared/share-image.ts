@@ -282,7 +282,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
   if (first === undefined) return null
   const text = copy.share.image
 
-  // The name a team is shown with, the rule of shared/team-name.ts (as `teamName` in app/utils/board.ts) with the copy this model carries;
+  // The name a team is shown with, the rule of shared/team-name.ts (as `teamName` in app/utils/board/board.ts) with the copy this model carries;
   // the parity test in share-image.test.ts holds the two equal. Drawn names lose what the renderer cannot draw first (`drawable`).
   const teamCopy = { defaultName: (color: string) => fillCopy(copy.team.defaultName, { color }), colorName: (at: number) => copy.team.colors[at] ?? '' }
   const nameOf = (position: number, plain: boolean): string => {

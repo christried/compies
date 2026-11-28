@@ -24,7 +24,7 @@ export const GAME_NOTES_MAX = 2000
 export const TAG_MAX = 20
 export const TAGS_PER_GAME_MAX = 8
 
-/** The sources a game's Price is bought from (#337, GLOSSARY: Price), in the order the form lists them. Their German names are `price.source.*` in de.json (app/utils/price.ts). */
+/** The sources a game's Price is bought from (#337, GLOSSARY: Price), in the order the form lists them. Their German names are `price.source.*` in de.json (app/utils/library/price.ts). */
 export const PRICE_SOURCES = ['steam', 'epic', 'gog', 'publisher', 'steam_key', 'free_to_play', 'subscription'] as const
 export type PriceSource = (typeof PRICE_SOURCES)[number]
 /** The most a Price can be, in cents: 999,99 € (#337). The least is 1 cent. */

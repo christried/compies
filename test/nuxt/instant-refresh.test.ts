@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
-import { INSTANT_MARGIN_MS, SETTLE_RETRY_MAX, SETTLE_RETRY_MS, useInstantRefresh } from '~/composables/useInstantRefresh'
+import { INSTANT_MARGIN_MS, SETTLE_RETRY_MAX, SETTLE_RETRY_MS, useInstantRefresh } from '~/composables/event/useInstantRefresh'
 
 // Refetching at an instant (#229, spec #218 § Deadlines): no timer runs on the server, so the client reads the Event again when
 // an instant it knows passes (a wheel's stop). One timer to the next instant, re-armed when the instants change, cleared

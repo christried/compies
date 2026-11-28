@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
-import HowWePlayCard from '~/components/HowWePlayCard.vue'
+import HowWePlayCard from '~/components/event/HowWePlayCard.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import type { EventView } from '~~/shared/event'
 import { GAME_NAME_MAX, type PoolGame, type PoolGameFace } from '~~/shared/game'

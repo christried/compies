@@ -14,7 +14,7 @@ import {
   type CeremonyGag,
   type RunShape,
 } from '../../shared/ceremony'
-import { ceremonyLayout } from '../../app/utils/ceremony'
+import { ceremonyLayout } from '../../app/utils/ceremony/ceremony'
 import type { Phase } from '../../shared/phase'
 
 // The Award ceremony's rules (#309, spec #308, 04-motion § 6b): the lead, the run's length per Party count and gag, when a run is
