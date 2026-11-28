@@ -11,6 +11,8 @@ import { fieldBox } from '~/utils/form/field-chrome'
 const props = withDefaults(defineProps<{
   modelValue: string
   label: string
+  /** A short word beside the label, in the muted colour, such as „optional“ (21-spieleabend § CountdownSheet). */
+  tag?: string
   /** A text area for several lines (#223) instead of one input. */
   multiline?: boolean
   help?: string
@@ -32,7 +34,9 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   /** The hint shown in the empty field, in the muted colour (#804). A prop: as an attribute it would fall to the root `<div>`. */
   placeholder?: string
-}>(), { multiline: false, help: undefined, error: undefined, type: 'text', maxlength: undefined, id: undefined, autocomplete: undefined, inputmode: undefined, cutAtMax: false, disabled: false, placeholder: undefined })
+  /** The on-screen keyboard's Enter key, e.g. `done` (a prop for the same reason as `placeholder`). */
+  enterkeyhint?: 'done' | 'go' | 'next' | 'send'
+}>(), { tag: undefined, enterkeyhint: undefined, multiline: false, help: undefined, error: undefined, type: 'text', maxlength: undefined, id: undefined, autocomplete: undefined, inputmode: undefined, cutAtMax: false, disabled: false, placeholder: undefined })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -76,7 +80,9 @@ defineExpose({ focus: () => (props.multiline ? textareaEl.value : inputEl.value)
     <label
       :for="inputId"
       class="text-[14px] font-bold"
-    >{{ label }}</label>
+    >{{ label }}<template v-if="tag">
+      {{ ' ' }}<span class="ml-1 text-[12px] font-bold text-ink-2">{{ tag }}</span>
+    </template></label>
     <textarea
       v-if="multiline"
       :id="inputId"
@@ -99,6 +105,7 @@ defineExpose({ focus: () => (props.multiline ? textareaEl.value : inputEl.value)
       :type="type"
       :autocomplete="autocomplete"
       :inputmode="inputmode"
+      :enterkeyhint="enterkeyhint"
       :aria-invalid="message ? 'true' : undefined"
       :aria-describedby="describedBy"
       :disabled="disabled"
