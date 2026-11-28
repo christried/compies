@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFlyingEmotes, type EmoteSender } from '~/composables/emote/useFlyingEmotes'
+import { memberView } from './event-page'
 
 // Which arriving Emotes the page draws and where (#1027, spec #1029 § Flying Emotes with the operator's decisions): decided on arrival, dropped when not drawn, never queued.
 
-const KITTY: EmoteSender = { id: 'u-kitty', name: 'Kitty', image: 'https://example.com/Kitty.png' }
-const LARSI: EmoteSender = { id: 'u-larsi', name: 'Larsi', image: null }
+const KITTY: EmoteSender = memberView({ id: 'u-kitty', name: 'Kitty' })
+const LARSI: EmoteSender = memberView({ id: 'u-larsi', name: 'Larsi' })
 const KNOWN: Record<string, EmoteSender> = { [KITTY.id]: KITTY, [LARSI.id]: LARSI }
 
 interface World { tour: boolean, wide: boolean, calm: boolean, random: number }
