@@ -66,15 +66,15 @@ function stubYouTube() {
 
 /** `stubChildren`: the child components keep the tag and classes the overlay writes on them and drop their own output (#546).
  * `vetoBarShown`: a Veto bar shows beside the Clip (#584); the default is the case the sideways layout was made for (#550). */
-async function mount(clip: ClipView, { isHost = false, desktop = true, stubChildren = false, vetoBarShown = true, duck }: { isHost?: boolean, desktop?: boolean, stubChildren?: boolean, vetoBarShown?: boolean, duck?: ClipDuck } = {}) {
+async function mount(clip: ClipView, { isHost = false, desktop = true, stubChildren = false, vetoBarShown = true, duck, emotes = false }: { isHost?: boolean, desktop?: boolean, stubChildren?: boolean, vetoBarShown?: boolean, duck?: ClipDuck, emotes?: boolean } = {}) {
   stubScreen(desktop)
   // `duck`: the Event page's one duck (#670), provided as the page does; without it the overlay has the no-op one.
   const global = {
-    ...(stubChildren ? { stubs: { AppButton: true, IconButton: true, GameCard: true } } : {}),
+    ...(stubChildren ? { stubs: { AppButton: true, IconButton: true, GameCard: true, EmoteBar: true } } : {}),
     ...(duck ? { provide: { [clipDuckKey as symbol]: duck } } : {}),
   }
   // The page keeps the closed state, keyed by the draw (#956): here the wrapper stands in for it, closing on `close`.
-  page = await mountSuspended(ClipOverlay, { props: { clip, isHost, serverNow: () => serverMs, skip, vetoBarShown, closed: false, onClose: () => void page!.setProps({ closed: true }) }, global })
+  page = await mountSuspended(ClipOverlay, { props: { clip, isHost, serverNow: () => serverMs, skip, vetoBarShown, closed: false, emotes, onClose: () => void page!.setProps({ closed: true }) }, global })
   await flushPromises()
   return page
 }
@@ -616,7 +616,7 @@ describe('the overlay\'s own elements cover nothing (#546)', () => {
     ['a game with a video', clipOf()],
     ['a game without a video', clipOf(kart)],
   ])('finds no element of the overlay with a position, an inset, a layer or a transform of its own, and no button inside it: %s', async (_what, clip) => {
-    await mount(clip, { isHost: true, stubChildren: true })
+    await mount(clip, { isHost: true, stubChildren: true, emotes: true })
     if (players.length > 0) await ready()
     const section = page!.element.querySelector('section')!
     // The iframe is YouTube's, not the overlay's; a game without a video has no stage.
@@ -629,6 +629,85 @@ describe('the overlay\'s own elements cover nothing (#546)', () => {
 
     expect(own.flatMap(element => coversPlayer(classesOf(element), element.getAttribute('style') ?? ''))).toEqual([])
     expect(own.some(element => element.tagName === 'BUTTON')).toBe(false)
+  })
+})
+
+// The Emote row in the Clip's bar (#1034, 21-spieleabend § ClipOverlay, B1 to B6): between the sound button and the Host's controls, the narrow switch at 560 px of the
+// Clip's own width, and the Host's second row there. jsdom has no container queries: the variants are asserted as the classes that carry them.
+describe('the Emote row (#1034)', () => {
+  const tokens = (element: Element | null | undefined) => (element?.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
+  const sectionOf = () => page!.element.querySelector('section') as HTMLElement
+  const toolbar = () => sectionOf().querySelector('[role="toolbar"][aria-label="Emotes"]')
+  const smile = () => sectionOf().querySelector('button[aria-label="Emotes"][aria-haspopup="dialog"]')
+  /** The bar: the row under the progress line. */
+  const barRow = () => sectionOf().querySelector('[role="progressbar"]')!.nextElementSibling as HTMLElement
+
+  it.each([
+    ['a game with a video', clipOf()],
+    ['a game without a video', clipOf(kart)],
+  ])('has the four Emote buttons, and a tap tells the page which: %s', async (_what, clip) => {
+    await mount(clip, { emotes: true })
+
+    expect([...toolbar()!.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Emote senden: Klatschen', 'Emote senden: Freudentränen', 'Emote senden: Wütend', 'Emote senden: Brüller'])
+    ;(toolbar()!.querySelectorAll('button')[1] as HTMLElement).click()
+    await flushPromises()
+    expect(page!.emitted('emote')).toEqual([['tears']])
+    expect(fetched).toEqual([])
+  })
+
+  it('has none where the page says so (a finished Event)', async () => {
+    await mount(clipOf())
+
+    expect(toolbar()).toBeNull()
+    expect(smile()).toBeNull()
+  })
+
+  it('sets the row off the sound button by a divider a screen reader skips, and has none without a sound button', async () => {
+    await mount(clipOf(), { emotes: true })
+    const divider = toolbar()!.parentElement!.previousElementSibling!
+    expect(divider.getAttribute('aria-hidden')).toBe('true')
+    expect(tokens(divider)).toEqual(expect.arrayContaining(['h-7', 'w-0.5', 'bg-line-soft']))
+    page!.unmount()
+
+    await mount(clipOf(kart), { emotes: true })
+    expect(sectionOf().querySelector('span[aria-hidden="true"].bg-line-soft')).toBeNull()
+  })
+
+  it('keeps 8 px between the bar\'s controls and puts no outer pill around the row', async () => {
+    await mount(clipOf(), { emotes: true, isHost: true })
+
+    expect(tokens(barRow())).toContain('gap-2')
+    expect(tokens(toolbar())).not.toContain('rounded-pill')
+    expect(tokens(toolbar())).not.toContain('shadow-card')
+  })
+
+  it('switches to the Smile button below 560 px of the Clip\'s own width, not the viewport\'s', async () => {
+    await mount(clipOf(), { emotes: true })
+
+    expect(tokens(sectionOf())).toContain('@container/clip')
+    expect(tokens(toolbar())).toContain('@max-[560px]/clip:hidden')
+    expect(tokens(toolbar())).not.toContain('max-md:hidden')
+    expect(tokens(smile())).toContain('@min-[560px]/clip:hidden')
+    expect(tokens(smile())).not.toContain('md:hidden')
+  })
+
+  it('gives the Host\'s „Clip überspringen“ a full row of its own below 560 px, after close but before it for Tab, and the bar 126 px', async () => {
+    await mount(clipOf(), { emotes: true, isHost: true })
+    const skipButton = buttons().find(button => button.name === 'Clip überspringen')!.element
+
+    expect(tokens(skipButton)).toEqual(expect.arrayContaining(['@max-[560px]/clip:order-last', '@max-[560px]/clip:basis-full']))
+    const names = buttons().map(button => button.name)
+    expect(names.indexOf('Clip überspringen')).toBeLessThan(names.indexOf('Für mich schließen'))
+    const box = sectionOf().firstElementChild!
+    expect(tokens(box)).toContain('@max-[560px]/clip:[--clip-bar-h:126px]')
+    expect(tokens(box)).toContain('@max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]')
+  })
+
+  it('keeps the Member\'s bar at one row and 74 px', async () => {
+    await mount(clipOf(), { emotes: true })
+
+    expect(tokens(sectionOf())).toContain('[--clip-bar-h:74px]')
+    expect(tokens(sectionOf().firstElementChild).some(token => token.includes('--clip-bar-h'))).toBe(false)
   })
 })
 

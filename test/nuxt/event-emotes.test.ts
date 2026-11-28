@@ -36,24 +36,29 @@ const PICTURES: Record<EmoteId, string> = { clap: '/emotes/emote-klatschen.svg',
 let testNumber = 0
 const served = { event: 0, activity: 0, room: 0 }
 
-interface Setup { host?: boolean, finished?: boolean, clip?: ClipView, skipAnimateClear?: boolean }
+interface Setup { host?: boolean, finished?: boolean, clip?: ClipView, running?: boolean, skipAnimateClear?: boolean }
+
+/** What the Event read carries now: a test that sets `reading.clip` after the mount and says `event.changed` has the Clip arrive with the refetch. */
+const reading: { clip?: ClipView } = {}
 
 /** An Event with a board (Larsi in team 1, Kitty and Sanne on the Tribüne), or a finished one, with a live room and every endpoint counted. */
-async function mountLive({ host = false, finished = false, clip, skipAnimateClear = false }: Setup = {}) {
+async function mountLive({ host = false, finished = false, clip, running = !!clip, skipAnimateClear = false }: Setup = {}) {
   testNumber += 1
   const slug = `emotes-${testNumber}`
+  reading.clip = clip
   // A Clip is up in a running Event (#769): the Event read carries it, as event-clip.test.ts serves one.
-  const sessions = finished ? [SESSION(1, FIRST, { startedAt: STARTED, endedAt: ENDED })] : clip ? [SESSION(1, FIRST, { startedAt: STARTED })] : [SESSION(1, FIRST)]
+  const sessions = finished ? [SESSION(1, FIRST, { startedAt: STARTED, endedAt: ENDED })] : running ? [SESSION(1, FIRST, { startedAt: STARTED })] : [SESSION(1, FIRST)]
   registerEndpoint(`/api/e/${slug}`, {
     method: 'GET',
     handler: () => {
       served.event += 1
       return viewWithSessions(slug, sessions, 0, {
-        event: { phase: finished ? 'finished' : clip ? 'running' : 'poll', isHost: host },
+        event: { phase: finished ? 'finished' : running ? 'running' : 'poll', isHost: host },
         settings: defaultSettings(),
         teams: [team(1), team(2)],
         members: members({ larsi: { zone: 'team', team: 1 } }),
-        ...(clip ? { runningSessionId: `session-${slug}-0`, clip } : {}),
+        ...(running ? { runningSessionId: `session-${slug}-0` } : {}),
+        ...(reading.clip ? { clip: reading.clip } : {}),
       })
     },
   })
@@ -697,6 +702,189 @@ describe.each([{ host: false }, { host: true }])('Emotes on the Game board, Host
       expect(flownFor()).toEqual([LARSI])
       expect(error).not.toHaveBeenCalled()
     })
+  })
+})
+
+// The Clip's Emote buttons (#1034, spec #1029 stories 48 to 50; 21-spieleabend § ClipOverlay): the same four as on the Game board, in the Clip's bar, and on the card a game
+// without a playable video shows in its place. One wait for both bars (`useEmoteWait`), in both directions: a tap in either starts it in both.
+describe.each([{ host: false }, { host: true }])('Emotes on the Clip, Host $host', ({ host }) => {
+  const realAnimate = Element.prototype.animate
+
+  beforeEach(() => {
+    signInAs(kitty)
+    stubScreen(true)
+    sockets.length = 0
+    useRuntimeConfig().public.realtimeUrl = 'https://rt.test'
+    Element.prototype.animate = vi.fn(() => ({ finished: new Promise<void>(() => {}), cancel() {} })) as unknown as typeof Element.prototype.animate
+    // The IFrame API as a stub: a Clip with a video makes its player, which does nothing here.
+    class Player {
+      setVolume = vi.fn()
+      mute = vi.fn()
+      unMute = vi.fn()
+      loadVideoById = vi.fn()
+      seekTo = vi.fn()
+      playVideo = vi.fn()
+      destroy = vi.fn()
+      getCurrentTime = () => 0
+      getPlayerState = () => 2
+    }
+    window.YT = { Player, PlayerState: { PLAYING: 1, PAUSED: 2 } } as unknown as typeof window.YT
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    Element.prototype.animate = realAnimate
+    delete window.YT
+    useRuntimeConfig().public.realtimeUrl = ''
+    restoreScreen()
+    document.body.innerHTML = ''
+  })
+
+  const withVideo = (): ClipView => ({ ...runningClip(), game: { ...kart, youtubeId: 'aaaaaaaaaaa' } })
+  const clipBar = () => clipSection()!.querySelector<HTMLElement>('[role="toolbar"][aria-label="Emotes"]')
+  const clipButtons = () => [...clipBar()!.querySelectorAll<HTMLButtonElement>('button')]
+  const boardButtons = (page: Page) => page.find('main').findAll('[role="toolbar"][aria-label="Emotes"] button').map(button => button.element as HTMLButtonElement)
+  /** The Clip's controls in the order Tab reaches them: every button that is shown, the Emote row's included. */
+  const tabOrder = () => [...clipSection()!.querySelectorAll<HTMLButtonElement>('button')].filter(button => !button.closest('[inert]') && button.tabIndex >= 0 && button.getAttribute('aria-haspopup') !== 'dialog').map(button => button.getAttribute('aria-label') ?? button.textContent!.trim())
+  const waiting = (buttons: HTMLButtonElement[]) => buttons.map(button => button.getAttribute('aria-disabled'))
+  const ringOn = (buttons: HTMLButtonElement[]) => buttons.map(button => button.querySelector('circle[stroke-dasharray]') !== null)
+
+  it.each([
+    ['a Clip with a video', withVideo],
+    ['the card of a game without a video', runningClip],
+  ])('has the four Emote buttons in a toolbar „Emotes“ on %s, named as on the board, each its picture', async (_what, clip) => {
+    await mountLive({ host, clip: clip() })
+
+    expect(clipBar()).not.toBeNull()
+    expect(clipButtons().map(button => button.getAttribute('aria-label'))).toEqual(EMOTE_IDS.map(id => `Emote senden: ${NAMES[id]}`))
+    expect(clipButtons().map(button => button.querySelector('img')!.getAttribute('src'))).toEqual(EMOTE_IDS.map(id => PICTURES[id]))
+    for (const button of clipButtons()) expect(button.querySelector('img')!.getAttribute('alt')).toBe('')
+  })
+
+  it('reaches them by keyboard inside the Clip, in the order sound, Emotes, „Clip überspringen“, close', async () => {
+    await mountLive({ host, clip: withVideo() })
+
+    expect(clipSection()!.closest('[inert]')).toBeNull()
+    const emotes = EMOTE_IDS.map(id => `Emote senden: ${NAMES[id]}`)
+    const sound = tabOrder()[0]!
+    expect(['Ton an', 'Ton aus', 'Ton aktivieren']).toContain(sound)
+    expect(tabOrder()).toEqual([sound, ...emotes, ...(host ? ['Clip überspringen'] : []), 'Für mich schließen'])
+  })
+
+  it('sends the tapped Emote from the Clip and starts the wait there and on the board\'s bar', async () => {
+    const page = await mountLive({ host, clip: withVideo() })
+    open()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    clipButtons()[2]!.click()
+    await settle2()
+
+    expect(sent()).toEqual([JSON.stringify({ type: 'emote.send', emote: 'angry' })])
+    for (const buttons of [clipButtons(), boardButtons(page)]) {
+      expect(waiting(buttons)).toEqual(['true', 'true', 'true', 'true'])
+      expect(ringOn(buttons)).toEqual([false, false, true, false])
+      expect(document.getElementById(buttons[0]!.getAttribute('aria-describedby') ?? '')?.textContent?.trim()).toBe('Kurz warten')
+    }
+    // The ring drains in both bars.
+    const ringed = vi.mocked(Element.prototype.animate).mock.contexts.filter(context => context instanceof Element && context.tagName.toLowerCase() === 'circle')
+    expect(ringed).toContain(clipButtons()[2]!.querySelector('circle'))
+    expect(ringed).toContain(boardButtons(page)[2]!.querySelector('circle'))
+
+    // A tap on the other bar inside the wait sends nothing.
+    boardButtons(page)[0]!.click()
+    clipButtons()[1]!.click()
+    await settle2()
+    expect(sent()).toHaveLength(1)
+
+    vi.advanceTimersByTime(EMOTE_PAGE_WAIT_MS)
+    await settle2()
+    expect(waiting(clipButtons())).toEqual([null, null, null, null])
+    expect(waiting(boardButtons(page))).toEqual([null, null, null, null])
+    clipButtons()[3]!.click()
+    await settle2()
+    expect(sent().at(-1)).toBe(JSON.stringify({ type: 'emote.send', emote: 'roar' }))
+  })
+
+  it('leaves the board\'s bar waiting when the Clip is closed in the middle of the wait', async () => {
+    const page = await mountLive({ host, clip: withVideo() })
+    open()
+
+    clipButtons()[0]!.click()
+    await settle()
+    const close = [...clipSection()!.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === 'Für mich schließen')!
+    close.click()
+    await vi.waitFor(() => expect(clipSection()).toBeNull())
+
+    expect(waiting(boardButtons(page))).toEqual(['true', 'true', 'true', 'true'])
+    expect(ringOn(boardButtons(page))).toEqual([true, false, false, false])
+    boardButtons(page)[1]!.click()
+    await settle()
+    expect(sent()).toHaveLength(1)
+  })
+
+  it('opens a Clip in the middle of a wait begun on the board with its buttons waiting, and the ring there starts part-way', async () => {
+    const page = await mountLive({ host, running: true })
+    open()
+    boardButtons(page)[1]!.click()
+    await settle()
+    expect(clipSection()).toBeNull()
+
+    reading.clip = withVideo()
+    say({ type: 'event.changed' })
+    await vi.waitFor(() => expect(clipBar()).not.toBeNull())
+    await settle()
+
+    expect(waiting(clipButtons())).toEqual(['true', 'true', 'true', 'true'])
+    expect(ringOn(clipButtons())).toEqual([false, true, false, false])
+    const call = vi.mocked(Element.prototype.animate).mock.calls.at(vi.mocked(Element.prototype.animate).mock.contexts.indexOf(clipButtons()[1]!.querySelector('circle')!))!
+    const options = call[1] as KeyframeAnimationOptions
+    expect(options.duration).toBe(EMOTE_PAGE_WAIT_MS)
+    expect(options.delay).toBeLessThan(0)
+    clipButtons()[0]!.click()
+    await settle()
+    expect(sent()).toHaveLength(1)
+  })
+
+  it('sends nothing while the socket is not open, with no error, and the wait shows all the same', async () => {
+    await mountLive({ host, clip: withVideo() })
+    const error = vi.spyOn(console, 'error')
+
+    clipButtons()[0]!.click()
+    await settle()
+
+    expect(sent()).toEqual([])
+    expect(error).not.toHaveBeenCalled()
+    expect(waiting(clipButtons())).toEqual(['true', 'true', 'true', 'true'])
+  })
+
+  it('has no Emote buttons on the Clip of a finished Event', async () => {
+    await mountLive({ host, finished: true, clip: withVideo() })
+
+    expect(clipSection()).not.toBeNull()
+    expect(clipBar()).toBeNull()
+    expect(clipSection()!.querySelector('button[aria-haspopup="dialog"]')).toBeNull()
+  })
+
+  it('opens the Emote sheet from the Clip\'s Smile button above the Clip, and a pick sends, closes it and starts the wait in both bars', async () => {
+    const page = await mountLive({ host, clip: withVideo() })
+    open()
+    const smile = clipSection()!.querySelector<HTMLButtonElement>('button[aria-label="Emotes"][aria-haspopup="dialog"]')!
+    smile.focus()
+
+    smile.click()
+    await vi.waitFor(() => expect(sheet()).not.toBeNull())
+    // The sheet lies on the modal layer, outside the Clip.
+    expect(sheet()!.closest('.layer-modal')).not.toBeNull()
+    expect(clipSection()!.contains(sheet())).toBe(false)
+
+    sheetButtons()[3]!.click()
+    await vi.waitFor(() => expect(sheet()).toBeNull())
+
+    expect(sent()).toEqual([JSON.stringify({ type: 'emote.send', emote: 'roar' })])
+    expect(document.activeElement).toBe(smile)
+    expect(smile.getAttribute('aria-disabled')).toBe('true')
+    expect(waiting(boardButtons(page))).toEqual(['true', 'true', 'true', 'true'])
   })
 })
 
