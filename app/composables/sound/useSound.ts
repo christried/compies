@@ -1,8 +1,16 @@
+import { clampLevel, loadVolumes, saveLevel, VOLUME_DEFAULTS, type VolumeKey, type Volumes } from '~/utils/sound/volume'
+
 // Ton: one switch per device, stored in this browser (05-assets § Sound cues), that the Clip's sound and the cue player (`useCuePlayer`, #531) read. Off means silence; nothing else changes.
+// Beside it the Volume (#1024, spec #1029 § Volume): three levels per device, general, Emotes and Clip, each 0 to 100 and 100 by default, in the
+// storage entries of `VOLUME_KEYS` (volume.ts). The cue player and the Clip's duck follow them; Ton stays the switch, and turning it off keeps them.
 const STORAGE_KEY = 'compies-sound'
+
+/** `localStorage` behind a getter: reaching it can throw where the browser blocks storage. */
+const storage = () => localStorage
 
 export function useSound() {
   const enabled = useState('sound-enabled', () => true)
+  const volumes = useState<Volumes>('sound-volumes', () => ({ ...VOLUME_DEFAULTS }))
 
   onMounted(() => {
     try {
@@ -11,6 +19,10 @@ export function useSound() {
     catch {
       // Storage blocked: keep the default.
     }
+    // Storage blocked: what the state holds stays, so a change made since the last reload is not lost when another reader mounts.
+    const stored = loadVolumes(storage, volumes.value)
+    // Every reader mounts this: only a level that differs is a change, so the cue player and the Clip are not told the same levels again.
+    if ((Object.keys(stored) as VolumeKey[]).some(key => stored[key] !== volumes.value[key])) volumes.value = stored
   })
 
   function toggle() {
@@ -23,5 +35,12 @@ export function useSound() {
     }
   }
 
-  return { enabled: readonly(enabled), toggle }
+  /** One level, 0 to 100 (rounded and clamped): every reader sees it at once, and this browser keeps it where it can. */
+  function setVolume(key: VolumeKey, value: number) {
+    const level = clampLevel(value)
+    volumes.value = { ...volumes.value, [key]: level }
+    saveLevel(storage, key, level)
+  }
+
+  return { enabled: readonly(enabled), toggle, volumes: readonly(volumes), setVolume }
 }

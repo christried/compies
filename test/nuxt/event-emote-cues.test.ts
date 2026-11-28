@@ -7,7 +7,7 @@ import type { EmoteId } from '~~/shared/emote'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty } from './auth'
-import { cueLog, filesReady, quiet, requestedOf, requests, resetRequests, serveCueFiles, setUpCuePage, startedOf, tearDownCuePage } from './cue-harness'
+import { context, cueLog, filesReady, quiet, requestedOf, requests, resetRequests, serveCueFiles, setLevel, setUpCuePage, startedOf, tearDownCuePage } from './cue-harness'
 import { LARSI, restoreScreen, stubScreen, viewWithSessions } from './event-page'
 import { ENDED, FIRST, members, SESSION, STARTED, team } from './event-page-states'
 
@@ -236,5 +236,44 @@ describe.each([{ host: false }, { host: true }])('the Emotes\' sounds, Host $hos
     expect(startedOf('emo-clap')).toEqual([])
     expect(emoteLog().map(entry => entry.outcome)).toEqual(['skipped'])
     expect(page.exists()).toBe(true)
+  })
+})
+
+describe('the Volume (#1024)', () => {
+  it('plays an Emote at its volume × the Emote level, through a bus at the general level', async () => {
+    localStorage.setItem('compies-volume-general', '50')
+    localStorage.setItem('compies-volume-emotes', '50')
+    await ready()
+
+    say(LARSI, 'clap')
+    say(kitty.id, 'roar')
+    await settle()
+
+    expect(startedOf('emo-clap').map(source => source.gain)).toEqual([expect.closeTo(0.135, 6)])
+    expect(startedOf('emo-roar').map(source => source.gain)).toEqual([expect.closeTo(0.275, 6)])
+    expect(context()!.gains[0]!.gain.value).toBe(0.5)
+  })
+
+  it('moves the bus at once when the general level changes', async () => {
+    await ready()
+    expect(context()!.gains[0]!.gain.value).toBe(1)
+
+    await setLevel('general', 0)
+
+    expect(context()!.gains[0]!.gain.value).toBe(0)
+  })
+
+  it('is silent with Ton off whatever the levels are', async () => {
+    localStorage.setItem('compies-sound', 'off')
+    localStorage.setItem('compies-volume-general', '100')
+    localStorage.setItem('compies-volume-emotes', '100')
+    await mountLive()
+    await openRoom()
+
+    say(LARSI, 'clap')
+    await settle()
+    await quiet()
+
+    expect(startedOf('emo-clap')).toEqual([])
   })
 })
