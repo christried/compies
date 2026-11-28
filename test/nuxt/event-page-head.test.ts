@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
-import EventPageHead from '~/components/EventPageHead.vue'
-import { eventPageState, type PageInput } from '~/utils/event-page'
+import EventPageHead from '~/components/event/EventPageHead.vue'
+import { eventPageState, type PageInput } from '~/utils/event/event-page'
 import type { BoardTeam } from '~~/shared/event'
 import de from '~~/i18n/locales/de.json'
 

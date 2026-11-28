@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import ArchiveCard from '~/components/ArchiveCard.vue'
+import ArchiveCard from '~/components/hub/ArchiveCard.vue'
 import type { ArchiveEntry } from '~~/shared/archive'
 import { TEAM_SYMBOLS } from '~~/shared/team-marks'
 

@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
-import FieldGroup from '~/components/FieldGroup.vue'
-import TextField from '~/components/TextField.vue'
+import FieldGroup from '~/components/form/FieldGroup.vue'
+import TextField from '~/components/form/TextField.vue'
 
 // A group of two fields with a message each (#797): the group shows one line under both.
 function groupOf(first: string | undefined, second: string | undefined, slot?: (error: string | undefined) => void) {

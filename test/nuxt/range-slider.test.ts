@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import RangeSlider from '~/components/RangeSlider.vue'
+import RangeSlider from '~/components/form/RangeSlider.vue'
 
 // The reusable range slider (#516): a native input[type=range] with a label and a value text. It is tested alone, the
 // form that uses it is tested with it (game-image-crop).

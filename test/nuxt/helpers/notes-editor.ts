@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import type { Editor } from '@tiptap/vue-3'
 import { expect, vi } from 'vitest'
-import RichNotesEditor from '~/components/RichNotesEditor.vue'
+import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
 import type { NotesDoc } from '~~/shared/notes-doc'
 
 // Drives the notes editor (#454) from a test: the component mounts its Tiptap editor on mount, and the helper waits for it. happy-dom has no layout, and

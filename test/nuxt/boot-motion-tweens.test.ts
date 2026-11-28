@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { RigState } from '~/utils/compibert-rig'
-import { bootTimeline } from '~/utils/boot-motion'
-import { loadGsap } from '~/utils/gsap'
+import type { RigState } from '~/utils/compibert/compibert-rig'
+import { bootTimeline } from '~/utils/shell/boot-motion'
+import { loadGsap } from '~/utils/common/gsap'
 
 // The splash's run-in (#674, spec #927; 04-motion § Boot „Reinsprinten“ (3b)): the tweens of the built timeline carry the named eases, durations and
 // positions of the reference (`SC['3b']`). GSAP's eases are not `--cp-ease-*` tokens, so the test reads the tween vars off the timeline, as

@@ -4,9 +4,9 @@ import IndexPage from '~/pages/index.vue'
 import SignInPage from '~/pages/anmelden.vue'
 import ImpressumPage from '~/pages/impressum.vue'
 import NeuigkeitenPage from '~/pages/neuigkeiten.vue'
-import { useHostDock } from '~/composables/useHostDock'
-import { useStepperPill } from '~/composables/useStepperPill'
-import { RELEASES } from '~/utils/changelog'
+import { useHostDock } from '~/composables/event/useHostDock'
+import { useStepperPill } from '~/composables/setup/useStepperPill'
+import { RELEASES } from '~/utils/hub/changelog'
 import { kitty, signInAs } from './auth'
 
 registerEndpoint('/api/e', { method: 'GET', handler: () => ({ events: [] }) })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
-import { safeRedirect } from '~/utils/auth-guard'
+import { safeRedirect } from '~/utils/profile/auth-guard'
 import { DISPLAY_NAME_MAX } from '~~/shared/auth'
 import { cutToCharacters } from '~~/shared/text'
 

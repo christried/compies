@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameNotesButton from '~/components/GameNotesButton.vue'
+import GameNotesButton from '~/components/notes/GameNotesButton.vue'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { GAME_NAME_MAX } from '~~/shared/game'
 import { restoreScreen, stubScreen } from './event-page'

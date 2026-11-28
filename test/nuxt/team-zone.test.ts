@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import TeamZone from '~/components/TeamZone.vue'
+import TeamZone from '~/components/board/TeamZone.vue'
 
 // A team's border on the Game board (#496): the focus colour while a person is dragged over it, the line colour
 // everywhere else. The viewer's own team keeps its thicker border without the line colour competing with the focus one.

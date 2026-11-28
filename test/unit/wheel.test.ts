@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { finalAngle, removalEase, revealStage, scramble, sliceSpans, spinTurns, wheelAngle, type WheelTiming } from '../../app/utils/wheel'
+import { finalAngle, removalEase, revealStage, scramble, sliceSpans, spinTurns, wheelAngle, type WheelTiming } from '../../app/utils/rounds/wheel'
 import { SPIN_REDUCED_MS } from '../../shared/rounds'
 
 // The Lucky Wheel's angle toward a fixed stop instant (#229, 04-motion § Lucky Wheel, § Synchronised moments): a function of

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ceremonyLayout } from '../../app/utils/ceremony'
-import { ceremonySizes } from '../../app/utils/ceremony-sizes'
+import { ceremonyLayout } from '../../app/utils/ceremony/ceremony'
+import { ceremonySizes } from '../../app/utils/ceremony/ceremony-sizes'
 
 // The Award ceremony's sizes (#315, #328, #364): `ceremonySizes` is the one place the numbers that change with `roomy` live. The width of the
 // Winner group, which the plate takes, is pinned with today's numbers for a chain of 2 and 3 Winners and a grid, wide and phone; the single

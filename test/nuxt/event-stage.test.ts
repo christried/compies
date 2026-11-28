@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { eventPageState } from '~/utils/event-page'
-import { gamesToStart, RISE_DELAY_MS, risen, scrollsToTop, stageArrival, stageArrivals, stageBlocks, stageCounted, stageInstants, stageMoments, stageRises, stageUnsettled, type Block, type PageKind, type StageCounted, type StageInput, type StageShown } from '~/utils/event-stage'
+import { eventPageState } from '~/utils/event/event-page'
+import { gamesToStart, RISE_DELAY_MS, risen, scrollsToTop, stageArrival, stageArrivals, stageBlocks, stageCounted, stageInstants, stageMoments, stageRises, stageUnsettled, type Block, type PageKind, type StageCounted, type StageInput, type StageShown } from '~/utils/event/event-stage'
 import type { EventView } from '~~/shared/event'
 import type { ResultView, RoundView, SpinView, VetoView } from '~~/shared/stage'
 import { defaultSettings } from '~~/shared/settings'

@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import RichNotesEditor from '~/components/RichNotesEditor.vue'
+import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
 import type { NotesDoc } from '~~/shared/notes-doc'
 import { contentOf, editorOf, mountEditor, toolbarButton, type, type MountedEditor } from './helpers/notes-editor'
 

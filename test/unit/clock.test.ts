@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockOffset, type ClockSample } from '../../app/utils/clock'
+import { clockOffset, type ClockSample } from '../../app/utils/event/clock'
 
 // The estimator of the server clock (#162, spec #153 § Clock sync): the offset of the probe with the lowest round trip.
 // The links are simulated, so the true offset is known: a client whose own clock (performance.now) is `skew` ms

@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import GameBrowser from '~/components/GameBrowser.vue'
+import GameBrowser from '~/components/library/GameBrowser.vue'
 import LibraryPage from '~/pages/bibliothek/index.vue'
 import { GAME_NAME_MAX, NO_FILTERS, type GameView } from '~~/shared/game'
 import { notesFromLines } from '~~/shared/notes-doc'

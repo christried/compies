@@ -103,7 +103,7 @@ export function classStrings(file: string, source: string): string[] {
   return [...new Set(out)]
 }
 
-/** `app/utils/notice.ts: "bg-info text-ink": text-ink on bg-info; use text-on-info` (#481). `file` is relative to the repo root, with forward slashes. */
+/** `app/utils/common/notice.ts: "bg-info text-ink": text-ink on bg-info; use text-on-info` (#481). `file` is relative to the repo root, with forward slashes. */
 export function findingMessage(file: string, classString: string, finding: OnColourFinding): string {
   const shown = classString.replace(/\s+/g, ' ').trim()
   const what = finding.rule === 'a' ? `${finding.text} on ${finding.fill}` : `${finding.fill} without ${finding.use}`
@@ -202,7 +202,7 @@ export function checkCompeting(staticClasses: string, conditional: string[], col
   return findings
 }
 
-/** `app/components/StandsZone.vue: <section>: border-line in class competes with border-focus in :class; move border-line into the :class branches` (#562). `file` is relative to the repo root, with forward slashes. */
+/** `app/components/board/StandsZone.vue: <section>: border-line in class competes with border-focus in :class; move border-line into the :class branches` (#562). `file` is relative to the repo root, with forward slashes. */
 export function competingMessage(file: string, tag: string, finding: CompetingFinding): string {
   return `${file}: <${tag}>: ${finding.staticClass} in class competes with ${finding.conditionalClass} in :class; move ${finding.staticClass} into the :class branches`
 }

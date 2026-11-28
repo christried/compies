@@ -2,7 +2,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import type { RoomSocketOptions } from '~/utils/room-socket'
+import type { RoomSocketOptions } from '~/utils/event/room-socket'
 import { EMOTE_COOLDOWN_MS, EMOTE_IDS, EMOTE_PAGE_WAIT_MS, type EmoteId } from '~~/shared/emote'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'

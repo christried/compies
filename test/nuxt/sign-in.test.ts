@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import SignInCard from '~/components/SignInCard.vue'
+import SignInCard from '~/components/profile/SignInCard.vue'
 import SignInPage from '~/pages/anmelden.vue'
 import { signInAs } from './auth'
 

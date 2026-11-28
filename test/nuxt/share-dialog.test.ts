@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { createError, getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import ShareDialog from '~/components/ShareDialog.vue'
+import ShareDialog from '~/components/event/ShareDialog.vue'
 import type { EventView } from '~~/shared/event'
 import { dialog, shownToasts, view } from './event-page'
 

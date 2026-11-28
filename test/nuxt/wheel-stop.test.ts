@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import LuckyWheel from '~/components/LuckyWheel.vue'
+import LuckyWheel from '~/components/rounds/LuckyWheel.vue'
 import type { RoundGame } from '~~/shared/game'
 import type { SpinView, WheelView } from '~~/shared/stage'
 import { stubInView } from './in-view'
