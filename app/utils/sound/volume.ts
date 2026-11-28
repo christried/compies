@@ -86,3 +86,12 @@ export function busGain(volumes: Pick<Volumes, 'general'>): number {
 export function clipVolume(volumes: Pick<Volumes, 'general' | 'clip'>): number {
   return volumes.general * volumes.clip / 100
 }
+
+/** A slider's step for the arrow keys (21-spieleabend § VolumeSlider): ±5. */
+export const VOLUME_STEP = 5
+
+/**
+ * The cue a slider plays on release so the level just set is heard (#1032, 21-spieleabend § SoundPanel): „Allgemein“ one UI tick (the board's
+ * click-in), „Emotes“ one clap. „Clip“ has none: a playing Clip is its own sample. Existing cues only, no file of their own.
+ */
+export const VOLUME_SAMPLE: Readonly<Partial<Record<VolumeKey, CueId>>> = Object.freeze({ general: 'drag-snap', emotes: EMOTE_CUE.clap })
