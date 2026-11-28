@@ -15,6 +15,7 @@ let options: YouTubePlayerOptions | undefined
 function clearLevels() {
   for (const key of Object.values(VOLUME_KEYS)) localStorage.removeItem(key)
   useState('sound-volumes').value = { ...VOLUME_DEFAULTS }
+  useState('sound-volumes-loaded').value = false
 }
 
 async function mountReady() {

@@ -3,13 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import EmoteSky from '~/components/emote/EmoteSky.vue'
 import type { EmoteGround, FlyingEmoteEntry } from '~/composables/emote/useFlyingEmotes'
+import { memberView } from './event-page'
 import { motion } from './motion'
 
 // The layer the Emotes fly in (#1027; 21-spieleabend § EmoteSky, FlyingEmote, EmoteCorner): over everything, with no pointer events and hidden from assistive technology.
 // jsdom has no layout and no Web Animations: the window's size is stubbed and `Element.animate` records each call with its element.
 
-const KITTY = { id: 'u-kitty', name: 'Kitty', image: 'https://example.com/Kitty.png' }
-const LARSI = { id: 'u-larsi', name: 'larsi', image: null }
+const KITTY = memberView({ id: 'u-kitty', name: 'Kitty' })
+/** A sender with no picture of their own: the picture is the explicit override, every other Member carries one (CODING_STANDARDS § Tests). */
+const NO_PICTURE = memberView({ id: 'u-larsi', name: 'larsi', image: null })
 const NO_GROUND: EmoteGround = { player: null, cornerBottom: 24 }
 const PLAYER = { left: 360, top: 100, right: 1080, bottom: 505 }
 
@@ -85,7 +87,7 @@ describe('a flying Emote', () => {
   })
 
   it('carries the initial of a sender with no picture of their own, and no name', async () => {
-    const sky = await mountSky([flight({ user: LARSI })])
+    const sky = await mountSky([flight({ user: NO_PICTURE })])
 
     expect(one(sky).findAll('img')).toHaveLength(1)
     expect(one(sky).text()).toBe('L')
@@ -198,6 +200,21 @@ describe('with the Clip\'s YouTube player on the page', () => {
     expect(paths()[0]!.pause).toHaveBeenCalledTimes(1)
   })
 
+  it('a flight already above the player when it opens keeps its path', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+    const sky = await mountSky([flight({ key: 45, x: 700 })])
+    const [path] = paths()
+
+    // After 3300 ms its top is at 908 − 1012 × 3300 / 3600 ≈ −20, its picture's lower edge far above the player's top at 100.
+    vi.advanceTimersByTime(3300)
+    await sky.setProps({ ground })
+    vi.advanceTimersByTime(300)
+
+    expect(path!.pause).not.toHaveBeenCalled()
+    expect(calls.filter(call => call.element === path!.element && call !== path)).toHaveLength(0)
+    expect(sky.emitted('done')).toBeUndefined()
+  })
+
   it('a flight beside the player is left alone when it opens', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
     const sky = await mountSky([flight({ x: 200 })])
@@ -224,7 +241,7 @@ describe('under Reduced motion', () => {
   })
 
   it('sits 12 px from the left with a 48 px Emote below md, and carries the initial', async () => {
-    const sky = await mountSky([calm({ wide: false, user: LARSI })])
+    const sky = await mountSky([calm({ wide: false, user: NO_PICTURE })])
 
     expect(corner(sky).attributes('style')).toContain('left: 12px')
     expect(corner(sky).find('img').attributes()).toMatchObject({ width: '48', height: '48' })

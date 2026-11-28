@@ -203,7 +203,7 @@ describe('the Countdown title in the sheet (spec #1029 § Countdown title, 21-sp
     return stage
   }
 
-  it('has the field „Titel“, marked optional, with the hint „z. B. Pause“ and the help line', async () => {
+  it('has the field „Titel“, marked optional, with the hint „z. B. Pause“, its counter and no help line', async () => {
     await openSheet()
 
     const label = dialog()!.querySelector<HTMLLabelElement>(`label[for="${titleInput().id}"]`)!
@@ -211,7 +211,11 @@ describe('the Countdown title in the sheet (spec #1029 § Countdown title, 21-sp
     expect(titleInput().value).toBe('')
     expect(titleInput().getAttribute('autocomplete')).toBe('off')
     expect(titleInput().getAttribute('enterkeyhint')).toBe('done')
-    expect(dialog()!.textContent).toContain('Steht oben auf der Karte, für alle.')
+    expect(titleInput().getAttribute('placeholder')).toBe('z. B. Pause')
+    const counter = [...dialog()!.querySelectorAll('span')].find(span => span.textContent === '0/40')!
+    expect(counter.classList).not.toContain('text-warning-fg')
+    expect(dialog()!.textContent).not.toContain('Steht oben auf der Karte, für alle.')
+    expect(titleInput().getAttribute('aria-describedby')).toBeNull()
   })
 
   it('sends the title with the length, trimmed', async () => {
@@ -247,7 +251,7 @@ describe('the Countdown title in the sheet (spec #1029 § Countdown title, 21-sp
     expect(titleInput().value).toBe('')
   })
 
-  it('stops at 40 characters and says „Mehr passt nicht.“ there', async () => {
+  it('stops at 40 characters, says „Mehr passt nicht.“ in the help slot and turns the counter warning there', async () => {
     await openSheet()
     const forty = 'Challenge: Wer zuerst 10 Kills hat gewin'
 
@@ -255,9 +259,10 @@ describe('the Countdown title in the sheet (spec #1029 § Countdown title, 21-sp
     await flushPromises()
 
     expect(titleInput().value).toBe(forty)
-    expect(dialog()!.textContent).toContain('40/40')
-    expect(dialog()!.textContent).toContain('Mehr passt nicht.')
-    expect(dialog()!.textContent).not.toContain('Steht oben auf der Karte, für alle.')
+    const counter = [...dialog()!.querySelectorAll('span')].find(span => span.textContent === '40/40')!
+    expect(counter.classList).toContain('text-warning-fg')
+    const help = document.getElementById(titleInput().getAttribute('aria-describedby')!)!
+    expect(help.textContent).toBe('Mehr passt nicht.')
     sheetButton().click()
     await vi.waitFor(() => expect(posted).toEqual([{ seconds: 60, title: forty }]))
   })

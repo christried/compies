@@ -24,19 +24,19 @@ export const VOLUME_KEYS: Readonly<Record<VolumeKey, string>> = Object.freeze({
   clip: 'compies-volume-clip',
 })
 
-const LEVEL_KEYS = Object.keys(VOLUME_KEYS) as VolumeKey[]
+const ALL_VOLUME_KEYS = Object.keys(VOLUME_KEYS) as VolumeKey[]
 
 /** The members of `Storage` the levels use; reaching `localStorage` itself can throw, so a caller hands a getter. */
-type LevelStorage = Pick<Storage, 'getItem' | 'setItem'>
+type VolumeStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 /** A level as the app keeps it: a whole number from 0 to 100. Anything else that is a finite number is clamped. */
-export function clampLevel(value: number): number {
+export function clampVolumeLevel(value: number): number {
   if (!Number.isFinite(value)) return 100
   return Math.min(100, Math.max(0, Math.round(value)))
 }
 
 /** A stored text as a level: a number from 0 to 100, rounded; nothing, not a number or outside 0 to 100 is 100. */
-function levelOf(raw: string | null): number {
+function storedVolumeLevel(raw: string | null): number {
   if (raw === null || raw.trim() === '') return 100
   const value = Number(raw)
   if (!Number.isFinite(value) || value < 0 || value > 100) return 100
@@ -44,11 +44,11 @@ function levelOf(raw: string | null): number {
 }
 
 /** The three levels this browser keeps. Storage that is blocked gives `fallback` (the defaults unless said otherwise) and no error. */
-export function loadVolumes(storage: () => LevelStorage, fallback: Readonly<Volumes> = VOLUME_DEFAULTS): Volumes {
+export function loadVolumes(storage: () => VolumeStorage, fallback: Readonly<Volumes> = VOLUME_DEFAULTS): Volumes {
   const volumes = { ...VOLUME_DEFAULTS }
   try {
     const store = storage()
-    for (const key of LEVEL_KEYS) volumes[key] = levelOf(store.getItem(VOLUME_KEYS[key]))
+    for (const key of ALL_VOLUME_KEYS) volumes[key] = storedVolumeLevel(store.getItem(VOLUME_KEYS[key]))
   }
   catch {
     // Storage blocked: the levels as they were.
@@ -58,9 +58,9 @@ export function loadVolumes(storage: () => LevelStorage, fallback: Readonly<Volu
 }
 
 /** Keeps one level. Storage that is blocked keeps nothing and throws nothing: the change lasts until the reload. */
-export function saveLevel(storage: () => LevelStorage, key: VolumeKey, value: number): void {
+export function saveVolumeLevel(storage: () => VolumeStorage, key: VolumeKey, value: number): void {
   try {
-    storage().setItem(VOLUME_KEYS[key], String(clampLevel(value)))
+    storage().setItem(VOLUME_KEYS[key], String(clampVolumeLevel(value)))
   }
   catch {
     // Storage blocked: the level lasts until reload.
@@ -73,9 +73,12 @@ const EMOTE_CUES: ReadonlySet<CueId> = new Set(Object.values(EMOTE_CUE))
  * A cue's own share under the bus, 0 to 1: the Emote level for the four Emote cues, 1 for every other cue. The general level is not in it: it is
  * the bus's (`busGain`), so it scales every cue once.
  */
-export function cueLevel(id: CueId, volumes: Pick<Volumes, 'general' | 'emotes'>): number {
+export function cueLevel(id: CueId, volumes: Pick<Volumes, 'emotes'>): number {
   return EMOTE_CUES.has(id) ? volumes.emotes / 100 : 1
 }
+
+/** What the cue player reads of the Volume (`volumes`, `setVolumes`): the general level (the bus) and the Emote level (the four Emote cues). The Clip's is the duck's. */
+export type CueVolumes = Pick<Volumes, 'general' | 'emotes'>
 
 /** The gain of the cue player's bus, 0 to 1: the general level. */
 export function busGain(volumes: Pick<Volumes, 'general'>): number {
@@ -87,8 +90,10 @@ export function clipVolume(volumes: Pick<Volumes, 'general' | 'clip'>): number {
   return volumes.general * volumes.clip / 100
 }
 
-/** A slider's step for the arrow keys (21-spieleabend § VolumeSlider): ±5. */
-export const VOLUME_STEP = 5
+/** A slider's steps (21-spieleabend § SoundPanel › Accessibility): a drag moves in whole numbers, the arrow keys ±5, PageUp and PageDown ±10. */
+export const VOLUME_STEP = 1
+export const VOLUME_KEY_STEP = 5
+export const VOLUME_PAGE_STEP = 10
 
 /**
  * The cue a slider plays on release so the level just set is heard (#1032, 21-spieleabend § SoundPanel): „Allgemein“ one UI tick (the board's

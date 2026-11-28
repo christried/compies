@@ -30,7 +30,7 @@ export function useSoundUnlock(input: {
   const mounted = ref(false)
   const hasAudio = ref(false)
   onMounted(() => {
-    hasAudio.value = Boolean(globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: unknown }).webkitAudioContext)
+    hasAudio.value = audioContextClass() !== undefined
     mounted.value = true
   })
   /** This gesture was taken: the notice goes at once, the context itself turns running a promise tick later. */

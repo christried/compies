@@ -30,13 +30,15 @@ const props = withDefaults(defineProps<{
   inputmode?: 'numeric' | 'text' | 'url'
   /** With `maxlength`: longer input is cut to the maximum instead of being shown with an error. */
   cutAtMax?: boolean
+  /** With `maxlength`: the counter turns `warning-fg` at the maximum (the Countdown's title, 21-spieleabend § CountdownSheet). */
+  warnAtMax?: boolean
   /** Muted and not editable: the Price amount of a source that takes none (#337). */
   disabled?: boolean
   /** The hint shown in the empty field, in the muted colour (#804). A prop: as an attribute it would fall to the root `<div>`. */
   placeholder?: string
   /** The on-screen keyboard's Enter key, e.g. `done` (a prop for the same reason as `placeholder`). */
   enterkeyhint?: 'done' | 'go' | 'next' | 'send'
-}>(), { tag: undefined, enterkeyhint: undefined, multiline: false, help: undefined, error: undefined, type: 'text', maxlength: undefined, id: undefined, autocomplete: undefined, inputmode: undefined, cutAtMax: false, disabled: false, placeholder: undefined })
+}>(), { tag: undefined, enterkeyhint: undefined, multiline: false, help: undefined, error: undefined, type: 'text', maxlength: undefined, id: undefined, autocomplete: undefined, inputmode: undefined, cutAtMax: false, warnAtMax: false, disabled: false, placeholder: undefined })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -131,7 +133,8 @@ defineExpose({ focus: () => (props.multiline ? textareaEl.value : inputEl.value)
       </div>
       <span
         v-if="showCounter"
-        class="font-mono text-ink-2"
+        class="font-mono"
+        :class="warnAtMax && maxlength !== undefined && count >= maxlength ? 'text-warning-fg' : 'text-ink-2'"
         :aria-live="nearLimit ? 'polite' : undefined"
       >{{ t('common.counter', { n: count, max: maxlength }) }}</span>
     </div>

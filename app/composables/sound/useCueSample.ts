@@ -1,4 +1,4 @@
-import { createCuePlayer, type CuePlayer } from '~/utils/sound/cue-player'
+import { audioContextClass, createCuePlayer, type CuePlayer } from '~/utils/sound/cue-player'
 import { cueFileUrl } from '~/utils/sound/sound-cues'
 import { VOLUME_SAMPLE, type VolumeKey } from '~/utils/sound/volume'
 import { immediateCueKey } from './useImmediateCue'
@@ -31,7 +31,7 @@ export function useCueSample(): (key: VolumeKey) => void {
   function ensure(): CuePlayer | null {
     if (player) return player
     if (!import.meta.client || !mounted.value || !enabled.value) return null
-    const Context = globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    const Context = audioContextClass()
     if (!Context) return null
     try {
       context = new Context()
