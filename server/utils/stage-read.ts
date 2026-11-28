@@ -284,11 +284,13 @@ export async function coinSection({ state }: StageContext): Promise<Pick<EventVi
 
 /**
  * The uncover of the Hidden wheel (#957, spec #961 § Uncover): whether the Host has uncovered it, the same for every Member, and the Host's part,
- * why it cannot be uncovered now (uncoverReason, the rule the route enforces); null for every other Member. What the uncover shows is the wheel's
- * own read (roundsSection, through `wheelHiddenOf`).
+ * why it cannot be uncovered now (uncoverReason, the rule the route enforces, in a finished Event too: #1028); null for every other Member. The
+ * Host's state holds the Game pool (stageParts). What the uncover shows is the wheel's own read (roundsSection, through `wheelHiddenOf`).
  */
 export async function uncoverSection({ eventRow, state, viewer }: StageContext): Promise<Pick<EventView, 'wheelUncovered' | 'uncover'>> {
-  return { wheelUncovered: wheelUncoveredOf(eventRow), uncover: viewer.isHost ? { rejection: uncoverReason(state, true) } : null }
+  if (!viewer.isHost) return { wheelUncovered: wheelUncoveredOf(eventRow), uncover: null }
+  if (!hasParts(state, ['pool'])) return lacking('the Game pool')
+  return { wheelUncovered: wheelUncoveredOf(eventRow), uncover: { rejection: uncoverReason(state, true) } }
 }
 
 /** The Award ceremony (#309, spec #308): the latest start of a finished Event, identical for every viewer (nothing in it is secret); null before the first start. */

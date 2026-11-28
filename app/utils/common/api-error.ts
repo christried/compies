@@ -86,6 +86,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   no_tie: 'error.noTie',
   wheel_not_hidden: 'error.wheelNotHidden',
   wheel_uncovered: 'error.wheelUncovered',
+  wheel_empty: 'error.wheelEmpty',
   game_count_reached: 'dock.setBlocked.game_count_reached',
   round_being_drawn: 'dock.setBlocked.round_being_drawn',
   not_a_player: 'error.notAPlayer',

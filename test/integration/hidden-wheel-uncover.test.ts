@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { draws } from '../../server/db/schema'
+import { draws, events } from '../../server/db/schema'
 import type { Db } from '../../server/utils/db'
 import type { EventView } from '../../shared/event'
 import de from '../../i18n/locales/de.json'
@@ -137,13 +137,76 @@ describe('Uncovering a Hidden wheel (#957)', () => {
       expect(await errorOf(await uncover(slug, hostCookie))).toEqual({ status: 409, code: 'no_running_session' })
       expect((await read(playerCookie, slug)).wheelUncovered).toBe(false)
     })
+  })
 
-    it('in a finished Event', async () => {
-      const { slug, a, b, more } = await runningEvent(ONE_GAME, 2)
-      await playTheOneGame(slug, [a, b, ...more])
-      await hostFinishes(rig(), { slug, host: hostSigned }, { outcome: 'winner', winners: [1] })
+  // The uncover after the Finish (#1028, spec #1029 § The uncover after the Finish): at any time after the Finish, while a game was on the wheel
+  // at the Finish. The same route, one of the writes a finished Event takes: it stores the instant, tells the room and writes no Activity entry.
+  describe('in a finished Event (#1028)', () => {
+    async function finishedEvent(settings: Record<string, unknown> = ONE_GAME, games = 1) {
+      const event = await runningEvent(settings, 2)
+      for (let round = 0; round < games; round++) await playTheOneGame(event.slug, [event.a, event.b, ...event.more])
+      await hostFinishes(rig(), { slug: event.slug, host: hostSigned }, { outcome: 'winner', winners: [1] })
+      return event
+    }
 
-      expect(await errorOf(await uncover(slug, hostCookie))).toEqual({ status: 409, code: 'wrong_phase' })
+    it('uncovers the wheel and stores the instant, tells the room with event.changed and writes no Activity entry', async () => {
+      const { slug, eventId } = await finishedEvent()
+      expect((await read(hostCookie, slug)).uncover).toEqual({ rejection: null })
+      const feedBefore = await readFeed(rig(), hostCookie, slug, 'limit=100')
+      notifier.clear()
+      const at = new Date('2090-12-24T18:00:00.000Z')
+      world.clock.set(at)
+
+      const response = await uncover(slug, hostCookie)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ uncoveredAt: at.toISOString() })
+
+      const [row] = await db.select({ wheelUncoveredAt: events.wheelUncoveredAt, phase: events.phase }).from(events).where(eq(events.id, eventId))
+      expect(row).toEqual({ wheelUncoveredAt: at, phase: 'finished' })
+      expect(notifier.messages(eventId)).toEqual([expect.objectContaining({ type: 'event.changed' })])
+      expect(await readFeed(rig(), hostCookie, slug, 'limit=100')).toEqual(feedBefore)
+      expect(await read(hostCookie, slug)).toMatchObject({ wheelUncovered: true, uncover: { rejection: 'wheel_uncovered' } })
+      expect((await read(playerCookie, slug)).wheelUncovered).toBe(true)
+    })
+
+    it('refuses a second uncover', async () => {
+      const { slug } = await finishedEvent()
+      expect((await uncover(slug, hostCookie)).status).toBe(200)
+
+      expect(await errorOf(await uncover(slug, hostCookie))).toEqual({ status: 409, code: 'wheel_uncovered' })
+    })
+
+    it('refuses a Member: only the Host uncovers', async () => {
+      const { slug } = await finishedEvent()
+
+      expect(await errorOf(await uncover(slug, playerCookie))).toEqual({ status: 403, code: 'not_host' })
+      expect((await read(playerCookie, slug)).wheelUncovered).toBe(false)
+    })
+
+    it('counts a game the Host archived after the Finish as still on the wheel', async () => {
+      const { slug, a, b, more } = await finishedEvent()
+      for (const game of [a, b, ...more]) {
+        const archived = await request(`/api/games/${game.id}/archived`, { method: 'PUT', headers: { 'content-type': 'application/json', 'cookie': hostCookie }, body: JSON.stringify({ archived: true }) })
+        expect(archived.status).toBe(200)
+      }
+
+      expect((await read(hostCookie, slug)).uncover).toEqual({ rejection: null })
+      expect((await uncover(slug, hostCookie)).status).toBe(200)
+    })
+
+    it('refuses a wheel that had no game left at the Finish', async () => {
+      // Four games in the Game pool and four Rounds: every game was drawn.
+      const { slug } = await finishedEvent({ ...ONE_GAME, gameCount: 4 }, 4)
+
+      expect((await read(hostCookie, slug)).uncover).toEqual({ rejection: 'wheel_empty' })
+      expect(await errorOf(await uncover(slug, hostCookie))).toEqual({ status: 409, code: 'wheel_empty' })
+    })
+
+    it('refuses a visible wheel', async () => {
+      const { slug } = await finishedEvent({ ...ONE_GAME, hiddenWheel: false })
+
+      expect((await read(hostCookie, slug)).uncover).toEqual({ rejection: 'wheel_not_hidden' })
+      expect(await errorOf(await uncover(slug, hostCookie))).toEqual({ status: 409, code: 'wheel_not_hidden' })
     })
   })
 })
