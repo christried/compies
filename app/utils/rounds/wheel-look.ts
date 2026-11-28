@@ -19,6 +19,14 @@ export const WHEEL_COLOURS = {
 /** The slices' fills, in order (reference GameWheel). */
 export const WHEEL_FILLS = ['#ffd23f', '#2ec4b6', '#ff70c3', '#3a86ff'] as const
 
+/**
+ * The fill of the slice at `index` of `total` (#263): the fills in turn, and the last slice takes the paper colour when it would otherwise share the first
+ * one's fill; a single slice has no neighbour, so it keeps the first fill. The Lucky Wheel and the finished wheel's list (#1031) ask this.
+ */
+export function sliceFill(index: number, total: number): string {
+  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? WHEEL_COLOURS.paper : WHEEL_FILLS[index % WHEEL_FILLS.length]!
+}
+
 export const BULB_COUNT = 24
 /** The ring the bulbs sit on, on the red band, and a bulb's radius. */
 const BULB_RING_RADIUS = 190
