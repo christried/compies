@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EMOTE_PICTURE } from '../../app/utils/emote-art'
+import { EMOTE_PICTURE } from '../../app/utils/emote/emote-art'
 import { EMOTE_IDS } from '../../shared/emote'
 
 // The four Emote pictures (#668) are static files under `public/emotes/`, drawn as <img> and never inlined: an <img> runs no script, and each file

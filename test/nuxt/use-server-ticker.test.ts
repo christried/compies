@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { useServerTicker, type ServerTickerOptions } from '~/composables/useServerTicker'
+import { useServerTicker, type ServerTickerOptions } from '~/composables/event/useServerTicker'
 import { stubInView } from './in-view'
 
 // The one ticker behind the stage's moving parts (#257, review 0.7 Q5, 04-motion § Synchronised moments): the server's time as a ref

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { freshResult, marksOf, pointsDelta, rankMoves } from '../../app/utils/standings-news'
+import { freshResult, marksOf, pointsDelta, rankMoves } from '../../app/utils/standings/standings-news'
 import type { ResultView, StandingView } from '../../shared/stage'
 
 // What is new on the Standings page (#276, spec #272): which Result the page has not seen yet, and how the Standings moved. Pure, so the

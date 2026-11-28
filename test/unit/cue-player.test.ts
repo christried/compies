@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createCuePlayer, CUE_MOVE_MS, exposesCueLog } from '../../app/utils/cue-player'
-import type { Cue, CueId } from '../../app/utils/sound-cues'
+import { createCuePlayer, CUE_MOVE_MS, exposesCueLog } from '../../app/utils/sound/cue-player'
+import type { Cue, CueId } from '../../app/utils/sound/sound-cues'
 import { bytesOf, FakeAudioContext, type FakeSource } from '../fake-audio'
 
 // The cue player (#531, spec #504 § The cue player): it hands every cue of a plan to the audio clock ahead of time, at the cue's server time

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { constructionSite } from '~/utils/construction'
+import { constructionSite } from '~/utils/construction/construction'
 import { datePollOpen, type HomeEvent, type HomeView } from '~~/shared/event'
-import { HOME_EVENTS_KEY } from '~/utils/event-data'
+import { HOME_EVENTS_KEY } from '~/utils/event/event-data'
 
-// MVP route guard: every path without a page of its own lands here (see utils/construction.ts).
+// MVP route guard: every path without a page of its own lands here (see utils/construction/construction.ts).
 const route = useRoute()
 const site = computed(() => constructionSite(route.path))
 

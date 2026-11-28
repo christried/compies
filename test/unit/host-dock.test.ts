@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAME_ACTIONS, ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockInput, type DockKey, type DockLayout } from '../../app/utils/host-dock'
+import { GAME_ACTIONS, ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockInput, type DockKey, type DockLayout } from '../../app/utils/event/host-dock'
 
 // The state of the Host dock (#164, 11-event-seite § HostDock): which primary action the Event offers now, derived from
 // the Event read, and which actions sit where (the layout, review 1.4 A4, #228).

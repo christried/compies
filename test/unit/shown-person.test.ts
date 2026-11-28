@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { shownPerson } from '../../app/utils/shown-person'
-import type { Translate } from '../../app/utils/settings-summary'
+import { shownPerson } from '../../app/utils/common/shown-person'
+import type { Translate } from '../../app/utils/setup/settings-summary'
 import de from '../../i18n/locales/de.json'
 
 // What a viewer is shown of a person (#915, ADR 0020): a Deleted User reads „Gelöschtes Konto“ with no picture, the same for everyone.

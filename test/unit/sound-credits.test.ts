@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CUE_CREDITS_URL, isText, parseCredits } from './sound-credits'
-import { CUE_IDS } from '../../app/utils/sound-cues'
+import { CUE_IDS } from '../../app/utils/sound/sound-cues'
 
 // The shape of the credits file beside the shipped cue sounds (#536): what the parser accepts, and the German problem line for each way an
 // entry can be wrong. The committed file itself is pinned in sound-files.test.ts.

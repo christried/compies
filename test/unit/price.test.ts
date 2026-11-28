@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { priceLine, priceSourceLabel } from '../../app/utils/price'
+import { priceLine, priceSourceLabel } from '../../app/utils/library/price'
 import type { GamePrice } from '../../shared/game'
 import de from '~~/i18n/locales/de.json'
 

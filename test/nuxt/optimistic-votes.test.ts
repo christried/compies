@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { useOptimisticVotes } from '~/composables/useOptimisticVotes'
+import { useOptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import type { VoteRow, VoteValue } from '~~/shared/poll'
 
 // The Votes as the poll draws them (#50): a press shows at once, quick presses send only the newest, and a

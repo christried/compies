@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ceremonyRigState, runGeometry } from '../../app/utils/ceremony-run'
+import { ceremonyRigState, runGeometry } from '../../app/utils/ceremony/ceremony-run'
 import { ceremonyTimeline } from '../../shared/ceremony'
 
 // The Pokal-Lauf's pure parts (#312, spec #308, 04-motion § 6b): which pose Compibert's rig must hold at a moment of the run (what a late

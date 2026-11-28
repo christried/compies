@@ -2,8 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import HubNav from '~/components/HubNav.vue'
-import type { EventContext } from '~/utils/event-page'
+import HubNav from '~/components/shell/HubNav.vue'
+import type { EventContext } from '~/utils/event/event-page'
 import { kitty, signInAs } from './auth'
 
 function link(nav: VueWrapper, label: string) {

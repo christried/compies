@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Pencil } from '@lucide/vue'
 import type { GameEvents } from '~~/shared/game-events'
-import { formatMonthYear } from '~/utils/berlin-time'
+import { formatMonthYear } from '~/utils/common/berlin-time'
 
 // One game of the library (screen 23, `?s=detail`, #141, #142): the clip preview from the start second for the
 // set length, the facts (player count, Suitabilities, clip length, the Price (#337)) and the Tags (#335, each in its colour, #427). The cover, the facts with the Tags and the Notes

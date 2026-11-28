@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chatRise } from '~/utils/motion'
+import { chatRise } from '~/utils/common/motion'
 import { motion } from './motion'
 
 // A new Message of the Chat (#761, 02-components § ChatPanel: „new message `y 8→0, fade` `dur-base`“). `Element.animate` is a stub that records each call.

@@ -3,8 +3,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { DOMWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import HoldToConfirmButton from '~/components/HoldToConfirmButton.vue'
-import MoveToMenuList from '~/components/MoveToMenuList.vue'
+import HoldToConfirmButton from '~/components/common/HoldToConfirmButton.vue'
+import MoveToMenuList from '~/components/common/MoveToMenuList.vue'
 
 describe('HoldToConfirmButton', () => {
   beforeEach(() => {

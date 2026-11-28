@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import NoteDisc from '~/components/NoteDisc.vue'
+import NoteDisc from '~/components/notes/NoteDisc.vue'
 
 // The disc before a note's label (#729, hand-off 18-notizen.md § NoteBlock): the game's note on `surface` with a sticky note, the Event's on `primary` with a
 // calendar, a finished Event's on `paper-2` in the muted ink. Used by the read-only blocks and by #454's label row.

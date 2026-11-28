@@ -87,10 +87,10 @@ describe('the message', () => {
   it('names the file, the string and the class to use', () => {
     const [a] = checkClassString('bg-info text-ink', FILLS)
     const [b] = checkClassString('hover:bg-primary\n   focus-visible:bg-primary', FILLS)
-    expect(findingMessage('app/utils/notice.ts', 'bg-info text-ink', a!))
-      .toBe('app/utils/notice.ts: "bg-info text-ink": text-ink on bg-info; use text-on-info')
-    expect(findingMessage('app/components/ReleaseCard.vue', 'hover:bg-primary\n   focus-visible:bg-primary', b!))
-      .toBe('app/components/ReleaseCard.vue: "hover:bg-primary focus-visible:bg-primary": hover:bg-primary without hover:text-on-primary; use hover:text-on-primary')
+    expect(findingMessage('app/utils/common/notice.ts', 'bg-info text-ink', a!))
+      .toBe('app/utils/common/notice.ts: "bg-info text-ink": text-ink on bg-info; use text-on-info')
+    expect(findingMessage('app/components/hub/ReleaseCard.vue', 'hover:bg-primary\n   focus-visible:bg-primary', b!))
+      .toBe('app/components/hub/ReleaseCard.vue: "hover:bg-primary focus-visible:bg-primary": hover:bg-primary without hover:text-on-primary; use hover:text-on-primary')
   })
 })
 
@@ -311,8 +311,8 @@ describe('the theme colours', () => {
 describe('the competing message', () => {
   it('names the file, the static class and the conditional class', () => {
     const finding = { property: 'border', variants: '', staticClass: 'border-line', conditionalClass: 'border-focus' }
-    expect(competingMessage('app/components/StandsZone.vue', 'section', finding))
-      .toBe('app/components/StandsZone.vue: <section>: border-line in class competes with border-focus in :class; move border-line into the :class branches')
+    expect(competingMessage('app/components/board/StandsZone.vue', 'section', finding))
+      .toBe('app/components/board/StandsZone.vue: <section>: border-line in class competes with border-focus in :class; move border-line into the :class branches')
   })
 })
 
