@@ -499,7 +499,6 @@
     "placeholderQ": "???",
     "finished": {
       "title": "Das Rad",
-      "badge": "Aufgedeckt",
       "meta": "{host} hat das Rad aufgedeckt. Gedreht wird hier nicht mehr.",
       "metaEmpty": "{host} hat das Rad aufgedeckt. Es ist leer: Jedes Spiel wurde gezogen.",
       "left": "Noch auf dem Rad · {n}",
