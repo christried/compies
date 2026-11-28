@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, FerrisWheel } from '@lucide/vue'
+import { FerrisWheel } from '@lucide/vue'
 import { jumpTo, HISTORY_HEADING_ID } from '~/utils/event/jump'
 import { sliceFill } from '~/utils/rounds/wheel-look'
 import type { FinishedWheelView } from '~~/shared/stage'
@@ -57,13 +57,6 @@ onMounted(() => {
       >
         {{ t('wheel.finished.title') }}
       </h2>
-      <span class="inline-flex h-6 flex-none items-center gap-[5px] rounded-full border-2 border-line bg-surface px-[9px] text-[12px] font-extrabold">
-        <AppIcon
-          :icon="Eye"
-          :size="13"
-        />
-        {{ t('wheel.finished.badge') }}
-      </span>
     </div>
     <p class="m-0 text-[14px] font-bold text-pretty text-ink-2">
       {{ t(empty ? 'wheel.finished.metaEmpty' : 'wheel.finished.meta', { host }) }}

@@ -51,7 +51,8 @@ describe('the finished wheel', () => {
     await mount(TWO)
 
     expect(page!.get('h2').text()).toBe('Das Rad')
-    expect(text()).toContain('Aufgedeckt')
+    // No badge: the line under the heading already says the wheel was uncovered (the operator's decision on the hand-off).
+    expect(text()).not.toContain('Aufgedeckt')
     expect(text()).toContain('Kaktus hat das Rad aufgedeckt. Gedreht wird hier nicht mehr.')
     expect(labels()).toEqual(['Overcooked 2', 'Gang Beasts'])
     expect(text()).toContain('Noch auf dem Rad · 2')
