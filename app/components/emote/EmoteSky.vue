@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EmoteGround, FlyingEmoteEntry } from '~/composables/emote/useFlyingEmotes'
-import { stopUnder } from '~/utils/emote/emote-flight'
+import { passedAbove, stopUnder } from '~/utils/emote/emote-flight'
 
 // The layer the Emotes fly in (#1027; 21-spieleabend § EmoteSky): one per Event page, in AppShell's `layers` slot, over the header, the stage, the side panel and every fixed
 // layer up to the modals (`layer-emote`), the Clip included. It takes no pointer events, so a flood of Emotes never blocks a tap, and it is decoration: `aria-hidden`, no live
@@ -30,6 +30,7 @@ const calm = computed(() => props.flights.filter(flight => flight.calm))
       :wide="flight.wide"
       :start-right="flight.startRight"
       :stop-at="stopUnder(flight.x, flight.wide, ground.player)"
+      :passed-at="passedAbove(flight.wide, ground.player)"
       @done="$emit('done', flight.key)"
     />
     <EmoteCorner

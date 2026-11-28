@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EmoteSender } from '~/composables/emote/useFlyingEmotes'
 import { emoteCut, emoteFlight, motionMs } from '~/utils/common/motion'
-import { flightLook, flightPath } from '~/utils/emote/emote-flight'
+import { cutDelay, flightLook, flightPath } from '~/utils/emote/emote-flight'
 import type { EmoteId } from '~~/shared/emote'
 
 // One Emote flying up the Event page with its sender's Profile picture (#1027; 21-spieleabend § FlyingEmote, § 04-motion addition › Emote flight). It is placed on its lane's
@@ -19,6 +19,8 @@ const props = defineProps<{
   startRight: boolean
   /** The y under the YouTube player where the flight ends early, or null where it flies the whole way. */
   stopAt: number | null
+  /** The y above which the flight has passed the YouTube player's box (`passedAbove`), or null with no player. */
+  passedAt: number | null
 }>()
 const emit = defineEmits<{ done: [] }>()
 
@@ -59,13 +61,14 @@ onMounted(() => {
   void animation?.finished?.then(end, end)
 })
 
-// A Clip that opens mid-flight: the flight keeps its path and ends where it would enter the player's box. One that is already past that line fades at once.
+// A Clip that opens mid-flight: a flight that would still enter the player's box keeps its path and ends where it would enter it; one already in it fades at once. One already
+// above the box, or not in its lanes (no stop), keeps its path (`cutDelay`).
 watch(() => props.stopAt, (stopAt) => {
-  if (stopAt === null || over || !path || stopAt <= path.to) return
+  if (stopAt === null || over || !path) return
+  const wait = cutDelay(path, performance.now() - startedAt, stopAt, props.passedAt)
+  if (wait === null) return
   clearTimeout(cutTimer)
-  const reachedAt = path.duration * (path.from - stopAt) / (path.from - path.to)
-  const wait = reachedAt - (performance.now() - startedAt)
-  if (wait <= 0) cut()
+  if (wait === 0) cut()
   else cutTimer = setTimeout(cut, wait)
 })
 

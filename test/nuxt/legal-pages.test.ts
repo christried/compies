@@ -143,7 +143,7 @@ describe('legal pages', () => {
     expect(events).toContain('Im Aktivitäts-Feed stehen sie nicht.')
     expect(events).toContain('können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat.')
     expect(events).toContain('Compies ruft sie nicht selbst ab und zeigt keine Vorschau.')
-    expect(events).toContain('Emotes, die Mitglieder auf dem Spielbrett senden, speichert Compies nicht (Abschnitt 21).')
+    expect(events).toContain('Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).')
 
     const retention = sectionText('16.')
     expect(retention).toContain('Die Nachrichten des Chats bleiben ebenfalls gespeichert, solange das Event besteht. Löschst du eine Nachricht oder löscht der Host sie, wird ihr Text sofort in der Datenbank überschrieben und ist in Compies nirgends mehr gespeichert;')

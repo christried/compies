@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // A range slider (#516, 02-components § RangeSlider): a native input[type=range] with a visible label and a value text,
-// in the app's tokens. Built so another form could use it. The arrow keys, Home and End are the browser's: no key
-// handler here. `change` forwards the native change (the thumb released, or a key step) with the same number.
+// in the app's tokens. Built so another form could use it. The keys are the browser's, unless `keyStep` is given: then the
+// arrow keys move by it, PageUp and PageDown by `pageStep`, Home and End to `min` and `max`, while a drag still moves by
+// `step` (the Volume, #1032). `change` forwards the native change (the thumb released, or a key step) with the same number,
+// and a handled key step emits it once too.
 // The thumb carries its on-colour text class only for test/unit/on-colour.ts (rule b: a state fill needs a text partner); the thumb has
 // no text, so do not remove it.
 // The look `volume` (#1032, 21-spieleabend § SoundPanel, VolumeSlider, frames C2a–C2e): the Volume's sliders. The native input stays the control
@@ -29,7 +31,11 @@ const props = withDefaults(defineProps<{
   off?: boolean
   /** The look `volume` from md up: label, slider and value in one row (`190px minmax(0,1fr) 52px`). */
   wide?: boolean
-}>(), { step: 1, disabled: false, look: 'plain', help: undefined, describedby: undefined, off: false, wide: false })
+  /** The arrow keys' step, when it differs from the drag's `step`; with it the slider handles the keys itself. */
+  keyStep?: number
+  /** PageUp's and PageDown's step, with `keyStep`; ten `step`s unless given. */
+  pageStep?: number
+}>(), { step: 1, disabled: false, look: 'plain', help: undefined, describedby: undefined, off: false, wide: false, keyStep: undefined, pageStep: undefined })
 
 const emit = defineEmits<{ change: [value: number] }>()
 const model = defineModel<number>({ required: true })
@@ -66,6 +72,32 @@ function onInput(event: Event) {
 function onChange(event: Event) {
   emit('change', Number((event.target as HTMLInputElement).value))
 }
+
+/** Where a key moves the value from `value`, or null for a key the slider leaves alone. */
+function keyTarget(key: string, value: number, keyStep: number): number | null {
+  const page = props.pageStep ?? props.step * 10
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowUp': return value + keyStep
+    case 'ArrowLeft':
+    case 'ArrowDown': return value - keyStep
+    case 'PageUp': return value + page
+    case 'PageDown': return value - page
+    case 'Home': return props.min
+    case 'End': return props.max
+    default: return null
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (props.keyStep === undefined || props.disabled) return
+  const target = keyTarget(event.key, model.value, props.keyStep)
+  if (target === null) return
+  event.preventDefault()
+  const value = Math.min(props.max, Math.max(props.min, target))
+  model.value = value
+  emit('change', value)
+}
 </script>
 
 <template>
@@ -100,6 +132,7 @@ function onChange(event: Event) {
       class="h-11 w-full appearance-none bg-transparent focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-slider-runnable-track]:h-2.5 [&::-webkit-slider-runnable-track]:rounded-pill [&::-webkit-slider-runnable-track]:border-(length:--cp-bw-thin) [&::-webkit-slider-runnable-track]:border-line [&::-webkit-slider-runnable-track]:bg-paper-2 [&::-moz-range-track]:h-2.5 [&::-moz-range-track]:rounded-pill [&::-moz-range-track]:border-(length:--cp-bw-thin) [&::-moz-range-track]:border-line [&::-moz-range-track]:bg-paper-2 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:size-[18px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-pill [&::-webkit-slider-thumb]:border-(length:--cp-bw) [&::-webkit-slider-thumb]:border-line [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:text-on-primary [&::-moz-range-thumb]:size-[18px] [&::-moz-range-thumb]:rounded-pill [&::-moz-range-thumb]:border-(length:--cp-bw) [&::-moz-range-thumb]:border-line [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:text-on-primary"
       @input="onInput"
       @change="onChange"
+      @keydown="onKeydown"
     >
   </div>
 
@@ -140,6 +173,7 @@ function onChange(event: Event) {
         class="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none bg-transparent opacity-0 disabled:cursor-not-allowed [&::-moz-range-thumb]:size-[26px] [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-[26px] [&::-webkit-slider-thumb]:appearance-none"
         @input="onInput"
         @change="onChange"
+        @keydown="onKeydown"
         @pointerdown="onPointerdown"
       >
       <span

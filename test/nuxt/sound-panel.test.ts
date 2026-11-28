@@ -33,6 +33,7 @@ const nameOf = (input: HTMLElement) => document.querySelector(`label[for="${inpu
 function reset() {
   useState('sound-enabled').value = true
   useState('sound-volumes').value = { general: 100, emotes: 100, clip: 100 }
+  useState('sound-volumes-loaded').value = false
   for (const key of KEYS) localStorage.removeItem(key)
 }
 
@@ -112,7 +113,7 @@ describe('the header’s Sound button and its panel', () => {
     expect(sliders().map(nameOf)).toEqual(['Allgemein', 'Emotes', 'Clip'])
   })
 
-  it('names each slider with its help, as a native range that steps by 5 with the arrow keys', async () => {
+  it('names each slider with its help, as a native range that drags in whole numbers', async () => {
     wide(true)
     const page = await mountShell()
     await soundButton(page).trigger('click')
@@ -121,7 +122,7 @@ describe('the header’s Sound button and its panel', () => {
     const helps = sliders().map(input => input.getAttribute('aria-describedby')!.split(' ').map(id => document.getElementById(id)!.textContent).join(' '))
     expect(helps).toEqual(['Alles, was die App abspielt', 'Deine und die der anderen', 'Der Ausschnitt zum Spiel'])
     for (const input of sliders()) {
-      expect([input.min, input.max, input.step]).toEqual(['0', '100', '5'])
+      expect([input.min, input.max, input.step]).toEqual(['0', '100', '1'])
       expect(input.disabled).toBe(false)
       input.focus()
       expect(document.activeElement).toBe(input)
@@ -142,6 +143,46 @@ describe('the header’s Sound button and its panel', () => {
     expect(localStorage.getItem('compies-volume-emotes')).toBe('35')
     expect(sliders()[1]!.getAttribute('aria-valuetext')).toBe('35 %')
     expect(useSound().volumes.value.emotes).toBe(35)
+  })
+
+  it('moves a dragged slider in whole numbers', async () => {
+    wide(true)
+    const page = await mountShell()
+    await soundButton(page).trigger('click')
+    await flushPromises()
+
+    const clip = sliders()[2]!
+    clip.value = '37'
+    clip.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+
+    expect(useSound().volumes.value.clip).toBe(37)
+    expect(clip.getAttribute('aria-valuetext')).toBe('37 %')
+  })
+
+  it('steps by 5 with the arrow keys, by 10 with PageUp and PageDown, and to 0 and 100 with Home and End', async () => {
+    wide(true)
+    const page = await mountShell()
+    await soundButton(page).trigger('click')
+    await flushPromises()
+
+    const general = sliders()[0]!
+    const press = async (key: string) => {
+      general.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await flushPromises()
+      return useSound().volumes.value.general
+    }
+    expect(await press('ArrowLeft')).toBe(95)
+    expect(await press('ArrowDown')).toBe(90)
+    expect(await press('PageDown')).toBe(80)
+    expect(await press('ArrowRight')).toBe(85)
+    expect(await press('ArrowUp')).toBe(90)
+    expect(await press('PageUp')).toBe(100)
+    expect(await press('ArrowRight')).toBe(100)
+    expect(await press('Home')).toBe(0)
+    expect(await press('ArrowLeft')).toBe(0)
+    expect(await press('End')).toBe(100)
+    expect(general.getAttribute('aria-valuetext')).toBe('100 %')
   })
 
   it('keeps the sliders movable with Ton off, without aria-disabled, and describes them by the off note', async () => {

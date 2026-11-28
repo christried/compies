@@ -1,4 +1,4 @@
-import { createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
+import { audioContextClass, createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
 import { viewWheelHidden } from '~/utils/event/event-page'
 import { reducedMotion } from '~/utils/common/motion'
 import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
@@ -105,13 +105,13 @@ export function useCuePlayer(input: {
   let player: CuePlayer | null = null
   // The log for the browser check (#537) is the page's own data: dev and staging builds only, never production.
   const exposeLog = exposesCueLog(import.meta.dev, Boolean(useRuntimeConfig().public.staging))
-  const globals = globalThis as { __compiesCueLog?: () => readonly CueLogEntry[], webkitAudioContext?: typeof AudioContext }
+  const globals = globalThis as { __compiesCueLog?: () => readonly CueLogEntry[] }
 
   /** The page's one context and player, made on the first moment the page is mounted and Ton is on: never on the server, never with Ton off. */
   function ensure(): CuePlayer | null {
     if (player) return player
     if (!import.meta.client || !mounted.value || !enabled.value) return null
-    const Context = globalThis.AudioContext ?? globals.webkitAudioContext
+    const Context = audioContextClass()
     if (!Context) return null
     let made: CuePlayer | null = null
     try {

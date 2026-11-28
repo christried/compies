@@ -28,6 +28,7 @@ import {
   vetoReason,
   vetoesLeftCounting,
   wheelAtFinishOf,
+  wheelDrawnOf,
   wheelHiddenOf,
   wheelUncoveredOf,
   type EventState,
@@ -302,7 +303,7 @@ function finishedWheelShown(state: ReadState): boolean {
 
 /**
  * The uncovered wheel of a finished Event (#1031, spec #1029 § The uncover after the Finish): the games on it as the Event ended (`wheelAtFinishOf`, the one
- * place for it), by their real names, and how many games of the Game pool a Draw took off it. The same for every Member: from the uncover on every Member
+ * place for it), by their real names, and how many games of the Game pool a Draw took off it (`wheelDrawnOf`, from the draws). The same for every Member: from the uncover on every Member
  * may know these games. Null without an uncover, for a visible wheel, Host pick and an Event that runs. The finished page holds it back while the viewer
  * waits for the Award ceremony, as it holds the Standings (event-stage.ts, #445): nothing in it is a Secret by then.
  */
@@ -312,7 +313,7 @@ export async function finishedWheelSection({ db, state }: StageContext): Promise
   const left = wheelAtFinishOf(state)
   const found = left.length === 0 ? [] : await db.select({ id: games.id, name: games.name }).from(games).where(inArray(games.id, left))
   const nameOf = new Map(found.map(game => [game.id, game.name]))
-  const finishedWheel: FinishedWheelView = { slices: left.map(id => ({ id, name: nameOf.get(id) ?? '' })), drawn: state.pool.length - left.length }
+  const finishedWheel: FinishedWheelView = { slices: left.map(id => ({ id, name: nameOf.get(id) ?? '' })), drawn: wheelDrawnOf(state) }
   return { finishedWheel }
 }
 

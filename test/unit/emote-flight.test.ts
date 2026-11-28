@@ -4,12 +4,12 @@ import { cornerBottom, flightLook, flightPath, laneCentre, laneCount, pickLane, 
 // The geometry of an Emote's flight (#1027; 21-spieleabend § EmoteSky and § 04-motion addition › Emote flight). The numbers are the hand-off's worked examples.
 
 describe('the look of a flight', () => {
-  it('is 64 with a 28 picture, 12 in the air and 3.6 s from md up', () => {
-    expect(flightLook(true)).toMatchObject({ size: 64, picture: 28, cap: 12, ms: 3600 })
+  it('is 64 with a 28 picture, 12 in the air and 3.6 s from md up, 56 in the corner', () => {
+    expect(flightLook(true)).toMatchObject({ size: 64, picture: 28, cap: 12, ms: 3600, corner: 56 })
   })
 
-  it('is 48 with a 22 picture, 8 in the air and 2.8 s below md', () => {
-    expect(flightLook(false)).toMatchObject({ size: 48, picture: 22, cap: 8, ms: 2800 })
+  it('is 48 with a 22 picture, 8 in the air and 2.8 s below md, 48 in the corner', () => {
+    expect(flightLook(false)).toMatchObject({ size: 48, picture: 22, cap: 8, ms: 2800, corner: 48 })
   })
 })
 
