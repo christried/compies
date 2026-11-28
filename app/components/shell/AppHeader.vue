@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Volume2, VolumeX } from '@lucide/vue'
 import type { EventContext } from '~/utils/event/event-page'
 
-// Logo (Compibert head), then the hub nav (on the Event page from md up, with the Event under its current tab, #426) or, on a phone, the event title area, then the Appearance button (signed in, from md up, #617), the sound toggle and
+// Logo (Compibert head), then the hub nav (on the Event page from md up, with the Event under its current tab, #426) or, on a phone, the event title area, then the Appearance button (signed in, from md up, #617), the Sound button (it opens the Sound panel, #1032) and
 // the avatar menu when signed in. The `actions` slot is the page's own buttons (the Event page's Einladen, #166).
 // Full-width pages (sign-in, setup) stretch the header edge to edge, so the logo sits at the left edge.
 // `accessory` is the head's party hat on the Event page (#38); the hub and the other pages pass none.
@@ -15,7 +14,6 @@ import type { EventContext } from '~/utils/event/event-page'
 const props = defineProps<{ kind: 'hub' | 'event' | 'bare', flush?: boolean, accessory?: 'partyhat', event?: EventContext }>()
 
 const { t } = useI18n()
-const sound = useSound()
 const user = useAuthUser()
 
 const look = useHeaderReaction()
@@ -123,13 +121,7 @@ watch(() => props.accessory, () => (stale.value = look?.reaction.value ?? null))
       <slot name="actions" />
 
       <AppearanceMenu />
-      <IconButton
-        data-tour="sound"
-        :icon="sound.enabled.value ? Volume2 : VolumeX"
-        :label="t('common.sound')"
-        :pressed="sound.enabled.value"
-        @click="sound.toggle"
-      />
+      <SoundButton />
       <UserMenu />
     </div>
   </header>

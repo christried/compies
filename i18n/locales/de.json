@@ -955,7 +955,21 @@
     "enable": "Ton aktivieren",
     "notice": "Dein Browser spielt Ton erst nach einem Tipp oder Tastendruck ab.",
     "blocked": "Dein Browser hat den Ton blockiert. Der Clip läuft trotzdem weiter, damit du nicht hinterherhängst.",
-    "on": "Ton ist an, für den Rest des Abends. Rad, Veto-Aufdecken und Fanfare klingen jetzt auch."
+    "on": "Ton ist an, für den Rest des Abends. Rad, Veto-Aufdecken und Fanfare klingen jetzt auch.",
+    "panel": {
+      "device": "Gilt nur auf diesem Gerät.",
+      "off": "Ton ist aus. Die Regler gelten, sobald du ihn anmachst."
+    },
+    "volume": {
+      "label": "Lautstärke",
+      "general": "Allgemein",
+      "generalHelp": "Alles, was die App abspielt",
+      "emotes": "Emotes",
+      "emotesHelp": "Deine und die der anderen",
+      "clip": "Clip",
+      "clipHelp": "Der Ausschnitt zum Spiel",
+      "value": "{n} %"
+    }
   },
   "errorPage": {
     "notFound": {
@@ -1261,7 +1275,7 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "soundHelp": "Clips und Geräusche mit Ton",
+    "soundHelp": "Rad, Fanfare, Emotes und Clip auf diesem Gerät.",
     "motion": "Weniger Bewegung",
     "motionHelp": "Ruhige Varianten der großen Animationen, nur auf diesem Gerät.",
     "motionSaveFailed": "Das hat nicht geklappt, „Weniger Bewegung“ ist wieder wie vorher. Versuch’s nochmal.",
@@ -1401,7 +1415,7 @@
     },
     "sound": {
       "title": "Ton",
-      "text": "Hier schaltest du den Ton an oder aus."
+      "text": "Hier machst du den Ton an oder aus und stellst ein, wie laut Rad, Emotes und Clip sind."
     },
     "end": {
       "title": "Das war’s",
