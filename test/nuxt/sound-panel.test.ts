@@ -33,6 +33,7 @@ const nameOf = (input: HTMLElement) => document.querySelector(`label[for="${inpu
 function reset() {
   useState('sound-enabled').value = true
   useState('sound-volumes').value = { general: 100, emotes: 100, clip: 100 }
+  useState('sound-volumes-loaded').value = false
   for (const key of KEYS) localStorage.removeItem(key)
 }
 
