@@ -78,6 +78,36 @@ Each concern below has one home. New code calls it and never keeps a second copy
 
 A second page, flow or component that does what an existing one does needs a stated reason; otherwise the existing module grows instead.
 
+## Folders
+
+`app/components`, `app/composables` and `app/utils` hold no file of their own: each file sits in the folder of its area, and the areas are the same in all three (#459). A file that serves several areas goes to `common`; a new area is a new row here.
+
+| Area | Owns |
+|---|---|
+| `admin` | the Admin page: its Events and Users |
+| `board` | the Game board: Seats, Team zones, the Stands, Team names, removing a Member |
+| `ceremony` | the Award ceremony: its layer, the Pokal-Lauf, its end frame and sizes |
+| `chat` | the Chat and the Activity feed, and whether a Member left between two reads |
+| `common` | the shared parts: buttons, icons, sheets and dialogs, states and notices, avatars, Team chips and marks, popovers, menus, drag, the media query, motion, GSAP, dates and times, API errors |
+| `compibert` | Compibert: the still, the rig, its moods, hat and reactions, and the header's Compibert on the Event page |
+| `construction` | the Construction page and the Baustelle |
+| `emote` | the Emote bar, the rising Emotes and their pictures |
+| `event` | the Event page and its stage: the head, the stage's pieces, the tabs, the Host dock and dialogs, the Countdown, invite and share, the room, the server clock and the reads |
+| `form` | the form fields and their messages: text, date and time, number, slider, choices, switch, select, search |
+| `hub` | the hub pages: Home and its install hint, Archiv, Neuigkeiten, the legal pages |
+| `library` | the Game library and a game wherever it shows: browser, card, tile, dialog, cover, facts, form, Tags, Price, the Clip's fields and preview |
+| `notes` | Game notes and Event notes: the notes document, its editor and the note blocks |
+| `poll` | the Date poll and the Sessions: Slots, Votes and their Notes, rescheduling, reopening |
+| `profile` | the User's own account: sign-in, the Profil page and its settings card, the Profile picture, deleting the account |
+| `rounds` | the Rounds: the Lucky Wheel, the Coin flip, the Clip, the Veto window and Bonus Veto, the next game, the Result |
+| `setup` | creating and editing an Event's settings: the stepper, the Points table, the Game pool warning, the summary |
+| `shell` | what every page wears: header, navigation, tab bar, footer, user menu, Appearance, the boot splash, toasts |
+| `sound` | sound: Ton, the cue plans and player, the Clip's volume |
+| `standings` | the Standings and the history of Results with its Corrections |
+| `tour` | the Tour |
+
+A component's name is its file name, with no prefix of its folder (`pathPrefix: false` in `nuxt.config.ts`), so two components never share a file name; composables and utils are auto-imported from every area. Tests keep their own folders.
+
 ## Database
 
 - A column a request filters or joins on gets its index in the same migration.
