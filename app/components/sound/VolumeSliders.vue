@@ -7,6 +7,9 @@ import { VOLUME_STEP, type VolumeKey } from '~/utils/sound/volume'
 // levels, so a level moved in one shows in the other. With Ton off the off note shows above the sliders and describes each, and the sliders keep
 // their values, wear the off look and can still be moved (no `aria-disabled`). The arrow keys step by 5; PageUp, PageDown, Home and End are the
 // browser's. On release (`change`: the thumb let go, or a key step) the general and the Emote slider play their sample (`useCueSample`).
+/** The Profil card: from md up each slider is one row (`RangeSlider`'s `wide`). */
+defineProps<{ wide?: boolean }>()
+
 const { t } = useI18n()
 const sound = useSound()
 const sample = useCueSample()
@@ -37,7 +40,7 @@ const off = computed(() => !sound.enabled.value)
     <div
       role="group"
       :aria-label="t('sound.volume.label')"
-      class="flex flex-col gap-2"
+      class="flex flex-col gap-0.5"
     >
       <RangeSlider
         v-for="row in rows"
@@ -50,7 +53,9 @@ const off = computed(() => !sound.enabled.value)
         :help="row.help"
         :value-text="t('sound.volume.value', { n: sound.volumes.value[row.key] })"
         :describedby="off ? offId : undefined"
+        look="volume"
         :off="off"
+        :wide="wide"
         @update:model-value="value => sound.setVolume(row.key, value)"
         @change="sample(row.key)"
       />
