@@ -21,7 +21,7 @@ const iso = (epoch: number) => new Date(epoch).toISOString()
 const RUNNING_ONE = SESSION(1, FIRST, { startedAt: STARTED })
 
 const countdownAt = (startedAt: number | null, lastStartedAt: number | null = startedAt): CountdownView => ({
-  durationMs: 600_000, remainingMs: 600_000, startedAt: startedAt === null ? null : iso(startedAt), lastStartedAt: lastStartedAt === null ? null : iso(lastStartedAt),
+  durationMs: 600_000, remainingMs: 600_000, startedAt: startedAt === null ? null : iso(startedAt), lastStartedAt: lastStartedAt === null ? null : iso(lastStartedAt), title: null,
 })
 /** A Result entered at `at`, the second one of the Event. */
 const resultAt = (at: number): ResultView => ({ ...afterResult.results![0]!, roundId: 'r9', number: 2, resultAt: iso(at) })

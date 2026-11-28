@@ -7,7 +7,7 @@ import type { CountdownView, RoundView } from '~~/shared/stage'
 import type { PoolGame } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
-import { clickButton, clickHostAction, dialog, regionHeadings, serve, shownToasts, viewWithSessions } from './event-page'
+import { clickButton, clickHostAction, clickIconButton, dialog, regionHeadings, serve, shownToasts, viewWithSessions } from './event-page'
 
 // The Countdown on the page (#236, spec #218 § Countdown, 11-event-seite § EventPage): the block under the open Rounds while a
 // Session runs, the Host's dock action „Countdown“ under „Mehr“, and the sheet „Countdown stellen“ with its minutes and seconds
@@ -44,6 +44,14 @@ function fill(label: string, value: string) {
   input.dispatchEvent(new Event('input'))
 }
 
+/** The sheet's field „Titel“ (its label carries the tag „optional“ too, so it is found by its hint). */
+const titleInput = () => dialog()!.querySelector<HTMLInputElement>('input[placeholder="z. B. Pause"]')!
+
+function fillTitle(value: string) {
+  titleInput().value = value
+  titleInput().dispatchEvent(new Event('input'))
+}
+
 const sheetButton = () => [...dialog()!.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Stellen')!
 
 let posted: unknown[]
@@ -64,14 +72,14 @@ afterEach(() => {
 function serveSet(slug: string) {
   registerEndpoint(`/api/e/${slug}/countdown`, { method: 'PUT', handler: async (event) => {
     posted.push(await readBody(event))
-    return { durationMs: 90_000, remainingMs: 90_000, startedAt: null, lastStartedAt: null }
+    return { durationMs: 90_000, remainingMs: 90_000, startedAt: null, lastStartedAt: null, title: null }
   } })
 }
 
 describe('the Countdown on the stage', () => {
   it('shows its block between the open Rounds and the Game board, while a Session runs', async () => {
     const now = new Date().toISOString()
-    const { slug } = serveRunning({ host: false, startedAt: now, rounds: [round('r1', now)], countdown: { durationMs: 600_000, remainingMs: 600_000, startedAt: now, lastStartedAt: null } })
+    const { slug } = serveRunning({ host: false, startedAt: now, rounds: [round('r1', now)], countdown: { durationMs: 600_000, remainingMs: 600_000, startedAt: now, lastStartedAt: null, title: null } })
 
     const stage = await mount(slug)
 
@@ -90,7 +98,7 @@ describe('the Countdown on the stage', () => {
 
   it('shows a Member the same Countdown, without any control', async () => {
     const now = new Date().toISOString()
-    const { slug } = serveRunning({ host: false, startedAt: now, countdown: { durationMs: 600_000, remainingMs: 600_000, startedAt: now, lastStartedAt: null } })
+    const { slug } = serveRunning({ host: false, startedAt: now, countdown: { durationMs: 600_000, remainingMs: 600_000, startedAt: now, lastStartedAt: null, title: null } })
 
     const stage = await mount(slug)
 
@@ -126,7 +134,7 @@ describe('„Countdown stellen“ from the dock', () => {
     fill('Sekunden', '30')
     sheetButton().click()
 
-    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 90 }]))
+    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 90, title: null }]))
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
@@ -155,7 +163,7 @@ describe('„Countdown stellen“ from the dock', () => {
 
   it('is disabled with „Der Countdown läuft schon.“ while one runs', async () => {
     const now = new Date().toISOString()
-    const { slug } = serveRunning({ host: true, startedAt: now, countdown: { durationMs: 600_000, remainingMs: 600_000, startedAt: now, lastStartedAt: null } })
+    const { slug } = serveRunning({ host: true, startedAt: now, countdown: { durationMs: 600_000, remainingMs: 600_000, startedAt: now, lastStartedAt: null, title: null } })
     const stage = await mount(slug)
 
     await clickHostAction(stage, 'Countdown')
@@ -169,7 +177,7 @@ describe('„Countdown stellen“ from the dock', () => {
 
   it('can set one again once the last one stands paused: no block of the old one stays in the way', async () => {
     const now = new Date().toISOString()
-    const { slug } = serveRunning({ host: true, startedAt: now, countdown: { durationMs: 600_000, remainingMs: 300_000, startedAt: null, lastStartedAt: null } })
+    const { slug } = serveRunning({ host: true, startedAt: now, countdown: { durationMs: 600_000, remainingMs: 300_000, startedAt: null, lastStartedAt: null, title: null } })
     serveSet(slug)
     const stage = await mount(slug)
     await clickHostAction(stage, 'Countdown')
@@ -180,6 +188,86 @@ describe('„Countdown stellen“ from the dock', () => {
     fill('Sekunden', '30')
     sheetButton().click()
 
-    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 90 }]))
+    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 90, title: null }]))
+  })
+})
+
+describe('the Countdown title in the sheet (spec #1029 § Countdown title, 21-spieleabend § CountdownSheet)', () => {
+  async function openSheet() {
+    const now = new Date().toISOString()
+    const { slug } = serveRunning({ host: true, startedAt: now })
+    serveSet(slug)
+    const stage = await mount(slug)
+    await clickHostAction(stage, 'Countdown')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    return stage
+  }
+
+  it('has the field „Titel“, marked optional, with the hint „z. B. Pause“ and the help line', async () => {
+    await openSheet()
+
+    const label = dialog()!.querySelector<HTMLLabelElement>(`label[for="${titleInput().id}"]`)!
+    expect(label.textContent?.replace(/\s+/g, ' ').trim()).toBe('Titel optional')
+    expect(titleInput().value).toBe('')
+    expect(titleInput().getAttribute('autocomplete')).toBe('off')
+    expect(titleInput().getAttribute('enterkeyhint')).toBe('done')
+    expect(dialog()!.textContent).toContain('Steht oben auf der Karte, für alle.')
+  })
+
+  it('sends the title with the length, trimmed', async () => {
+    await openSheet()
+
+    fill('Minuten', '1')
+    fill('Sekunden', '30')
+    fillTitle('  Pause  ')
+    sheetButton().click()
+
+    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 90, title: 'Pause' }]))
+  })
+
+  it('sends with Enter in the title field, like „Stellen“', async () => {
+    await openSheet()
+
+    fillTitle('Pizza ist da')
+    titleInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+
+    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 60, title: 'Pizza ist da' }]))
+  })
+
+  it('opens with an empty title each time', async () => {
+    const stage = await openSheet()
+    fillTitle('Pause')
+    await flushPromises()
+    await clickIconButton(dialog(), 'Schließen')
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+
+    await clickHostAction(stage, 'Countdown')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    expect(titleInput().value).toBe('')
+  })
+
+  it('stops at 40 characters and says „Mehr passt nicht.“ there', async () => {
+    await openSheet()
+    const forty = 'Challenge: Wer zuerst 10 Kills hat gewin'
+
+    fillTitle(`${forty}n`)
+    await flushPromises()
+
+    expect(titleInput().value).toBe(forty)
+    expect(dialog()!.textContent).toContain('40/40')
+    expect(dialog()!.textContent).toContain('Mehr passt nicht.')
+    expect(dialog()!.textContent).not.toContain('Steht oben auf der Karte, für alle.')
+    sheetButton().click()
+    await vi.waitFor(() => expect(posted).toEqual([{ seconds: 60, title: forty }]))
+  })
+
+  it('counts an emoji as one character', async () => {
+    await openSheet()
+
+    fillTitle('🍕 '.repeat(13) + '👨‍👩‍👧')
+    await flushPromises()
+
+    expect(dialog()!.textContent).toContain('27/40')
   })
 })

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Neu
+
+- Der Host kann einem Countdown einen Titel mitgeben, zum Beispiel „Pause“, und alle sehen auf der Karte, wofür er läuft ([#1026](https://github.com/christried/compies/issues/1026))
+
 ### Geändert
 
 - Emotes fliegen jetzt über die ganze Event-Seite, zusammen mit dem Profilbild der Person, die sie geschickt hat. Du siehst sie auch, während ein Clip läuft ([#1027](https://github.com/christried/compies/issues/1027))
