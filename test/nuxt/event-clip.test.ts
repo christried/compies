@@ -242,14 +242,14 @@ describe('the backdrop behind the clip (#587)', () => {
     for (const element of lit()) expect(clipSection()!.contains(element) || veto()!.contains(element), element.outerHTML.slice(0, 80)).toBe(true)
   })
 
-  it('leaves a Member on the Stands, who has no Veto bar, only the clip\'s own button', async () => {
+  it('leaves a Member on the Stands, who has no Veto bar, only the clip\'s own buttons: its Emotes (#1034) and close', async () => {
     const { slug } = serveRunning({ host: false, clip: runningClip(), wheel: idleWheel })
     page = await mountSuspended(EventPage, { route: `/e/${slug}` })
 
     expect(backdrop()).not.toBeNull()
     expect(veto()).toBeNull()
     expect(covered(header())).toBe(true)
-    expect(lit().map(element => element.getAttribute('aria-label') ?? element.textContent?.trim())).toEqual(['Für mich schließen'])
+    expect(lit().map(element => element.getAttribute('aria-label') ?? element.textContent?.trim())).toEqual(['Emote senden: Klatschen', 'Emote senden: Freudentränen', 'Emote senden: Wütend', 'Emote senden: Brüller', 'Emotes', 'Für mich schließen'])
   })
 
   it('shows nothing of it without a clip: no backdrop, no scroll lock, nothing inert', async () => {
@@ -495,13 +495,13 @@ describe('the backdrop behind the clip (#587)', () => {
       expect(root.querySelector('[role="toolbar"][aria-label="Host-Steuerung"]')).toBeNull()
     })
 
-    it('has the same for a Member on the Stands, with only the clip\'s own button lit', async () => {
+    it('has the same for a Member on the Stands, with only the clip\'s own buttons lit', async () => {
       const { slug } = serveRunning({ host: false, clip: runningClip(), wheel: idleWheel })
       const root = await renderOnServer(slug)
 
       expectCovered(root)
       expect(root.querySelector('[data-testid="veto-bar"]')).toBeNull()
-      expect(litIn(root).map(labelled)).toEqual(['Für mich schließen'])
+      expect(litIn(root).map(labelled)).toEqual(['Emote senden: Klatschen', 'Emote senden: Freudentränen', 'Emote senden: Wütend', 'Emote senden: Brüller', 'Emotes', 'Für mich schließen'])
     })
 
     it('has no backdrop and nothing inert without a clip', async () => {

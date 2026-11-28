@@ -193,4 +193,13 @@ describe('the ring of the Emote bar', () => {
     expect(options.duration).toBe(EMOTE_PAGE_WAIT_MS)
     expect(options.easing).toBe('linear')
   })
+  it('starts part-way through the wait for a ring that mounts in it (#1034): the same length, the elapsed part behind it', () => {
+    motion('full')
+
+    emoteRing(document.createElementNS('http://www.w3.org/2000/svg', 'circle'), 800)
+
+    const { options } = calls[0]!
+    expect(options.duration).toBe(EMOTE_PAGE_WAIT_MS)
+    expect(options.delay).toBe(-800)
+  })
 })
