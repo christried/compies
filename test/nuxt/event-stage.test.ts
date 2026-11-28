@@ -19,7 +19,7 @@ type SessionSpec = Parameters<typeof viewWithSessions>[1][number]
 const dated = (number: number | null, startsAt: string, times: { startedAt?: string, endedAt?: string } = {}): SessionSpec => ({ startsAt, number, ...times })
 const undated = (): SessionSpec => ({ startsAt: null, number: null })
 
-type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
+type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'finishedWheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
 
 /** The Event read of a page in this state, as the module takes it: the fixture types `phase` as a string. */
 function viewOf(sessions: SessionSpec[], { phase = 'poll', isHost = false, ceremonyHeld: _held, ...fields }: Fields = {}): StageInput {
@@ -185,6 +185,32 @@ describe('the blocks of the stage', () => {
       expect(blocks(ONE_RUNNING, { ...RUNNING, ...STANDINGS, ceremonyHeld: true })).toEqual(running)
       expect(running).toContain('standings')
       expect(running).not.toContain('pending')
+    })
+  })
+
+  // The uncovered wheel of a finished Event (#1031, 21-spieleabend § HostDock and Stage): after the Spielverlauf, before the cards, while the read has it
+  // and the viewer does not wait for the Award ceremony (#445, like the Standings and the Spielverlauf).
+  describe('the finished wheel (#1031)', () => {
+    const UNCOVERED: Fields = { ...FINISHED_END, finishedWheel: { slices: [{ id: 'g1', name: 'Halo' }], drawn: 3 } }
+
+    it('lists the wheel between the Spielverlauf and the cards, for a Member and for the Host', () => {
+      const order = ['head', 'reopen', 'actions', 'standings', 'history', 'finishedWheel', 'cards']
+      expect(blocks([dated(1, SAT, ENDED)], UNCOVERED)).toEqual(order)
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, isHost: true })).toEqual(order)
+    })
+
+    it('lists an empty wheel too: every game was drawn', () => {
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, finishedWheel: { slices: [], drawn: 4 } })).toContain('finishedWheel')
+    })
+
+    it('holds the wheel back while the viewer waits for the Award ceremony', () => {
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, ceremonyShown: false })).toEqual(['head', 'reopen', 'pending', 'cards'])
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, ceremonyShown: true, ceremonyHeld: true })).not.toContain('finishedWheel')
+    })
+
+    it('lists no wheel on a finished Event the Host never uncovered, and none outside the finished stage', () => {
+      expect(blocks([dated(1, SAT, ENDED)], FINISHED_END)).not.toContain('finishedWheel')
+      expect(blocks(ONE_RUNNING, { ...RUNNING, ...STANDINGS, finishedWheel: UNCOVERED.finishedWheel })).not.toContain('finishedWheel')
     })
   })
 

@@ -496,7 +496,21 @@
       "Counter-Dreck",
       "Wettbacken"
     ],
-    "placeholderQ": "???"
+    "placeholderQ": "???",
+    "finished": {
+      "title": "Das Rad",
+      "badge": "Aufgedeckt",
+      "meta": "{host} hat das Rad aufgedeckt. Gedreht wird hier nicht mehr.",
+      "metaEmpty": "{host} hat das Rad aufgedeckt. Es ist leer: Jedes Spiel wurde gezogen.",
+      "left": "Noch auf dem Rad · {n}",
+      "drawn": "Ein Spiel wurde gezogen. | {n} Spiele wurden gezogen.",
+      "drawnAll": "Das eine Spiel wurde gezogen. | Alle {n} Spiele wurden gezogen.",
+      "toHistory": "Zum Spielverlauf",
+      "aria": "Das Rad mit {n} Spiel: {games}. | Das Rad mit {n} Spielen: {games}.",
+      "ariaEmpty": "Das Rad ist leer.",
+      "empty": "Leer",
+      "live": "Das Rad ist aufgedeckt."
+    }
   },
   "veto": {
     "hold": "Veto",

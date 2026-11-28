@@ -2,9 +2,9 @@
 import { Play } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { GAME_GRID } from '~/utils/library/game-grid'
-import { reducedMotion } from '~/utils/common/motion'
+import { reducedMotion, wheelLabelFlip } from '~/utils/common/motion'
 import { SCRAMBLE_FRAME_MS, finalAngle, morphLength, morphStage, removalEase, removalEnd, revealStage, scramble, sliceSpans, wheelAngle, type WheelTiming } from '~/utils/rounds/wheel'
-import { BULB_RADIUS, FLAPPER_HINGE, FLAPPER_PLACEMENT, PIN_RADIUS, PIN_RING_RADIUS, WHEEL_COLOURS, WHEEL_FILLS, bulbPoints, pinAngles, wheelPoint } from '~/utils/rounds/wheel-look'
+import { BULB_RADIUS, FLAPPER_HINGE, FLAPPER_PLACEMENT, PIN_RADIUS, PIN_RING_RADIUS, WHEEL_COLOURS, bulbPoints, sliceFill, pinAngles, wheelPoint } from '~/utils/rounds/wheel-look'
 import { bulbsLit, nextBulbChange } from '~/utils/rounds/wheel-bulbs'
 import { WHEEL_MAX_PX, mascotWidthFor } from '~/utils/rounds/wheel-mascot'
 import { flapperKick, pinCrossings } from '~/utils/rounds/wheel-pins'
@@ -33,8 +33,11 @@ import { refillAt, refillPlan, type RefillPlan, type RestSlice } from '~/utils/r
 // arrives, never during a spin. When the Host uncovers a Hidden wheel (#957), the read with the names arrives and every placeholder scrambles into
 // its real name, on the page's own clock as well.
 // The wheel is 340 px at most on a phone and 420 px from md up, and never changes size during a spin.
+// `readOnly` (#1031, 21-spieleabend § FinishedWheel) is the disc alone, for the finished Event's uncovered wheel: no heading, no flapper, no Compibert, no
+// result card, bulbs that stand still and labels upright on the left half, since it never turns. Its parent (FinishedWheel) sizes it and names it.
 const props = withDefaults(defineProps<{
-  wheel: WheelView
+  /** The games on the wheel and the latest spin; the Veto part of the read is the Veto window's, not the wheel's. */
+  wheel: Pick<WheelView, 'count' | 'slices' | 'spin'>
   /**
    * Whether the wheel hides its games now (`wheelHidden`: the Event's Hidden wheel setting until the Host uncovers it, #957): it delays the drawn
    * slice's removal for every viewer alike, so the devices stay in step.
@@ -45,7 +48,11 @@ const props = withDefaults(defineProps<{
   serverNow: () => number
   /** The Tags and Notes of the games, for the Host's game dialog on the drawn game's tile (#443); null for every other Member. */
   hostGames?: Record<string, HostGameFacts> | null
-}>(), { hostGames: null })
+  /** The finished Event's wheel (#1031): nothing turns and nothing can be pressed. */
+  readOnly?: boolean
+  /** With `readOnly`: the uncover has just arrived on this open page, so the placeholders flip to the real names once, at mount (wheelLabelFlip). */
+  reveal?: boolean
+}>(), { hostGames: null, readOnly: false, reveal: false })
 
 const { t, tm, rt } = useI18n()
 
@@ -74,7 +81,7 @@ const timing = computed((previous?: WheelTiming | null): WheelTiming | null => {
   const next = current && { spinStartAt: Date.parse(current.spinStartAt), stopAt: Date.parse(current.stopAt), slices: current.slices, resultIndex: current.resultIndex, resultOffset: current.resultOffset }
   return previous && next && sameTiming(previous, next) ? previous : next
 })
-const rootEl = useTemplateRef('root')
+const rootEl = useTemplateRef<HTMLElement>('root')
 /** The server time of this frame; null before the page has mounted, so the server's render and the first client render agree. */
 const clock = useServerTicker(() => props.serverNow(), {
   until: () => (timing.value ? removalEnd(timing.value, props.hidden) + TAIL_MS : null),
@@ -96,7 +103,7 @@ watch(() => spin.value?.drawId, () => void (reduced.value = reducedMotion()))
  * the flapper) never flips back on a resync.
  */
 const lampClock = useServerTicker(() => props.serverNow(), {
-  until: () => (reduced.value ? null : Number.POSITIVE_INFINITY),
+  until: () => (reduced.value || props.readOnly ? null : Number.POSITIVE_INFINITY),
   every: now => nextBulbChange(timing.value, now) - now,
   restartOn: timing,
   target: rootEl,
@@ -240,7 +247,7 @@ function fillOf(slot: number) {
   const slice = refilling.value?.slices[slot]
   const index = slice ? slice.fillIndex : slot
   const total = slice ? slice.fillCount : count.value
-  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? COLOURS.paper : WHEEL_FILLS[index % WHEEL_FILLS.length]
+  return sliceFill(index, total)
 }
 
 // The Show-Rad's look (#519): the pins, the bulbs and the flapper, each a function of the server's clock, and the template reads only these.
@@ -323,15 +330,45 @@ const reopenClip = useClipReopen()
 // wheel turns only in its last 1.2 s; a viewer who sees it turn needs no line (#955, 16-compibert-gluecksrad.md § Reduced).
 const status = computed(() => (reduced.value && timing.value && clock.value !== null && !stopReached(timing.value, clock.value) ? t('wheel.spinning') : null))
 const headingId = useId()
+
+/**
+ * A label of the read-only wheel (#1031), upright: the right half reads outward from the hub as the live wheel does, the left half is turned half a
+ * turn and reads inward, so no name stands on its head. The wheel never turns, so this holds.
+ */
+function upright(index: number): { transform: string, x: number, anchor: 'start' | 'end' } {
+  const span = spans.value[index]!
+  const middle = (span.start + span.end) / 2
+  return middle > 180
+    ? { transform: `rotate(${middle + 90} 200 200)`, x: 200 - (RADIUS - 12), anchor: 'start' }
+    : { transform: `rotate(${middle - 90} 200 200)`, x: 200 + RADIUS - 12, anchor: 'end' }
+}
+
+// The uncover, live (#1031): the placeholders stand over the real names until their flip, then go. A viewer who opens the page later gets no `reveal`.
+const flipping = ref(props.readOnly && props.reveal && (props.wheel.slices?.length ?? 0) > 0)
+onMounted(() => {
+  if (!flipping.value) return
+  const root = rootEl.value
+  const animations = (props.wheel.slices ?? []).flatMap((_, index) => {
+    const outgoing = root?.querySelector(`[data-flip-out="${index}"]`)
+    const incoming = root?.querySelector(`[data-flip-in="${index}"]`)
+    return outgoing && incoming ? wheelLabelFlip(outgoing, incoming, index) : []
+  })
+  if (animations.length === 0) flipping.value = false
+  else void Promise.all(animations.map(animation => animation.finished)).catch(() => {}).finally(() => (flipping.value = false))
+})
 </script>
 
 <template>
-  <section
+  <component
+    :is="readOnly ? 'div' : 'section'"
     ref="root"
-    :aria-labelledby="headingId"
-    class="@container flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink"
+    :aria-labelledby="readOnly ? undefined : headingId"
+    :class="readOnly ? 'w-full' : '@container flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink'"
   >
-    <div class="flex w-full items-baseline justify-between gap-3">
+    <div
+      v-if="!readOnly"
+      class="flex w-full items-baseline justify-between gap-3"
+    >
       <h2
         :id="headingId"
         class="m-0 font-display text-[22px] leading-tight font-normal"
@@ -350,11 +387,12 @@ const headingId = useId()
          clears the flapper, which hangs past the box's top edge; the shadow reaches past its right and bottom edge, inside the card's padding. -->
     <div
       data-testid="wheel-disc"
-      class="relative isolate mt-4 aspect-square w-full max-w-[340px] md:max-w-[420px]"
+      class="relative isolate aspect-square w-full"
+      :class="readOnly ? undefined : 'mt-4 max-w-[340px] md:max-w-[420px]'"
     >
       <!-- Compibert peeks out from behind the wheel (#526): under the wheel's layer, which is why the svg is positioned. Mounted only while he is there. -->
       <LuckyWheelMascot
-        v-if="mascotSpin && spin"
+        v-if="mascotSpin && spin && !readOnly"
         :key="spin.drawId"
         :width="mascotWidth"
         :spin="mascotSpin"
@@ -364,8 +402,9 @@ const headingId = useId()
       />
       <svg
         viewBox="0 0 400 400"
-        role="img"
-        :aria-label="t('wheel.aria', { n: count }, count)"
+        :role="readOnly ? undefined : 'img'"
+        :aria-label="readOnly ? undefined : t('wheel.aria', { n: count }, count)"
+        :aria-hidden="readOnly ? 'true' : undefined"
         class="relative z-1 size-full overflow-visible"
       >
         <g aria-hidden="true">
@@ -417,8 +456,40 @@ const headingId = useId()
               stroke-linejoin="round"
               :opacity="winner === index ? drawnOpacity : 1"
             />
+            <!-- The read-only wheel's labels (#1031) stand upright and turn from the placeholders on a live uncover: the flip animates each text, so the
+                 placement is on the group around it (a CSS transform would replace a text's own `transform`). -->
+            <g
+              v-if="readOnly && pathOf(span) !== '' && span.end - span.start > 4"
+              :transform="upright(index).transform"
+            >
+              <text
+                :data-testid="`wheel-label-${index}`"
+                :data-flip-in="flipping ? index : undefined"
+                :x="upright(index).x"
+                y="200"
+                :text-anchor="upright(index).anchor"
+                dominant-baseline="central"
+                :font-size="labelSize(shortened(labelOf(index).text))"
+                font-weight="800"
+                :fill="COLOURS.ink"
+                style="transform-box: fill-box; transform-origin: center"
+              >{{ shortened(labelOf(index).text) }}</text>
+              <text
+                v-if="flipping"
+                :data-testid="`wheel-placeholder-${index}`"
+                :data-flip-out="index"
+                :x="upright(index).x"
+                y="200"
+                :text-anchor="upright(index).anchor"
+                dominant-baseline="central"
+                :font-size="labelSize(shortened(placeholderAt(index)))"
+                font-weight="800"
+                :fill="COLOURS.ink"
+                style="transform-box: fill-box; transform-origin: center"
+              >{{ shortened(placeholderAt(index)) }}</text>
+            </g>
             <text
-              v-if="pathOf(span) !== '' && span.end - span.start > 4"
+              v-else-if="pathOf(span) !== '' && span.end - span.start > 4"
               :data-testid="`wheel-label-${index}`"
               :transform="labelTransform(index)"
               :x="200 + RADIUS - 12"
@@ -494,6 +565,7 @@ const headingId = useId()
         </g>
         <!-- The flapper at the top, in place of the pointer: it stays where it is while the wheel turns, and its arm kicks at the pins (#522). -->
         <g
+          v-if="!readOnly"
           data-testid="wheel-flapper"
           aria-hidden="true"
           :transform="FLAPPER_PLACEMENT"
@@ -552,7 +624,7 @@ const headingId = useId()
          columns from C = 324 px, so the tile is (C − 40) / 2, and the card is that plus its padding and border, (C + 16) / 2. Below 324 px
          the grid has one column and the card fills its width, as before. The card's width is set from the section's (@container). -->
     <div
-      v-if="card"
+      v-if="card && !readOnly"
       data-testid="wheel-card"
       :style="cardStyle"
       class="flex w-full max-w-[420px] @min-[324px]:w-[calc((min(100%,420px)_+_16px)/2)] flex-col gap-2 rounded-[14px] border-2 border-line bg-surface-2 p-3"
@@ -586,11 +658,12 @@ const headingId = useId()
 
     <!-- The result for screen readers, announced when the wheel stops. -->
     <p
+      v-if="!readOnly"
       role="status"
       aria-live="polite"
       class="sr-only"
     >
       {{ result ? t('activity.wheel', { game: result.name }) : '' }}
     </p>
-  </section>
+  </component>
 </template>

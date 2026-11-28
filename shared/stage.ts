@@ -110,6 +110,16 @@ export interface WheelView {
 }
 
 /**
+ * The wheel of a finished Event whose Hidden wheel the Host uncovered, during the Session or after the Finish (#1031, spec #1029 § The uncover after
+ * the Finish): the games still on it with their real names, in slice order (`wheelAtFinishOf`), and how many games of the Game pool a Draw took off
+ * it. The same for every Member; it never spins.
+ */
+export interface FinishedWheelView {
+  slices: { id: string, name: string }[]
+  drawn: number
+}
+
+/**
  * The clip of the latest draw (#230, GLOSSARY: Clip, spec #218 § Clip), carried from the draw's stop until its end (#959: a spin's starts at
  * `startAt`, 1.5 s after the stop, and the client shows nothing before it), its end the game's clip length after its start,
  * for every Member alike. The instants are ISO; the client plays `clipPosition` of them against the server clock. `game.youtubeId`
