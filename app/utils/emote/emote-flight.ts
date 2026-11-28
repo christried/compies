@@ -1,11 +1,20 @@
 // The geometry of an Emote's flight across the Event page (#1027; 21-spieleabend § EmoteSky, § 04-motion addition › Emote flight). Pure: the window's size, the player's box
 // and the random number come in, so each device picks its own path and nothing about it is sent.
 
-/** What a flight looks like from md up and below: the Emote's and the Profile picture's size, the lane's width, the page's side, how many fly at once and for how long. */
-export interface FlightLook { size: number, picture: 22 | 28, lane: number, side: number, cap: number, ms: number }
+/** The sender's Profile picture beside an Emote, in px: 28 from md up, 22 below (the flight and the corner alike). */
+export type EmotePictureSize = 22 | 28
 
-const WIDE: FlightLook = { size: 64, picture: 28, lane: 96, side: 24, cap: 12, ms: 3600 }
-const NARROW: FlightLook = { size: 48, picture: 22, lane: 72, side: 12, cap: 8, ms: 2800 }
+/**
+ * What a flight looks like from md up and below: the Emote's and the Profile picture's size, the lane's width, the page's side, how many fly at once and for how long, and the
+ * Emote's size in the corner of Reduced motion.
+ */
+export interface FlightLook { size: number, picture: EmotePictureSize, lane: number, side: number, cap: number, ms: number, corner: number }
+
+const WIDE: FlightLook = { size: 64, picture: 28, lane: 96, side: 24, cap: 12, ms: 3600, corner: 56 }
+const NARROW: FlightLook = { size: 48, picture: 22, lane: 72, side: 12, cap: 8, ms: 2800, corner: 48 }
+
+/** How many Emotes the corner of Reduced motion shows: a fourth takes the oldest away. */
+export const CORNER_MAX = 3
 
 export const flightLook = (wide: boolean): FlightLook => (wide ? WIDE : NARROW)
 
