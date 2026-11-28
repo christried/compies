@@ -6,7 +6,7 @@ import type { CountdownView } from '~~/shared/stage'
 // The Host sets the Countdown (#236, spec #218 § Countdown): the minutes (0 to 99) and seconds (0 to 59) it runs for, 5 s to 99:59.
 // The dock's „Countdown“ opens it. While one runs the sheet says so and does not let the Host set another (the server refuses it
 // too). Out of range it says so under the fields, as a NoticeBanner, and sends nothing. Under the fields the optional Countdown title (#1026,
-// 21-spieleabend § CountdownSheet): at most 40 characters as the User sees them, cut there, with „Mehr passt nicht.“ at the limit; Enter in it
+// 21-spieleabend § CountdownSheet): at most 40 characters as the User sees them, cut there, with no help line until the limit, where „Mehr passt nicht.“ shows and the counter turns warning (the operator dropped the help line); Enter in it
 // sends like „Stellen“. The page's dialogs send the length and the title and close the sheet once the server took it (EventHostDialogs).
 const props = defineProps<{
   open: boolean
@@ -34,7 +34,7 @@ watch(() => props.open, (open) => {
   }
 })
 
-/** The title at its limit: the help line says that no more fits. */
+/** The title at its limit: the help slot says that no more fits. */
 const titleFull = computed(() => characterCount(title.value) >= COUNTDOWN_TITLE_MAX)
 
 /** The length the fields hold in seconds, or null while they hold none that is allowed. */
@@ -84,9 +84,10 @@ function submitOnEnter(event: KeyboardEvent) {
         :label="t('countdown.titleField')"
         :tag="t('countdown.titleOptional')"
         :placeholder="t('countdown.titlePlaceholder')"
-        :help="titleFull ? t('countdown.titleFull') : t('countdown.titleHelp')"
+        :help="titleFull ? t('countdown.titleFull') : undefined"
         :maxlength="COUNTDOWN_TITLE_MAX"
         cut-at-max
+        warn-at-max
         autocomplete="off"
         enterkeyhint="done"
         @keydown.enter="submitOnEnter"
