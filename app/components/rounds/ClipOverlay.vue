@@ -277,6 +277,7 @@ onBeforeUnmount(() => {
           <div
             v-if="showsPlayer"
             ref="stage"
+            data-emote-player
             inert
             role="group"
             :aria-label="t('gameEdit.playerLabel')"
