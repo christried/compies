@@ -177,7 +177,7 @@ The Selection mode in which the Host sets every next game (UI: Host-Wahl).
 _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 
 **Hidden wheel**:
-A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result, while the Session still runs, and from then on it is a visible wheel (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
+A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
 
 **Pool preview**:
