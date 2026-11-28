@@ -56,6 +56,28 @@ export function stopUnder(x: number, wide: boolean, player: PlayerBox | null): n
 }
 
 /**
+ * The y above which a flight has passed the YouTube player's box, or null with no player: the Emote's top edge where its lower edge, the picture that sticks out included,
+ * is above the box's top. A Clip that opens mid-flight leaves a flight that is already there alone (04-motion › Emote flight).
+ */
+export function passedAbove(wide: boolean, player: PlayerBox | null): number | null {
+  if (!player) return null
+  const { size, picture } = flightLook(wide)
+  return player.top - size - picture * PICTURE_OVERHANG
+}
+
+/**
+ * When a stop that comes later (a Clip opens mid-flight) cuts a flight `elapsed` ms after its take-off: in ms from now, 0 for at once (it is in the player's box already), or
+ * null where it keeps its path (the stop is not in its way, or it has passed above the box, `passed`).
+ */
+export function cutDelay(path: { from: number, to: number, duration: number }, elapsed: number, stopAt: number, passed: number | null): number | null {
+  if (stopAt <= path.to || path.duration === 0) return null
+  const y = path.from - (path.from - path.to) * Math.min(1, elapsed / path.duration)
+  if (passed !== null && y <= passed) return null
+  const reachedAt = path.duration * (path.from - stopAt) / (path.from - path.to)
+  return Math.max(0, reachedAt - elapsed)
+}
+
+/**
  * A flight's path, as the `translateY` of the Emote's top edge: from 8 px under the window to its size and 40 px above it, or to `stopAt`. A shortened flight has the same
  * speed, so its duration is its path's share of the full one; where the stop is under the window there is nothing to fly and the duration is 0.
  */

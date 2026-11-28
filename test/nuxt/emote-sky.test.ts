@@ -198,6 +198,21 @@ describe('with the Clip\'s YouTube player on the page', () => {
     expect(paths()[0]!.pause).toHaveBeenCalledTimes(1)
   })
 
+  it('a flight already above the player when it opens keeps its path', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+    const sky = await mountSky([flight({ key: 45, x: 700 })])
+    const [path] = paths()
+
+    // After 3300 ms its top is at 908 − 1012 × 3300 / 3600 ≈ −20, its picture's lower edge far above the player's top at 100.
+    vi.advanceTimersByTime(3300)
+    await sky.setProps({ ground })
+    vi.advanceTimersByTime(300)
+
+    expect(path!.pause).not.toHaveBeenCalled()
+    expect(calls.filter(call => call.element === path!.element && call !== path)).toHaveLength(0)
+    expect(sky.emitted('done')).toBeUndefined()
+  })
+
   it('a flight beside the player is left alone when it opens', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
     const sky = await mountSky([flight({ x: 200 })])
