@@ -307,7 +307,11 @@ describe('the listener', () => {
     await settle()
     expect(FakeAudioContext.instances).toHaveLength(0)
 
-    ;(document.querySelector('header button[aria-label="Ton"]') as HTMLButtonElement).click()
+    // The header's Sound button opens the Sound panel (#1032); Ton is its switch.
+    ;(document.querySelector('header button[aria-haspopup="dialog"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(FakeAudioContext.instances).toHaveLength(0)
+    ;(document.querySelector('[role="dialog"] [role="switch"]') as HTMLButtonElement).click()
 
     expect(context()).toBeDefined()
     expect(context()!.resumeCalls).toBe(1)
