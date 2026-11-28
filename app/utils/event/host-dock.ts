@@ -11,7 +11,7 @@ import { pageFacts, type PageFacts } from './event-page'
 // Event read. It is the page's kind and session facts (pageFacts: one place decides what the Event is doing) plus the
 // Host's start rule, so the dock, its tests and the page agree. Once the Rounds with a Result reach the Game count and first
 // place is not shared, „Event abschließen“ is the primary in every state that plays (#277); with a Tie the primary is „Unentschieden“
-// and „Letztes Spiel“ sits next to it (#278), and a finished Event has „Siegerehrung starten“ (#309) and „Einladen“. In a running Session „Nächstes Spiel setzen“ is the
+// and „Letztes Spiel“ sits next to it (#278), and a finished Event has „Siegerehrung starten“ (#309), „Rad aufdecken“ while the uncover is open (#1028) and „Einladen“. In a running Session „Nächstes Spiel setzen“ is the
 // primary of Host pick; in the Lucky Wheel „Rad drehen“ is (#229), disabled with its reason, and „Nächstes Spiel setzen“ waits in „Mehr“.
 // The end is decided once, as `closing` (#285): the kinds that play take its primary over their own, and dockLayout lays it out on top of their layout.
 
@@ -42,8 +42,8 @@ export interface HostDockState {
    */
   earlyFinish: boolean
   /**
-   * The Hidden wheel can be uncovered now (#957): the Host's uncover rule passes (a Running Session, every Round up to the Game count with its
-   * Result, a Hidden wheel not yet uncovered). „Rad aufdecken“ shows only then.
+   * The Hidden wheel can be uncovered now (#957, #1028): the Host's uncover rule passes (a Hidden wheel not yet uncovered, and a Running Session with
+   * every Round up to the Game count with its Result, or a finished Event with a game left on the wheel). „Rad aufdecken“ shows only then.
    */
   uncover: boolean
 }
@@ -126,10 +126,11 @@ export function dockLayout(state: HostDockState, open: { pollOpen: boolean, bonu
 /**
  * „Rad aufdecken“ (#957) while the uncover is open: a plain button in the pill right after the „Event abschließen“ hold when the Game count is
  * complete without a Tie (the pill shows three, so Einladen moves to Mehr), and first in Mehr otherwise: in the Tie layout the pill keeps its holds.
+ * In a finished Event (#1028, 21-spieleabend § HostDock and Stage [E1]) it sits in the pill between „Siegerehrung starten“ and „Einladen“.
  */
 function withUncover(layout: DockLayout, state: HostDockState): DockLayout {
   if (!state.uncover) return layout
-  return state.closing === 'finish' ? { ...layout, secondary: ['uncover', ...layout.secondary] } : { ...layout, more: ['uncover', ...layout.more] }
+  return state.closing === 'finish' || state.kind === 'finished' ? { ...layout, secondary: ['uncover', ...layout.secondary] } : { ...layout, more: ['uncover', ...layout.more] }
 }
 
 /** The layout of the state's own actions, before „Event löschen“ (#333) joins Mehr in dockLayout. */
@@ -139,7 +140,8 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
   const slots: DockKey[] = pollOpen ? ['slots'] : []
   const bonus: DockKey[] = bonusVetoOpen ? ['bonusVeto'] : []
   if (state.kind === 'setup') return { primary: ['settings'], secondary: ['invite'], more: [...dates, ...slots] }
-  // A finished Event is read-only for good: the Host can still rotate the link (#277) and start the ceremony (#309), and nothing else remains but „Event löschen“ in Mehr (#333). HostDock lists „Einladen“ in „Mehr“ too.
+  // A finished Event is read-only for good: the Host can still rotate the link (#277), start the ceremony (#309) and uncover the Hidden wheel (#1028,
+  // withUncover), and nothing else remains but „Event löschen“ in Mehr (#333). HostDock lists „Einladen“ in „Mehr“ too.
   if (state.kind === 'finished') return { primary: ['ceremony'], secondary: ['invite'], more: [] }
   // The running layouts compose the game actions once (GAME_ACTIONS), in Mehr before the settings.
   const game = GAME_ACTIONS.filter(key => key !== 'bonusVeto' || bonusVetoOpen)

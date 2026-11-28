@@ -1932,6 +1932,7 @@
     "noTie": "Gerade steht kein Gleichstand an. Die Seite zeigt den neuen Stand.",
     "wheelNotHidden": "Das Rad ist nicht verdeckt.",
     "wheelUncovered": "Das Rad ist schon aufgedeckt.",
+    "wheelEmpty": "Auf dem Rad ist kein Spiel mehr.",
     "unauthorized": "Bitte melde dich an, um mitzumachen.",
     "forbidden": "Das darf nur der Host.",
     "noHostRight": "Events erstellen dürfen nur Hosts. Frag den Admin nach dem Hostrecht.",

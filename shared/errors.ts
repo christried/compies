@@ -187,6 +187,8 @@ export const API_ERROR_STATUS = {
   wheel_not_hidden: 409,
   /** The Host uncovers a Hidden wheel that is uncovered already (#957): a second press. */
   wheel_uncovered: 409,
+  /** The Host uncovers a finished Event's Hidden wheel that had no game left on it at the Finish (#1028): there is nothing to show. */
+  wheel_empty: 409,
   /** A game of the User is named by another Host's Event, which ADR 0018 rules out since 0.16, so `DELETE /api/me` refuses (#681, #917); the operator's check before the Release counts those games. */
   account_games_held: 409,
   /** The Admin page takes the Host permission from a Platform admin, who always hosts (#682, ADR 0002): refused whoever asks, the page's locked switch included. */
