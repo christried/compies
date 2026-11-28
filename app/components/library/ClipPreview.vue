@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { YOUTUBE_HOST, loadYouTubeApi, type YouTubeApi, type YouTubePlayer } from '~/utils/common/youtube'
+import { clipVolume } from '~/utils/sound/volume'
 import { clipTime } from '~~/shared/game'
 
 // The clip as it will run in a Session (#141, screen 24): the YouTube player, cued to the start second and
 // stopping after the length, plus a bar that shows where in the video the excerpt sits. The IFrame API
 // loads once per page, on the client only. Without it (tests, a blocker) the labels and the stage still render.
+// It plays at the Clip's level of the Volume (general × Clip, #1024), as the Session's Clip does, and follows a change while it plays; it has no duck.
 const props = defineProps<{
   videoId: string | null
   /** Start second of the clip. */
@@ -26,8 +28,23 @@ const { t } = useI18n()
 const stage = useTemplateRef<HTMLElement>('stage')
 const total = ref<number | null>(null)
 let player: YouTubePlayer | null = null
+/** The player said it is ready: before that it takes no volume. */
+let ready = false
 let timer: ReturnType<typeof setTimeout> | undefined
 let unmounted = false
+
+const { volumes } = useSound()
+const volume = computed(() => Math.round(clipVolume(volumes.value)))
+
+function onReady() {
+  ready = true
+  player?.setVolume(volume.value)
+  readDuration()
+}
+
+watch(volume, (next) => {
+  if (ready) player?.setVolume(next)
+})
 
 const end = computed(() => props.start + props.length)
 /** The excerpt on the bar, as shares of the video; none until the video's length is known. */
@@ -61,7 +78,7 @@ async function createPlayer(videoId: string) {
     videoId,
     host: YOUTUBE_HOST,
     playerVars: { start: props.start, end: end.value, rel: 0, playsinline: 1, modestbranding: 1 },
-    events: { onReady: readDuration, onStateChange: readDuration, onError: () => emit('error') },
+    events: { onReady, onStateChange: readDuration, onError: () => emit('error') },
   })
 }
 
@@ -97,6 +114,7 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
   player?.destroy()
   player = null
+  ready = false
 })
 </script>
 
