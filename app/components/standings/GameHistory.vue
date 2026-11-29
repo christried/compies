@@ -104,11 +104,13 @@ const rows = computed(() => props.results.map((result) => {
               class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-line text-[12px] font-extrabold"
             >{{ result.number }}</span>
             <span class="flex min-w-24 flex-1 flex-col leading-tight @max-[440px]:relative">
-              <b
+              <CutText
+                as="b"
+                :text="result.game.name"
                 data-game
                 class="truncate text-[13px]"
                 :class="result.corrected && '@max-[440px]:pr-16'"
-              >{{ result.game.name }}<AppTooltip cut>{{ result.game.name }}</AppTooltip></b>
+              />
               <span
                 data-winners
                 class="flex items-start gap-1.5 text-[12px] font-bold"
@@ -137,12 +139,13 @@ const rows = computed(() => props.results.map((result) => {
                 >{{ t('history.corrected') }}</span>
               </span>
             </span>
-            <span
+            <CutText
               v-if="scores"
+              :text="scores"
               data-scores
               class="shrink-[4] truncate font-num text-[13px] text-ink-2 @max-[440px]:order-1 @max-[440px]:basis-full @max-[440px]:max-w-full @max-[440px]:pl-9"
               :class="corrections ? 'max-w-[30%]' : 'max-w-[38%]'"
-            >{{ scores }}<AppTooltip cut>{{ scores }}</AppTooltip></span>
+            />
             <AppIcon
               :icon="ChevronDown"
               :size="16"
@@ -163,19 +166,22 @@ const rows = computed(() => props.results.map((result) => {
                 :team="line.team"
                 :size="20"
               />
-              <b
+              <CutText
+                as="b"
+                :text="nameOf(line.team)"
                 data-name
                 class="min-w-0 flex-1 truncate"
-              >{{ nameOf(line.team) }}<AppTooltip cut>{{ nameOf(line.team) }}</AppTooltip></b>
+              />
               <span
                 data-earns
                 class="flex-none font-num text-ink-2"
               >{{ t('result.earns', { n: line.points }, line.points) }}</span>
-              <span
+              <CutText
                 v-if="line.score !== null"
+                :text="line.score"
                 data-score
                 class="max-w-[30%] flex-none truncate font-num"
-              >{{ line.score }}<AppTooltip cut>{{ line.score }}</AppTooltip></span>
+              />
             </li>
           </ol>
         </details>
@@ -199,10 +205,12 @@ const rows = computed(() => props.results.map((result) => {
           class="size-[26px] flex-none rounded-full border-2 border-dashed border-ink-3"
           aria-hidden="true"
         />
-        <b
+        <CutText
+          as="b"
+          :text="round.game.name"
           data-game
           class="min-w-0 flex-1 truncate text-[13px]"
-        >{{ round.game.name }}<AppTooltip cut>{{ round.game.name }}</AppTooltip></b>
+        />
         <span class="flex-none rounded-pill border-2 border-line bg-primary px-2.5 py-0.5 text-[12px] font-extrabold whitespace-nowrap text-on-primary">
           {{ t('rounds.playing') }}
         </span>

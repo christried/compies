@@ -25,7 +25,7 @@ const { setArchived } = useGameArchive()
 // The breadcrumb (#815): „Bibliothek › {game}“; while the game loads or failed to load, its name is left out rather than shown empty.
 const crumbs = computed(() => [
   { label: t('nav.library'), to: '/bibliothek' },
-  ...(game.value ? [{ label: game.value.name, name: true }] : []),
+  ...(game.value ? [{ label: game.value.name, cuttable: true }] : []),
 ])
 const updatedMonth = computed(() => (game.value ? formatMonthYear(new Date(game.value.updatedAt)) : ''))
 </script>

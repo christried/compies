@@ -143,7 +143,8 @@ describe('the settings editor', () => {
     expect(stepItems(page).map(item => item.text().replace(/^\d\s*|^✓\s*/, ''))).toEqual(['Format', 'Anzahl Spiele', 'Punkte', 'Auswahlmodus', 'Spielepool'])
     expect(stepItems(page).slice(1).every(item => item.find('button').exists())).toBe(true)
     expect(page.get('nav[aria-label="Schritte"]').text()).toContain('Einstellungen')
-    expect(page.get('h1').text()).toContain('Wer gegen wen und wie?')
+    expect(page.get('h1').text()).toBe('Einstellungen')
+    expect(page.get('form h2').text()).toContain('Wer gegen wen und wie?')
   })
 
   it('shows no kicker above the step title, neither Einstellungen nor Schritt n von m (#807)', async () => {
@@ -151,8 +152,8 @@ describe('the settings editor', () => {
 
     const page = await mountEditor(slug)
 
-    expect(page.get('h1').text()).not.toContain('Einstellungen')
-    expect(page.get('h1').text()).not.toContain('Schritt')
+    expect(page.get('form h2').text()).toBe('Wer gegen wen und wie?')
+    expect(page.get('form h2').text()).not.toContain('Schritt')
     expect('kicker' in de.eventSettings).toBe(false)
   })
 
@@ -281,7 +282,7 @@ describe('the settings editor', () => {
       await vi.waitFor(() => expect(page.find('[aria-busy="true"]').exists()).toBe(false))
     }
 
-    expect(page.get('h1').text()).toContain('Welche Spiele?')
+    expect(page.get('form h2').text()).toContain('Welche Spiele?')
     expect(cta(page).text()).toContain('Speichern')
   })
 
@@ -573,6 +574,8 @@ describe('the settings editor', () => {
     const olds = [{ ...poolGame(11, 'Alt Eins'), archived: true }, { ...poolGame(12, 'Alt Zwei'), archived: true }]
     const list = (page: Page) => page.get('ul[aria-label="Spiele im Pool"]')
     const rowOf = (page: Page, name: string) => list(page).findAll('li').find(item => item.text().includes(name))!
+    // The pool's own heading, below the step's (an h2 too in the editor, under its h1 „Einstellungen“).
+    const poolHeading = (page: Page) => page.findAll('h2').find(heading => heading.text().startsWith('Im Pool'))!
     const marked = (page: Page) => list(page).findAll('li').filter(item => item.text().includes('Archiviert')).map(item => item.get('b').text())
     const plural = (n: number) => `${n} ${n === 1 ? 'Spiel' : 'Spiele'}`
 
@@ -597,7 +600,7 @@ describe('the settings editor', () => {
       await goTo(page, 'Spielepool')
       await settle(page)
 
-      expect(page.get('h2').text()).toBe(`Im Pool: ${plural(have)}`)
+      expect(poolHeading(page).text()).toBe(`Im Pool: ${plural(have)}`)
       expect(page.text()).toContain(`brauchst du ${numbers.needed} Spiele, im Pool ${have === 1 ? 'ist' : 'sind'} ${have}.`)
     })
 
@@ -610,7 +613,7 @@ describe('the settings editor', () => {
       await settle(page)
 
       expect(marked(page)).toEqual(['Alt Eins', 'Alt Zwei'])
-      expect(page.get('h2').text()).toBe('Im Pool: 0 Spiele')
+      expect(poolHeading(page).text()).toBe('Im Pool: 0 Spiele')
       expect(page.text()).toContain(`brauchst du ${numbers.needed} Spiele, im Pool sind 0.`)
       expect(page.text()).not.toContain('Noch leer.')
     })

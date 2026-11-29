@@ -205,10 +205,12 @@ async function onSave() {
               <span class="sr-only">{{ t('result.place', { n: places[index]!.place }) }}</span>
             </span>
             <TeamMark :team="team" />
-            <b
+            <CutText
+              as="b"
+              :text="nameOf(team)"
               data-name
               class="min-w-0 flex-1 truncate text-[14px]"
-            >{{ nameOf(team) }}<AppTooltip cut>{{ nameOf(team) }}</AppTooltip></b>
+            />
             <span
               data-earns
               class="flex-none font-num text-[14px] text-ink-2"

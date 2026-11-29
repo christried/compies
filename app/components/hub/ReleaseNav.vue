@@ -73,11 +73,12 @@ function choosePill(version: string) {
       >
         <span class="flex min-w-0 items-baseline gap-2">
           <span class="flex-none font-num text-[15px] leading-none">{{ item.version }}</span>
-          <span
+          <CutText
+            :text="item.name"
             class="min-w-0 truncate text-[14px]"
             data-release-name
             :class="item.version === current ? 'font-extrabold' : 'font-bold'"
-          >{{ item.name }}<AppTooltip cut>{{ item.name }}</AppTooltip></span>
+          />
         </span>
         <span
           class="flex items-center gap-1.5 text-[12px] font-semibold"
