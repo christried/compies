@@ -130,12 +130,12 @@ describe('the Selection mode step', () => {
     expect(page.text()).not.toContain('noch nicht wählen')
   })
 
-  it('shows the hidden wheel switch and the Veto allowance only with the Glücksrad', async () => {
+  it('shows the hidden wheel switch only with the Glücksrad, and the Veto allowance with both modes', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
     expect(switchOf(page, 'Pseudo-Games')).toBeUndefined()
-    expect(vetoStepper(page)).toBeUndefined()
+    expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('0')
 
     await radios(page)[1]!.trigger('click')
 
@@ -146,7 +146,49 @@ describe('the Selection mode step', () => {
     await radios(page)[0]!.trigger('click')
 
     expect(switchOf(page, 'Pseudo-Games')).toBeUndefined()
-    expect(vetoStepper(page)).toBeUndefined()
+    expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('0')
+  })
+
+  // Vetoes under Host pick (#1049, spec #1048 stories 1 and 2): the Glücksrad's field, from 0 to 9, starting at 0.
+  describe('„Vetos pro Partei“ under Host-Wahl', () => {
+    it('starts at 0 whatever the Team size, with the Glücksrad’s label and help, after „Pool vorher zeigen“', async () => {
+      const page = await mountCreate()
+      await page.get('input[type="text"]').setValue('Freitags-Zocken')
+      await next(page)
+      await click(page, 'Spielende pro Team: mehr', 2)
+      await next(page, 3)
+
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('0')
+      expect(page.text()).toContain('Jede Partei hat gleich viele Vetos für das ganze Event.')
+      const html = page.html()
+      expect(html.indexOf('Pool vorher zeigen')).toBeLessThan(html.indexOf('Vetos pro Partei'))
+    })
+
+    it('stops at 0 and 9 and says why, as with the Glücksrad', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+
+      expect(await tooltipOf(button(page, 'Vetos pro Partei: weniger'))).toBe('Mindestens 0 Vetos.')
+
+      await click(page, 'Vetos pro Partei: mehr', 12)
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('9')
+      expect(await tooltipOf(button(page, 'Vetos pro Partei: mehr'))).toBe('Höchstens 9 Vetos pro Partei.')
+    })
+
+    it('keeps its own number: the Glücksrad’s stays as the Host set it, and Host-Wahl’s comes back', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await click(page, 'Vetos pro Partei: mehr', 2)
+
+      await radios(page)[1]!.trigger('click')
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('3')
+      await click(page, 'Vetos pro Partei: mehr', 1)
+
+      await radios(page)[0]!.trigger('click')
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('2')
+      await radios(page)[1]!.trigger('click')
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('4')
+    })
   })
 
   // „Pool vorher zeigen“ (#225): on by default for Host-Wahl and the Glücksrad, off and disabled under „Pseudo-Games“.
@@ -170,7 +212,7 @@ describe('the Selection mode step', () => {
       await toModeStep(page)
       await radios(page)[1]!.trigger('click')
 
-      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Pool vorher zeigen'])
+      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Pool vorher zeigen', 'Handicap'])
       expect(hideSwitch(page).element.parentElement).toBe(previewSwitch(page)!.element.parentElement)
     })
 
@@ -255,7 +297,13 @@ describe('the Selection mode step', () => {
     const page = await mountCreate()
     await toModeStep(page)
 
-    expect(page.get('aside[aria-label="Erklärung"]').text()).toContain('Du als Host bestimmst jedes Spiel selbst.')
+    // Host-Wahl says what holds with and without Vetoes (#1049, spec #1048 story 14), no more „keine Vetos“.
+    const admin = page.get('aside[aria-label="Erklärung"]').text()
+    expect(admin).toContain('Du als Host bestimmst jedes Spiel selbst.')
+    expect(admin).toContain('Ohne Vetos steht jedes Spiel, das du setzt.')
+    expect(admin).toContain('Gibst du den Parteien Vetos, kann jede Partei ein Spiel, das du setzt, während des Clips und noch 30 Sekunden danach ablehnen.')
+    expect(admin).toContain('Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.')
+    expect(admin).not.toContain('keine Vetos')
 
     await radios(page)[1]!.trigger('click')
 
@@ -360,7 +408,7 @@ describe('the Selection mode step', () => {
       ])
     })
 
-    it('sends Host-Wahl without the wheel options', async () => {
+    it('sends Host-Wahl without the Hidden wheel, and with no Vetoes until the Host sets some', async () => {
       const saved = recordPost()
       const page = await mountCreate()
       await toModeStep(page)
@@ -373,9 +421,27 @@ describe('the Selection mode step', () => {
 
       await vi.waitFor(() => expect(page.text()).toContain('Freitags-Zocken steht!'))
       expect(saved).toHaveBeenCalledWith(expect.objectContaining({
-        settings: expect.objectContaining({ selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: null }),
+        settings: expect.objectContaining({ selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0 }),
       }))
-      expect(page.get('dl').findAll('dt').map(term => term.text())).not.toContain('Vetos')
+      const list = page.get('dl')
+      const row = list.findAll('dt').findIndex(term => term.text() === 'Vetos')
+      expect(list.findAll('dd')[row]!.text()).toBe('Keine')
+    })
+
+    it('sends Host-Wahl with the Veto allowance the Host set (#1049)', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await click(page, 'Vetos pro Partei: mehr', 2)
+      await toLastStep(page)
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(page.text()).toContain('Freitags-Zocken steht!'))
+      expect(saved).toHaveBeenCalledWith(expect.objectContaining({
+        settings: expect.objectContaining({ selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 2 }),
+      }))
+      expect(page.get('dl').findAll('dd').map(value => value.text())).toContain('2 pro Partei')
     })
   })
 })

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventRounds from '~/components/rounds/EventRounds.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import type { BoardTeam, EventView } from '~~/shared/event'
-import type { EndView, RoundView, SetGameView } from '~~/shared/stage'
+import type { EndView, RoundView, SetGameView, VetoView } from '~~/shared/stage'
 import { formatShortDay } from '~/utils/common/berlin-time'
 import { GAME_NAME_MAX, type GameView, type PoolGame } from '~~/shared/game'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
@@ -693,7 +693,76 @@ describe('„Nächstes Spiel setzen“', () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
-  it('has no Veto switch under Host pick (#232)', async () => {
+  // „Veto erlauben“ (#1049, spec #1048 stories 4 to 7): only while some Party has a Veto left, ticked under Host pick, unticked under the Lucky Wheel.
+  const vetoesLeft = (left: number[]): VetoView => ({ left, own: null, revealed: null, draw: null })
+  const vetoToggle = () => dialog()!.querySelector<HTMLButtonElement>('button[role="switch"]')
+
+  function serveWithVetoes(selectionMode: 'admin_pick' | 'lucky_wheel', left: number[]) {
+    const served = serve(slug => viewWithSessions(slug, [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
+      event: { isHost: true, phase: 'running' },
+      settings: { ...defaultSettings(), selectionMode, vetoAllowance: Math.max(...left) },
+      runningSessionId: `session-${slug}-0`,
+      pool,
+      setGame: { rejection: null, spinRejection: selectionMode === 'lucky_wheel' ? null : 'no_wheel', respin: false, left: [halo.id, pong.id], poolWarning: null },
+      vetoes: vetoesLeft(left),
+    }))
+    registerEndpoint(`/api/e/${served.slug}/rounds`, { method: 'POST', handler: async (event) => {
+      posted.push(await readBody(event))
+      return { roundId: 'r-new' }
+    } })
+    return served
+  }
+
+  it('has „Veto erlauben“ ticked under Host pick while a Party has a Veto left, and sends it (#1049)', async () => {
+    const { slug } = serveWithVetoes('admin_pick', [0, 2])
+    const stage = await mount(slug)
+    await clickHostAction(stage, 'Nächstes Spiel setzen')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    expect(vetoToggle()!.getAttribute('aria-checked')).toBe('true')
+    expect(vetoToggle()!.textContent).toContain('Veto erlauben')
+    dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Pong auswählen"]')!.click()
+    await flushPromises()
+    await clickButton(dialog(), 'Setzen')
+
+    await vi.waitFor(() => expect(posted).toEqual([{ gameId: pong.id, vetoAllowed: true }]))
+  })
+
+  it('lets the Host untick „Veto erlauben“ under Host pick for one game (#1049)', async () => {
+    const { slug } = serveWithVetoes('admin_pick', [1, 1])
+    const stage = await mount(slug)
+    await clickHostAction(stage, 'Nächstes Spiel setzen')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    vetoToggle()!.click()
+    await flushPromises()
+    dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Pong auswählen"]')!.click()
+    await flushPromises()
+    await clickButton(dialog(), 'Setzen')
+
+    await vi.waitFor(() => expect(posted).toEqual([{ gameId: pong.id, vetoAllowed: false }]))
+  })
+
+  it('has „Veto erlauben“ unticked under the Lucky Wheel (#1049)', async () => {
+    const { slug } = serveWithVetoes('lucky_wheel', [3, 3])
+    const stage = await mount(slug)
+    await clickHostAction(stage, 'Nächstes Spiel setzen')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    expect(vetoToggle()!.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it.each(['admin_pick', 'lucky_wheel'] as const)('has no „Veto erlauben“ when no Party has a Veto left (%s, #1049)', async (mode) => {
+    const { slug } = serveWithVetoes(mode, [0, 0])
+    const stage = await mount(slug)
+    await clickHostAction(stage, 'Nächstes Spiel setzen')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    expect(vetoToggle()).toBeNull()
+    expect(dialog()!.textContent).not.toContain('Veto erlauben')
+  })
+
+  it('has no Veto switch under Host pick without Vetoes (#232)', async () => {
     const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], poolWarning: null })
     const stage = await mount(slug)
 
@@ -706,10 +775,11 @@ describe('„Nächstes Spiel setzen“', () => {
   it('sets the game with the Veto allowed when the Host switches „Veto erlauben“ on in the Lucky Wheel (#232)', async () => {
     const served = serve(slug => viewWithSessions(slug, [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
       event: { isHost: true, phase: 'running' },
-      settings: { ...defaultSettings(), selectionMode: 'lucky_wheel' },
+      settings: { ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 3 },
       runningSessionId: `session-${slug}-0`,
       pool,
       setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id, pong.id], poolWarning: null },
+      vetoes: vetoesLeft([3, 3]),
     }))
     registerEndpoint(`/api/e/${served.slug}/rounds`, { method: 'POST', handler: async (event) => {
       posted.push(await readBody(event))

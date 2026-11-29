@@ -526,8 +526,8 @@ watch(() => tour.shown.value, (isShown) => {
 
       <!-- The Veto bar (F4): the window's hold button in a fixed layer above the clip, for a Player of a Party while the window is open. -->
       <VetoBar
-        v-if="data?.wheel"
-        :wheel="data.wheel"
+        v-if="data?.vetoes"
+        :vetoes="data.vetoes"
         :teams="data.teams"
         :solo="data.settings?.teamSize === 1"
         :server-now="serverClock.now"

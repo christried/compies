@@ -112,11 +112,11 @@ describe('the Bonus Veto on the Event page', () => {
     vi.useRealTimers()
   })
 
-  /** The Event of a running Lucky Wheel, with the Host's Bonus Veto read (`granted`, `rejection`) or a Member's read without one. */
-  function serveWheel({ host = true, granted = [0, 0], rejection = null }: { host?: boolean, granted?: number[], rejection?: 'wrong_phase' | null } = {}) {
+  /** The Event of a running Lucky Wheel (or Host pick), with the Host's Bonus Veto read (`granted`, `rejection`) or a Member's read without one. */
+  function serveWheel({ host = true, granted = [0, 0], rejection = null, mode = 'lucky_wheel' }: { host?: boolean, granted?: number[], rejection?: 'wrong_phase' | null, mode?: 'lucky_wheel' | 'admin_pick' } = {}) {
     return serve(slug => viewWithSessions(slug, [{ number: null, startsAt: now, startedAt: now }], 0, {
       event: { isHost: host, phase: 'running' },
-      settings: { ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 1 },
+      settings: { ...defaultSettings(), selectionMode: mode, vetoAllowance: 1 },
       runningSessionId: `session-${slug}-0`,
       teams,
       bonusVetoes: host ? { granted, rejection } : null,
@@ -139,6 +139,18 @@ describe('the Bonus Veto on the Event page', () => {
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect(dialog()!.querySelector('h2')?.textContent).toBe('Bonus-Veto geben')
+    expect(rows()).toHaveLength(2)
+  })
+
+  it('lists Bonus-Veto geben in Mehr of the Host of a Host pick Event too (#1049, spec #1048 story 10)', async () => {
+    const { slug } = serveWheel({ mode: 'admin_pick' })
+    const stage = await mount(slug)
+
+    const menu = await openHostMenu(stage)
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toContain('Bonus-Veto geben')
+
+    await clickHostAction(stage, 'Bonus-Veto geben')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect(rows()).toHaveLength(2)
   })
 

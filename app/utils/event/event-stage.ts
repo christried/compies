@@ -23,7 +23,10 @@ export type PageKind = 'setup' | 'poll' | 'teams' | 'running' | 'between' | 'don
 export type Block = 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel'
 
 // `end` is required: the page reads it for the Standings and the finish (#274, #288). `rounds` and `results` are optional: the Host dock has neither, and a missing list counts as none (#278, #441). `ceremonyShown` is optional too, and a view without it counts as shown (#445); `ceremonyHeld` is the viewer's own hold, set by the page only.
-export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
+export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
+
+/** What the waiting rule reads of a read (stageUnsettled): the wheel's spin and the Vetoes' window (#1049: also without a wheel). */
+export type StageReadInput = Pick<EventView, 'wheel'> & Partial<Pick<EventView, 'vetoes'>>
 
 /** A block takes its new place this long after its moment (#441), so the news is on the page before the stage moves under the viewer. */
 export const RISE_DELAY_MS = 500
@@ -57,7 +60,7 @@ interface StagePiece {
   /** The instants (server time, epoch ms) at which the page must read the Event again (ADR 0013); a piece with a deadline adds them here (#256). */
   instants?: (view: Partial<EventView>) => number[]
   /** Whether a read taken at `nowMs` still misses what an instant that has passed decides. */
-  unsettled?: (view: Pick<EventView, 'wheel'>, nowMs: number) => boolean
+  unsettled?: (view: StageReadInput, nowMs: number) => boolean
 }
 
 const played = (view: StageInput) => (view.end?.played ?? 0) > 0
@@ -99,26 +102,25 @@ const PIECES: StagePiece[] = [
   { block: 'setup', at: { setup: 3 } },
   // The Date poll, while a Session waits for a Date. It is the quiet one below the board as soon as the page is about something else than the Date; `done` has none, as no Session polls any more.
   { block: 'poll', at: { setup: 4, poll: 3, teams: 5, running: 11, between: 9 }, present: (_view, ctx) => ctx.pollOpen },
-  // The Lucky Wheel (#229), on top of the open Rounds. Its stop and the end of its Veto window are the instants (the Draw timeline's), and a read taken a hair before one
+  // The Lucky Wheel (#229) with its Veto window, on top of the open Rounds; under Host pick the Veto window alone, while a draw has one (#1049). The window reads `vetoes`
+  // (#816), the wheel's own on a Lucky Wheel Event. Its stop and the end of its Veto window are the instants (the Draw timeline's), and a read taken a hair before one
   // can still miss what it decides: a spin whose stop has passed but has no drawn game for this viewer yet, or a Veto window whose end has passed but whose Vetoes are not revealed (review 0.7, F13).
   // Only "passed but missing" waits: a Host's spin, or one before its stop, is settled as it is.
   {
     block: 'wheel',
     at: { running: 4 },
-    present: view => Boolean(view.wheel),
+    present: view => Boolean(view.wheel) || Boolean(view.vetoes?.draw),
     // The latest Draw's commit with a Veto window (#441): a spin's, or a set game's stop (a set game stops at its commit). A set game without a window has no `vetoes.draw` and lifts nothing. The Veto casts feed no moment (sealed, #355).
-    moment: ({ wheel }) => latest(wheel?.spin ? spinCommitAt(wheel.spin) : null, wheel?.vetoes.draw?.kind === 'set' ? msOf(wheel.vetoes.draw.stopAt) : null),
+    moment: ({ wheel, vetoes }) => latest(wheel?.spin ? spinCommitAt(wheel.spin) : null, vetoes?.draw?.kind === 'set' ? msOf(vetoes.draw.stopAt) : null),
     instants: view => [
       ...(view.wheel?.spin ? [msOf(view.wheel.spin.stopAt)] : []),
-      ...(view.wheel?.vetoes.draw ? [settleAt(view.wheel.vetoes.draw).getTime()] : []),
+      ...(view.vetoes?.draw ? [settleAt(view.vetoes.draw).getTime()] : []),
     ],
     unsettled: (view, nowMs) => {
-      const wheel = view.wheel
-      if (!wheel) return false
-      const spin = wheel.spin
+      const spin = view.wheel?.spin
       if (spin && stopReached(spin, nowMs) && spin.game === null) return true
-      const draw = wheel.vetoes.draw
-      return draw !== null && windowEnded(draw, nowMs) && wheel.vetoes.revealed === null
+      const draw = view.vetoes?.draw
+      return draw != null && windowEnded(draw, nowMs) && view.vetoes!.revealed === null
     },
   },
   // The open Rounds, whenever there are some (the Host enters their Results between Sessions too, #273); the component hides itself when empty.
@@ -305,6 +307,6 @@ export function stageInstants(view: Partial<EventView>): number[] {
 }
 
 /** Whether a read taken at `nowMs` (server time, epoch ms) still misses what an instant that has passed decides: one piece waiting is enough. */
-export function stageUnsettled(view: Pick<EventView, 'wheel'>, nowMs: number): boolean {
+export function stageUnsettled(view: StageReadInput, nowMs: number): boolean {
   return PIECES.some(piece => piece.unsettled?.(view, nowMs))
 }

@@ -289,6 +289,20 @@ describe('the pool steps', () => {
         expect(hint(page)!.text()).toContain('im Pool sind 16.')
       })
 
+      it('counts the Vetoes under Host-Wahl once the Host gives some (#1049)', async () => {
+        library = seventeen
+        const page = await mountCreate()
+        await page.get('input[type="text"]').setValue('Freitags-Zocken')
+        await next(page, 4)
+        await page.get('button[aria-label="Vetos pro Partei: mehr"]').trigger('click')
+        await page.get('button[aria-label="Vetos pro Partei: mehr"]').trigger('click')
+        await next(page)
+        await settle(page)
+
+        // 10 Games, plus 2 vetoes for each of the 2 Parties, plus the possible last game of a Tie: 15 games to be safe.
+        expect(hint(page)!.text()).toBe('Wird knapp. 10 Spiele plus bis zu 4 Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du 15 Spiele, im Pool sind 0.')
+      })
+
       it('asks only for the Game count with Host-Wahl', async () => {
         library = seventeen
         const page = await mountCreate()
@@ -417,12 +431,23 @@ describe('the pool steps', () => {
       expect(note(page)).toBeDefined()
     })
 
-    it('is not shown under Host-Wahl', async () => {
+    it('is not shown under Host-Wahl without Vetoes', async () => {
       const page = await mountCreate()
       await toPoolStep(page)
 
       expect(note(page)).toBeUndefined()
       expect(page.text()).not.toContain('Bonus-Vetos')
+    })
+
+    it('shows under Host-Wahl with Vetoes (#1049)', async () => {
+      const page = await mountCreate()
+      await page.get('input[type="text"]').setValue('Freitags-Zocken')
+      await next(page, 4)
+      await page.get('button[aria-label="Vetos pro Partei: mehr"]').trigger('click')
+      await next(page)
+      await settle(page)
+
+      expect(note(page)!.text()).toBe('Plane ein paar Spiele mehr ein, falls du zwischendurch Bonus-Vetos vergibst.')
     })
   })
 

@@ -26,7 +26,7 @@ let serverMs = STOP
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 
 async function mount(wheel: WheelView, props: { cast?: (drawId: string) => Promise<boolean>, solo?: boolean, teams?: BoardTeam[], reopenClip?: (() => void) | null } = {}) {
-  page = await mountSuspended(VetoBar, { props: { wheel, teams, serverNow: () => serverMs, cast: () => Promise.resolve(true), ...props } })
+  page = await mountSuspended(VetoBar, { props: { vetoes: wheel.vetoes, teams, serverNow: () => serverMs, cast: () => Promise.resolve(true), ...props } })
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
   return page
@@ -115,7 +115,7 @@ describe('who gets the bar and when', () => {
     expect(bar().exists()).toBe(true)
     expect(page!.get('[role="timer"]').text()).toBe('1:40')
 
-    await page!.setProps({ wheel: wheelOf({ draw: windowOf({ vetoEndsAt: iso(STOP + 40_000) }), own: own({ rejection: null }) }) })
+    await page!.setProps({ vetoes: wheelOf({ draw: windowOf({ vetoEndsAt: iso(STOP + 40_000) }), own: own({ rejection: null }) }).vetoes })
     await vi.advanceTimersByTimeAsync(16)
 
     expect(bar().exists()).toBe(false)

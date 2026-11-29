@@ -13,12 +13,13 @@ export interface SmokeWindow { from: number, to: number }
 const VETO_REVEAL_MS = 1200
 
 /** Lucky Wheel spin, Veto reveal, coin flip and Award ceremony, from the read the page already has; what is null gives no window. */
-export function smokeWindows(view: Pick<EventView, 'wheel' | 'coin' | 'ceremony'>): SmokeWindow[] {
+export function smokeWindows(view: Pick<EventView, 'wheel' | 'coin' | 'ceremony'> & Partial<Pick<EventView, 'vetoes'>>): SmokeWindow[] {
   const windows: SmokeWindow[] = []
-  const { wheel, coin, ceremony } = view
+  const { wheel, vetoes, coin, ceremony } = view
   // After the stop the Veto window opens; the spin's moment ends with its last bulb, the wheel's own 2.2 s later (note 19 § Moments).
   if (wheel?.spin) windows.push({ from: msOf(wheel.spin.spinStartAt), to: msOf(wheel.spin.stopAt) + REMOVE_AFTER_MS })
-  const vetoEndsAt = wheel?.vetoes.draw?.vetoEndsAt
+  // The reveal of any Veto window, a spin's or a set game's (#1049: under Host pick too).
+  const vetoEndsAt = vetoes?.draw?.vetoEndsAt
   if (vetoEndsAt) windows.push({ from: msOf(vetoEndsAt), to: msOf(vetoEndsAt) + VETO_REVEAL_MS })
   if (coin) windows.push({ from: msOf(coin.startedAt), to: msOf(coin.landsAt) })
   if (ceremony) windows.push({ from: msOf(ceremony.startsAt), to: msOf(ceremony.endsAt) })

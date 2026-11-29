@@ -70,6 +70,19 @@ describe('the Handicap in the Selection mode step (#1050)', () => {
     expect(draft().settings.handicap).toEqual([2, 2, 2])
   })
 
+  it('starts every team at Host-Wahl\'s own number under Host-Wahl, and brings that number back when turned off', async () => {
+    const { page, draft } = await mountStep({ ...wheelDraft({ selectionMode: 'admin_pick' }), hostPickVetoAllowance: 1 })
+
+    await handicapSwitch(page).trigger('click')
+    expect(teamRows(page)).toEqual([['Team Rot', '1'], ['Team Orange', '1'], ['Team Gelb', '1']])
+    await button(page, 'Vetos für Team Rot: mehr').trigger('click')
+    expect(draft().settings.handicap).toEqual([2, 1, 1])
+
+    await handicapSwitch(page).trigger('click')
+    expect(draft().settings.handicap).toBeNull()
+    expect(spinOf(page, 'Vetos pro Partei')?.text()).toBe('1')
+  })
+
   it('changes one team\'s number from 0 to 9 and leaves the others', async () => {
     const { page, draft } = await mountStep(wheelDraft({ handicap: [2, 2, 2] }))
 

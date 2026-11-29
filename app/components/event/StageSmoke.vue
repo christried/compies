@@ -10,7 +10,7 @@ import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows } from '~/utils/ev
 // message or timer on the server). The layer is fixed over the visible stage, under the header and left of the panel: the page scrolls as a
 // document, so an absolute layer would be page-tall and scroll away.
 const props = defineProps<{
-  view: Pick<EventView, 'wheel' | 'coin' | 'ceremony'>
+  view: Pick<EventView, 'wheel' | 'coin' | 'ceremony'> & Partial<Pick<EventView, 'vetoes'>>
   serverNow: () => number
   /** The Clip shows on this device (`clipOpen && data.clip`): the smoke dims to half and drifts at half speed until it is closed. */
   clipShown: boolean

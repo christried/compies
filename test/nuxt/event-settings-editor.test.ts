@@ -535,7 +535,7 @@ describe('the settings editor', () => {
       await cta(page).trigger('click')
 
       await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
-      expect(patched.mock.calls[0]![0].settings).toEqual({ ...defaultSettings(), poolPreview: false })
+      expect(patched.mock.calls[0]![0].settings).toEqual({ ...defaultSettings(), vetoAllowance: 0, poolPreview: false })
     })
 
     it('lets the Game count change and shows no lock on that step', async () => {
