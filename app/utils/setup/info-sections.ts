@@ -21,7 +21,12 @@ const BASICS: InfoSectionParts[] = [
 export const INFO_SECTIONS: Record<InfoTopic, InfoSectionParts[]> = {
   teams: BASICS,
   ffa: BASICS,
-  admin: BASICS,
+  // Host-Wahl with and without Vetoes (#1049): „So läuft’s“ ends with the Veto number staying the Host's until the start, as the wheel's does.
+  admin: [
+    { section: 'how', parts: ['how', 'vetoHidden'] },
+    { section: 'good', parts: ['good'] },
+    { section: 'warn', parts: ['warn'] },
+  ],
   // The hidden wheel option ends with what the Host sees (#145). „So läuft’s“ ends with the Veto number staying the Host's until the start (#453).
   wheel: [
     { section: 'how', parts: ['how', 'vetoHidden'] },

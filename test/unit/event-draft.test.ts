@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, type EventDraft } from '../../app/utils/setup/event-draft'
+import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, withVetoAllowance, type EventDraft } from '../../app/utils/setup/event-draft'
 import type { EventView } from '../../shared/event'
 import type { PoolGame } from '../../shared/game'
 import { defaultSettings, parseSettings, type EventSettings } from '../../shared/settings'
 
 // The stepper's draft (#144): what the Host has entered so far, and the body that „Event erstellen“ sends.
+
+/** The default settings as the draft sends them: Host pick with its Veto allowance of 0 (#1049), where the stored default has none. */
+const sentDefaults: EventSettings = { ...defaultSettings(), vetoAllowance: 0 }
 
 describe('newDraft', () => {
   it('starts with no name, the default settings and one empty Slot in a Date poll', () => {
@@ -14,6 +17,7 @@ describe('newDraft', () => {
       hiddenWheel: false,
       poolPreview: true,
       vetoAllowance: null,
+      hostPickVetoAllowance: 0,
       pool: [],
       dates: { mode: 'poll', sessionCount: 1, slots: [''], direct: [''] },
     })
@@ -37,7 +41,7 @@ describe('draftBody', () => {
       dateMode: 'poll',
       sessions: 2,
       slots: ['2090-10-30T20:30', '2090-10-31T19:00'],
-      settings: defaultSettings(),
+      settings: sentDefaults,
       pool: [],
     })
   })
@@ -52,7 +56,7 @@ describe('draftBody', () => {
       dateMode: 'direct',
       sessions: 2,
       startsAt: ['2090-11-07T20:00', '2090-11-08T19:00'],
-      settings: defaultSettings(),
+      settings: sentDefaults,
       pool: [],
     })
   })
@@ -125,8 +129,8 @@ describe('the stored settings', () => {
     return { ...draft, settings: { ...draft.settings, selectionMode: mode }, ...patch }
   }
 
-  it('are the default settings for a new draft', () => {
-    expect(settingsOf(newDraft())).toEqual(defaultSettings())
+  it('are the default settings for a new draft, with Host pick’s Veto allowance of 0 (#1049)', () => {
+    expect(settingsOf(newDraft())).toEqual(sentDefaults)
   })
 
   it('give the Glücksrad the Host’s hidden wheel and Veto allowance', () => {
@@ -150,11 +154,38 @@ describe('the stored settings', () => {
     expect(settingsOf({ ...atDefault, settings: { ...atDefault.settings, teamSize: 5 } }).vetoAllowance).toBe(3)
   })
 
-  it('have no wheel options with Host pick, while the draft keeps them so the Glücksrad gets them back', () => {
+  it('have no Hidden wheel with Host pick, while the draft keeps the wheel’s options so the Glücksrad gets them back', () => {
     const draft = wheelDraft({ hiddenWheel: true, vetoAllowance: 5 }, 'admin_pick')
 
-    expect(settingsOf(draft)).toMatchObject({ selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: null })
+    expect(settingsOf(draft)).toMatchObject({ selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0 })
     expect(settingsOf({ ...draft, settings: { ...draft.settings, selectionMode: 'lucky_wheel' } })).toMatchObject({ hiddenWheel: true, vetoAllowance: 5 })
+  })
+
+  // Vetoes under Host pick (#1049, spec #1048 stories 1 and 2): a number of its own, 0 until the Host sets one, whatever the Team size.
+  describe('the Veto allowance under Host pick', () => {
+    it('is 0 in a new draft, whatever the Team size', () => {
+      const draft = newDraft()
+
+      expect(vetoAllowanceOf(draft)).toBe(0)
+      expect(vetoAllowanceOf({ ...draft, settings: { ...draft.settings, teamSize: 5 } })).toBe(0)
+    })
+
+    it('is sent as the Host set it, and the server accepts it', () => {
+      const draft = withVetoAllowance(newDraft(), 2)
+
+      expect(settingsOf(draft)).toMatchObject({ selectionMode: 'admin_pick', vetoAllowance: 2 })
+      expect(parseSettings(settingsOf(draft))).toMatchObject({ ok: true, settings: { vetoAllowance: 2 } })
+    })
+
+    it('is its own number: setting it leaves the Glücksrad’s alone, and setting the Glücksrad’s leaves it alone', () => {
+      const pick = withVetoAllowance(newDraft(), 2)
+      const lucky = { ...pick, settings: { ...pick.settings, selectionMode: 'lucky_wheel' as const } }
+
+      expect(vetoAllowanceOf(lucky)).toBe(3)
+      const luckySet = withVetoAllowance(lucky, 7)
+      expect(vetoAllowanceOf({ ...luckySet, settings: { ...luckySet.settings, selectionMode: 'admin_pick' } })).toBe(2)
+      expect(settingsOf(luckySet).vetoAllowance).toBe(7)
+    })
   })
 
   it('are what both bodies send, and the server accepts them', () => {
@@ -199,7 +230,7 @@ describe('the editor draft', () => {
   }
 
   it('starts from the Event’s settings and pool', () => {
-    const settings = { ...defaultSettings(), teamSize: 4, gameCount: 7 }
+    const settings = { ...defaultSettings(), teamSize: 4, gameCount: 7, vetoAllowance: 2 }
 
     const draft = draftFromEvent(view(settings, [kart, pong]))
 
@@ -210,7 +241,7 @@ describe('the editor draft', () => {
   it('starts from the defaults for an Event that is not set up, without a chosen Veto allowance', () => {
     const draft = draftFromEvent(view(null))
 
-    expect(settingsOf(draft)).toEqual(defaultSettings())
+    expect(settingsOf(draft)).toEqual(sentDefaults)
     expect(draft.vetoAllowance).toBeNull()
   })
 
@@ -231,6 +262,21 @@ describe('the editor draft', () => {
     const wheel = { ...draft, settings: { ...draft.settings, selectionMode: 'lucky_wheel' as const, teamSize: 5 } }
 
     expect(settingsOf(wheel).vetoAllowance).toBe(5)
+  })
+
+  it('gives a Host pick Event switched to the Glücksrad the wheel’s default, not the 0 of Host pick (#1049)', () => {
+    const draft = draftFromEvent(view({ ...defaultSettings(), teamSize: 4, vetoAllowance: 0 }))
+
+    const wheel = { ...draft, settings: { ...draft.settings, selectionMode: 'lucky_wheel' as const } }
+
+    expect(settingsOf(wheel).vetoAllowance).toBe(4)
+  })
+
+  it('takes a Host pick Event’s Veto allowance as Host pick’s, and gives a Lucky Wheel Event’s Host pick 0 (#1049)', () => {
+    expect(vetoAllowanceOf(draftFromEvent(view({ ...defaultSettings(), vetoAllowance: 2 })))).toBe(2)
+
+    const lucky = draftFromEvent(view({ ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 5 }))
+    expect(vetoAllowanceOf({ ...lucky, settings: { ...lucky.settings, selectionMode: 'admin_pick' } })).toBe(0)
   })
 
   describe('the Pool preview (#225)', () => {
@@ -298,7 +344,7 @@ describe('the editor draft', () => {
 
     const body = settingsBody(draft)
 
-    expect(body).toEqual({ settings: defaultSettings(), pool: ['a', 'b'] })
+    expect(body).toEqual({ settings: sentDefaults, pool: ['a', 'b'] })
     expect(parseSettings(body.settings).ok).toBe(true)
   })
 })

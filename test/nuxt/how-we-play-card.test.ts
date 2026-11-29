@@ -60,11 +60,28 @@ describe('HowWePlayCard (#148)', () => {
     expect(card.text()).not.toContain('pro Partei')
   })
 
-  it('names no Vetos for a Selection mode without the wheel', async () => {
-    const card = await mountCard({ settings: { ...wheel, selectionMode: 'admin_pick', vetoAllowance: null }, pool: visiblePool })
+  // Vetoes under Host pick (#1049, spec #1048 story 14): the card says what holds, with and without them.
+  describe('under Host-Wahl', () => {
+    const rowsOf = (card: Awaited<ReturnType<typeof mountCard>>) => card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
 
-    expect(card.findAll('dd').map(dd => dd.text())).toContain('Host-Wahl')
-    expect(card.text()).not.toContain('Veto')
+    it('says „Keine“ in the Vetos row with 0 Vetoes', async () => {
+      const card = await mountCard({ settings: { ...wheel, selectionMode: 'admin_pick', vetoAllowance: 0 }, pool: visiblePool })
+
+      expect(rowsOf(card)).toEqual([
+        ['Format', '4 Teams à 2'],
+        ['Spiele', '6 Spiele'],
+        ['Auswahl', 'Host-Wahl'],
+        ['Vetos', 'Keine'],
+        ['Punkte', 'Linear 3 / 2 / 1 / 0'],
+      ])
+    })
+
+    it('gives the number with 2 Vetoes', async () => {
+      const card = await mountCard({ settings: { ...wheel, selectionMode: 'admin_pick', vetoAllowance: 2 }, pool: visiblePool })
+
+      expect(rowsOf(card)).toContainEqual(['Auswahl', 'Host-Wahl'])
+      expect(rowsOf(card)).toContainEqual(['Vetos', '2 pro Partei'])
+    })
   })
 
   it('lists the games of the Game pool it is given, and no Tiebreaker pool (#279)', async () => {
