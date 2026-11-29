@@ -14,7 +14,9 @@ import {
   defaultSettings,
   defaultVetoAllowance,
   eventHasWheel,
+  eventKnowsVetoes,
   floorsAt,
+  knowsVetoes,
   isFlat,
   mergeSettings,
   linearPoints,
@@ -146,8 +148,8 @@ describe('defaults and helpers', () => {
     expect(GAME_COUNT_DEFAULT).toBe(10)
   })
 
-  it('the default settings are valid', () => {
-    expect(parseSettings(defaultSettings())).toEqual({ ok: true, settings: defaultSettings() })
+  it('the default settings are valid: no Veto allowance chosen reads as Host pick\'s 0 (#816)', () => {
+    expect(parseSettings(defaultSettings())).toEqual({ ok: true, settings: { ...defaultSettings(), vetoAllowance: 0 } })
   })
 
   it('a Tie is possible at an even Game count, or with more than two Parties', () => {
@@ -171,8 +173,25 @@ describe('defaults and helpers', () => {
     expect(recommendedPoolSize({ gameCount: 6, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 0 })).toBe(7)
   })
 
+  it('counts the vetoes of all Parties under Host pick too (#816)', () => {
+    expect(recommendedPoolSize({ gameCount: 10, teamCount: 2, selectionMode: 'admin_pick', vetoAllowance: 2 })).toBe(15)
+    expect(recommendedPoolSize({ gameCount: 9, teamCount: 2, selectionMode: 'admin_pick', vetoAllowance: 0 })).toBe(9)
+  })
+
   it('a Lucky Wheel without a Veto allowance counts no vetoes', () => {
     expect(recommendedPoolSize({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: null })).toBe(9)
+  })
+})
+
+describe('knowsVetoes (#816)', () => {
+  it('is true for both built Selection modes: the Lucky Wheel and Host pick', () => {
+    expect(knowsVetoes('lucky_wheel')).toBe(true)
+    expect(knowsVetoes('admin_pick')).toBe(true)
+  })
+
+  it('needs an Event that is set up', () => {
+    expect(eventKnowsVetoes(null)).toBe(false)
+    expect(eventKnowsVetoes({ selectionMode: 'admin_pick' })).toBe(true)
   })
 })
 
@@ -226,6 +245,10 @@ describe('poolNeed (#288)', () => {
     expect(poolNeed({ gameCount: 10, teamCount: 4, selectionMode: 'admin_pick', vetoAllowance: null })).toEqual({ games: 10, vetoes: 0, extra: 1 })
   })
 
+  it('needs the vetoes of all Parties under Host pick with a Veto allowance (#816)', () => {
+    expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2 })).toEqual({ games: 10, vetoes: 6, extra: 1 })
+  })
+
   it('needs the vetoes of all Parties on the Lucky Wheel, and the possible last game', () => {
     expect(poolNeed({ gameCount: 10, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 5 })).toEqual({ games: 10, vetoes: 10, extra: 1 })
   })
@@ -248,9 +271,15 @@ describe('settingsFromRow', () => {
 
   it('any missing required column means not set up', () => {
     const full = { ...empty, format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false }
-    expect(settingsFromRow(full)).toEqual({ ...full, vetoAllowance: null, poolPreview: true })
+    expect(settingsFromRow(full)).toEqual({ ...full, vetoAllowance: 0, poolPreview: true })
     expect(settingsFromRow({ ...full, gameCount: null })).toBeNull()
     expect(settingsFromRow({ ...full, pointsTable: null })).toBeNull()
+  })
+
+  it('reads a Host pick Event with no Veto allowance stored as 0, and keeps a stored one (#816)', () => {
+    const hostPick = { ...empty, format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false }
+    expect(settingsFromRow(hostPick)?.vetoAllowance).toBe(0)
+    expect(settingsFromRow({ ...hostPick, vetoAllowance: 2 })?.vetoAllowance).toBe(2)
   })
 
   it('a null Hidden wheel on an Event with settings counts as hidden (fail-closed, N11)', () => {
@@ -285,7 +314,7 @@ describe('parseSettings', () => {
       ok: true,
       settings: {
         format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
-        selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: null, poolPreview: true,
+        selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0, poolPreview: true,
       },
     })
   })
@@ -446,10 +475,30 @@ describe('parseSettings', () => {
       })
     })
 
-    it('Host pick has no wheel options', () => {
-      expect(errorOf(payload({ hiddenWheel: true }))).toBe('wheel_options_without_wheel')
-      expect(errorOf(payload({ vetoAllowance: 3 }))).toBe('wheel_options_without_wheel')
-      expect(errorOf(payload({ hiddenWheel: false, vetoAllowance: null }))).toBeNull()
+    describe('Host pick (#816)', () => {
+      it('takes a Veto allowance from 0 to 9', () => {
+        for (const vetoAllowance of [0, 1, 9]) {
+          expect(parseSettings(payload({ vetoAllowance }))).toMatchObject({ ok: true, settings: { selectionMode: 'admin_pick', vetoAllowance } })
+        }
+      })
+
+      it('starts at 0 when no allowance is chosen', () => {
+        expect(parseSettings(payload())).toMatchObject({ ok: true, settings: { vetoAllowance: 0 } })
+        expect(parseSettings(payload({ vetoAllowance: null }))).toMatchObject({ ok: true, settings: { vetoAllowance: 0 } })
+      })
+
+      it('refuses an allowance outside 0 to 9, and one that is no whole number', () => {
+        expect(errorOf(payload({ vetoAllowance: 10 }))).toBe('veto_allowance_range')
+        expect(errorOf(payload({ vetoAllowance: -1 }))).toBe('veto_allowance_range')
+        expect(errorOf(payload({ vetoAllowance: 1.5 }))).toBe('invalid_settings')
+        expect(errorOf(payload({ vetoAllowance: '2' }))).toBe('invalid_settings')
+      })
+
+      it('still refuses a Hidden wheel: it has no wheel to hide', () => {
+        expect(errorOf(payload({ hiddenWheel: true }))).toBe('wheel_options_without_wheel')
+        expect(errorOf(payload({ hiddenWheel: true, vetoAllowance: 2 }))).toBe('wheel_options_without_wheel')
+        expect(errorOf(payload({ hiddenWheel: false, vetoAllowance: 2 }))).toBeNull()
+      })
     })
   })
 
@@ -494,9 +543,13 @@ describe('settingsForViewer (#453)', () => {
     expect(settingsForViewer(none, { isHost: false, phase: 'poll' })).toEqual({ settings: { ...none, vetoAllowance: null }, vetoAllowanceHidden: true })
   })
 
-  it('has nothing to hide under Host pick, and none for an Event that is not set up', () => {
-    const pick = defaultSettings()
-    expect(settingsForViewer(pick, { isHost: false, phase: 'poll' })).toEqual({ settings: pick, vetoAllowanceHidden: false })
+  it('hides the Veto allowance under Host pick too, until the first Session starts (#816)', () => {
+    const pick: EventSettings = { ...defaultSettings(), vetoAllowance: 2 }
+    expect(settingsForViewer(pick, { isHost: false, phase: 'poll' })).toEqual({ settings: { ...pick, vetoAllowance: null }, vetoAllowanceHidden: true })
+    expect(settingsForViewer(pick, { isHost: false, phase: 'running' })).toEqual({ settings: pick, vetoAllowanceHidden: false })
+  })
+
+  it('has nothing to hide for an Event that is not set up', () => {
     expect(settingsForViewer(null, { isHost: false, phase: 'poll' })).toEqual({ settings: null, vetoAllowanceHidden: false })
   })
 
@@ -608,7 +661,7 @@ describe('checkSettingsChange', () => {
   const floors = { teamSize: 1, vetoAllowance: 0, gameCount: 0 }
   const wheel = parseSettings(payload({ selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 3 }))
   const current = wheel.ok ? wheel.settings : defaultSettings()
-  const admin = defaultSettings()
+  const admin: EventSettings = { ...defaultSettings(), vetoAllowance: 0 }
 
   function check(change: unknown, context: { phase?: Phase, floors?: SettingsFloors, drawing?: boolean } = {}, from = current) {
     return checkSettingsChange(from, change, { phase: context.phase ?? 'poll', floors: () => context.floors ?? floors, roundBeingDrawn: context.drawing ?? false })
@@ -707,29 +760,44 @@ describe('checkSettingsChange', () => {
     expect(check({ teamSize: 7 })).toEqual({ ok: false, error: 'team_size_range' })
   })
 
-  it('drops the wheel options when the merged mode is Host pick', () => {
-    const result = check({ gameCount: 8 }, {}, admin)
-    expect(result).toEqual({ ok: true, settings: { ...admin, gameCount: 8 } })
+  it('keeps the Veto allowance of a Host pick Event while Host pick stays (#816)', () => {
+    expect(check({ gameCount: 8 }, {}, admin)).toEqual({ ok: true, settings: { ...admin, gameCount: 8 } })
+    expect(check({ gameCount: 8 }, {}, { ...admin, vetoAllowance: 2 })).toEqual({ ok: true, settings: { ...admin, gameCount: 8, vetoAllowance: 2 } })
   })
 
-  it('drops the wheel options left over from the Glücksrad when switching to Host pick', () => {
+  it('changes the Veto allowance of a Host pick Event, in a running Event too (#816)', () => {
+    expect(check({ vetoAllowance: 3 }, { phase: 'running' }, admin)).toEqual({ ok: true, settings: { ...admin, vetoAllowance: 3 } })
+    expect(check({ vetoAllowance: 10 }, {}, admin)).toEqual({ ok: false, error: 'veto_allowance_range' })
+  })
+
+  it('drops the wheel options left over from the Glücksrad when switching to Host pick: its Veto allowance starts at 0 (#816)', () => {
     expect(check({ selectionMode: 'admin_pick' })).toEqual({
       ok: true,
-      settings: { ...current, selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: null },
+      settings: { ...current, selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0 },
     })
   })
 
-  it('refuses wheel options that the change itself sends to a Host pick Event, as the create does', () => {
+  it('takes a Veto allowance the switch to Host pick sends itself (#816)', () => {
+    expect(check({ selectionMode: 'admin_pick', vetoAllowance: 2 })).toEqual({
+      ok: true,
+      settings: { ...current, selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 2 },
+    })
+  })
+
+  it('refuses a Hidden wheel that the change itself sends to a Host pick Event, as the create does', () => {
     expect(check({ hiddenWheel: true }, {}, admin)).toEqual({ ok: false, error: 'wheel_options_without_wheel' })
-    expect(check({ vetoAllowance: 3 }, {}, admin)).toEqual({ ok: false, error: 'wheel_options_without_wheel' })
     expect(check({ selectionMode: 'admin_pick', hiddenWheel: true, vetoAllowance: 3 })).toEqual({ ok: false, error: 'wheel_options_without_wheel' })
-    // Neutral values are no wheel options.
-    expect(check({ hiddenWheel: false, vetoAllowance: null }, {}, admin).ok).toBe(true)
+    // A neutral value is no wheel option.
+    expect(check({ hiddenWheel: false }, {}, admin).ok).toBe(true)
   })
 
   it('switches to the Glücksrad with its options before the first Session', () => {
     const result = check({ selectionMode: 'lucky_wheel', hiddenWheel: true, vetoAllowance: 2 }, {}, admin)
     expect(result).toEqual({ ok: true, settings: { ...admin, selectionMode: 'lucky_wheel', hiddenWheel: true, vetoAllowance: 2, poolPreview: false } })
+  })
+
+  it('gives the Glücksrad its own default allowance when the switch from Host pick sends none: Host pick\'s number is not carried over (#816)', () => {
+    expect(check({ selectionMode: 'lucky_wheel' }, {}, admin)).toEqual({ ok: true, settings: { ...admin, selectionMode: 'lucky_wheel', vetoAllowance: 3 } })
   })
 
   describe('floors', () => {
@@ -750,8 +818,11 @@ describe('checkSettingsChange', () => {
       expect(check({ gameCount: 4 }, { floors: started }).ok).toBe(true)
     })
 
-    it('has no Veto floor without the Glücksrad', () => {
-      expect(check({ gameCount: 8 }, { floors: { teamSize: 1, vetoAllowance: 2, gameCount: 0 } }, admin).ok).toBe(true)
+    it('refuses a Veto allowance below the most Vetoes a Party has spent under Host pick too (#816)', () => {
+      const spent = { teamSize: 1, vetoAllowance: 2, gameCount: 0 }
+
+      expect(check({ vetoAllowance: 1 }, { floors: spent, phase: 'running' }, { ...admin, vetoAllowance: 3 })).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
+      expect(check({ vetoAllowance: 2 }, { floors: spent, phase: 'running' }, { ...admin, vetoAllowance: 3 }).ok).toBe(true)
     })
 
     it('measures the Team size against the team count the change parses to (#197)', () => {
@@ -771,7 +842,7 @@ describe('checkSettingsChange', () => {
 
     it('accepts a full payload', () => {
       const result = checkSettingsChange(null, payload(), { phase: 'poll', floors: () => floors, roundBeingDrawn: false })
-      expect(result).toEqual({ ok: true, settings: defaultSettings() })
+      expect(result).toEqual({ ok: true, settings: { ...defaultSettings(), vetoAllowance: 0 } })
     })
 
     it('checks the floors of a full payload too', () => {

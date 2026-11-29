@@ -199,8 +199,16 @@ describe('events', () => {
         pointsTable: { preset: 'custom', values: [5, 3, 3, 0] },
         selectionMode: 'admin_pick',
         hiddenWheel: false,
-        vetoAllowance: null,
+        vetoAllowance: 0,
       })
+    })
+
+    it('stores the Host\'s Veto allowance with Host pick (#816)', async () => {
+      const cookie = await signInAsHost()
+
+      await create(cookie, poll({ settings: { ...TEST_SETTINGS, vetoAllowance: 2 } }))
+
+      expect((await eventRows())[0]).toMatchObject({ selectionMode: 'admin_pick', vetoAllowance: 2 })
     })
 
     it('stores the Glücksrad options with their defaults (#144)', async () => {
@@ -228,13 +236,13 @@ describe('events', () => {
       expect((await eventRows())[0]).toMatchObject({ selectionMode: 'lucky_wheel', vetoAllowance: 0 })
     })
 
-    it('refuses a Veto allowance outside 0 to 9, and the wheel options with Host pick, and writes nothing (#145)', async () => {
+    it('refuses a Veto allowance outside 0 to 9, and a Hidden wheel with Host pick, and writes nothing (#145, #816)', async () => {
       const cookie = await signInAsHost()
       const cases: [Record<string, unknown>, string][] = [
         [{ selectionMode: 'lucky_wheel', vetoAllowance: 10 }, 'veto_allowance_range'],
         [{ selectionMode: 'lucky_wheel', vetoAllowance: -1 }, 'veto_allowance_range'],
         [{ selectionMode: 'admin_pick', hiddenWheel: true }, 'wheel_options_without_wheel'],
-        [{ selectionMode: 'admin_pick', vetoAllowance: 2 }, 'wheel_options_without_wheel'],
+        [{ selectionMode: 'admin_pick', vetoAllowance: 10 }, 'veto_allowance_range'],
         [{ selectionMode: 'pick_ban' }, 'mode_unavailable'],
       ]
 
@@ -352,7 +360,7 @@ describe('events', () => {
       expect(none).toBe(0)
     })
 
-    it('shows the settings to the Host and to a Member (#144)', async () => {
+    it('shows the settings to the Host and to a Member, the Veto allowance only to the Host before the first Session (#144, #453, #816)', async () => {
       const cookie = await signInAsHost()
       const { slug } = await (await create(cookie, poll())).json()
       const { cookie: memberCookie } = await signIn(testDb.db, member)
@@ -360,8 +368,8 @@ describe('events', () => {
       const guest = (await testDb.db.select().from(users)).find(user => user.id !== row!.hostId)
       await testDb.db.insert(eventMembers).values({ eventId: row!.id, userId: guest!.id })
 
-      expect((await (await read(cookie, slug)).json()).settings).toEqual({ ...TEST_SETTINGS, poolPreview: true })
-      expect((await (await read(memberCookie, slug)).json()).settings).toEqual({ ...TEST_SETTINGS, poolPreview: true })
+      expect((await (await read(cookie, slug)).json()).settings).toEqual({ ...TEST_SETTINGS, vetoAllowance: 0, poolPreview: true })
+      expect((await (await read(memberCookie, slug)).json()).settings).toEqual({ ...TEST_SETTINGS, vetoAllowance: null, poolPreview: true })
     })
 
     it('shows null for an Event from before 1.3 that was never set up (#144)', async () => {
