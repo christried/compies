@@ -159,7 +159,7 @@ describe('the Selection mode step', () => {
       await next(page, 3)
 
       expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('0')
-      expect(page.text()).toContain('Jede Partei hat gleich viele Vetos für das ganze Event.')
+      expect(page.text()).toContain('Jede Partei hat ihre Vetos für das ganze Event.')
       const html = page.html()
       expect(html.indexOf('Pool vorher zeigen')).toBeLessThan(html.indexOf('Vetos pro Partei'))
     })
