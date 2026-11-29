@@ -24,7 +24,7 @@ const FIRST = '2026-10-30T19:00:00.000Z'
 const STARTED = '2026-10-30T19:30:00.000Z'
 const ENDED = '2026-10-30T22:00:00.000Z'
 
-const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: notesFromLines(['Hausregel: keine Raketen']), price: null, archived: false }
+const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: notesFromLines(['Hausregel: keine Raketen']), price: null, storeUrl: null, archived: false }
 const kart: PoolGame = { ...halo, id: 'g-kart', name: 'Kart', notes: null }
 const pong: PoolGame = { ...halo, id: 'g-pong', name: 'Pong', notes: null }
 const schach: GameView = { ...halo, id: 'g-schach', name: 'Schach', notes: null, updatedAt: '2026-01-15T10:00:00.000Z', tags: [], archived: false, price: null }
@@ -989,7 +989,7 @@ describe('the game dialog from the Round tiles (#443, #444)', () => {
   })
 
   it('opens a Member\'s Round tile as a dialog with the facts and without Tags and Notes, though hostGames were handed in (#444)', async () => {
-    const game: PoolGame = { ...halo, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' } }
+    const game: PoolGame = { ...halo, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: null }
     const { slug } = serveRunning({ host: false, rounds: [round('r1', game, halo.notes!)], hostGames })
     const stage = await mount(slug)
 

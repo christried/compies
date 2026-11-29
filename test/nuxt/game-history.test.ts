@@ -16,7 +16,7 @@ import { tooltipOf } from './tooltip'
 // and Score; the open Rounds as dashed rows after them, without a number. The Host's history (`corrections`, #275) gives every numbered row a pencil that opens
 // the result sheet on that Result; without `corrections` (a Member, a finished Event) there is no button and no sheet.
 
-const game = (name: string, price: GamePrice | null = null): RoundGame => ({ id: `g-${name}`, name, imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price })
+const game = (name: string, price: GamePrice | null = null): RoundGame => ({ id: `g-${name}`, name, imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price, storeUrl: null })
 const named = (names: (string | null)[]): BoardTeam[] => names.map((name, index) => ({ position: index + 1, name }))
 const three = named(['Wilde Gurken', 'Die Füchse', null])
 const line = (team: number, place: number, points: number, score: string | null = null): ResultLineView => ({ team, place, points, score })

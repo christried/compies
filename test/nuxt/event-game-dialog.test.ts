@@ -21,7 +21,7 @@ const STOP = '2026-10-30T19:45:10.000Z'
 const iso = (ms: number) => new Date(ms).toISOString()
 
 const PRICE = { cents: 1999, source: 'steam' as const, checkedAt: '2026-11-03T10:00:00.000Z' }
-const base: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: ['teams'], notes: notesFromLines(['Hausregel: keine Raketen']), price: null, archived: false }
+const base: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: ['teams'], notes: notesFromLines(['Hausregel: keine Raketen']), price: null, storeUrl: null, archived: false }
 const pong: PoolGame = { ...base, id: 'g-pong', name: 'Pong', notes: null }
 const kart: PoolGame = { ...base, id: 'g-kart', name: 'Kart', notes: notesFromLines(['Kart-Notizen']), price: PRICE }
 // A game set from the library: it is in no pool.
@@ -73,7 +73,7 @@ function serveHost(host: boolean, phase: 'running' | 'finished' = 'running', lea
     settings: { ...defaultSettings(), selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 0 },
     runningSessionId: `session-${slug}-0`,
     // A Member sees the pool tiles only with the preview on: the faces here.
-    pool: host ? games.map(game => ({ ...game, notes: gameNotesOf(game) })) : games.map(({ id, name, imageUrl, youtubeId, price, playersMin, playersMax, suitabilities }) => ({ id, name, imageUrl, youtubeId, price, playersMin, playersMax, suitabilities })),
+    pool: host ? games.map(game => ({ ...game, notes: gameNotesOf(game) })) : games.map(({ id, name, imageUrl, youtubeId, price, storeUrl, playersMin, playersMax, suitabilities }) => ({ id, name, imageUrl, youtubeId, price, storeUrl, playersMin, playersMax, suitabilities })),
     // The Round's own Notes are the Host's: the server leaves them out of a Member's read.
     rounds: host ? [round('r1', base, gameNotesOf(base) ?? undefined), round('r2', schach, gameNotesOf(schach) ?? undefined)] : [round('r1', base), round('r2', schach)],
     wheel,
