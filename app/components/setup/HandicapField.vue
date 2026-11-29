@@ -22,7 +22,8 @@ function toggle(value: boolean) {
 const rows = computed(() => (draft.value.settings.handicap ?? []).map((allowance, index) => {
   const position = index + 1
   const name = teamNameAt(props.locks?.teams ?? [], position, t)
-  const floor = Math.max(VETO_ALLOWANCE_MIN, props.locks?.floors?.handicap[index] ?? VETO_ALLOWANCE_MIN)
+  // floorsAt gives each saved team's floor ready (the Vetoes it has cast, never below 0); a team the Format step just added has none.
+  const floor = props.locks?.floors?.handicap[index] ?? VETO_ALLOWANCE_MIN
   return {
     index,
     position,
