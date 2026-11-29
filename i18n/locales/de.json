@@ -1959,7 +1959,7 @@
     "gameNotesInvalid": "Die Notizen sind zu lang.",
     "tagsInvalid": "Höchstens 8 Tags mit je höchstens 20 Zeichen, keiner doppelt.",
     "priceInvalid": "Der Preis braucht eine Quelle und einen Betrag von 0,01 € bis 999,99 €. Bei Free-to-play und Abo gibt es keinen Betrag.",
-    "storeUrlInvalid": "Der Link zum Shop braucht https:// und höchstens 500 Zeichen.",
+    "storeUrlInvalid": "Der Link zum Shop braucht https:// und höchstens {max} Zeichen.",
     "imageTooLarge": "Das Bild ist zu groß.",
     "imageNotWebp": "Das Bild muss ein WebP sein.",
     "imageUnsupported": "Das Bild hat nicht die richtige Größe oder ist animiert.",
