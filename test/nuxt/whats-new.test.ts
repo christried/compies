@@ -13,8 +13,6 @@ import { kitty, signInAs } from './auth'
 const { fixture } = vi.hoisted(() => ({
   fixture: `# Changelog
 
-## [Unreleased]
-
 ## [1.4.0] - 2026-11-20 – Teams
 
 ### Neu

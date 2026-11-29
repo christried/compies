@@ -3,7 +3,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { activity, eventMembers, events, pollSlots, sessions, users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
-import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, signRoomCall } from '../../shared/room-auth'
 import { createTestApp, sendVia, type TestRequest } from './app'
 import { TEST_SETTINGS } from './fixtures'
 import { createTestDb, resetDatabase } from './harness'
@@ -11,7 +10,7 @@ import { hostEndsSession, hostEntersResult, hostFinishes, hostSets, setUpEvent, 
 import { stubAuthEnv } from './sign-in'
 
 // Deleting an Event (#333, spec #332, GLOSSARY: Deleted Event): the Host's soft delete through `changeEvent`. It sets the deleted mark and
-// writes nothing else; every read of the Event, the invite routes, Home and the deploy check then ignore it (ADR 0006, ADR 0013).
+// writes nothing else; every read of the Event, the invite routes and Home then ignore it (ADR 0006, ADR 0013).
 
 const host = { provider: 'discord', id: '1', name: 'Hostess', email: 'host@example.com', image: undefined } as const
 const member = { provider: 'discord', id: '2', name: 'Gast', email: 'member@example.com', image: undefined } as const
@@ -262,24 +261,6 @@ describe('deleting an Event', () => {
         const body = await response.json() as { events: { slug: string }[] }
         expect(body.events.map(row => row.slug)).toEqual([otherSlug])
       }
-    })
-
-    it('makes the deploy check ignore a deleted Event whose Session is dated today', async () => {
-      vi.stubEnv('ROOM_INTERNAL_SECRET', 'internal-secret')
-      vi.stubEnv('ROOM_INTERNAL_SECRET_PREVIOUS', 'old-internal-secret')
-      const game = await eventIn('date_set')
-      const ask = async () => {
-        const call = await signRoomCall('', 'internal-secret', Date.now())
-        return request('/api/internal/deploy-check', { headers: { [ROOM_CALL_TIMESTAMP_HEADER]: call.timestamp, [ROOM_CALL_SIGNATURE_HEADER]: call.signature } })
-      }
-
-      const blocked = await (await ask()).json() as { ok: boolean, reason: unknown }
-      expect(blocked.ok).toBe(false)
-
-      expect((await remove(game.hostCookie, game.slug)).status).toBe(200)
-
-      const allowed = await (await ask()).json() as { ok: boolean, reason: unknown }
-      expect(allowed).toMatchObject({ ok: true, reason: null })
     })
   })
 })
