@@ -1080,8 +1080,10 @@ describe('the edit page (#142)', () => {
     const page = await mountSuspended(EditPage, { route: `/bibliothek/${withClip.id}/bearbeiten` })
     await vi.waitFor(() => expect(page.find('h1').exists()).toBe(true))
 
-    expect(page.get('h1').text()).toBe('Counter-Strike 2')
-    expect(page.get('h1').element.parentElement!.children).toHaveLength(1)
+    // The game's name is in the breadcrumb (#815), so the h1 names the page and no kicker stands above it.
+    expect(page.get('h1').text()).toBe('Spiel bearbeiten')
+    expect(page.get('h1').element.previousElementSibling!.matches('nav[aria-label="Zurück"]')).toBe(true)
+    expect(page.get('nav[aria-label="Du bist hier"]').text()).toContain('Counter-Strike 2')
     expect((field(page, 'Titel').element as HTMLInputElement).value).toBe('Counter-Strike 2')
     expect(page.get('button[type="submit"]').text()).toContain('Speichern')
   })
