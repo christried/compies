@@ -503,6 +503,7 @@ describe('the stepper', () => {
         pool: [],
         settings: {
           format: 'teams',
+          handicap: null,
           teamCount: 4,
           teamSize: 2,
           gameCount: 6,

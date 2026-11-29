@@ -91,10 +91,11 @@ describe('changing the settings of an Event (#147)', () => {
     return (await testDb.db.select().from(eventPoolGames).where(eq(eventPoolGames.eventId, id))).map(entry => entry.gameId)
   }
 
-  const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 3 }
+  // The Handicap is off, as every case here leaves it (#817: its own cases are in vetoes.test.ts).
+  const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 3, handicap: null }
   /** What a Host pick Event created from TEST_SETTINGS stores: the Pool preview defaults to on (#225). */
   // The payload leaves the Veto allowance unchosen: Host pick stores its 0 (#816).
-  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, vetoAllowance: 0, poolPreview: true }
+  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, vetoAllowance: 0, handicap: null, poolPreview: true }
 
   describe('before the first Session', () => {
     it('stores a new Game count, Team size, Veto allowance and Hidden wheel, and answers with the new settings', async () => {

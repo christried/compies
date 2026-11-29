@@ -116,7 +116,7 @@ describe('gameTaken (F14)', () => {
 })
 
 describe('the Game count floor', () => {
-  const facts = { playersPerTeam: [2, 3], roundsStarted: 4, vetoesSpent: 0 }
+  const facts = { playersPerTeam: [2, 3], roundsStarted: 4, vetoesCast: [] }
 
   it('is the Rounds started', () => {
     expect(floorsAt(facts, 2).gameCount).toBe(4)
@@ -232,19 +232,41 @@ describe('spinRejection', () => {
 
 describe('Vetoes left', () => {
   it('is the Veto allowance plus the Bonus Vetoes of the Party, minus the Vetoes it cast', () => {
-    const ledger = { allowance: 3, teamCount: 3, bonusTeams: [2, 2], castTeams: [1, 2, 2, 2] }
+    const ledger = { allowances: [3, 3, 3], bonusTeams: [2, 2], castTeams: [1, 2, 2, 2] }
 
     expect(vetoesLeftByParty(ledger)).toEqual([2, 2, 3])
   })
 
   it('counts every Veto cast, settled or not: a Veto spent in a put-back Round stays spent', () => {
     // The ledger knows team numbers only: which draw or Round a Veto sits in does not change what it spent.
-    expect(vetoesLeftByParty({ allowance: 2, teamCount: 2, bonusTeams: [], castTeams: [1, 1] })).toEqual([0, 2])
+    expect(vetoesLeftByParty({ allowances: [2, 2], bonusTeams: [], castTeams: [1, 1] })).toEqual([0, 2])
   })
 
-  it('has none without an allowance (Host pick) and never drops below zero', () => {
-    expect(vetoesLeftByParty({ allowance: null, teamCount: 2, bonusTeams: [], castTeams: [] })).toEqual([0, 0])
-    expect(vetoesLeftByParty({ allowance: 1, teamCount: 1, bonusTeams: [], castTeams: [1, 1] })).toEqual([0])
+  it('has none at an allowance of 0, never drops below zero, and has no Parties without allowances', () => {
+    expect(vetoesLeftByParty({ allowances: [0, 0], bonusTeams: [], castTeams: [] })).toEqual([0, 0])
+    expect(vetoesLeftByParty({ allowances: [1], bonusTeams: [], castTeams: [1, 1] })).toEqual([0])
+    expect(vetoesLeftByParty({ allowances: [], bonusTeams: [], castTeams: [] })).toEqual([])
+  })
+
+  describe('with a Handicap (#817)', () => {
+    it('counts each Party from its own allowance', () => {
+      expect(vetoesLeftByParty({ allowances: [0, 2, 5], bonusTeams: [], castTeams: [] })).toEqual([0, 2, 5])
+    })
+
+    it('puts the Bonus Vetoes on top of each Party\'s own number and takes its casts off', () => {
+      // Team 1: 0 + 2 Bonus - 1 cast. Team 2: 4 + 0 - 3. Team 3: 1 + 1 - 0.
+      const ledger = { allowances: [0, 4, 1], bonusTeams: [1, 1, 3], castTeams: [1, 2, 2, 2] }
+
+      expect(vetoesLeftByParty(ledger)).toEqual([1, 1, 2])
+    })
+
+    it('leaves a Party at 0 without a Veto while another has some, and the window opens for that one', () => {
+      const left = vetoesLeftByParty({ allowances: [0, 1], bonusTeams: [], castTeams: [] })
+
+      expect(left).toEqual([0, 1])
+      expect(opensWindow(left)).toBe(true)
+      expect(opensWindow(vetoesLeftByParty({ allowances: [0, 1], bonusTeams: [], castTeams: [2] }))).toBe(false)
+    })
   })
 })
 
@@ -427,7 +449,7 @@ describe('the pool warning (#234)', () => {
 
   it('under Host pick adds the Vetoes left of every Party, as under the Lucky Wheel (#816)', () => {
     // Host pick, allowance 2 for both Parties, one Veto of team 2 cast: 2 + 1 left on top of the four Rounds still to start.
-    const vetoesLeft = vetoesLeftByParty({ allowance: 2, teamCount: 2, bonusTeams: [], castTeams: [2] })
+    const vetoesLeft = vetoesLeftByParty({ allowances: [2, 2], bonusTeams: [], castTeams: [2] })
 
     expect(poolWarning({ left: 6, gameCount: 5, roundsStarted: 1, roundsWaiting: 0, vetoesLeft })).toEqual({ needed: 7, have: 6 })
     expect(poolWarning({ left: 7, gameCount: 5, roundsStarted: 1, roundsWaiting: 0, vetoesLeft })).toBeNull()
@@ -440,11 +462,20 @@ describe('the pool warning (#234)', () => {
 
   it('counts Bonus Vetoes with the Vetoes left, cast ones spent', () => {
     // Allowance 1 for both Parties, two Bonus Vetoes for team 2, one Veto of team 1 cast: team 1 has 0 left, team 2 has 4.
-    const vetoesLeft = vetoesLeftByParty({ allowance: 1, teamCount: 2, bonusTeams: [2, 2, 2], castTeams: [1] })
+    const vetoesLeft = vetoesLeftByParty({ allowances: [1, 1], bonusTeams: [2, 2, 2], castTeams: [1] })
 
     expect(vetoesLeft).toEqual([0, 4])
     expect(poolWarning({ left: 5, gameCount: 3, roundsStarted: 0, roundsWaiting: 0, vetoesLeft })).toEqual({ needed: 7, have: 5 })
     expect(poolWarning({ left: 7, gameCount: 3, roundsStarted: 0, roundsWaiting: 0, vetoesLeft })).toBeNull()
+  })
+
+  it('adds up the Parties\' own numbers under a Handicap (#817)', () => {
+    // Handicap 0, 3 and 1, a Bonus Veto for team 1, one Veto of team 2 cast: 1 + 2 + 1 left on top of the three Rounds still to start.
+    const vetoesLeft = vetoesLeftByParty({ allowances: [0, 3, 1], bonusTeams: [1], castTeams: [2] })
+
+    expect(vetoesLeft).toEqual([1, 2, 1])
+    expect(poolWarning({ left: 6, gameCount: 4, roundsStarted: 1, roundsWaiting: 0, vetoesLeft })).toEqual({ needed: 7, have: 6 })
+    expect(poolWarning({ left: 7, gameCount: 4, roundsStarted: 1, roundsWaiting: 0, vetoesLeft })).toBeNull()
   })
 
   it('counts a Round waiting for a respin as not started, so it needs its game again', () => {

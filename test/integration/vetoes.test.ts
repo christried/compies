@@ -67,13 +67,13 @@ describe('Vetoes', () => {
   /**
    * A Running Session of a Lucky Wheel Event with two Parties of two (One and Two in team 1, Three and Four in team 2), a Member
    * who took no seat and one on the Stands, an outsider who is no Member, and four games in the Game pool. The Veto allowance is
-   * `allowance` per Party, the Game count `gameCount`, the Selection mode `mode` (#816: Host pick has Vetoes too).
+   * `allowance` per Party, the Game count `gameCount`, the Selection mode `mode` (#816: Host pick has Vetoes too). With `handicap` each Party has its own number (#817).
    */
-  async function running({ allowance = 2, gameCount = 10, hiddenWheel = false, clip = {}, mode = 'lucky_wheel' }: { allowance?: number, gameCount?: number, hiddenWheel?: boolean, clip?: { youtubeId?: string, clipStart?: number, clipLength?: number }, mode?: 'lucky_wheel' | 'admin_pick' } = {}) {
+  async function running({ allowance = 2, handicap, gameCount = 10, hiddenWheel = false, clip = {}, mode = 'lucky_wheel' }: { allowance?: number, handicap?: number[], gameCount?: number, hiddenWheel?: boolean, clip?: { youtubeId?: string, clipStart?: number, clipLength?: number }, mode?: 'lucky_wheel' | 'admin_pick' } = {}) {
     const event = await startRunningEvent(rig, {
       host, players: people, outsiders: { outsider },
       seats: [['one', 1], ['two', 1], ['three', 2], ['four', 2], ['stands', 'stands']] as const,
-      settings: { teamSize: 2, gameCount, selectionMode: mode, vetoAllowance: allowance, ...(mode === 'lucky_wheel' ? { hiddenWheel } : {}) },
+      settings: { teamSize: 2, gameCount, selectionMode: mode, vetoAllowance: allowance, ...(handicap ? { handicap } : {}), ...(mode === 'lucky_wheel' ? { hiddenWheel } : {}) },
       quiet: 'room-and-feed',
       games: [
         { key: 'halo', pool: true, values: { ...clip, name: 'Halo', priceCents: 1999, priceSource: 'steam', priceCheckedAt: new Date('2026-11-03T10:00:00.000Z') } },
@@ -1310,6 +1310,147 @@ describe('Vetoes', () => {
       const party = await running({ allowance: 3 })
 
       expect((await read(party)).settingsFloors?.vetoAllowance).toBe(0)
+    })
+  })
+
+  describe('with a Handicap (#817)', () => {
+    const save = (party: Party, settings: Record<string, unknown>) => send('PATCH', `/api/e/${party.slug}/settings`, party.hostCookie, { settings })
+    const grant = (party: Party, team: number) => send('POST', `/api/e/${party.slug}/bonus-vetoes`, party.hostCookie, { team })
+
+    /** Spins, lets `cookie`'s Party cast at the stop and moves past the window's end, so the cast counts and the Round waits for its respin. */
+    async function vetoed(party: Party, cookie: string) {
+      const { drawId } = await spun(party)
+      clock.advance(STOP)
+      expect((await cast(party, drawId, cookie)).status).toBe(200)
+      clock.advance(SPIN_WINDOW_MS)
+      await read(party)
+    }
+
+    it('gives each Party its own number: a Party at 0 cannot veto while another can', async () => {
+      const party = await running({ allowance: 2, handicap: [0, 1] })
+
+      const { drawId } = await spun(party)
+      clock.advance(STOP)
+
+      expect((await read(party, party.cookies.one)).wheel!.vetoes).toMatchObject({ left: [0, 1], own: { team: 1, cast: false, rejection: 'no_vetoes_left' } })
+      expect((await read(party, party.cookies.three)).wheel!.vetoes).toMatchObject({ left: [0, 1], own: { team: 2, cast: false, rejection: null } })
+      expect(await errorOf(await cast(party, drawId, party.cookies.one))).toEqual({ status: 409, code: 'no_vetoes_left' })
+      expect((await cast(party, drawId, party.cookies.three)).status).toBe(200)
+      clock.advance(SPIN_WINDOW_MS)
+      expect((await read(party, party.cookies.one)).wheel!.vetoes).toMatchObject({ left: [0, 0], revealed: [{ team: 2 }] })
+    })
+
+    it('opens the Veto window when any Party has a Veto left, and none once the last one is cast', async () => {
+      const party = await running({ allowance: 0, handicap: [0, 1] })
+
+      await vetoed(party, party.cookies.three)
+      await spun(party)
+
+      expect(await drawRows()).toMatchObject([{ vetoEndsAt: new Date(iso(END)), outcome: 'vetoed' }, { vetoEndsAt: null }])
+    })
+
+    it('works under Host pick: the window opens for the one Party that has a Veto, the other cannot cast', async () => {
+      const party = await running({ mode: 'admin_pick', allowance: 0, handicap: [1, 0] })
+
+      expect((await set(party, party.games[0]!.id, true)).status).toBe(200)
+      const [row] = await drawRows()
+
+      expect(row).toMatchObject({ kind: 'set', vetoEndsAt: new Date(iso(WINDOW_MS)), outcome: null })
+      expect(await errorOf(await cast(party, row!.id, party.cookies.three))).toEqual({ status: 409, code: 'no_vetoes_left' })
+      expect((await cast(party, row!.id, party.cookies.one)).status).toBe(200)
+    })
+
+    it('puts a Bonus Veto on top of the Party\'s own number', async () => {
+      const party = await running({ allowance: 2, handicap: [0, 3] })
+
+      expect((await grant(party, 1)).status).toBe(200)
+      const { drawId } = await spun(party)
+      clock.advance(STOP)
+
+      expect((await read(party, party.cookies.one)).wheel!.vetoes).toMatchObject({ left: [1, 3] })
+      expect((await cast(party, drawId, party.cookies.one)).status).toBe(200)
+    })
+
+    it('stores the numbers of a save and reads them to the Host and, the Event running, to the Players', async () => {
+      const party = await running({ allowance: 2 })
+
+      const response = await save(party, { handicap: [1, 4] })
+
+      expect(response.status).toBe(200)
+      expect((await response.json() as { settings: unknown }).settings).toMatchObject({ vetoAllowance: 2, handicap: [1, 4] })
+      expect((await testDb.db.select().from(events).where(eq(events.id, party.eventId)))[0]).toMatchObject({ vetoAllowance: 2, handicap: [1, 4] })
+      expect((await read(party)).settings).toMatchObject({ vetoAllowance: 2, handicap: [1, 4] })
+      expect((await read(party, party.cookies.one)).settings).toMatchObject({ vetoAllowance: 2, handicap: [1, 4] })
+    })
+
+    it('returns every Party to the common number when the Handicap is turned off', async () => {
+      const party = await running({ allowance: 2, handicap: [0, 5] })
+
+      expect((await save(party, { handicap: null })).status).toBe(200)
+      await spun(party)
+      clock.advance(STOP)
+
+      expect((await read(party)).settings).toMatchObject({ vetoAllowance: 2, handicap: null })
+      expect((await read(party, party.cookies.one)).wheel!.vetoes).toMatchObject({ left: [2, 2] })
+    })
+
+    it('refuses a save while a game is drawn, for one team\'s number and for turning it on or off, and takes it once the draw is over', async () => {
+      const party = await running({ allowance: 2, handicap: [1, 4] })
+      await spun(party)
+
+      expect(await errorOf(await save(party, { handicap: [1, 5] }))).toEqual({ status: 409, code: 'locked_while_drawn' })
+      expect(await errorOf(await save(party, { handicap: null }))).toEqual({ status: 409, code: 'locked_while_drawn' })
+      clock.advance(STOP)
+      expect(await errorOf(await save(party, { handicap: [1, 5] })), 'the Veto window runs').toEqual({ status: 409, code: 'locked_while_drawn' })
+      expect((await save(party, { handicap: [1, 4], gameCount: 9 })).status, 'the numbers as they are').toBe(200)
+      expect((await read(party)).settings).toMatchObject({ handicap: [1, 4] })
+
+      clock.advance(SPIN_WINDOW_MS)
+      expect((await save(party, { handicap: [1, 5] })).status).toBe(200)
+      expect((await read(party)).settings).toMatchObject({ handicap: [1, 5] })
+    })
+
+    it('refuses turning the Handicap on while a game is drawn', async () => {
+      const party = await running({ allowance: 2 })
+      await spun(party)
+
+      expect(await errorOf(await save(party, { handicap: [2, 2] }))).toEqual({ status: 409, code: 'locked_while_drawn' })
+    })
+
+    it('refuses a number below what its Party has cast, each Party against its own casts, and tells the Host each floor', async () => {
+      const party = await running({ allowance: 2, handicap: [1, 4] })
+      await vetoed(party, party.cookies.three)
+      await vetoed(party, party.cookies.four)
+
+      expect((await read(party)).settingsFloors).toMatchObject({ vetoAllowance: 2, handicap: [0, 2] })
+      expect(await errorOf(await save(party, { handicap: [1, 1] }))).toEqual({ status: 409, code: 'veto_allowance_below_spent' })
+      expect((await read(party)).settings).toMatchObject({ handicap: [1, 4] })
+      expect((await save(party, { handicap: [0, 2] })).status).toBe(200)
+    })
+
+    it('refuses turning the Handicap off onto a common number below the highest cast count', async () => {
+      const party = await running({ allowance: 1, handicap: [1, 4] })
+      await vetoed(party, party.cookies.three)
+      await vetoed(party, party.cookies.four)
+
+      expect(await errorOf(await save(party, { handicap: null }))).toEqual({ status: 409, code: 'veto_allowance_below_spent' })
+      expect((await save(party, { handicap: null, vetoAllowance: 2 })).status).toBe(200)
+      expect((await read(party)).settings).toMatchObject({ vetoAllowance: 2, handicap: null })
+    })
+
+    it('refuses numbers out of range and a list that is not one number per team', async () => {
+      const party = await running({ allowance: 2 })
+
+      expect(await errorOf(await save(party, { handicap: [1, 10] }))).toEqual({ status: 400, code: 'veto_allowance_range' })
+      expect(await errorOf(await save(party, { handicap: [1, 2, 3] }))).toEqual({ status: 400, code: 'invalid_settings' })
+      expect(await errorOf(await save(party, { handicap: [1] }))).toEqual({ status: 400, code: 'invalid_settings' })
+    })
+
+    it('adds up the Parties\' numbers in the Host\'s pool warning', async () => {
+      // Four games in the pool, Game count 2: with 0 + 2 Vetoes the pool is exactly enough, with 0 + 3 one game short.
+      expect((await read(await running({ gameCount: 2, allowance: 9, handicap: [0, 2] }))).setGame!.poolWarning).toBeNull()
+      await resetDatabase(testDb.db)
+      expect((await read(await running({ gameCount: 2, allowance: 0, handicap: [0, 3] }))).setGame!.poolWarning).toEqual({ needed: 5, have: 4 })
     })
   })
 })
