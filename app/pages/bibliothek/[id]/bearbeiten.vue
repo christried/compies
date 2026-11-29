@@ -12,6 +12,14 @@ const id = computed(() => String(route.params.id))
 const { viewer, game, status, error, refresh, missing } = useLibraryGame(id)
 useHead({ title: () => game.value?.name ?? t('library.edit') })
 
+// The breadcrumb (#815): „Bibliothek › {game} › Bearbeiten“, the game left out while it loads or failed to load. The name is in the trail, so the h1
+// names the page („Spiel bearbeiten“, 22-breadcrumbs § Page heads).
+const crumbs = computed(() => [
+  { label: t('nav.library'), to: '/bibliothek' },
+  ...(game.value ? [{ label: game.value.name, to: `/bibliothek/${game.value.id}`, name: true }] : []),
+  { label: t('breadcrumb.edit') },
+])
+
 async function onSaved(saved: GameView) {
   toast({ tone: 'success', text: t('library.saveDone') })
   await Promise.all([refreshGameLibrary(), refreshNuxtData(libraryGameKey(id.value))])
@@ -33,10 +41,7 @@ async function onSaved(saved: GameView) {
     no-tabs
   >
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-[18px]">
-      <BackLink
-        to="/bibliothek"
-        :label="t('nav.library')"
-      />
+      <PageBreadcrumb :crumbs="crumbs" />
 
       <FullScreenState
         v-if="error"
@@ -53,11 +58,9 @@ async function onSaved(saved: GameView) {
       </FullScreenState>
 
       <template v-else-if="game">
-        <div class="flex flex-col gap-0.5">
-          <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
-            {{ game.name }}
-          </h1>
-        </div>
+        <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
+          {{ t('library.editTitle') }}
+        </h1>
 
         <GameForm
           :key="game.id"

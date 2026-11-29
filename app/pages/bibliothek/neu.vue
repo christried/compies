@@ -45,10 +45,7 @@ async function onSavedAndNext(game: GameView) {
     no-tabs
   >
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-[18px]">
-      <BackLink
-        to="/bibliothek"
-        :label="t('nav.library')"
-      />
+      <PageBreadcrumb :crumbs="[{ label: t('nav.library'), to: '/bibliothek' }, { label: t('breadcrumb.newGame') }]" />
       <div class="flex flex-col gap-0.5">
         <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
           {{ t('gameEdit.title') }}

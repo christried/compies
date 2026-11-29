@@ -1013,8 +1013,15 @@
     "offer": "{amount} € bei {source}",
     "line": "{offer} · Stand {day}"
   },
+  "breadcrumb": {
+    "label": "Du bist hier",
+    "edit": "Bearbeiten",
+    "newGame": "Neues Spiel",
+    "settings": "Einstellungen"
+  },
   "library": {
     "title": "Bibliothek",
+    "editTitle": "Spiel bearbeiten",
     "search": "Spiele suchen",
     "filterPlayers": "Spielerzahl",
     "filterSuitability": "Passt zu",
@@ -1295,7 +1302,6 @@
     "setupHeading": "Event einrichten",
     "save": "Speichern",
     "saved": "Gespeichert.",
-    "back": "Zurück zum Event",
     "locked": "Gesperrt, seit die erste Session läuft: Schon gespielte Spiele behalten ihre Regeln.",
     "lockedDrawing": "Gesperrt, solange ein Spiel gezogen wird: Pseudo-Games und Vetos lassen sich wieder ändern, sobald das Spiel feststeht.",
     "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern."
