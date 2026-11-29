@@ -72,16 +72,21 @@ describe('notes.css (#729)', () => {
     expect(rule('.cp-note em')).toContain('font-style: italic')
   })
 
-  it('draws a link in info-fg, 650, underlined 2 px at an offset of 3 px, and darker with a 3 px underline on hover', () => {
-    const block = rule('.cp-note a')
+  it('draws a link in info-fg, 650, underlined 2 px at an offset of 3 px, and darker with a 3 px underline on hover, in a note and as `.cp-link` outside one (#1025)', () => {
+    const block = rule('.cp-note a, .cp-link')
 
     expect(block).toContain('color: var(--cp-info-fg)')
     expect(block).toContain('font-weight: 650')
     expect(block).toContain('text-decoration-thickness: 2px')
     expect(block).toContain('text-underline-offset: 3px')
     expect(block).toContain('overflow-wrap: anywhere')
-    expect(rule('.cp-note a:hover')).toContain('color: var(--cp-ink)')
-    expect(rule('.cp-note a:hover')).toContain('text-decoration-thickness: 3px')
+    expect(rule('.cp-note a:hover, .cp-link:hover')).toContain('color: var(--cp-ink)')
+    expect(rule('.cp-note a:hover, .cp-link:hover')).toContain('text-decoration-thickness: 3px')
+  })
+
+  it('sizes the arrow by the size of the note, and 12 px outside a note (#1025)', () => {
+    expect(rule('.cp-note-arrow')).toContain('width: var(--note-ic, 12px)')
+    expect(rule('.cp-note-arrow')).toContain('height: var(--note-ic, 12px)')
   })
 
   it('keeps the first block flush at the top and the last at the bottom', () => {

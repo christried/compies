@@ -2,9 +2,6 @@ import type { PoolGameFace } from './game'
 
 // The Game share (#715, spec #1042, GLOSSARY: Game share): games a Host offers from their Game library through a link, until they end it.
 
-/** The most games one Game share takes; far above any real library, it only bounds the request. */
-export const GAME_SHARE_GAMES_MAX = 2000
-
 /** The length of a Game share's token: base62, so 16 characters are about 95 bits, and the link carries nothing else to guess. */
 export const GAME_SHARE_TOKEN_LENGTH = 16
 
@@ -34,13 +31,13 @@ export interface GameShareOwner {
 }
 
 /**
- * The read of a Game share's page (#1044, spec #1042 § Game share): for a User with the Host permission the owner and the offered games that are not
- * Archived, each as a Member may see it (no Game notes, no Tags), by name, and whether the share is the viewer's own (#1045: they see what the receiver
- * will, and take nothing). A User without the Host permission gets neither, not even the owner (#1046).
+ * The read of a Game share's page (#1044, spec #1042 § Game share), by `kind`: for a User with the Host permission the owner and the offered games that
+ * are not Archived, each as a Member may see it (no Game notes, no Tags), by name; `receiver` takes from it, `owner` is the viewer whose share it is
+ * (#1045: they see what the receiver will, and take nothing). `no_host`, a User without the Host permission, gets neither, not even the owner (#1046).
  */
 export type GameShareView
-  = | { owner: GameShareOwner, games: PoolGameFace[], own: boolean }
-    | { owner: null, games: null }
+  = | { kind: 'receiver' | 'owner', owner: GameShareOwner, games: PoolGameFace[] }
+    | { kind: 'no_host', owner: null, games: null }
 
 /** The answer of an add from a Game share (#1044): how many copies the receiver's library got. */
 export interface GameShareAdded {

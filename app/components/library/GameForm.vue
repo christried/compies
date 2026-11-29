@@ -6,7 +6,7 @@ import { editClipField, openClipFields, type ClipField } from '~/utils/library/c
 import type { PriceDraft } from '~/utils/library/price'
 import { isApplePlatform } from '~/utils/common/platform'
 import {
-  CLIP_LENGTH_DEFAULT, CLIP_LENGTH_MAX, GAME_NAME_MAX, GAME_NOTES_MAX, SUITABILITIES, clipTime, gameNameProblem,
+  CLIP_LENGTH_DEFAULT, CLIP_LENGTH_MAX, GAME_NAME_MAX, GAME_NOTES_MAX, STORE_URL_MAX, SUITABILITIES, clipTime, gameNameProblem,
   gameNotesProblem, parseGameInput, parsePlayerCount, sameNameGame, type GameTag,
   type GameView, type Suitability,
 } from '~~/shared/game'
@@ -68,8 +68,9 @@ const notesOver = ref(false)
 // The Price (#337, #361): the Price the field writes as the User types, and the one blocker the field reports.
 const price = ref<PriceDraft>(props.game?.price ? { cents: props.game.price.cents, source: props.game.price.source } : null)
 const priceError = ref<string | null>(null)
-// The Store link as typed (#1025): it sits in the Price group, whose one blocker (priceError) carries its problem too.
+// The Store link as typed (#1025): it sits in the fieldset „Preis“ with a line of its own, and its problem is a blocker of its own.
 const storeUrl = ref(props.game?.storeUrl ?? '')
+const storeUrlError = ref<string | null>(null)
 // „A save was tried“ (#797): the fields show their messages red after it, through the shared flag; the reason beside the button too.
 const { attempted, attempt } = provideFormAttempt()
 const saving = ref(false)
@@ -153,6 +154,7 @@ const blockerReason = computed<{ text: string, immediate: boolean } | null>(() =
   if (fromError.value || toError.value) return later(t('error.playersInvalid'))
   if (notesBlocked.value) return { text: t('notesEditor.saveBlocked'), immediate: true }
   if (priceError.value) return later(priceError.value)
+  if (storeUrlError.value) return later(storeUrlError.value)
   const clip = startError.value ?? endError.value ?? lengthError.value
   return clip ? later(clip) : null
 })
@@ -244,7 +246,8 @@ async function save(next: boolean) {
     else emit('saved', saved)
   }
   catch (error) {
-    failure.value = t(apiErrorKey(error))
+    // The one placeholder of the save's reasons: the Store link's limit (#1025).
+    failure.value = t(apiErrorKey(error), { max: STORE_URL_MAX })
     // Only a failed save frees the form. After a success it stays locked until the page has left or the form is replaced:
     // the emit does not wait for the page, and a second save in that moment would create the game twice (#573).
     saving.value = false
@@ -423,6 +426,7 @@ function onShortcut(event: KeyboardEvent) {
           :stored="game?.price ?? null"
           :game-id="game?.id"
           @error="priceError = $event"
+          @store-url-error="storeUrlError = $event"
           @failure="failure = $event"
         />
 

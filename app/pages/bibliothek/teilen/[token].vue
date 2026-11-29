@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Check, ChevronRight, Plus } from '@lucide/vue'
+import { ChevronRight } from '@lucide/vue'
 import { apiErrorKey } from '~/utils/common/api-error'
+import { GAME_CARD_GRID } from '~/utils/library/game-grid'
 import { sameNameGame } from '~~/shared/game'
 import type { GameShareAdded, GameShareView } from '~~/shared/game-share'
 
@@ -10,7 +11,8 @@ import type { GameShareAdded, GameShareView } from '~~/shared/game-share'
 // reference to their original, so a game taken before is marked by the same rule. „Zu meiner Bibliothek hinzufügen“ adds the ticked games in one write,
 // all or none, then the library opens; a refusal shows above the cards. Its other states (#1045, stories 35 to 38, 24): signed out, the route guard
 // sends the visitor through the sign-in and back here. A User without the Host permission gets a line that it is needed, and the read carries no game and
-// no owner. The owner of the link sees the games as the receiver does, with a line that it is theirs, and nothing to tick or add. An ended or unknown link,
+// no owner. The owner of the link sees the games as the receiver does, with a line that it is theirs, and nothing to tick or add. A share that offers no game now (all Archived)
+// shows a line in place of the cards and the button. An ended or unknown link,
 // and one whose owner has no Host permission now, answer 404 alike and show the page an invalid Invite link shows; any other failed read is a failed page
 // with a retry, as the app's other reads.
 const { t } = useI18n()
@@ -21,8 +23,8 @@ const { data: share, error, refresh } = useFetch<GameShareView>(() => `/api/game
 const invalid = computed(() => error.value?.statusCode === 404)
 const { games: library } = useGameLibrary()
 const offered = computed(() => share.value?.games ?? null)
-const own = computed(() => !!share.value?.owner && share.value.own)
-const noHost = computed(() => share.value?.games === null)
+const own = computed(() => share.value?.kind === 'owner')
+const noHost = computed(() => share.value?.kind === 'no_host')
 useHead({ title: () => (share.value?.owner ? t('gameShare.pageTitle', { name: share.value.owner.name }) : t('nav.library')) })
 
 /** The receiver's game of the same name, by 0.19's rule, for each offered game that has one. */
@@ -35,21 +37,16 @@ const owned = computed(() => {
   return map
 })
 
-const picked = ref<Set<string> | null>(null)
+const { picked, toggle, pick } = usePickedGames()
+const seeded = ref(false)
 // The first ticks once both lists are there: every offered game the receiver does not have yet.
 watchEffect(() => {
-  if (picked.value || !offered.value || !library.value) return
-  picked.value = new Set(offered.value.filter(game => !owned.value.has(game.id)).map(game => game.id))
+  if (seeded.value || !offered.value || !library.value) return
+  pick(offered.value.filter(game => !owned.value.has(game.id)).map(game => game.id))
+  seeded.value = true
 })
 
-function toggle(id: string) {
-  const next = new Set(picked.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  picked.value = next
-}
-
-const chosen = computed(() => (offered.value ?? []).filter(game => picked.value?.has(game.id)).map(game => game.id))
+const chosen = computed(() => (offered.value ?? []).filter(game => picked.value.has(game.id)).map(game => game.id))
 const busy = ref(false)
 const refusal = ref<string | null>(null)
 
@@ -62,15 +59,12 @@ async function take() {
     await navigateTo('/bibliothek')
   }
   catch (failure) {
-    refusal.value = apiErrorKey(failure)
+    refusal.value = apiErrorKey(failure, undefined, 'gameShareTake')
   }
   finally {
     busy.value = false
   }
 }
-
-// The grid wraps as many cards as fit from 600 px up, as the library's does; below it the cards are rows.
-const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:items-stretch sm:gap-3'
 </script>
 
 <template>
@@ -140,8 +134,15 @@ const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:item
         <NoticeBanner v-if="own">
           {{ t('gameShare.ownText') }}
         </NoticeBanner>
+        <!-- A share whose games are all Archived offers none: a line, and no empty list under a waiting button. -->
         <p
-          v-else
+          v-if="offered.length === 0"
+          class="m-0 text-[14px] text-pretty text-ink-2"
+        >
+          {{ t('gameShare.empty') }}
+        </p>
+        <p
+          v-else-if="!own"
           class="m-0 text-[14px] text-pretty text-ink-2"
         >
           {{ t('gameShare.pageText') }}
@@ -155,9 +156,10 @@ const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:item
         </NoticeBanner>
 
         <ul
+          v-if="offered.length > 0"
           :aria-label="t('gameShare.offered')"
           class="m-0 flex list-none flex-col gap-2 p-0"
-          :class="GRID"
+          :class="GAME_CARD_GRID"
         >
           <li
             v-for="game in offered"
@@ -180,20 +182,11 @@ const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:item
                   >
                     {{ t('gameShare.have') }}
                   </span>
-                  <IconButton
-                    v-if="picked?.has(game.id)"
-                    :icon="Check"
-                    :label="t('gameShare.remove', { name: game.name })"
-                    tone="success"
+                  <PickButton
+                    :name="game.name"
+                    :picked="picked.has(game.id)"
                     class="ml-auto"
-                    @click="toggle(game.id)"
-                  />
-                  <IconButton
-                    v-else
-                    :icon="Plus"
-                    :label="t('gameShare.add', { name: game.name })"
-                    class="ml-auto"
-                    @click="toggle(game.id)"
+                    @toggle="toggle(game.id)"
                   />
                 </div>
               </template>
@@ -202,7 +195,7 @@ const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:item
         </ul>
 
         <div
-          v-if="!own"
+          v-if="!own && offered.length > 0"
           class="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t-2 border-line-soft bg-paper py-3"
         >
           <AppButton

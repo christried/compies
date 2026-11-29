@@ -1080,6 +1080,9 @@ describe('Store link (#1025)', () => {
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
     expect(link.text()).toContain('(öffnet in neuem Tab)')
+    // The app's one external link (#1025): the look and the arrow of a link in the notes.
+    expect(link.classes()).toContain('cp-link')
+    expect(link.get('svg').classes()).toContain('cp-note-arrow')
     const price = page.findAll('li').find(item => item.text().includes('24,99 € bei Steam'))!
     expect(price.element.compareDocumentPosition(link.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

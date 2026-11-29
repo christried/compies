@@ -8,7 +8,8 @@ import {
 
 // The Price group of the game form (#337, #361; GLOSSARY: Price): the amount, the source, the „Stand“ line with
 // „Preis stimmt noch“, „Preis entfernen“, and the Store link (#1025), which is independent of the Price: any source or none takes one,
-// and „Preis entfernen“ leaves it. The form reads the link as typed through `v-model:store-url`; its problem joins the one blocker. It owns its inputs and its rules' wording; the form reads the Price
+// and „Preis entfernen“ leaves it. The form reads the link as typed through `v-model:store-url`; the link is no member of the amount and source
+// group (§ Copy): it has its own line under its field, and its problem reaches the form apart, through `storeUrlError`. It owns its inputs and its rules' wording; the form reads the Price
 // through `v-model` (the amount as typed, the source, null while neither is set) and the one blocker of the Price
 // through `error`, which carries the problems as they are: the form shows its reason after a try, and the fields show
 // their line only once touched or after a try, as one line under both (#797). The rules themselves are the shared ones (shared/game.ts). `failure` tells the form why the
@@ -24,6 +25,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   error: [message: string | null]
+  storeUrlError: [message: string | null]
   failure: [message: string | null]
 }>()
 
@@ -79,8 +81,9 @@ const storeUrlError = computed(() => {
   return undefined
 })
 
-const blocker = computed<string | null>(() => amountError.value ?? sourceError.value ?? storeUrlError.value ?? null)
+const blocker = computed<string | null>(() => amountError.value ?? sourceError.value ?? null)
 watch(blocker, message => emit('error', message), { flush: 'sync' })
+watch(storeUrlError, message => emit('storeUrlError', message ?? null), { flush: 'sync' })
 
 /** „Preis entfernen“ (#337): empties both fields; in edit mode nothing is deleted until the form's save sends `price: null`. */
 function removePrice() {

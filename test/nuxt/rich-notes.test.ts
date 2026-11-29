@@ -16,6 +16,9 @@ async function render(notes: NotesDoc, props: { headingLevel?: 'h3' | 'h4', size
   return mountSuspended(RichNotes, { props: { doc: notes, ...props } })
 }
 
+/** The text a link shows first: its first node with text (the link's text sits in a slot, whose fragment opens with an empty node). */
+const linkText = (anchor: Element) => [...anchor.childNodes].find(node => node.textContent !== '')?.textContent
+
 const link = (value: string, href: string) => paragraph(text(value, [{ type: 'link', attrs: { href } }]))
 
 describe('RichNotes (#728)', () => {
@@ -52,15 +55,15 @@ describe('RichNotes (#728)', () => {
 
     const [first, second] = page.findAll('a')
     expect(first!.attributes('href')).toBe('https://www.example.com/regeln')
-    expect(first!.element.firstChild?.textContent).toBe('example.com/regeln')
+    expect(linkText(first!.element)).toBe('example.com/regeln')
     expect(second!.attributes('href')).toBe('http://example.org/')
-    expect(second!.element.firstChild?.textContent).toBe('example.org/')
+    expect(linkText(second!.element)).toBe('example.org/')
   })
 
   it('keeps the text of a link whose text is not its address, scheme included (#729)', async () => {
     const page = await render(doc(link('https://example.com wie gesagt', 'https://example.com/')))
 
-    expect(page.get('a').element.firstChild?.textContent).toBe('https://example.com wie gesagt')
+    expect(linkText(page.get('a').element)).toBe('https://example.com wie gesagt')
   })
 
   it('draws one link, one arrow, for a link whose text nodes carry other marks (#729)', async () => {
@@ -124,7 +127,7 @@ describe('RichNotes (#728)', () => {
     const page = await render(doc(paragraph(text('Regeln', [{ type: 'link', attrs: { href: 'https://example.com/regeln' } }]))))
 
     const anchor = page.get('a')
-    expect(anchor.element.firstChild?.textContent).toBe('Regeln')
+    expect(linkText(anchor.element)).toBe('Regeln')
     expect(anchor.attributes('href')).toBe('https://example.com/regeln')
     expect(anchor.attributes('target')).toBe('_blank')
     // No nofollow: the spec (§ C) and the editor say noopener noreferrer (#729).
@@ -135,7 +138,7 @@ describe('RichNotes (#728)', () => {
     const url = `https://example.com/${'a'.repeat(100)}`
     const page = await render(doc(paragraph(text(url, [{ type: 'link', attrs: { href: url } }]))))
 
-    expect(page.get('a').element.firstChild?.textContent).toBe(url.replace('https://', ''))
+    expect(linkText(page.get('a').element)).toBe(url.replace('https://', ''))
     expect(page.get('a').attributes('href')).toBe(url)
     expect(page.element.className).toContain('[overflow-wrap:anywhere]')
   })
