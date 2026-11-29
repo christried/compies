@@ -26,7 +26,8 @@ const OWNER = { name: 'Hostess', image: 'https://example.com/Hostess.png' }
 let shareView: GameShareView = { owner: OWNER, games: [], own: false }
 let readStatus: number | null = null
 let library: GameView[] = []
-let refuse = false
+/** The add's refusal, its status and code; null adds. */
+let refuse: [number, string] | null = null
 const added = vi.fn()
 
 registerEndpoint(`/api/game-shares/${TOKEN}`, {
@@ -43,7 +44,7 @@ registerEndpoint(`/api/game-shares/${TOKEN}/add`, {
   handler: async (event) => {
     const body = await readBody(event)
     added(body)
-    if (refuse) throw createError({ statusCode: 409, statusMessage: 'share_games_gone' })
+    if (refuse) throw createError({ statusCode: refuse[0], statusMessage: refuse[1] })
     return { added: body.gameIds.length }
   },
 })
@@ -62,7 +63,7 @@ const addButton = (page: Awaited<ReturnType<typeof mount>>) => page.findAll('but
 describe('the Game share\'s page (#1044)', () => {
   beforeEach(async () => {
     signInAs(host)
-    refuse = false
+    refuse = null
     readStatus = null
     added.mockClear()
     await clearNuxtData()
@@ -128,13 +129,23 @@ describe('the Game share\'s page (#1044)', () => {
   })
 
   it('shows a refusal above the cards and stays', async () => {
-    refuse = true
+    refuse = [409, 'share_games_gone']
     const page = await mount([marioKart])
 
     await addButton(page).trigger('click')
 
     await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toContain('Ein Spiel davon wird nicht mehr angeboten.'))
     expect(useRouter().currentRoute.value.path).toBe(ROUTE)
+  })
+
+  it('words a malformed pick as the receiver\'s own, not as a game of their library', async () => {
+    refuse = [400, 'invalid_share_games']
+    const page = await mount([marioKart])
+
+    await addButton(page).trigger('click')
+
+    await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toBe('Deine Auswahl ist nicht richtig angekommen. Lade die Seite neu und wähl noch mal.'))
+    expect(page.text()).not.toContain('nicht mehr in der Bibliothek')
   })
 })
 
