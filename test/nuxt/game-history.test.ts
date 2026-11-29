@@ -291,7 +291,7 @@ describe('the Host\'s Corrections (#275)', () => {
     await mount({ results: [standard(1, 'Halo'), shared], open: [openRound('o1', 'Pong')], corrections: corrections() })
 
     expect(pencils().map(button => button.attributes('aria-label'))).toEqual(['Spiel 1 korrigieren', 'Spiel 2 korrigieren'])
-    expect(pencils().map(button => button.attributes('title'))).toEqual(['Spiel 1 korrigieren', 'Spiel 2 korrigieren'])
+    expect(pencils().map(button => button.attributes('title'))).toEqual([undefined, undefined])
     expect(items()[2]!.find('button').exists()).toBe(false)
     expect(page!.findAll('button')).toHaveLength(2)
   })
