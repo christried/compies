@@ -41,7 +41,7 @@ const endOf = (played: number, gameCount: number, tie: number[] | null = null): 
 const STANDINGS = endOf(1, 6)
 const TIE = endOf(3, 3, [1, 2])
 const LEFT_ONE = endOf(2, 3)
-const round = (id: string): RoundView => ({ id, startedAt: SAT, setAt: SAT, game: { id: `g-${id}`, name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null } })
+const round = (id: string): RoundView => ({ id, startedAt: SAT, setAt: SAT, game: { id: `g-${id}`, name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null } })
 
 describe('the blocks of the stage', () => {
   it('puts the poll first while no Session is dated, then the Game board and the cards', () => {

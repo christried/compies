@@ -240,7 +240,7 @@ describe('Pool preview secrecy (#225)', () => {
 
     // The face's keys: the Price (#338), the player count and the Suitabilities (#444) are what a Member's pool game adds to the picture and the name.
     for (const game of shown!) {
-      expect(Object.keys(game).sort()).toEqual(['id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+      expect(Object.keys(game).sort()).toEqual(['id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
     }
     for (const [index, game] of shown!.entries()) {
       expect(game).toMatchObject({ price: pool[index]!.price, playersMin: pool[index]!.playersMin, playersMax: pool[index]!.playersMax, suitabilities: ['teams'] })
@@ -249,7 +249,7 @@ describe('Pool preview secrecy (#225)', () => {
     for (const game of pool) expect(raw).not.toContain(game.tag)
     // The control: the Host's game carries every field, the notes and the Price too.
     const hostPool = (JSON.parse(await rawRead(hostCookie, slug)) as EventView).pool!
-    expect(Object.keys(hostPool[0]!).sort()).toEqual(['archived', 'clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'notes', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+    expect(Object.keys(hostPool[0]!).sort()).toEqual(['archived', 'clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'notes', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
     expect(hostPool[0]).toMatchObject({ notes: pool[0]!.notesDoc, price: pool[0]!.price })
   })
 
@@ -377,7 +377,7 @@ describe('Pool preview secrecy (#225)', () => {
       await hostSets(rig(), { slug, host: hostSigned }, alpha.id)
 
       const [round] = (JSON.parse(await rawRead(playerCookie, slug)) as EventView).rounds
-      expect(Object.keys(round!.game).sort()).toEqual(['clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+      expect(Object.keys(round!.game).sort()).toEqual(['clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
       expect(round!.game.price).toEqual(alpha.price)
     })
 

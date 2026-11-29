@@ -37,6 +37,7 @@ function game(n: number, name: string, overrides: Partial<GameView> = {}): GameV
     tags: [],
     archived: false,
     price: null,
+    storeUrl: null,
     ...overrides,
   }
 }
@@ -851,6 +852,7 @@ describe('the game browser in the pool steps (#173)', () => {
     const longCard = game(5, 'Ein sehr langer Spielname über zwei Zeilen hinweg, damit die Karte höher wird', {
       playersMin: 2, playersMax: 6, suitabilities: ['teams'], tags: [{ key: 'retro', label: 'Retro' }, { key: 'koop', label: 'Koop' }, { key: 'party', label: 'Party' }],
       price: { cents: 1999, source: 'steam', checkedAt: '2026-11-01T10:00:00.000Z' },
+      storeUrl: null,
     })
     library = [kart, pong, chess, longCard]
     const page = await mountCreate()

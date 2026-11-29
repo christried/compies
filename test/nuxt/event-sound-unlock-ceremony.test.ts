@@ -19,7 +19,7 @@ import { ENDED, FIRST, members, SESSION, STARTED, team } from './event-page-stat
 
 const PARTIES = 4
 const SENTENCE = 'Dein Browser spielt Ton erst nach einem Tipp oder Tastendruck ab.'
-const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 const resultOf = (number: number): ResultView => ({
   roundId: `r${number}`,
   number,

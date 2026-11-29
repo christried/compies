@@ -106,7 +106,7 @@ const pictureOf = (name: string) => `https://example.com/${name}.png`
 const animated = () => vi.mocked(Element.prototype.animate).mock
 const pathsFlown = () => animated().calls.filter(([keyframes]) => String((keyframes as Keyframe[])[0]?.transform).startsWith('translateY'))
 
-const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 /** A Clip that is running now by the page's own clock, as event-clip.test.ts has it: started a second ago, 30 s long. */
 function runningClip(): ClipView {
   const now = Date.now()

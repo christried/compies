@@ -96,15 +96,17 @@ export interface PoolGame {
   notes: NotesDoc | null
   /** The game's Price (#337, #338); null when it has none. It travels with the name: wherever a Member may know the game's name they get it too. */
   price: GamePrice | null
+  /** The game's Store link (#1025), as the URL parser wrote it; null when it has none. It travels with the Price, so a Member gets it wherever they get the Price. */
+  storeUrl: string | null
   /** Whether the owner archived the game (#467): the library list leaves it out unless the filter „Archiviert“ is on. Only the Host's pool read and the library carry it: a Member's face and a Round's game never do (spec #717 § B, CODING_STANDARDS § Secrecy). */
   archived: boolean
 }
 
 /**
- * What a Member who may see a pool gets of its games: picture, name, players, Suitabilities and Price, nothing else (#224, #338, #444).
+ * What a Member who may see a pool gets of its games: picture, name, players, Suitabilities, Price and Store link, nothing else (#224, #338, #444, #1025).
  * The Host's pool game is the whole PoolGame. `youtubeId` is the card's thumbnail for a game without an image of its own.
  */
-export type PoolGameFace = Pick<PoolGame, 'id' | 'name' | 'imageUrl' | 'youtubeId' | 'price' | 'playersMin' | 'playersMax' | 'suitabilities'>
+export type PoolGameFace = Pick<PoolGame, 'id' | 'name' | 'imageUrl' | 'youtubeId' | 'price' | 'storeUrl' | 'playersMin' | 'playersMax' | 'suitabilities'>
 
 /**
  * A set game as its Round shows it to every Member (#228): the face plus the clip, the whole PoolGame but the notes, which only the Host reads
@@ -357,6 +359,38 @@ export function parsePrice(raw: unknown): GamePriceInput | null | undefined {
   return isPriceCents(cents) ? { cents, source } : undefined
 }
 
+/** The longest Store link (#1025), counted as the URL parser writes it. */
+export const STORE_URL_MAX = 500
+
+/** The Store link as the URL parser writes it, or why it is refused: only `https`, at most STORE_URL_MAX characters (#1025). */
+function readStoreUrl(raw: string): { href: string } | 'not_https' | 'too_long' {
+  let url: URL
+  try {
+    url = new URL(raw.trim())
+  }
+  catch {
+    return 'not_https'
+  }
+  if (url.protocol !== 'https:') return 'not_https'
+  return url.href.length > STORE_URL_MAX ? 'too_long' : { href: url.href }
+}
+
+/** What the form says of a typed Store link (#1025): null when it is fine or empty (none). */
+export function storeUrlProblem(raw: string): 'not_https' | 'too_long' | null {
+  if (raw.trim() === '') return null
+  const read = readStoreUrl(raw)
+  return typeof read === 'string' ? read : null
+}
+
+/** A Store link of a request body (#1025): null for none (null or empty), the address as the URL parser writes it, undefined when refused. */
+export function parseStoreUrl(raw: unknown): string | null | undefined {
+  if (raw === null) return null
+  if (typeof raw !== 'string') return undefined
+  if (raw.trim() === '') return null
+  const read = readStoreUrl(raw)
+  return typeof read === 'string' ? undefined : read.href
+}
+
 /** The video id of the pasted link. Absent, null or empty means no clip (null id); undefined when the link is no YouTube link. */
 export function parseYoutubeField(raw: unknown): string | null | undefined {
   if (raw === undefined || raw === null || raw === '') return null
@@ -413,9 +447,11 @@ export interface GameInput {
   price: GamePriceInput | null | undefined
   /** „Preis stimmt noch“ (#337): true restamps the stored Price's day without changing it; false when absent. The flag alone, with no other key, is the restamp (#360, see isPriceCheckOnly). */
   priceChecked: boolean
+  /** The Store link sent (#1025): null clears it, undefined (no `storeUrl` in the body) keeps the game's own, as `price` does (a 0.26 tab never wipes it). */
+  storeUrl: string | null | undefined
 }
 
-export type GameInputError = 'invalid_game_name' | 'invalid_youtube' | 'invalid_clip' | 'invalid_players' | 'invalid_suitabilities' | 'invalid_game_notes' | 'invalid_tags' | 'invalid_price'
+export type GameInputError = 'invalid_game_name' | 'invalid_youtube' | 'invalid_clip' | 'invalid_players' | 'invalid_suitabilities' | 'invalid_game_notes' | 'invalid_tags' | 'invalid_price' | 'invalid_store_url'
 
 export function parseGameInput(input: unknown): { ok: true, game: GameInput } | { ok: false, error: GameInputError } {
   const body = asRecord(input)
@@ -446,6 +482,9 @@ export function parseGameInput(input: unknown): { ok: true, game: GameInput } | 
   if (body.price !== undefined && price === undefined) return { ok: false, error: 'invalid_price' }
   if (body.priceChecked !== undefined && typeof body.priceChecked !== 'boolean') return { ok: false, error: 'invalid_price' }
 
+  const storeUrl = body.storeUrl === undefined ? undefined : parseStoreUrl(body.storeUrl)
+  if (body.storeUrl !== undefined && storeUrl === undefined) return { ok: false, error: 'invalid_store_url' }
+
   return {
     ok: true,
     game: {
@@ -460,6 +499,7 @@ export function parseGameInput(input: unknown): { ok: true, game: GameInput } | 
       tags,
       price,
       priceChecked: body.priceChecked === true,
+      storeUrl,
     },
   }
 }

@@ -17,13 +17,13 @@ import { tooltipOf } from './tooltip'
 function poolGame(name: string, overrides: Partial<PoolGame> = {}): PoolGame {
   return {
     id: `id-${name}`, name, imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30,
-    playersMin: null, playersMax: null, suitabilities: [], notes: null, price: null, archived: false, ...overrides,
+    playersMin: null, playersMax: null, suitabilities: [], notes: null, price: null, storeUrl: null, archived: false, ...overrides,
   }
 }
 
 // What the server gives a Member who may see the pools (#224, #338, #444): picture, name, players, Suitabilities and Price, no more.
 function faceOf(game: PoolGame): PoolGameFace {
-  return { id: game.id, name: game.name, imageUrl: game.imageUrl, youtubeId: game.youtubeId, price: game.price, playersMin: game.playersMin, playersMax: game.playersMax, suitabilities: game.suitabilities }
+  return { id: game.id, name: game.name, imageUrl: game.imageUrl, youtubeId: game.youtubeId, price: game.price, storeUrl: null, playersMin: game.playersMin, playersMax: game.playersMax, suitabilities: game.suitabilities }
 }
 
 const wheel: EventSettings = { ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 3, gameCount: 6, teamCount: 4, teamSize: 2, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } }
@@ -366,7 +366,7 @@ describe('the pool tile carries no Price (#435)', () => {
   })
 
   it('shows a Member no Price line under a pool tile, and no count or Notizen with it', async () => {
-    const kart = poolGame('Mario Kart', { price: steam, playersMin: 2, playersMax: 4, suitabilities: ['teams'], notes: notesFromLines(['Settings: 3 Runden']) })
+    const kart = poolGame('Mario Kart', { price: steam, storeUrl: null, playersMin: 2, playersMax: 4, suitabilities: ['teams'], notes: notesFromLines(['Settings: 3 Runden']) })
     const card = await mountCard({ settings: wheel, pool: [faceOf(kart), faceOf(poolGame('Pong'))] })
 
     const [first, second] = card.findAll('ul')[0]!.findAll('li')
@@ -475,7 +475,7 @@ describe('the game dialog from the pool tiles (#443)', () => {
     ['one game', ['Mario Kart']],
     ['two games', ['Mario Kart', 'Pong']],
   ])('opens a Member\'s pool tile as a dialog with the facts and without Tags and Notes, though hostGames were handed in: a pool of %s (#444)', async (_size, names) => {
-    const games = names.map(name => poolGame(name, { playersMin: 2, playersMax: 4, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, notes: notesFromLines(['Settings: 3 Runden']) }))
+    const games = names.map(name => poolGame(name, { playersMin: 2, playersMax: 4, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: null, notes: notesFromLines(['Settings: 3 Runden']) }))
     const card = await mountCard({ settings: wheel, pool: games.map(faceOf), hostGames })
 
     expect(card.findAll('button').map(button => button.text())).toEqual(names)

@@ -20,6 +20,7 @@ function game(name: string, overrides: Partial<GameView> = {}): GameView {
     tags: [],
     archived: false,
     price: null,
+    storeUrl: null,
     ...overrides,
   }
 }
