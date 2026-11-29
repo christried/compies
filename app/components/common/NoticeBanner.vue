@@ -56,19 +56,19 @@ const icon = computed(() => props.icon ?? DEFAULT_ICON[props.tone])
         <slot name="action" />
       </div>
     </div>
-    <!-- Below sm the action sits under the text, aligned with it, so the text keeps the whole line (#166). -->
+    <!-- Below sm the action sits under the text, at its start, so the text keeps the whole line (#166). From sm up it is
+         centred against the text, whatever the number of lines (#979). Text and action are the two items of one row, and the
+         action's box is a flex box of its own, so no line box around the button pushes it off the text's centre. -->
     <div
       v-else
       class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
     >
-      <div class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-        <span class="min-w-0 flex-1 text-pretty">
-          <slot />
-        </span>
-      </div>
+      <span class="min-w-0 flex-1 text-pretty">
+        <slot />
+      </span>
       <div
         v-if="$slots.action"
-        class="flex-none max-sm:self-start"
+        class="flex flex-none max-sm:self-start sm:self-center"
       >
         <slot name="action" />
       </div>

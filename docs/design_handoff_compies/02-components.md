@@ -450,7 +450,7 @@ Logo (Compibert head), hub nav or Event title + phase pill, invite button, sound
 ## HubNav
 **Scope:** [MVP] · **Ref:** AppFrame
 
-Main navigation: Events, (Crews Post-1.0), Archiv, Bibliothek, Profil, (Admin). Bibliothek only for Users with the Host permission and the Platform admin; Admin only for the Platform admin.
+Main navigation: Events, (Crews dropped, #692), Archiv, Bibliothek, Profil, (Admin). Bibliothek only for Users with the Host permission and the Platform admin; Admin only for the Platform admin.
 
 - **Props / variants:** `current`, `canHost`, `isAdmin`, `soon: string[]` (MVP: archiv, bibliothek, profil)
 - **States:** active (3 px hot underline, offset icon) · soon (NavSoonMarker)
