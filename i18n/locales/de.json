@@ -1090,7 +1090,12 @@
     "endTitle": "Link beenden?",
     "endText": "Der Link führt sofort ins Leere. Kopien, die sich jemand schon geholt hat, bleiben dort.",
     "ended": "Beendet.",
-    "listFailed": "Deine geteilten Spiele lassen sich gerade nicht laden."
+    "listFailed": "Deine geteilten Spiele lassen sich gerade nicht laden.",
+    "pageTitle": "Spiele von {name}",
+    "pageText": "Du bekommst Kopien in deine eigene Bibliothek, ohne Notizen und Tags. Was du schon hast, ist nicht ausgewählt.",
+    "offered": "Angebotene Spiele",
+    "have": "Hast du schon",
+    "take": "Zu meiner Bibliothek hinzufügen ({n})"
   },
   "eventNotes": {
     "title": "Notizen für dieses Event",
@@ -1959,6 +1964,7 @@
     "poolPreviewHiddenWheel": "Mit Pseudo-Games sieht niemand den Pool.",
     "unknownGame": "Ein Spiel aus dem Pool gibt es nicht mehr.",
     "shareGamesInvalid": "Ein Spiel deiner Auswahl ist nicht mehr in der Bibliothek. Lade die Seite neu und wähl noch mal.",
+    "shareGamesGone": "Ein Spiel davon wird nicht mehr angeboten. Lade die Seite neu und wähl noch mal.",
     "settingLocked": "Das lässt sich nicht mehr ändern, seit die erste Session läuft.",
     "sessionStarted": "Diese Session hat schon begonnen. Sie bleibt, wie sie ist.",
     "noRunningSession": "Es läuft gerade keine Session.",
