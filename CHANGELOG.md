@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.26.0] - 2026-11-29 – Feinschliff
+
 ## [0.25.0] - 2026-11-29 – Spieleabend
 
 ### Neu
