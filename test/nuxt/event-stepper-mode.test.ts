@@ -4,6 +4,7 @@ import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CreatePage from '~/pages/neu.vue'
 import { kitty, signInAs } from './auth'
+import { tooltipOf } from './tooltip'
 
 // Step 5 of the stepper, the Selection mode (#145): the two open modes, the locked ones, the Glücksrad's
 // options (Pseudo-Games, Vetos pro Partei) that follow the Team size until the Host sets them, and the
@@ -321,11 +322,11 @@ describe('the Selection mode step', () => {
 
       await click(page, 'Vetos pro Partei: weniger', 5)
       expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('0')
-      expect(button(page, 'Vetos pro Partei: weniger').attributes('title')).toBe('Mindestens 0 Vetos.')
+      expect(await tooltipOf(button(page, 'Vetos pro Partei: weniger'))).toBe('Mindestens 0 Vetos.')
 
       await click(page, 'Vetos pro Partei: mehr', 12)
       expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('9')
-      expect(button(page, 'Vetos pro Partei: mehr').attributes('title')).toBe('Höchstens 9 Vetos pro Partei.')
+      expect(await tooltipOf(button(page, 'Vetos pro Partei: mehr'))).toBe('Höchstens 9 Vetos pro Partei.')
     })
   })
 

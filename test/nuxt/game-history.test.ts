@@ -10,6 +10,7 @@ import type { PointsTable } from '~~/shared/settings'
 import type { ResultLineView, ResultView, RoundView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'
 import { dialog } from './event-page'
+import { tooltipOf } from './tooltip'
 
 // The history (#274, 02-components § GameHistory): a numbered row per Result, in the order given, each opening to every Party's Place, points
 // and Score; the open Rounds as dashed rows after them, without a number. The Host's history (`corrections`, #275) gives every numbered row a pencil that opens
@@ -70,24 +71,27 @@ describe('the history', () => {
   it('names one winner by the Team name it froze, or by its colour', async () => {
     await mount({ results: [standard(1, 'Halo'), result(2, 'Kart', [line(3, 1, 2), line(1, 2, 1), line(2, 3, 0)])] })
 
-    expect(winners(0).get('[title]').text()).toBe('Wilde Gurken')
-    expect(winners(1).get('[title]').text()).toBe('Team Gelb')
+    expect(winners(0).get('[data-names]').text()).toBe('Wilde Gurken')
+    expect(winners(1).get('[data-names]').text()).toBe('Team Gelb')
     expect(winners(0).get('.sr-only').text()).toBe('Gewonnen von')
   })
 
   it('names two winners on a shared first Place with „und“', async () => {
     await mount({ results: [result(1, 'Halo', [line(1, 1, 2), line(2, 1, 2), line(3, 3, 0)])] })
 
-    expect(winners().get('[title]').text()).toBe('Wilde Gurken und Die Füchse')
+    expect(winners().get('[data-names]').text()).toBe('Wilde Gurken und Die Füchse')
+    // Both names stand in full, so the tooltip shows only while the line is cut with „…“ (#1039).
+    expect(await tooltipOf(winners().get('[data-names]'))).toBeNull()
+    expect(await tooltipOf(winners().get('[data-names]'), { cut: true })).toBe('Wilde Gurken und Die Füchse')
   })
 
-  it('names the first winner and „+7“ when 8 Parties are level, with at most 3 marks, the whole list in the title and for a screen reader', async () => {
+  it('names the first winner and „+7“ when 8 Parties are level, with at most 3 marks, the whole list in the tooltip and for a screen reader', async () => {
     const eight = named(['Alpha Eins', 'Beta Zwei', 'Gamma Drei', 'Delta Vier', 'Epsilon Fünf', 'Zeta Sechs', 'Eta Sieben', 'Theta Acht'])
     await mount({ teams: eight, results: [result(1, 'Halo', eight.map(team => line(team.position, 1, 2)))] })
 
-    const names = winners().get('[title]')
+    const names = winners().get('[data-names]')
     expect(names.text()).toBe('Alpha Eins +7')
-    expect(names.attributes('title')).toBe('Alpha Eins, Beta Zwei, Gamma Drei, Delta Vier, Epsilon Fünf, Zeta Sechs, Eta Sieben und Theta Acht')
+    expect(await tooltipOf(names)).toBe('Alpha Eins, Beta Zwei, Gamma Drei, Delta Vier, Epsilon Fünf, Zeta Sechs, Eta Sieben und Theta Acht')
     expect(names.classes()).toContain('line-clamp-2')
     expect(winners().find('.flex-none.-space-x-1\\.5').element.children).toHaveLength(3)
     expect(winners().text()).toContain('Theta Acht')
@@ -96,9 +100,9 @@ describe('the history', () => {
   it('names three winners by the first and „+2“, and two by both', async () => {
     await mount({ results: [result(1, 'Halo', [line(1, 1, 2), line(2, 1, 2), line(3, 1, 2)]), result(2, 'Kart', [line(1, 1, 2), line(2, 1, 2), line(3, 3, 0)])] })
 
-    expect(winners(0).get('[title]').text()).toBe('Wilde Gurken +2')
+    expect(winners(0).get('[data-names]').text()).toBe('Wilde Gurken +2')
     expect(winners(0).find('.flex-none.-space-x-1\\.5').element.children).toHaveLength(3)
-    expect(winners(1).get('[title]').text()).toBe('Wilde Gurken und Die Füchse')
+    expect(winners(1).get('[data-names]').text()).toBe('Wilde Gurken und Die Füchse')
     expect(winners(1).find('.flex-none.-space-x-1\\.5').element.children).toHaveLength(2)
   })
 
@@ -109,7 +113,7 @@ describe('the history', () => {
     const scores = numbered()[0]!.get('[data-scores]')
     expect(scores.classes()).toContain('truncate')
     expect(scores.classes().some(name => name.startsWith('shrink-'))).toBe(true)
-    expect(scores.attributes('title')).toBe(scores.text())
+    expect(await tooltipOf(scores, { cut: true })).toBe(scores.text())
     expect(numbered()[0]!.get('summary > span:nth-child(2)').classes()).toContain('min-w-24')
   })
 
@@ -123,19 +127,19 @@ describe('the history', () => {
     await mount({ results: [result(1, 'Halo', [line(1, 1, 1, '3'), line(2, 2, 0)])] })
 
     expect(numbered()[0]!.get('[data-scores]').text()).toBe('3 : 0')
-    expect(numbered()[0]!.get('[data-scores]').attributes('title')).toBe('3 : 0')
+    expect(await tooltipOf(numbered()[0]!.get('[data-scores]'), { cut: true })).toBe('3 : 0')
     // Display only: the opened row lists the Scores as stored, so the blank Party has none there.
     expect(numbered()[0]!.findAll('[data-score]').map(score => score.text())).toEqual(['3'])
   })
 
-  it('shows no Score text when no Party has a Score, and a long Score or an emoji family in one piece with its title', async () => {
+  it('shows no Score text when no Party has a Score, and a long Score or an emoji family in one piece, in full in the tooltip while cut', async () => {
     const family = '👨‍👩‍👧‍👦'
     await mount({ results: [standard(1, 'Halo'), standard(2, 'Kart', ['1234567', family, null])] })
 
     expect(numbered()[0]!.find('[data-scores]').exists()).toBe(false)
     const scores = numbered()[1]!.get('[data-scores]')
     expect(scores.text()).toBe(`1234567 : ${family} : 0`)
-    expect(scores.attributes('title')).toBe(scores.text())
+    expect(await tooltipOf(scores, { cut: true })).toBe(scores.text())
     expect(scores.classes()).toContain('truncate')
   })
 
@@ -185,23 +189,23 @@ describe('the history', () => {
 
     expect(numbered()[0]!.find('[data-scores]').exists()).toBe(false)
     expect(numbered()[0]!.text().match(/korrigiert/g)).toHaveLength(1)
-    expect(winners().get('[title]').text()).toBe('Wilde Gurken')
+    expect(winners().get('[data-names]').text()).toBe('Wilde Gurken')
   })
 
   it('shows the chip once for a corrected row with three winners named „+2“ (#275)', async () => {
     await mount({ results: [result(1, 'Halo', [line(1, 1, 2, '20'), line(2, 1, 2, '15'), line(3, 1, 2, '10')], true)] })
 
-    expect(winners().get('[title]').text()).toBe('Wilde Gurken +2')
+    expect(winners().get('[data-names]').text()).toBe('Wilde Gurken +2')
     expect(numbered()[0]!.text().match(/korrigiert/g)).toHaveLength(1)
     expect(winners().text()).toContain('korrigiert')
   })
 
-  it('keeps the longest game name in a corrected row, cut with its title (#275)', async () => {
+  it('keeps the longest game name in a corrected row, cut, in full in the tooltip (#275)', async () => {
     const longest = 'X'.repeat(GAME_NAME_MAX)
     await mount({ results: [result(1, longest, [line(1, 1, 2, '20'), line(2, 1, 2, '15'), line(3, 3, 0, '10')], true)] })
 
     expect(numbered()[0]!.get('[data-game]').classes()).toContain('truncate')
-    expect(numbered()[0]!.get('[data-game]').attributes('title')).toBe(longest)
+    expect(await tooltipOf(numbered()[0]!.get('[data-game]'), { cut: true })).toBe(longest)
     expect(numbered()[0]!.get('[data-game]').text()).toBe(longest)
   })
 
@@ -291,7 +295,7 @@ describe('the Host\'s Corrections (#275)', () => {
     await mount({ results: [standard(1, 'Halo'), shared], open: [openRound('o1', 'Pong')], corrections: corrections() })
 
     expect(pencils().map(button => button.attributes('aria-label'))).toEqual(['Spiel 1 korrigieren', 'Spiel 2 korrigieren'])
-    expect(pencils().map(button => button.attributes('title'))).toEqual(['Spiel 1 korrigieren', 'Spiel 2 korrigieren'])
+    expect(pencils().map(button => button.attributes('title'))).toEqual([undefined, undefined])
     expect(items()[2]!.find('button').exists()).toBe(false)
     expect(page!.findAll('button')).toHaveLength(2)
   })
@@ -442,7 +446,7 @@ describe('no Price in the history (#952)', () => {
     expect(row.text()).not.toContain('Steam')
     expect(row.text()).not.toContain('Stand')
     expect(row.get('[data-game]').text()).toBe('Halo')
-    expect(winners(0).get('[title]').text()).toBe('Wilde Gurken')
+    expect(winners(0).get('[data-names]').text()).toBe('Wilde Gurken')
   })
 
   it('shows no Price for Free-to-play, a corrected row or an open row, and keeps „korrigiert“', async () => {

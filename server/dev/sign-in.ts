@@ -8,8 +8,8 @@ import { useDb } from '../utils/db'
 import { CURRENT_RELEASE } from '../utils/release'
 import { TOUR_VERSION } from '../../shared/tour'
 
-// Signs in without Discord or Twitch, so the user and agents can open Host and Member pages and take screenshots
-// (retro 1.3). Only the builds carriesDevSignIn names register this route (stage.ts, read by nuxt.config.ts; #247).
+// Signs in without Discord or Twitch, so Host and Member pages open locally
+// Only the builds carriesDevSignIn names register this route (stage.ts, read by nuxt.config.ts; #247).
 // The handler has no check of its own: the staging build carries it and runs with NODE_ENV=production.
 // `?as=host|member|admin|member2` picks the User, `?to=/path` where to land, `?news=unseen` leaves „Was ist neu“ unseen,
 // `?tour=unseen` leaves the Tour unseen (#646),

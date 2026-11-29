@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import type { VueWrapper } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
@@ -141,21 +141,51 @@ describe('several Sessions on the Event page', () => {
     expect(page.text()).not.toContain('Session hinzufügen')
   })
 
-  it('shows no Session actions to a Member', async () => {
+  it('gives a Member the calendar button in place of a menu that would hold the calendar only (#872), and the Host the menu', async () => {
     const { slug } = serve(s => viewWithSessions(s, [
-      { number: null, startsAt: '2026-10-30T19:00:00.000Z' },
+      { number: 1, startsAt: '2026-10-30T19:00:00.000Z' },
+      { number: 2, startsAt: '2026-10-31T19:00:00.000Z' },
     ], 0, { event: { phase: 'date_set', isHost: false }, slots: [], bestSlotId: null }))
 
-    const page = await mountSuspended(EventPage, { route: `/e/${slug}` })
+    const page = await mountSuspended(EventPage, { route: `/e/${slug}`, attachTo: document.body })
 
-    const menu = await openSessionMenu(page.element)
+    // The button carries the entry's icon, and its name as the accessible name and the tooltip; it opens no menu.
+    expect(page.findAll('button[aria-label^="Mehr:"]')).toHaveLength(0)
+    const button = rowOf(page, 1).get('button')
+    expect(button.attributes('aria-label')).toBe('Session 1 in den Kalender')
+    expect(button.attributes('aria-haspopup')).toBeUndefined()
+    expect(button.attributes('aria-expanded')).toBeUndefined()
+    expect(button.get('svg').classes()).toContain('lucide-download')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    ;(button.element as HTMLElement).focus()
+    await flushPromises()
+    expect(document.querySelector('[data-tooltip]')?.textContent?.trim()).toBe('Session 1 in den Kalender')
 
-    // A Member's menu holds the calendar only (#349): nothing they did not have before.
-    expect([...menu.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual(['Session in den Kalender'])
+    // It does what the menu entry did: the calendar sheet, with the calendar file to save.
+    ;(button.element as HTMLElement).click()
+    await new Promise(resolve => setTimeout(resolve))
+    const sheet = dialog()!
+    expect(sheet.textContent).toContain('In welchen Kalender?')
+    const file = [...sheet.querySelectorAll('a')].find(link => link.hasAttribute('download'))
+    expect(file?.getAttribute('href')).toBe(`/api/e/${slug}/ics`)
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0)
+
     expect(page.text()).not.toContain('Session hinzufügen')
     expect(page.text()).not.toContain('Entfernen')
     expect(page.text()).not.toContain('Neue Terminsuche')
     expect(page.text()).not.toContain('Verschieben')
+    page.unmount()
+
+    const host = serve(s => viewWithSessions(s, [
+      { number: 1, startsAt: '2026-10-30T19:00:00.000Z' },
+      { number: 2, startsAt: '2026-10-31T19:00:00.000Z' },
+    ], 0, { event: { phase: 'date_set', isHost: true }, slots: [], bestSlotId: null }))
+    const hostPage = await mountSuspended(EventPage, { route: `/e/${host.slug}` })
+    expect(rowOf(hostPage, 1).get('button').attributes('aria-label')).toBe('Mehr: Session 1')
+    expect(rowOf(hostPage, 1).get('button').get('svg').classes()).toContain('lucide-ellipsis')
+    const menu = await openSessionMenu(rowOf(hostPage, 1).element, 1)
+    expect(menuItem(menu, 'Session 1 in den Kalender')).toBeDefined()
+    expect(menuItem(menu, 'Verschieben')).toBeDefined()
   })
 
   it('removes one undated Session with the − next to the missing Dates, and keeps the last Session', async () => {
@@ -487,7 +517,9 @@ describe('several Sessions on the Event page', () => {
       const member = serve(s => viewWithSessions(s, [{ number: 1, startsAt: FIRST }, { number: null, startsAt: null }], 1, { event: { phase: 'poll' } }))
       const memberPage = await mountSuspended(EventPage, { route: `/e/${member.slug}` })
       expect(rowOf(memberPage, 2).findAll('button').map(button => button.text())).toEqual(['Abstimmen'])
-      expect(triggers(memberPage).map(button => button.attributes('aria-label'))).toEqual(['Mehr: Session 1'])
+      // The Member's dated Session holds the calendar only, so its menu is the calendar button (#872).
+      expect(triggers(memberPage)).toHaveLength(0)
+      expect(rowOf(memberPage, 1).get('button').attributes('aria-label')).toBe('Session 1 in den Kalender')
       memberPage.unmount()
 
       const running = serve(s => viewWithSessions(s, [

@@ -1,6 +1,20 @@
 # Changelog
 
-## [Unreleased]
+## [0.26.0] - 2026-11-29 – Feinschliff
+
+### Neu
+
+- Oben auf der Seite eines Spiels, in seinem Formular und in den Einstellungen eines Events zeigt dir eine Zeile, wo du bist, und bringt dich mit einem Klick zurück in die Bibliothek, zum Spiel oder zum Event ([#815](https://github.com/christried/compies/issues/815))
+
+### Geändert
+
+- Knöpfe, die nur ein Symbol zeigen, sagen jetzt in einem Tooltip im Look von Compies, was sie tun: Er erscheint kurz nachdem die Maus darauf liegt, sofort, wenn du mit der Tastatur hinkommst, und nie nach einem Tippen auf dem Handy ([#873](https://github.com/christried/compies/issues/873))
+- Eine Session mit Termin kommt mit einem Klick in deinen Kalender: Wo das Menü „Mehr“ nur „in den Kalender“ hätte, ist es gleich der Knopf dafür ([#872](https://github.com/christried/compies/issues/872))
+
+### Behoben
+
+- Die Host-Steuerung am unteren Rand springt nicht mehr ein Stück nach links, wenn ein Clip startet, und nicht zurück, wenn er endet ([#975](https://github.com/christried/compies/issues/975))
+- Auf „Neuigkeiten“ erreichst du jetzt jede Version: Am Handy holt die Zeile mit den Versionen die gewählte ins Bild, und auf dem großen Bildschirm passt die Liste „Versionen“ ins Fenster, scrollt in ihrer Karte und behält die Version im Blick, die du gerade liest ([#705](https://github.com/christried/compies/issues/705))
 
 ## [0.25.0] - 2026-11-29 – Spieleabend
 

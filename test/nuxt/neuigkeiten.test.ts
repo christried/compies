@@ -3,16 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import NeuigkeitenPage from '~/pages/neuigkeiten.vue'
 import de from '~~/i18n/locales/de.json'
 import { signInAs } from './auth'
+import { tooltipOf } from './tooltip'
 
 // A fixture changelog instead of the real CHANGELOG.md, so the assertions don't move with every Release.
 const { fixture } = vi.hoisted(() => ({
   fixture: `# Changelog
-
-## [Unreleased]
-
-### Neu
-
-- Spielbrett mit Teams.
 
 ## [1.2.0] - 2026-11-02 – Mehr Termine
 
@@ -43,7 +38,7 @@ vi.mock('~/utils/hub/changelog', async (importOriginal) => {
 describe('Neuigkeiten', () => {
   beforeEach(() => signInAs(null))
 
-  it('shows every Release newest first, and never [Unreleased]', async () => {
+  it('shows every Release newest first', async () => {
     const page = await mountSuspended(NeuigkeitenPage, { route: '/neuigkeiten' })
 
     expect(page.get('h1').text()).toBe('Neuigkeiten')
@@ -52,8 +47,6 @@ describe('Neuigkeiten', () => {
       expect.stringMatching(/Version 1\.2\.0.*Mehr Termine/),
       expect.stringMatching(/Version 1\.1\.0.*Feinschliff/),
     ])
-    expect(page.text()).not.toContain('Spielbrett')
-    expect(page.text()).not.toContain('Unreleased')
   })
 
   it('opens signed out, without sending the visitor to sign-in', async () => {
@@ -87,7 +80,9 @@ describe('Neuigkeiten', () => {
     // Parentheses around ordinary text stay.
     const fixed = page.findAll('section[id="1.2.0"] ul > li').at(-1)!
     expect(fixed.text()).toBe('Der Hinweis bleibt (siehe Hilfe).')
-    expect(fixed.get('a').attributes()).toMatchObject({ href: 'https://example.com/hilfe', target: '_blank', title: 'Öffnet in neuem Tab' })
+    expect(fixed.get('a').attributes()).toMatchObject({ href: 'https://example.com/hilfe', target: '_blank' })
+    expect(await tooltipOf(fixed.get('a'))).toBe('Öffnet in neuem Tab')
+    expect(await tooltipOf(issue)).toBe('Issue 65 auf GitHub, öffnet in neuem Tab')
   })
 
   it('marks only the newest Release „Neu“', async () => {

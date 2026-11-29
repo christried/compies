@@ -101,6 +101,32 @@ describe('NoticeBanner tones (#172)', () => {
     expect(without.element.querySelectorAll('.max-sm\\:self-start')).toHaveLength(0)
   })
 
+  // The button of a banner (#979): one slot, one arrangement for every banner. On a wide screen the button is centred
+  // against the text and the text keeps its own column however many lines it has; below sm it sits under the text, at
+  // its start. The layout itself cannot be measured here, so the test reads the arrangement the classes spell out:
+  // the text and the button are siblings of one row, the row centres its items from sm up and stacks them below it,
+  // and the button's box is a flex box of its own, so no line box around it can push it off the text's centre.
+  const THREE_LINES = 'Dieses Spiel gibt es vielleicht schon. Schau nach, ob es dasselbe ist, bevor du es noch einmal anlegst, denn doppelte Spiele verwirren die Gruppe.'
+  for (const [label, text] of [['one-line', 'Gibt’s vielleicht schon.'], ['three-line', THREE_LINES]] as const) {
+    it(`arranges the button of a banner with a ${label} text: centred beside it on a wide screen, under it at its start on a narrow one (#979)`, async () => {
+      const page = await mountSuspended(NoticeBanner, { props: { tone: 'warning' }, slots: { default: text, action: '<button type="button">Das nehmen</button>' } })
+      const button = page.get('button').element
+      const action = button.parentElement!
+      const row = action.parentElement!
+      const textBox = [...row.children].find(child => child.textContent?.trim() === text)
+
+      expect(textBox, 'text beside the button in one row').toBeTruthy()
+      expect(textBox!.className).toContain('flex-1')
+      expect(row.className).toContain('sm:flex-row')
+      expect(row.className).toContain('sm:items-center')
+      expect(row.className).toContain('flex-col')
+      expect(action.className.split(' ')).toContain('flex')
+      expect(action.className).toContain('flex-none')
+      expect(action.className).toContain('sm:self-center')
+      expect(action.className).toContain('max-sm:self-start')
+    })
+  }
+
   it('draws the icon of each chip in the on-token of its fill, never in ink (#411 class)', async () => {
     // Ink is cream in Dunkel: 2.54:1 on the info blue. Every tone's own on-token reads on its fill in both looks.
     const FILLS = { info: 'bg-info', warning: 'bg-warning', critical: 'bg-error', success: 'bg-success' } as const

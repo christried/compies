@@ -9,6 +9,7 @@ import { defaultSettings, type EventSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
 import { serve, view, viewWithSessions } from './event-page'
 import { notesFromLines } from '~~/shared/notes-doc'
+import { tooltipOf } from './tooltip'
 
 // „So wird gespielt“ (#148): the settings of the Event for every Member, and the pool as names; under a Hidden
 // wheel a Player sees nothing about them (#222).
@@ -270,15 +271,16 @@ describe('HowWePlayCard (#148)', () => {
   // The settings that stay fixed once the first Session has started (LOCKED_WHEN_RUNNING) carry a lock on their row; the
   // header says nothing. Spiele and Vetos can still change, so they have none.
   const lockedRows = (card: Awaited<ReturnType<typeof mountCard>>) => card.findAll('dl > div')
-    .filter(row => row.find('[title="Fest seit dem Start"]').exists())
+    .filter(row => row.find('[data-locked]').exists())
     .map(row => row.get('dt').text())
 
   it('marks Format, Auswahl and Punkte with a lock named „Fest seit dem Start“ after the first start, with none on Spiele and Vetos', async () => {
     const host = await mountCard({ settings: wheel, pool: visiblePool, isHost: true, editTo: '/e/x/einstellungen', locked: true })
 
     expect(lockedRows(host)).toEqual(['Format', 'Auswahl', 'Punkte'])
-    expect(host.findAll('[title="Fest seit dem Start"]')).toHaveLength(3)
-    // The accessible name is text, not only the title.
+    expect(host.findAll('[data-locked]')).toHaveLength(3)
+    expect(await tooltipOf(host.get('[data-locked]'))).toBe('Fest seit dem Start')
+    // The accessible name is text, not only the tooltip.
     expect(host.findAll('dl > div')[0]!.text()).toContain('Fest seit dem Start')
     expect(host.findAll('dl > div')[1]!.text()).not.toContain('Fest seit dem Start')
     expect(host.get('h2').element.parentElement!.textContent).not.toContain('Fest seit dem Start')
@@ -346,7 +348,7 @@ describe('the card on the Event page (#148)', () => {
 
     const section = page.findAll('section').find(candidate => candidate.find('h2')?.text() === 'So wird gespielt')!
     expect(section.findAll('a').map(link => link.text())).toContain('Bearbeiten')
-    expect(section.findAll('[title="Fest seit dem Start"]')).toHaveLength(3)
+    expect(section.findAll('[data-locked]')).toHaveLength(3)
   })
 })
 

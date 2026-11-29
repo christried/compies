@@ -147,11 +147,12 @@ const FADE = `transition-opacity dur-fast ease-out ${OFF}`
                 enter-from-class="opacity-0"
                 leave-to-class="opacity-0"
               >
-                <span
+                <CutText
                   :key="context.name"
-                  :title="context.name"
+                  :text="context.name"
+                  data-context-name
                   class="min-w-0 truncate text-[12px] leading-4 font-semibold text-ink-2"
-                >{{ context.name }}</span>
+                />
               </Transition>
               <span
                 :ref="setPillBox"
