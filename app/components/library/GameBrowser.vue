@@ -2,9 +2,10 @@
 import type { ComponentPublicInstance } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { NotesDoc } from '~~/shared/notes-doc'
-import { NO_FILTERS, SUITABILITIES, filterGames, parseGameSort, parsePlayerCount, sortGames, sortTagsByLabel, type GameFilters, type GameSort, type GameView } from '~~/shared/game'
+import { NO_FILTERS, SUITABILITIES, filterGames, suitabilitiesOf, parseGameSort, parsePlayerCount, sortGames, sortTagsByLabel, type GameFilters, type GameSort, type GameView } from '~~/shared/game'
 import { CHIP_BUTTON, CHIP_OFF, CHIP_ON } from '~/utils/form/chip-look'
 import { GAME_CARD_GRID } from '~/utils/library/game-grid'
+import { suitabilityLabel } from '~/utils/library/suitability'
 
 // The one game browser (#173, review B4): the library page and both pool pickers show the Game library through it.
 // It owns the single fetch (`useGameLibrary`), the search field with the magnifying glass, the filters, the five
@@ -68,7 +69,14 @@ const playerOptions = computed(() => [
   ...PLAYER_CHOICES.map(n => ({ value: String(n), label: t('library.players', { n }) })),
   ...(strayPlayers.value ? [{ value: String(strayPlayers.value), label: t('library.players', { n: strayPlayers.value }) }] : []),
 ])
-const suitabilityOptions = computed(() => SUITABILITIES.map(suitability => ({ value: suitability, label: t(`library.suitability.${suitability}`) })))
+// Several Suitabilities at once (the step's preset in free-for-all with two Players, #1055) are shown as one value, „FFA oder 1v1“, but not offered.
+const suitabilityValue = computed(() => (filters.value.suitability === null ? '' : suitabilitiesOf(filters.value.suitability).join(',')))
+const suitabilityOptions = computed(() => {
+  const own = SUITABILITIES.map(suitability => ({ value: suitability, label: t(`library.suitability.${suitability}`) }))
+  const { suitability } = filters.value
+  if (suitability === null || typeof suitability === 'string') return own
+  return [...own, { value: suitabilityValue.value, label: suitabilityLabel(suitability, t) }]
+})
 const tagChoices = computed(() => [
   ...tagOptions.value.map(tag => ({ value: tag.key, label: tag.label })),
   ...(strayTag.value ? [{ value: strayTag.value, label: strayTag.value }] : []),
@@ -192,7 +200,7 @@ function set(changes: Partial<GameFilters>) {
             @update:model-value="set({ players: parsePlayerCount($event) })"
           />
           <FilterSelect
-            :model-value="filters.suitability ?? ''"
+            :model-value="suitabilityValue"
             :options="suitabilityOptions"
             :empty-label="t('library.filterSuitability')"
             :aria-label="t('library.filterSuitability')"

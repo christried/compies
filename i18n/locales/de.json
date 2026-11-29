@@ -1059,6 +1059,7 @@
       "ffa": "FFA",
       "one_v_one": "1v1"
     },
+    "suitabilityOr": "{list} oder {last}",
     "loading": "Bibliothek lädt",
     "clipFact": "Clip {n} s",
     "updatedAt": "Zuletzt aktualisiert: {month}",
