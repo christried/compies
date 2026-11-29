@@ -65,24 +65,31 @@ describe('modeText (#225)', () => {
 })
 
 describe('summaryRows', () => {
-  it('lists Format, Spiele, Auswahl and Punkte for Host pick', () => {
-    const rows = summaryRows(settings({ teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } }), t)
+  it('lists Format, Spiele, Auswahl, Vetos and Punkte for Host pick (#1049)', () => {
+    const rows = summaryRows(settings({ teamCount: 4, teamSize: 2, gameCount: 6, vetoAllowance: 0, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } }), t)
 
     expect(rows).toEqual([
       { key: 'format', label: 'Format', value: '4 Teams à 2', settings: ['format', 'teamCount', 'teamSize'] },
       { key: 'games', label: 'Spiele', value: '6 Spiele', settings: ['gameCount'] },
       { key: 'mode', label: 'Auswahl', value: 'Host-Wahl', settings: ['selectionMode', 'hiddenWheel', 'poolPreview'] },
+      { key: 'vetoes', label: 'Vetos', value: 'Keine', settings: ['vetoAllowance'] },
       { key: 'points', label: 'Punkte', value: 'Linear 3 / 2 / 1 / 0', settings: ['pointsTable'] },
     ])
   })
 
-  it('adds the Veto allowance after the Auswahl with the Glücksrad, and only then (#145)', () => {
+  it('adds the Veto allowance after the Auswahl with the Glücksrad and with Host-Wahl (#145, #1049)', () => {
     const wheel = summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: 2 }), t)
     expect(wheel.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'points'])
     expect(wheel[3]).toEqual({ key: 'vetoes', label: 'Vetos', value: '2 pro Partei', settings: ['vetoAllowance'] })
 
-    const admin = summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: null }), t)
-    expect(admin.map(row => row.key)).toEqual(['format', 'games', 'mode', 'points'])
+    const admin = summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: 2 }), t)
+    expect(admin.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'points'])
+    expect(admin[3]).toEqual({ key: 'vetoes', label: 'Vetos', value: '2 pro Partei', settings: ['vetoAllowance'] })
+  })
+
+  it('says „Keine“ for no Vetoes, in both modes (#1049)', () => {
+    expect(summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: 0 }), t)[3]).toMatchObject({ key: 'vetoes', value: 'Keine' })
+    expect(summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: 0 }), t)[3]).toMatchObject({ key: 'vetoes', value: 'Keine' })
   })
 
   it('says in the Vetos row that the number comes at the start, where the viewer may not know it (#453)', () => {
@@ -91,8 +98,8 @@ describe('summaryRows', () => {
     expect(hidden[3]).toEqual({ key: 'vetoes', label: 'Vetos', value: 'Anzahl erst zum Start', settings: ['vetoAllowance'] })
     // Shown as before when nothing is hidden.
     expect(summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: 2 }), t, { vetoHidden: false })[3]).toMatchObject({ value: '2 pro Partei' })
-    // No Vetoes under Host pick, so no row, hidden marker or not.
-    expect(summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: null }), t, { vetoHidden: true }).map(row => row.key)).toEqual(['format', 'games', 'mode', 'points'])
+    // Host pick keeps it from the viewer the same way (#816, #1049).
+    expect(summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: null }), t, { vetoHidden: true })[3]).toMatchObject({ key: 'vetoes', value: 'Anzahl erst zum Start' })
   })
 
   it('tells in the Auswahl row when the Pool preview is off or the wheel is hidden', () => {

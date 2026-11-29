@@ -67,7 +67,8 @@ afterEach(() => {
 })
 
 async function mount(view: SmokeView = none, clipShown = false) {
-  return mountSuspended(StageSmoke, { props: { view, serverNow: () => Date.now(), clipShown }, attachTo: document.body })
+  // The read carries the wheel's Vetoes as `vetoes` too (#816), and the smoke reads the window there (#1049).
+  return mountSuspended(StageSmoke, { props: { view: { ...view, vetoes: view.wheel?.vetoes ?? null }, serverNow: () => Date.now(), clipShown }, attachTo: document.body })
 }
 
 const rates = () => animations.map(a => a.playbackRate)
