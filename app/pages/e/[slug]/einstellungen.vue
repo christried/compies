@@ -34,8 +34,8 @@ const teamPlayers = computed(() => playersPerTeam(countSeats((view.value?.member
 const drawingReason = computed(() => (view.value?.roundBeingDrawn ? t('eventSettings.lockedDrawing') : undefined))
 // The live pool warning of a running Event (#234) replaces the setup hint under the Game pool; before the first Session the hint stays (undefined).
 const poolWarning = computed(() => (view.value?.event.phase === 'running' ? (view.value.setGame?.poolWarning ?? null) : undefined))
-// The saved teams name the Handicap's rows by their Team names (#1050).
-const locks = computed(() => ({ reason: lockedReason.value, drawing: drawingReason.value, floors: view.value?.settingsFloors ?? undefined, library: canSeeLibrary(user.value), teamPlayers: teamPlayers.value, poolWarning: poolWarning.value, teams: view.value?.teams }))
+// The saved teams name the Handicap's rows by their Team names (#1050); the saved Format tells the Format step whether every Player goes to the Stands (#1055).
+const locks = computed(() => ({ reason: lockedReason.value, format: view.value?.settings?.format, drawing: drawingReason.value, floors: view.value?.settingsFloors ?? undefined, library: canSeeLibrary(user.value), teamPlayers: teamPlayers.value, poolWarning: poolWarning.value, teams: view.value?.teams }))
 
 const draft = ref(draftFromEvent(data.value ?? { settings: null, pool: [] }))
 

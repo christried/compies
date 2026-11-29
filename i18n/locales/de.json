@@ -364,6 +364,7 @@
       "handicap": "Handicap",
       "handicapHelp": "Jede Partei bekommt ihre eigene Zahl an Vetos.",
       "handicapTeams": "Vetos pro Team",
+      "handicapPlayers": "Vetos pro Person",
       "teamVetoes": "Vetos für {team}",
       "teamVetoesFloor": "{team} hat schon {n} Veto eingesetzt. | {team} hat schon {n} Vetos eingesetzt.",
       "howItWorks": "So läuft's",
@@ -406,9 +407,9 @@
       },
       "ffa": {
         "title": "Alle gegen alle (FFA)",
-        "how": "Jede Person spielt für sich. Nach jedem Spiel bringst du als Host alle in die richtige Reihenfolge, und die Punktetabelle verteilt die Punkte. Wer am Ende die meisten Punkte hat, gewinnt.",
-        "good": "Battle-Royales, Rennspiele, Party- und Brettspiele mit 3 bis 8 Leuten.",
-        "warn": "Bei vielen Spielenden lohnt sich eine Punktetabelle, die gute Plätze stärker belohnt."
+        "how": "Jede Person spielt für sich und hat einen eigenen Slot auf dem Spielbrett. Du legst fest, wie viele mitspielen (2 bis 8). Nach jedem Spiel trägst du die Plätze ein, und die Punktetabelle verteilt die Punkte. Wer am Ende die meisten Punkte hat, gewinnt. Mit dem Start sind die Slots außer für den Host gesperrt.",
+        "good": "Battle-Royales, Rennspiele, Party- und Brettspiele, mit 2 Leuten auch 1v1.",
+        "warn": "Eine Session oder ein Spiel startet nur, wenn jeder Slot besetzt ist. Fehlt jemand, setzt du eine Person von der Tribüne auf den Slot, und sie spielt mit dessen Punkten weiter."
       },
       "teams": {
         "title": "Teams",
@@ -1782,10 +1783,15 @@
       "teamSizeHelp": "1 bis 6, alle gleich groß",
       "teamCountMin": "Mindestens 2 Teams.",
       "teamCountMax": "Höchstens 8 Teams.",
+      "playerCount": "Anzahl Spielende",
+      "playerCountMin": "Mindestens 2 Spielende.",
+      "playerCountMax": "Höchstens 8 Spielende.",
       "teamSizeMin": "Mindestens 1 pro Team.",
       "teamSizeFloor": "Im vollsten Team sind schon {n}.",
       "teamSizeMax": "Höchstens 6 pro Team.",
       "toStands": "Beim Speichern geht {n} Person aus den entfernten Teams auf die Tribüne. | Beim Speichern gehen {n} Leute aus den entfernten Teams auf die Tribüne.",
+      "toStandsFfa": "Beim Speichern geht {n} Person von den entfernten Slots auf die Tribüne. | Beim Speichern gehen {n} Leute von den entfernten Slots auf die Tribüne.",
+      "toStandsSwitch": "Mit dem neuen Format geht beim Speichern {n} Person auf die Tribüne. | Mit dem neuen Format gehen beim Speichern alle {n} Leute auf die Tribüne.",
       "playersMax": "Höchstens 24 Leute in Teams.",
       "total": "{teams} Teams à {size} = {players} Leute in Teams (max. 24)"
     },
@@ -1801,6 +1807,7 @@
     "points": {
       "label": "Punktetabelle",
       "head": "So sieht’s aus bei {n} Teams",
+      "headFfa": "So sieht’s aus bei {n} Spielenden",
       "place": "{n}. Platz",
       "stepper": "Punkte für Platz {n}",
       "rising": "Platz {n} kann nicht mehr Punkte bekommen als Platz {above}.",
@@ -1838,6 +1845,7 @@
     "infoAside": "Erklärung",
     "summary": {
       "teams": "{n} Teams à {s}",
+      "ffa": "Alle gegen alle mit {n} Spielenden",
       "games": "{n} Spiel | {n} Spiele",
       "hidden": "{mode} (verdeckt)",
       "previewOffWheel": "{mode}, Spiele erst am Rad",

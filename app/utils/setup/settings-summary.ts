@@ -20,8 +20,9 @@ const PRESET_NAME: Record<PointsPreset, string> = {
   custom: 'setup.points.custom.name',
 }
 
-/** „4 Teams à 2“. */
-export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'>, t: Translate): string {
+/** „4 Teams à 2“, or in free-for-all „Alle gegen alle mit 5 Spielenden“ (#1055). Without a Format (an Archive entry's) it is Teams' text. */
+export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'> & Partial<Pick<EventSettings, 'format'>>, t: Translate): string {
+  if (settings.format === 'ffa') return t('stepper.summary.ffa', { n: settings.teamCount })
   return t('stepper.summary.teams', { n: settings.teamCount, s: settings.teamSize })
 }
 
