@@ -416,7 +416,7 @@ Every screen exists in the design files at desktop 1280 and mobile 390, light an
 
 | # | Screen | Ref | States |
 |---|---|---|---|
-| 32 | Crews | `App Post-1.0 ?s=crews` | Übersicht + Crew-Archiv · Crew gründen · Ohne Gründungsrecht · Mitglieder + Host-Rechte · Crew-Einladung |
+| 32 | Crews (dropped, #692) | `App Post-1.0 ?s=crews` | Übersicht + Crew-Archiv · Crew gründen · Ohne Gründungsrecht · Mitglieder + Host-Rechte · Crew-Einladung |
 | 33 | Turnierbaum | `?s=bracket` | Viertelfinale |
 | 34 | Liga | `?s=league` | Tabelle + Spieltag |
 | 35 | Ergebnis selbst melden | `?s=report` | Spieler:in meldet · Host bestätigt · Widerspruch |
