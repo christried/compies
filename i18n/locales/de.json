@@ -1095,7 +1095,10 @@
     "pageText": "Du bekommst Kopien in deine eigene Bibliothek, ohne Notizen und Tags. Was du schon hast, ist nicht ausgewählt.",
     "offered": "Angebotene Spiele",
     "have": "Hast du schon",
-    "take": "Zu meiner Bibliothek hinzufügen ({n})"
+    "take": "Zu meiner Bibliothek hinzufügen ({n})",
+    "sharedTitle": "Geteilte Spiele",
+    "noHost": "Spiele aus einem geteilten Link holen sich nur Hosts. Frag den Admin nach dem Hostrecht.",
+    "ownText": "Das ist dein eigener Link. So sieht ihn, wer ihn öffnet."
   },
   "eventNotes": {
     "title": "Notizen für dieses Event",
