@@ -4,7 +4,7 @@ import { APPEARANCES } from '../../shared/appearance'
 import { ACTIVITY_TYPES, type ActivityParams, type ActivityType } from '../../shared/activity'
 import { PHASES } from '../../shared/event'
 import { ZONES } from '../../shared/board'
-import { PRICE_SOURCES, SUITABILITIES } from '../../shared/game'
+import { PRICE_SOURCES, STORE_URL_MAX, SUITABILITIES } from '../../shared/game'
 import type { NotesDoc } from '../../shared/notes-doc'
 import { COIN_SIDES, DRAW_KINDS, DRAW_OUTCOMES, DRAW_SOURCES } from '../../shared/rounds'
 import { CEREMONY_GAGS } from '../../shared/ceremony'
@@ -248,8 +248,9 @@ export const games = pgTable('games', {
   check('games_price_checked_pair_check', sql`(${table.priceCheckedAt} IS NULL) = (${table.priceSource} IS NULL)`),
   check('games_price_cents_source_check', sql`${table.priceCents} IS NULL OR (${table.priceSource} IS NOT NULL AND ${table.priceSource} NOT IN ('free_to_play', 'subscription'))`),
   check('games_price_cents_range_check', sql`${table.priceCents} IS NULL OR ${table.priceCents} BETWEEN 1 AND 99999`),
-  // The Store link is an https address of at most 500 characters (#1025); the server's parser writes it so.
-  check('games_store_url_check', sql`${table.storeUrl} IS NULL OR (left(${table.storeUrl}, 8) = 'https://' AND char_length(${table.storeUrl}) <= 500)`),
+  // The Store link is an https address of at most STORE_URL_MAX characters (#1025); the server's parser writes it so. Raw because a CHECK takes no
+  // parameters, safe because the number is our own constant (as the Appearance's list above).
+  check('games_store_url_check', sql`${table.storeUrl} IS NULL OR (left(${table.storeUrl}, 8) = 'https://' AND char_length(${table.storeUrl}) <= ${sql.raw(String(STORE_URL_MAX))})`),
 ])
 
 // The games of an Event's Game pool (#146, ADR 0014): one pool, so a game is in it once. The Tiebreaker pool's column and

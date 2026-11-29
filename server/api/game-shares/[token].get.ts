@@ -3,7 +3,7 @@ import { profilePicture, shownName } from '../../../shared/auth'
 import { canSeeLibrary } from '../../../shared/game'
 import type { GameShareView } from '../../../shared/game-share'
 import { useDb } from '../../utils/db'
-import { offeredGames, runningGameShare, sharedGameFace } from '../../utils/game-shares'
+import { isOwnGameShare, offeredGames, runningGameShare, sharedGameFace } from '../../utils/game-shares'
 import { libraryNotFound } from '../../utils/library'
 import { requireUser } from '../../utils/user'
 
@@ -17,12 +17,12 @@ export default defineEventHandler(async (event): Promise<GameShareView> => {
   const token = getRouterParam(event, 'token') ?? ''
   const share = await runningGameShare(db, token)
   if (!share) throw libraryNotFound()
-  if (!canSeeLibrary(viewer)) return { owner: null, games: null }
+  if (!canSeeLibrary(viewer)) return { kind: 'no_host', owner: null, games: null }
 
   const rows = await offeredGames(db, share)
   return {
+    kind: isOwnGameShare(share, viewer.id) ? 'owner' : 'receiver',
     owner: { name: shownName(share.owner), image: profilePicture(share.owner) },
     games: rows.map(row => sharedGameFace(row, token)),
-    own: share.ownerId === viewer.id,
   }
 })

@@ -50,7 +50,7 @@ async function onConfirm(gameIds: string[]) {
       <p class="m-0 text-[14px] text-pretty text-ink-2">
         {{ t('gameShare.linkText', { n: made.count }, made.count) }}
       </p>
-      <InviteLinkCard
+      <CopyLinkCard
         :url="made.url"
         :label="t('gameShare.linkLabel')"
       />
