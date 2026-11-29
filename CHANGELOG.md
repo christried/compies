@@ -2,6 +2,10 @@
 
 ## [0.26.0] - 2026-11-29 – Feinschliff
 
+### Neu
+
+- Oben auf der Seite eines Spiels, in seinem Formular und in den Einstellungen eines Events zeigt dir eine Zeile, wo du bist, und bringt dich mit einem Klick zurück in die Bibliothek, zum Spiel oder zum Event ([#815](https://github.com/christried/compies/issues/815))
+
 ### Geändert
 
 - Knöpfe, die nur ein Symbol zeigen, sagen jetzt in einem Tooltip im Look von Compies, was sie tun: Er erscheint kurz nachdem die Maus darauf liegt, sofort, wenn du mit der Tastatur hinkommst, und nie nach einem Tippen auf dem Handy ([#873](https://github.com/christried/compies/issues/873))
