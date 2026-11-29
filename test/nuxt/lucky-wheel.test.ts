@@ -22,7 +22,7 @@ const STOP = START + 6000
 const CLIP = STOP + 1500
 const iso = (ms: number) => new Date(ms).toISOString()
 
-const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 
 /** A spin of four slices that lands in the third (Pong) at a quarter of it: the final angle is -(2 + .25) * 90 - 1800. */
 const FINAL = -2002.5
@@ -587,7 +587,7 @@ describe('the drawn game\'s tile and its dialog (#443, #444)', () => {
   })
 
   it('opens a Member\'s „Zuletzt gezogen“ tile as a dialog with the facts and without Tags and Notes, though hostGames were handed in (#444)', async () => {
-    const drawn: RoundGame = { ...halo, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' } }
+    const drawn: RoundGame = { ...halo, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: null }
     await mount(wheelOf(spinOf({ game: drawn })), { hostGames })
     await at(CLIP + 100)
 

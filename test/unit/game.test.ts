@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CLIP_END_MAX, CLIP_LENGTH_MAX, CLIP_LENGTH_MIN, CLIP_START_MAX, GAME_NAME_MAX, NO_FILTERS, SUITABILITIES, canSeeLibrary, clipTime, filterGames, gameNameKey, gameNameProblem, sameNameGame,
   isClipLength, normaliseTag, parseClipLength, parseClipTime, parseGameInput, parsePlayerCount, parseTags, sortTagsByLabel, tagProblem,
-  formatPriceAmount, isPriceCheckOnly, parsePrice, parsePriceAmount, priceTakesAmount,
+  formatPriceAmount, isPriceCheckOnly, parsePrice, parsePriceAmount, priceTakesAmount, STORE_URL_MAX, parseStoreUrl, storeUrlProblem,
   FREE_TO_PLAY_TAG, tagsWithFreeToPlay, GAME_NOTES_MAX, gameNotesProblem,
   type GameFilters, type GameView, type Suitability,
 } from '../../shared/game'
@@ -325,6 +325,7 @@ describe('filterGames (#173)', () => {
       tags: [],
       archived: false,
       price: null,
+      storeUrl: null,
       ...overrides,
     }
   }
@@ -693,6 +694,80 @@ describe('parseGameInput Price (#337)', () => {
   })
 })
 
+describe('Store link (#1025)', () => {
+  const longest = `https://shop.example/${'a'.repeat(STORE_URL_MAX - 'https://shop.example/'.length)}`
+
+  it.each([
+    ['https://store.steampowered.com/app/1145360/Hades/', 'https://store.steampowered.com/app/1145360/Hades/'],
+    ['HTTPS://Shop.Example', 'https://shop.example/'],
+    ['  https://shop.example/spiel  ', 'https://shop.example/spiel'],
+    ['https://shop.example/über', 'https://shop.example/%C3%BCber'],
+    [longest, longest],
+  ])('keeps %j as the URL parser writes it', (raw, stored) => {
+    expect(parseStoreUrl(raw)).toBe(stored)
+    expect(storeUrlProblem(raw)).toBeNull()
+  })
+
+  it.each([[''], ['   '], [null]])('reads %j as none', (raw) => {
+    expect(parseStoreUrl(raw)).toBeNull()
+    if (typeof raw === 'string') expect(storeUrlProblem(raw)).toBeNull()
+  })
+
+  it.each([
+    ['http://shop.example/spiel'],
+    ['ftp://shop.example/spiel'],
+    ['javascript:alert(1)'],
+    ['shop.example/spiel'],
+    ['Hades bei Steam'],
+  ])('refuses %j as not https', (raw) => {
+    expect(parseStoreUrl(raw)).toBeUndefined()
+    expect(storeUrlProblem(raw)).toBe('not_https')
+  })
+
+  it('refuses an address of 501 characters', () => {
+    const tooLong = `${longest}b`
+    expect(tooLong).toHaveLength(501)
+    expect(parseStoreUrl(tooLong)).toBeUndefined()
+    expect(storeUrlProblem(tooLong)).toBe('too_long')
+  })
+
+  it('counts the length as the parser writes it', () => {
+    const raw = `https://shop.example/${'ü'.repeat(100)}`
+    expect(raw.length).toBeLessThan(STORE_URL_MAX)
+    expect(parseStoreUrl(raw)).toBeUndefined()
+    expect(storeUrlProblem(raw)).toBe('too_long')
+  })
+
+  it.each([[42], [{ href: 'https://shop.example' }], [['https://shop.example']]])('refuses %j', (raw) => {
+    expect(parseStoreUrl(raw)).toBeUndefined()
+  })
+})
+
+describe('parseGameInput Store link (#1025)', () => {
+  const valid = { name: 'Hades' }
+
+  it('leaves the Store link undefined when the body has none, so an edit keeps it', () => {
+    const parsed = parseGameInput(valid)
+    expect(parsed.ok && parsed.game.storeUrl).toBeUndefined()
+  })
+
+  it.each([[''], [null]])('reads %j as no Store link', (storeUrl) => {
+    expect(parseGameInput({ ...valid, storeUrl })).toMatchObject({ ok: true, game: { storeUrl: null } })
+  })
+
+  it('reads a Store link with or without a Price', () => {
+    expect(parseGameInput({ ...valid, storeUrl: 'HTTPS://Shop.Example/hades' })).toMatchObject({ ok: true, game: { storeUrl: 'https://shop.example/hades' } })
+    expect(parseGameInput({ ...valid, storeUrl: 'https://shop.example/hades', price: { cents: null, source: 'free_to_play' } })).toMatchObject({
+      ok: true,
+      game: { storeUrl: 'https://shop.example/hades', price: { cents: null, source: 'free_to_play' } },
+    })
+  })
+
+  it.each([['http://shop.example'], ['Hades'], [42]])('refuses %j with invalid_store_url', (storeUrl) => {
+    expect(parseGameInput({ ...valid, storeUrl })).toEqual({ ok: false, error: 'invalid_store_url' })
+  })
+})
+
 describe('isPriceCheckOnly (#360)', () => {
   it('is true for the flag alone', () => {
     expect(isPriceCheckOnly({ priceChecked: true })).toBe(true)
@@ -769,7 +844,7 @@ describe('gameNameKey and sameNameGame (#689)', () => {
   function game(id: string, name: string, archived = false): GameView {
     return {
       id, name, imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null,
-      suitabilities: [], updatedAt: '2026-01-15T10:00:00.000Z', notes: null, tags: [], archived, price: null,
+      suitabilities: [], updatedAt: '2026-01-15T10:00:00.000Z', notes: null, tags: [], archived, price: null, storeUrl: null,
     }
   }
 

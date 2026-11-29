@@ -6,7 +6,7 @@ import ClipPreview from '~/components/library/ClipPreview.vue'
 import GameForm from '~/components/library/GameForm.vue'
 import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
 import { FINE_POINTER_QUERY } from '~/composables/common/useMediaQuery'
-import type { GameTag, GameView } from '~~/shared/game'
+import { STORE_URL_MAX, type GameTag, type GameView } from '~~/shared/game'
 import { parseNotes, notesFromLines } from '~~/shared/notes-doc'
 import { teamVar } from '~/utils/common/team-style'
 import { colorTags } from '~~/shared/tag-colors'
@@ -29,6 +29,7 @@ const saved: GameView = {
   tags: [],
   archived: false,
   price: null,
+  storeUrl: null,
 }
 
 // The Tags in use feed the suggestions of the Tag field (#335). The form asks `/api/games/tags` for them (#365), not the library.
@@ -82,7 +83,7 @@ registerEndpoint(`/api/games/${saved.id}`, {
     const body = await readBody(event)
     patchedWith(body)
     if (patchRefusedWith) throw createError({ statusCode: 400, statusMessage: patchRefusedWith })
-    return { ...saved, name: body.name, playersMin: body.playersMin, playersMax: body.playersMax, suitabilities: body.suitabilities, tags: body.tags, price: patchPrice }
+    return { ...saved, name: body.name, playersMin: body.playersMin, playersMax: body.playersMax, suitabilities: body.suitabilities, tags: body.tags, price: patchPrice, storeUrl: body.storeUrl || null }
   },
 })
 
@@ -406,7 +407,7 @@ describe('the game form', () => {
       await page.get('form').trigger('submit')
 
       await vi.waitFor(() => expect(posted).toHaveBeenCalledWith({
-        name: 'Mario Kart', youtubeUrl: '', clipStart: 60, clipLength: 60, playersMin: null, playersMax: null, suitabilities: [], tags: [], notes: null, price: null,
+        name: 'Mario Kart', youtubeUrl: '', clipStart: 60, clipLength: 60, playersMin: null, playersMax: null, suitabilities: [], tags: [], notes: null, price: null, storeUrl: '',
       }))
     })
 
@@ -491,7 +492,7 @@ describe('the game form', () => {
     await page.get('form').trigger('submit')
 
     await vi.waitFor(() => expect(page.emitted('saved')).toEqual([[saved]]))
-    expect(posted).toHaveBeenCalledWith({ name: 'Mario Kart', youtubeUrl: LINK, clipStart: 72, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], tags: [], notes: null, price: null })
+    expect(posted).toHaveBeenCalledWith({ name: 'Mario Kart', youtubeUrl: LINK, clipStart: 72, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], tags: [], notes: null, price: null, storeUrl: '' })
   })
 
   it('saves a game without a link and without a clip', async () => {
@@ -501,7 +502,7 @@ describe('the game form', () => {
     await page.get('form').trigger('submit')
 
     await vi.waitFor(() => expect(posted).toHaveBeenCalled())
-    expect(posted).toHaveBeenCalledWith({ name: 'Brettspiel', youtubeUrl: '', clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], tags: [], notes: null, price: null })
+    expect(posted).toHaveBeenCalledWith({ name: 'Brettspiel', youtubeUrl: '', clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], tags: [], notes: null, price: null, storeUrl: '' })
   })
 
   // The hint for a game the Host's library already has (#689): the name compared by its letters and numbers, never blocking a save.
@@ -1567,6 +1568,87 @@ describe('the game form', () => {
     })
   })
 
+  // The Store link (#1025): an optional field in the Price group, with or without a Price; the shared rule refuses all but https.
+  describe('Store link (#1025)', () => {
+    const HADES = 'https://store.steampowered.com/app/1145360/Hades/'
+    const linked: GameView = { ...saved, price: { cents: 2499, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: HADES }
+
+    beforeEach(() => {
+      patchPrice = null
+      patchRefusedWith = null
+      patchedWith.mockClear()
+    })
+
+    function storeField(page: Page) {
+      return field(page, 'Link zum Shop')
+    }
+
+    it('sits in the group „Preis“', async () => {
+      const page = await mountSuspended(GameForm)
+      const group = page.findAll('fieldset').find(set => set.find('legend').exists() && set.find('legend').text() === 'Preis')!
+      expect(group.find(`[id="${storeField(page).attributes('id')}"]`).exists()).toBe(true)
+      expect(storeField(page).attributes('type')).toBe('url')
+    })
+
+    it('posts a Store link without a Price', async () => {
+      const page = await mountSuspended(GameForm)
+      await field(page, 'Titel').setValue('Hades')
+      await storeField(page).setValue(`  ${HADES} `)
+
+      await page.get('form').trigger('submit')
+
+      await vi.waitFor(() => expect(posted).toHaveBeenCalledWith(expect.objectContaining({ price: null, storeUrl: HADES })))
+    })
+
+    it('posts a Store link with Free-to-play', async () => {
+      const page = await mountSuspended(GameForm)
+      await field(page, 'Titel').setValue('Fortnite')
+      await field(page, 'Woher?').setValue('free_to_play')
+      await storeField(page).setValue('https://www.fortnite.com/')
+
+      await page.get('form').trigger('submit')
+
+      await vi.waitFor(() => expect(posted).toHaveBeenCalledWith(expect.objectContaining({ price: { cents: null, source: 'free_to_play' }, storeUrl: 'https://www.fortnite.com/' })))
+    })
+
+    it.each([
+      ['http://store.steampowered.com/app/1145360/Hades/', 'Nur Links mit https:// gehen.'],
+      ['Hades bei Steam', 'Nur Links mit https:// gehen.'],
+      [`https://shop.example/${'a'.repeat(480)}`, 'Höchstens 500 Zeichen'],
+    ])('refuses %j at the field with its message and posts nothing', async (text, message) => {
+      const page = await mountSuspended(GameForm)
+      await field(page, 'Titel').setValue('Hades')
+
+      await storeField(page).setValue(text)
+
+      expect(page.text()).toContain(message)
+      expect(storeField(page).attributes('aria-invalid')).toBe('true')
+      expect(cta(page).attributes('aria-disabled')).toBe('true')
+      await page.get('form').trigger('submit')
+      expect(posted).not.toHaveBeenCalled()
+    })
+
+    it('prefills the stored Store link and keeps it when the Price is removed', async () => {
+      const page = await mountSuspended(GameForm, { props: { game: linked } })
+      expect((storeField(page).element as HTMLInputElement).value).toBe(HADES)
+
+      await page.findAll('button').find(button => button.text() === 'Preis entfernen')!.trigger('click')
+
+      expect((storeField(page).element as HTMLInputElement).value).toBe(HADES)
+      await page.get('form').trigger('submit')
+      await vi.waitFor(() => expect(patchedWith).toHaveBeenCalledWith(expect.objectContaining({ price: null, storeUrl: HADES })))
+    })
+
+    it('clears the Store link with an emptied field', async () => {
+      const page = await mountSuspended(GameForm, { props: { game: linked } })
+
+      await storeField(page).setValue('')
+
+      await page.get('form').trigger('submit')
+      await vi.waitFor(() => expect(patchedWith).toHaveBeenCalledWith(expect.objectContaining({ storeUrl: '' })))
+    })
+  })
+
   it('shows what the server refused with', async () => {
     failWith = 'invalid_clip'
     const page = await mountSuspended(GameForm)
@@ -1576,6 +1658,16 @@ describe('the game form', () => {
 
     await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toBe('Der Clip passt nicht: Die Länge liegt zwischen 10 und 120 Sekunden.'))
     expect(page.emitted('saved')).toBeUndefined()
+  })
+
+  it('names the Store link\'s limit, STORE_URL_MAX, when the server refuses the link (#1025)', async () => {
+    failWith = 'invalid_store_url'
+    const page = await mountSuspended(GameForm)
+    await field(page, 'Titel').setValue('Hades')
+
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toBe(`Der Link zum Shop braucht https:// und höchstens ${STORE_URL_MAX} Zeichen.`))
   })
 
   describe('Speichern und noch eins (#456)', () => {

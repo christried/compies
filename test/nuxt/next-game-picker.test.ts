@@ -12,7 +12,7 @@ import { FORMATTED_NOTES, readFormatted } from './helpers/formatted-notes'
 // The switch „Veto erlauben“ in the picker for the next game (#232, spec #218 § „Nächstes Spiel setzen“, stories 50 and 53): off every
 // time the sheet opens, there only in a Selection mode with a wheel, and its value goes out with the game that is picked.
 
-const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: null, price: null, archived: false }
+const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: null, price: null, storeUrl: null, archived: false }
 
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 
@@ -139,6 +139,7 @@ function libraryGame(n: number, name: string, overrides: Partial<GameView> = {})
     tags: [],
     archived: false,
     price: null,
+    storeUrl: null,
     ...overrides,
   }
 }

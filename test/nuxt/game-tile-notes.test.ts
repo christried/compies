@@ -24,6 +24,7 @@ const GAME: PoolGameFace = {
   playersMax: 4,
   suitabilities: [],
   price: null,
+  storeUrl: null,
 }
 const GAME_DOC = notesFromLines(['Game-Zeile'])!
 const EVENT_DOC = notesFromLines(['Heute nur Bo1'])!

@@ -54,7 +54,10 @@ function rotate() {
         {{ t('invite.sheetText') }}
       </p>
 
-      <InviteLinkCard :url="current" />
+      <CopyLinkCard
+        :url="current"
+        :label="t('invite.linkLabel')"
+      />
 
       <NoticeBanner
         v-if="rotated"

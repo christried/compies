@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Check, Copy } from '@lucide/vue'
 
-// The Invite link with a copy button (02-components § InviteLinkCard, `App Einstieg ?s=invite`). Once
-// copied, the button reads „Kopiert“ with a check (state `copied`, #1 story 30) until the link changes,
-// and a toast announces it to screen readers.
-const props = defineProps<{ url: string }>()
+// A link to pass on with a copy button: the Invite link (02-components § InviteLinkCard, `App Einstieg ?s=invite`) and a Game share's link (#715). Once
+// copied, the button reads „Kopiert“ with a check (state `copied`, #1 story 30) until the link changes, and a toast announces it to screen readers.
+const props = defineProps<{
+  url: string
+  /** The field's accessible name: which link it is („Einladungslink“, „Link zu deinen Spielen“). */
+  label: string
+}>()
 
 const { t } = useI18n()
 const { toast } = useToast()
@@ -33,7 +36,7 @@ async function copy() {
       type="text"
       readonly
       :value="url"
-      :aria-label="t('invite.linkLabel')"
+      :aria-label="label"
       class="h-[52px] min-w-[200px] flex-1 rounded-md border-(length:--cp-bw) border-line bg-paper-2 px-3.5 font-mono text-[14px] text-ink"
       @click="($event.target as HTMLInputElement).select()"
     >

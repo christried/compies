@@ -4,7 +4,7 @@ import { APPEARANCES } from '../../shared/appearance'
 import { ACTIVITY_TYPES, type ActivityParams, type ActivityType } from '../../shared/activity'
 import { PHASES } from '../../shared/event'
 import { ZONES } from '../../shared/board'
-import { PRICE_SOURCES, SUITABILITIES } from '../../shared/game'
+import { PRICE_SOURCES, STORE_URL_MAX, SUITABILITIES } from '../../shared/game'
 import type { NotesDoc } from '../../shared/notes-doc'
 import { COIN_SIDES, DRAW_KINDS, DRAW_OUTCOMES, DRAW_SOURCES } from '../../shared/rounds'
 import { CEREMONY_GAGS } from '../../shared/ceremony'
@@ -233,6 +233,8 @@ export const games = pgTable('games', {
   priceCents: integer('price_cents'),
   priceSource: priceSource('price_source'),
   priceCheckedAt: timestamp('price_checked_at', { withTimezone: true }),
+  // The Store link (#1025, GLOSSARY: Store link): an https address as the URL parser writes it, at most STORE_URL_MAX characters; null = none.
+  storeUrl: text('store_url'),
   // When the owner archived the game (#467, spec #717 § B); null = not archived. The library list carries every own game flagged.
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdBy: uuid('created_by').notNull().references(() => users.id),
@@ -246,6 +248,9 @@ export const games = pgTable('games', {
   check('games_price_checked_pair_check', sql`(${table.priceCheckedAt} IS NULL) = (${table.priceSource} IS NULL)`),
   check('games_price_cents_source_check', sql`${table.priceCents} IS NULL OR (${table.priceSource} IS NOT NULL AND ${table.priceSource} NOT IN ('free_to_play', 'subscription'))`),
   check('games_price_cents_range_check', sql`${table.priceCents} IS NULL OR ${table.priceCents} BETWEEN 1 AND 99999`),
+  // The Store link is an https address of at most STORE_URL_MAX characters (#1025); the server's parser writes it so. Raw because a CHECK takes no
+  // parameters, safe because the number is our own constant (as the Appearance's list above).
+  check('games_store_url_check', sql`${table.storeUrl} IS NULL OR (left(${table.storeUrl}, 8) = 'https://' AND char_length(${table.storeUrl}) <= ${sql.raw(String(STORE_URL_MAX))})`),
 ])
 
 // The games of an Event's Game pool (#146, ADR 0014): one pool, so a game is in it once. The Tiebreaker pool's column and
@@ -273,6 +278,30 @@ export const gameTags = pgTable('game_tags', {
   check('game_tags_position_check', sql`${table.position} >= 0`),
   // Lookups by key: the label a new row takes and the Tags in use (#335). The primary key serves lookups by game.
   index('game_tags_key_idx').on(table.key),
+])
+
+// A Game share (#715, spec #1042, GLOSSARY: Game share): games a Host offers from their library through a link with `token`, until they end it, which
+// deletes the row. The token is stored plain, as the Invite token is, so the owner's list shows the link again. Nothing about the share's use is stored.
+// `owner_id` has no cascade: users rows are never deleted (ADR 0020), and the deletion of a User removes their shares with their library.
+export const gameShares = pgTable('game_shares', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  ownerId: uuid('owner_id').notNull().references(() => users.id),
+  token: text('token').notNull().unique(),
+  createdAt: createdAt(),
+}, table => [
+  // The owner's list filters on it. The unique constraint serves the lookups by token.
+  index('game_shares_owner_id_idx').on(table.ownerId),
+])
+
+// The games of a Game share (#715): the ids picked when it was made, so a game added to the library later is not in it. An Archived game stays in the row and
+// is left out at read time, so restoring it brings it back. Rows go with their share and with their game (a deletion of the library deletes its games).
+export const gameShareGames = pgTable('game_share_games', {
+  shareId: uuid('share_id').notNull().references(() => gameShares.id, { onDelete: 'cascade' }),
+  gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+}, table => [
+  primaryKey({ columns: [table.shareId, table.gameId] }),
+  // Lookups by game. The primary key serves the lookups by share.
+  index('game_share_games_game_id_idx').on(table.gameId),
 ])
 
 // The Host's Event notes (#731, GLOSSARY: Event notes): one document per Event and game, in the editor's document format (ADR 0019). It belongs to the Event

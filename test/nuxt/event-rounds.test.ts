@@ -24,7 +24,7 @@ const FIRST = '2026-10-30T19:00:00.000Z'
 const STARTED = '2026-10-30T19:30:00.000Z'
 const ENDED = '2026-10-30T22:00:00.000Z'
 
-const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: notesFromLines(['Hausregel: keine Raketen']), price: null, archived: false }
+const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: notesFromLines(['Hausregel: keine Raketen']), price: null, storeUrl: null, archived: false }
 const kart: PoolGame = { ...halo, id: 'g-kart', name: 'Kart', notes: null }
 const pong: PoolGame = { ...halo, id: 'g-pong', name: 'Pong', notes: null }
 const schach: GameView = { ...halo, id: 'g-schach', name: 'Schach', notes: null, updatedAt: '2026-01-15T10:00:00.000Z', tags: [], archived: false, price: null }
@@ -37,10 +37,10 @@ const round = (id: string, game: PoolGame, notes?: NotesDoc): RoundView => {
 const pool: EventView['pool'] = [halo, kart, pong]
 const pill = (page: Mounted) => [...page.element.querySelectorAll('[role="toolbar"][aria-label="Host-Steuerung"] button')].map(button => button.textContent?.replace(/\s+/g, ' ').trim())
 
-type Options = { host: boolean, rounds?: RoundView[], setGame?: SetGameView | null, sessions?: Parameters<typeof viewWithSessions>[1], phase?: string, teams?: BoardTeam[], end?: EndView | null, hostGames?: EventView['hostGames'], eventNotes?: EventView['eventNotes'] }
+type Options = { host: boolean, hostPool?: EventView['pool'], rounds?: RoundView[], setGame?: SetGameView | null, sessions?: Parameters<typeof viewWithSessions>[1], phase?: string, teams?: BoardTeam[], end?: EndView | null, hostGames?: EventView['hostGames'], eventNotes?: EventView['eventNotes'] }
 
 /** A running Event, set up for Host pick: the Host's or a Member's read of it, with these open Rounds. */
-function serveRunning({ host, rounds = [], setGame, sessions, phase = 'running', teams, end, hostGames, eventNotes }: Options) {
+function serveRunning({ host, hostPool = pool, rounds = [], setGame, sessions, phase = 'running', teams, end, hostGames, eventNotes }: Options) {
   return serve(slug => viewWithSessions(slug, sessions ?? [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
     event: { isHost: host, phase },
     settings: defaultSettings(),
@@ -49,7 +49,7 @@ function serveRunning({ host, rounds = [], setGame, sessions, phase = 'running',
     setGame,
     teams,
     ...(end === undefined ? {} : { end }),
-    pool: host ? pool : null,
+    pool: host ? hostPool : null,
     hostGames: hostGames ?? null,
     eventNotes: eventNotes ?? null,
   }))
@@ -989,7 +989,7 @@ describe('the game dialog from the Round tiles (#443, #444)', () => {
   })
 
   it('opens a Member\'s Round tile as a dialog with the facts and without Tags and Notes, though hostGames were handed in (#444)', async () => {
-    const game: PoolGame = { ...halo, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' } }
+    const game: PoolGame = { ...halo, suitabilities: ['teams'], price: { cents: 1999, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: null }
     const { slug } = serveRunning({ host: false, rounds: [round('r1', game, halo.notes!)], hostGames })
     const stage = await mount(slug)
 
@@ -1011,6 +1011,80 @@ describe('the game dialog from the Round tiles (#443, #444)', () => {
     // The Round's Host-only parts stay absent for a Member.
     expect(rounds.text()).not.toContain('Zurücklegen')
     expect(rounds.text()).not.toContain('Ergebnis eintragen')
+  })
+})
+
+// „Zum Shop“ (#1043; GLOSSARY: Store link): under the tile of an open Round, the game being played, for every Member; the tile's dialog has it too.
+describe('„Zum Shop“ on the Round card (#1043)', () => {
+  const SHOP = 'https://store.steampowered.com/app/976730/Halo/'
+  const linked: PoolGame = { ...halo, storeUrl: SHOP }
+  const shopLinks = (root: ParentNode) => [...root.querySelectorAll('a')].filter(link => link.textContent?.trim().startsWith('Zum Shop'))
+  const cards = (stage: Mounted) => [...stage.element.querySelectorAll<HTMLElement>('[aria-label="Offene Spiele"] > li')]
+
+  it.each([
+    ['the Host', true],
+    ['a Member', false],
+  ])('gives %s the link under the tile, opening the Store link in a new tab without the opener or referrer', async (_who, host) => {
+    const { slug } = serveRunning({ host, rounds: [round('r1', linked)] })
+
+    const [card] = cards(await mount(slug))
+
+    expect(shopLinks(card!)).toHaveLength(1)
+    const link = shopLinks(card!)[0]!
+    expect(link.getAttribute('href')).toBe(SHOP)
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(link.textContent).toContain('(öffnet in neuem Tab)')
+    // Under the tile and no part of it: the tile stays picture and name (#435).
+    const tile = card!.querySelector('button[aria-haspopup="dialog"]')!
+    expect(tile.textContent?.trim()).toBe('Halo')
+    expect(tile.contains(link)).toBe(false)
+    expect(tile.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('stands on the card of a Round whose game has a Store link only: the other has no link at all', async () => {
+    const { slug } = serveRunning({ host: false, rounds: [round('r1', kart), round('r2', linked)] })
+
+    const [without, withLink] = cards(await mount(slug))
+
+    expect(without!.querySelector('a')).toBeNull()
+    expect(without!.textContent).not.toContain('Zum Shop')
+    expect(shopLinks(withLink!).map(link => link.getAttribute('href'))).toEqual([SHOP])
+  })
+
+  it('gives each of two open Rounds the link of its own game', async () => {
+    const other = 'https://www.mariokart.example/kart/'
+    const { slug } = serveRunning({ host: false, rounds: [round('r1', linked), round('r2', { ...kart, storeUrl: other })] })
+
+    const stage = await mount(slug)
+
+    expect(cards(stage).map(card => shopLinks(card).map(link => link.getAttribute('href')))).toEqual([[SHOP], [other]])
+  })
+
+  it('is on the Round card alone: no tile of the Game pool carries it', async () => {
+    const hostPool = [linked, { ...kart, storeUrl: 'https://shop.example/kart/' }, { ...pong, storeUrl: 'https://shop.example/pong/' }]
+    const { slug } = serveRunning({ host: true, hostPool, rounds: [round('r1', linked)] })
+
+    const stage = await mount(slug)
+
+    // The control: the pool's tiles are on the page.
+    expect(stage.findAll('button[aria-haspopup="dialog"]').map((button: Wrapper) => button.text())).toEqual(expect.arrayContaining(['Kart', 'Pong']))
+    expect(shopLinks(stage.element)).toEqual(shopLinks(cards(stage)[0]!))
+    expect(shopLinks(stage.element)).toHaveLength(1)
+  })
+
+  it.each([
+    ['the Host', true],
+    ['a Member', false],
+  ])('has the link in the dialog the Round tile opens for %s too', async (_who, host) => {
+    const { slug } = serveRunning({ host, rounds: [round('r1', linked)] })
+    const stage = await mount(slug)
+
+    await stage.get('[aria-label="Offene Spiele"] li button[aria-haspopup="dialog"]').trigger('click')
+    await flushPromises()
+
+    const opened = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(shopLinks(opened).map(link => link.getAttribute('href'))).toEqual([SHOP])
   })
 })
 

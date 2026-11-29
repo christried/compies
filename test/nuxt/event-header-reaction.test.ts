@@ -50,7 +50,7 @@ mockNuxtImport('loadGsap', async () => {
 })
 
 const iso = (ms: number) => new Date(ms).toISOString()
-const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 
 interface Setup { host: boolean, hat?: boolean, wheel?: WheelView | null }
 
