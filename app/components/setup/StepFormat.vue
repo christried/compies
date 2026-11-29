@@ -26,7 +26,8 @@ const options = computed<{ value: Format | 'bracket' | 'league', label: string, 
   { value: 'teams', label: t('stepper.format.teams.name'), desc: t('stepper.format.teams.desc'), icon: Users },
   { value: 'bracket', label: t('stepper.format.bracket.name'), desc: t('stepper.format.bracket.desc'), icon: Swords },
   { value: 'league', label: t('stepper.format.league.name'), desc: t('stepper.format.league.desc'), icon: ListOrdered },
-] as const).map(option => ({ ...option, locked: !AVAILABLE_FORMATS.some(format => format === option.value) })))
+// Free-for-all's card stays „Bald verfügbar“ until the setup has its screens (#1055); the rules accept the Format already (#663).
+] as const).map(option => ({ ...option, locked: option.value === 'ffa' || !AVAILABLE_FORMATS.some(format => format === option.value) })))
 
 // Only a Format can be chosen; the coming cards are locked, so they never get here.
 function chooseFormat(value: Format | 'bracket' | 'league') {

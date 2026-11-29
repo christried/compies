@@ -38,6 +38,8 @@ import {
   type SettingsFloors,
   TEAM_SIZE_MIN,
   teamSizeFloor,
+  teamsKept,
+  AVAILABLE_FORMATS,
   withTeams,
   winnerTakesAllPoints,
 } from '../../shared/settings'
@@ -130,9 +132,13 @@ describe('withTeams', () => {
 
 describe('defaults and helpers', () => {
   it('the veto allowance defaults to at least 3, or the Team size', () => {
-    expect(defaultVetoAllowance(1)).toBe(3)
-    expect(defaultVetoAllowance(3)).toBe(3)
-    expect(defaultVetoAllowance(5)).toBe(5)
+    expect(defaultVetoAllowance('teams', 1)).toBe(3)
+    expect(defaultVetoAllowance('teams', 3)).toBe(3)
+    expect(defaultVetoAllowance('teams', 5)).toBe(5)
+  })
+
+  it('the veto allowance defaults to 1 in free-for-all (#663)', () => {
+    expect(defaultVetoAllowance('ffa', 1)).toBe(1)
   })
 
   it('a new Event is a 3v3 with 10 Games, linear points and Host pick', () => {
@@ -332,8 +338,69 @@ describe('parseSettings', () => {
       expect(errorOf(payload({ format: 'bogus' }))).toBe('invalid_settings')
     })
 
-    it('refuses free-for-all as not available yet', () => {
-      expect(errorOf(payload({ format: 'ffa' }))).toBe('format_unavailable')
+    it('names free-for-all as a Format the rules accept', () => {
+      expect(AVAILABLE_FORMATS).toEqual(['teams', 'ffa'])
+    })
+  })
+
+  describe('free-for-all (#663, ADR 0021)', () => {
+    /** A valid free-for-all payload: `parties` Players, each a Party of one, linear points. */
+    function ffa(parties: number, overrides: Record<string, unknown> = {}) {
+      return payload({ format: 'ffa', teamCount: parties, teamSize: 1, pointsTable: { preset: 'linear', values: linearPoints(parties) }, ...overrides })
+    }
+
+    it.each([2, 3, 4, 5, 6, 7, 8])('takes %i Parties', (parties) => {
+      expect(parseSettings(ffa(parties))).toMatchObject({ ok: true, settings: { format: 'ffa', teamCount: parties, teamSize: 1 } })
+    })
+
+    it('refuses fewer than 2 and more than 8 Parties', () => {
+      expect(errorOf(ffa(1))).toBe('team_count_range')
+      expect(errorOf(ffa(9))).toBe('team_count_range')
+    })
+
+    it.each([0, 2, 3, 6, 7])('refuses a Team size of %i: every Party has one Seat', (teamSize) => {
+      expect(errorOf(ffa(4, { teamSize }))).toBe('invalid_settings')
+    })
+
+    it('refuses a missing Team size, as Teams does', () => {
+      expect(errorOf(ffa(4, { teamSize: undefined }))).toBe('invalid_settings')
+    })
+
+    it('starts the Veto allowance at 1 under the Lucky Wheel', () => {
+      expect(parseSettings(ffa(8, { selectionMode: 'lucky_wheel' }))).toMatchObject({ ok: true, settings: { vetoAllowance: 1, handicap: null } })
+    })
+
+    it('starts the Veto allowance at 0 under Host pick, as in Teams (#816)', () => {
+      expect(parseSettings(ffa(8))).toMatchObject({ ok: true, settings: { selectionMode: 'admin_pick', vetoAllowance: 0 } })
+    })
+
+    it.each(['lucky_wheel', 'admin_pick'])('takes a Veto allowance of 0 to 9 under %s', (selectionMode) => {
+      expect(errorOf(ffa(4, { selectionMode, vetoAllowance: 0 }))).toBeNull()
+      expect(errorOf(ffa(4, { selectionMode, vetoAllowance: 9 }))).toBeNull()
+      expect(errorOf(ffa(4, { selectionMode, vetoAllowance: 10 }))).toBe('veto_allowance_range')
+    })
+
+    it('takes a Hidden wheel under the Lucky Wheel', () => {
+      expect(parseSettings(ffa(3, { selectionMode: 'lucky_wheel', hiddenWheel: true }))).toMatchObject({ ok: true, settings: { hiddenWheel: true, poolPreview: false } })
+    })
+
+    it('has one entry per Party in the Points table', () => {
+      expect(errorOf(ffa(5))).toBeNull()
+      expect(errorOf(ffa(5, { pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } }))).toBe('invalid_points')
+      expect(errorOf(ffa(5, { pointsTable: { preset: 'linear', values: [5, 4, 3, 2, 1, 0] } }))).toBe('invalid_points')
+      expect(errorOf(ffa(8, { pointsTable: { preset: 'winner_takes_all', values: [7, 0, 0, 0, 0, 0, 0, 0] } }))).toBeNull()
+      expect(errorOf(ffa(3, { pointsTable: { preset: 'custom', values: [5, 2, 2] } }))).toBeNull()
+    })
+
+    it('takes a Handicap of one number per Party', () => {
+      expect(parseSettings(ffa(3, { vetoAllowance: 1, handicap: [0, 1, 4] }))).toMatchObject({ ok: true, settings: { handicap: [0, 1, 4] } })
+      expect(errorOf(ffa(3, { vetoAllowance: 1, handicap: [0, 1] }))).toBe('invalid_settings')
+    })
+
+    it('reads from a stored row as it was stored', () => {
+      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, vetoAllowance: 1, handicap: null, poolPreview: true }
+
+      expect(settingsFromRow(row)).toEqual(row)
     })
   })
 
@@ -506,7 +573,7 @@ describe('parseSettings', () => {
   })
 
   it('names the first broken rule, in the order Format, teams, Game count, points, mode', () => {
-    expect(errorOf(payload({ format: 'ffa', teamCount: 99 }))).toBe('format_unavailable')
+    expect(errorOf(payload({ format: 'bogus', teamCount: 99 }))).toBe('invalid_settings')
     expect(errorOf(payload({ teamCount: 99, gameCount: 0 }))).toBe('team_count_range')
     expect(errorOf(payload({ gameCount: 0, pointsTable: undefined }))).toBe('game_count_range')
     expect(errorOf(payload({ pointsTable: undefined, selectionMode: 'pick_ban' }))).toBe('invalid_settings')
@@ -608,6 +675,107 @@ describe('mergeSettings', () => {
   })
 })
 
+describe('a change of the Format (#663)', () => {
+  const teams: EventSettings = { ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 4 }
+  const ffa: EventSettings = { ...teams, format: 'ffa', teamCount: 4, teamSize: 1, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] }, vetoAllowance: 1 }
+  const noFloors: SettingsFloors = { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 0 }
+
+  function check(from: EventSettings, change: unknown, phase: Phase = 'date_set', floors: (teamsKept: number) => SettingsFloors = () => noFloors) {
+    return checkSettingsChange(from, change, { phase, floors, roundBeingDrawn: false })
+  }
+
+  describe('mergeSettings', () => {
+    it('gives a change to free-for-all that sends no Team size the one Seat per Party', () => {
+      expect(mergeSettings(teams, { format: 'ffa' })).toMatchObject({ format: 'ffa', teamCount: 2, teamSize: 1 })
+    })
+
+    it('keeps a Team size the change itself sends, so parseSettings can refuse it in free-for-all', () => {
+      expect(mergeSettings(teams, { format: 'ffa', teamSize: 3 }).teamSize).toBe(3)
+    })
+
+    it('carries the Team size of 1 over to Teams, and takes the one the change sends', () => {
+      expect(mergeSettings(ffa, { format: 'teams' })).toMatchObject({ format: 'teams', teamSize: 1 })
+      expect(mergeSettings(ffa, { format: 'teams', teamSize: 3 })).toMatchObject({ format: 'teams', teamSize: 3 })
+    })
+
+    it('drops the carried-over Veto allowance and Handicap, so the new Format starts at its own default', () => {
+      const merged = mergeSettings({ ...teams, handicap: [2, 5] }, { format: 'ffa' })
+
+      expect('vetoAllowance' in merged).toBe(false)
+      expect('handicap' in merged).toBe(false)
+    })
+
+    it('keeps a Veto allowance and a Handicap the change itself sends', () => {
+      expect(mergeSettings({ ...teams, handicap: [2, 5] }, { format: 'ffa', vetoAllowance: 2, handicap: [0, 2] })).toMatchObject({ vetoAllowance: 2, handicap: [0, 2] })
+    })
+
+    it('keeps the Veto allowance and the Handicap while the Format stays', () => {
+      expect(mergeSettings({ ...ffa, handicap: [1, 1, 3, 0] }, { gameCount: 5 })).toMatchObject({ vetoAllowance: 1, handicap: [1, 1, 3, 0], teamSize: 1 })
+    })
+  })
+
+  describe('checkSettingsChange', () => {
+    it('accepts Teams to free-for-all before the first Session start: one Seat per Party, the Veto allowance at 1 under the Lucky Wheel', () => {
+      expect(check(teams, { format: 'ffa' })).toEqual({ ok: true, settings: { ...teams, format: 'ffa', teamSize: 1, vetoAllowance: 1 } })
+    })
+
+    it('accepts free-for-all to Teams before the first Session start: teams of one until the change says otherwise', () => {
+      expect(check(ffa, { format: 'teams' })).toEqual({ ok: true, settings: { ...ffa, format: 'teams', teamSize: 1, vetoAllowance: 3 } })
+      expect(check(ffa, { format: 'teams', teamSize: 3 })).toMatchObject({ ok: true, settings: { format: 'teams', teamSize: 3 } })
+    })
+
+    it('refuses a change to free-for-all that sends another Team size', () => {
+      expect(check(teams, { format: 'ffa', teamSize: 3 })).toEqual({ ok: false, error: 'invalid_settings' })
+    })
+
+    it('refuses a Team size in free-for-all, in every Phase', () => {
+      expect(check(ffa, { teamSize: 2 })).toEqual({ ok: false, error: 'invalid_settings' })
+      expect(check(ffa, { teamSize: 2 }, 'running')).toEqual({ ok: false, error: 'invalid_settings' })
+    })
+
+    it('takes 2 to 8 Parties before the first Session start', () => {
+      expect(check(ffa, { teamCount: 8, pointsTable: { preset: 'linear', values: linearPoints(8) } })).toMatchObject({ ok: true, settings: { teamCount: 8, teamSize: 1 } })
+      expect(check(ffa, { teamCount: 2, pointsTable: { preset: 'linear', values: [1, 0] } })).toMatchObject({ ok: true, settings: { teamCount: 2 } })
+      expect(check(ffa, { teamCount: 9, pointsTable: { preset: 'linear', values: linearPoints(9) } })).toEqual({ ok: false, error: 'team_count_range' })
+    })
+
+    it.each(['running', 'finished'] as const)('locks the Format and the number of Parties once the Event is %s', (phase) => {
+      const error = phase === 'running' ? 'setting_locked' : 'wrong_phase'
+
+      expect(check(ffa, { format: 'teams' }, phase)).toEqual({ ok: false, error })
+      expect(check(ffa, { teamCount: 3, pointsTable: { preset: 'linear', values: [2, 1, 0] } }, phase)).toEqual({ ok: false, error })
+      expect(check(teams, { format: 'ffa', teamSize: 1 }, phase)).toEqual({ ok: false, error })
+    })
+
+    it('keeps the Game count and the Veto allowance changeable while a free-for-all runs', () => {
+      expect(check(ffa, { gameCount: 12, vetoAllowance: 2 }, 'running')).toMatchObject({ ok: true, settings: { gameCount: 12, vetoAllowance: 2 } })
+    })
+
+    it('measures the Team size against no team: the change empties every Seat', () => {
+      const full = (kept: number): SettingsFloors => ({ ...noFloors, teamSize: kept === 0 ? 1 : 3 })
+
+      expect(check(teams, { format: 'ffa' }, 'date_set', full).ok).toBe(true)
+      expect(check(teams, { teamSize: 2 }, 'date_set', full)).toEqual({ ok: false, error: 'team_size_below_fullest' })
+    })
+  })
+
+  describe('teamsKept', () => {
+    it('keeps the teams up to the new team count while the Format stays', () => {
+      expect(teamsKept(teams, { format: 'teams', teamCount: 4 })).toBe(4)
+      expect(teamsKept(ffa, { format: 'ffa', teamCount: 3 })).toBe(3)
+    })
+
+    it('keeps none when the Format changed, in both directions', () => {
+      expect(teamsKept(teams, ffa)).toBe(0)
+      expect(teamsKept(ffa, teams)).toBe(0)
+    })
+
+    it('keeps every team of an Event that is set up for the first time', () => {
+      expect(teamsKept(null, ffa)).toBe(4)
+    })
+  })
+})
+
 describe('lockedWhenRunning (#225)', () => {
   it('is true when any of the settings stays fixed once the Event runs', () => {
     expect(lockedWhenRunning(['format', 'teamCount', 'teamSize'])).toBe(true)
@@ -671,7 +839,7 @@ describe('checkSettingsChange', () => {
   }
 
   const lockedChanges: Record<string, unknown> = {
-    format: { format: 'ffa' },
+    format: { format: 'ffa', teamSize: 1 },
     teamCount: { teamCount: 3, pointsTable: { preset: 'linear', values: [2, 1, 0] } },
     pointsTable: { pointsTable: { preset: 'winner_takes_all', values: [1, 0] } },
     selectionMode: { selectionMode: 'admin_pick' },
@@ -683,10 +851,7 @@ describe('checkSettingsChange', () => {
 
   it.each(Object.keys(lockedChanges))('accepts a new %s before the first Session and refuses it while running', (key) => {
     const change = lockedChanges[key]
-    // ffa is a known Format 1.3 can't run: before the lock it fails on that rule, while running the lock comes first.
-    const before = check(change, { phase: 'date_set' })
-    if (key === 'format') expect(before).toEqual({ ok: false, error: 'format_unavailable' })
-    else expect(before.ok).toBe(true)
+    expect(check(change, { phase: 'date_set' }).ok).toBe(true)
     expect(check(change, { phase: 'running' })).toEqual({ ok: false, error: 'setting_locked' })
   })
 
