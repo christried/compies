@@ -171,24 +171,20 @@ export function spinRejection({ left, ...input }: SpinInput): SpinRejection | nu
   return left.length === 0 ? 'pool_empty' : null
 }
 
-/** What a Party's Vetoes left are counted from (#231): the Veto allowance, the Bonus Vetoes granted and the Vetoes cast, as the team numbers they belong to. */
+/** What a Party's Vetoes left are counted from (#231): each Party's Veto allowance, the Bonus Vetoes granted and the Vetoes cast, as the team numbers they belong to. */
 export interface VetoLedger {
-  /** The Veto allowance per Party, in both Selection modes (#816); null counts as none. */
-  allowance: number | null
-  teamCount: number
+  /** Each Party's Veto allowance, index 0 = team 1, one entry per team (#817: `partyVetoAllowances`, the common number or the Handicap's own); empty for an Event that is not set up. */
+  allowances: readonly number[]
   /** One entry per Bonus Veto: the team it was granted to. */
   bonusTeams: readonly number[]
   /** One entry per Veto cast in the Event, settled or not, in a put-back Round too: the team that cast it. Spent stays spent. */
   castTeams: readonly number[]
 }
 
-/** Each Party's Vetoes left (index 0 = team 1): allowance + Bonus Vetoes - Vetoes cast, never below 0. */
-export function vetoesLeftByParty({ allowance, teamCount, bonusTeams, castTeams }: VetoLedger): number[] {
+/** Each Party's Vetoes left (index 0 = team 1): the Party's allowance + its Bonus Vetoes - its Vetoes cast, never below 0. */
+export function vetoesLeftByParty({ allowances, bonusTeams, castTeams }: VetoLedger): number[] {
   const count = (teams: readonly number[], team: number) => teams.filter(entry => entry === team).length
-  return Array.from({ length: teamCount }, (_, index) => {
-    const team = index + 1
-    return Math.max(0, (allowance ?? 0) + count(bonusTeams, team) - count(castTeams, team))
-  })
+  return allowances.map((allowance, index) => Math.max(0, allowance + count(bonusTeams, index + 1) - count(castTeams, index + 1)))
 }
 
 /** Whether a draw opens a Veto window: some Party has at least one Veto left. Decided at the draw's commit. */
