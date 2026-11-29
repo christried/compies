@@ -9,6 +9,7 @@
 ### Geändert
 
 - Knöpfe, die nur ein Symbol zeigen, sagen jetzt in einem Tooltip im Look von Compies, was sie tun: Er erscheint kurz nachdem die Maus darauf liegt, sofort, wenn du mit der Tastatur hinkommst, und nie nach einem Tippen auf dem Handy ([#873](https://github.com/christried/compies/issues/873))
+- Eine Session mit Termin kommt mit einem Klick in deinen Kalender: Wo das Menü „Mehr“ nur „in den Kalender“ hätte, ist es gleich der Knopf dafür ([#872](https://github.com/christried/compies/issues/872))
 
 ### Behoben
 
