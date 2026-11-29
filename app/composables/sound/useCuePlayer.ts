@@ -3,6 +3,7 @@ import { viewWheelHidden } from '~/utils/event/event-page'
 import { reducedMotion } from '~/utils/common/motion'
 import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
 import type { EventView } from '~~/shared/event'
+import { partyVetoAllowances } from '~~/shared/settings'
 import { TOUR_CALM_MS, tourMayStart, tourStartInputOf } from '~~/shared/tour'
 
 // The sound of the Event page (#531, spec #504 § The cue player): the page's one Web Audio context, the cue player on it, and the plan the
@@ -24,7 +25,8 @@ function groupInputOf(view: EventView | null | undefined, storedTourVersion: num
   const sessionRunning = view != null && view.runningSessionId !== null
   return {
     wheel: view?.wheel != null,
-    vetoAllowance: view?.settings?.vetoAllowance ?? 0,
+    // The most Vetoes any Party has (#1050): under a Handicap with a common number of 0 a Party can still have some.
+    vetoAllowance: view?.settings ? Math.max(0, ...partyVetoAllowances(view.settings)) : 0,
     vetoWindow: view?.wheel?.vetoes.draw != null,
     // Both are the same for every viewer's read; `view.coin` is only tested for null, its side is never read (#669).
     sessionRunning,

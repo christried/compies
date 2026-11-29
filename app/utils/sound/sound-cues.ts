@@ -79,7 +79,7 @@ export const CUE_GROUPS: Record<CueId, readonly [CueGroup, ...CueGroup[]]> = {
 export interface GroupInput {
   /** `view.wheel != null`. */
   wheel: boolean
-  /** `view.settings?.vetoAllowance ?? 0`. */
+  /** The most Vetoes any Party has by the read's settings (each Party's own under a Handicap, #1050), 0 without settings or while they are hidden. */
   vetoAllowance: number
   /** `view.wheel?.vetoes.draw != null`. */
   vetoWindow: boolean
