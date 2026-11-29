@@ -67,7 +67,7 @@ async function confirmEnd() {
             {{ t('gameShare.end') }}
           </AppButton>
         </div>
-        <InviteLinkCard
+        <CopyLinkCard
           :url="share.url"
           :label="t('gameShare.linkLabel')"
         />
