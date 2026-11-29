@@ -29,7 +29,7 @@ describe('constructionSite', () => {
   })
 
   it('shows the generic state in the hub shell for unknown areas', () => {
-    expect(constructionSite('/crews')).toEqual({ area: 'generic', shell: 'hub' })
+    expect(constructionSite('/unbekannt')).toEqual({ area: 'generic', shell: 'hub' })
     expect(constructionSite('/archivxyz')).toEqual({ area: 'generic', shell: 'hub' })
   })
 })
