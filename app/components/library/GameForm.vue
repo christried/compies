@@ -6,7 +6,7 @@ import { editClipField, openClipFields, type ClipField } from '~/utils/library/c
 import type { PriceDraft } from '~/utils/library/price'
 import { isApplePlatform } from '~/utils/common/platform'
 import {
-  CLIP_LENGTH_DEFAULT, CLIP_LENGTH_MAX, GAME_NAME_MAX, GAME_NOTES_MAX, SUITABILITIES, clipTime, gameNameProblem,
+  CLIP_LENGTH_DEFAULT, CLIP_LENGTH_MAX, GAME_NAME_MAX, GAME_NOTES_MAX, STORE_URL_MAX, SUITABILITIES, clipTime, gameNameProblem,
   gameNotesProblem, parseGameInput, parsePlayerCount, sameNameGame, type GameTag,
   type GameView, type Suitability,
 } from '~~/shared/game'
@@ -244,7 +244,8 @@ async function save(next: boolean) {
     else emit('saved', saved)
   }
   catch (error) {
-    failure.value = t(apiErrorKey(error))
+    // The one placeholder of the save's reasons: the Store link's limit (#1025).
+    failure.value = t(apiErrorKey(error), { max: STORE_URL_MAX })
     // Only a failed save frees the form. After a success it stays locked until the page has left or the form is replaced:
     // the emit does not wait for the page, and a second save in that moment would create the game twice (#573).
     saving.value = false

@@ -6,7 +6,7 @@ import ClipPreview from '~/components/library/ClipPreview.vue'
 import GameForm from '~/components/library/GameForm.vue'
 import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
 import { FINE_POINTER_QUERY } from '~/composables/common/useMediaQuery'
-import type { GameTag, GameView } from '~~/shared/game'
+import { STORE_URL_MAX, type GameTag, type GameView } from '~~/shared/game'
 import { parseNotes, notesFromLines } from '~~/shared/notes-doc'
 import { teamVar } from '~/utils/common/team-style'
 import { colorTags } from '~~/shared/tag-colors'
@@ -1658,6 +1658,16 @@ describe('the game form', () => {
 
     await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toBe('Der Clip passt nicht: Die Länge liegt zwischen 10 und 120 Sekunden.'))
     expect(page.emitted('saved')).toBeUndefined()
+  })
+
+  it('names the Store link\'s limit, STORE_URL_MAX, when the server refuses the link (#1025)', async () => {
+    failWith = 'invalid_store_url'
+    const page = await mountSuspended(GameForm)
+    await field(page, 'Titel').setValue('Hades')
+
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toBe(`Der Link zum Shop braucht https:// und höchstens ${STORE_URL_MAX} Zeichen.`))
   })
 
   describe('Speichern und noch eins (#456)', () => {
