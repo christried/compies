@@ -68,8 +68,9 @@ const notesOver = ref(false)
 // The Price (#337, #361): the Price the field writes as the User types, and the one blocker the field reports.
 const price = ref<PriceDraft>(props.game?.price ? { cents: props.game.price.cents, source: props.game.price.source } : null)
 const priceError = ref<string | null>(null)
-// The Store link as typed (#1025): it sits in the Price group, whose one blocker (priceError) carries its problem too.
+// The Store link as typed (#1025): it sits in the fieldset „Preis“ with a line of its own, and its problem is a blocker of its own.
 const storeUrl = ref(props.game?.storeUrl ?? '')
+const storeUrlError = ref<string | null>(null)
 // „A save was tried“ (#797): the fields show their messages red after it, through the shared flag; the reason beside the button too.
 const { attempted, attempt } = provideFormAttempt()
 const saving = ref(false)
@@ -153,6 +154,7 @@ const blockerReason = computed<{ text: string, immediate: boolean } | null>(() =
   if (fromError.value || toError.value) return later(t('error.playersInvalid'))
   if (notesBlocked.value) return { text: t('notesEditor.saveBlocked'), immediate: true }
   if (priceError.value) return later(priceError.value)
+  if (storeUrlError.value) return later(storeUrlError.value)
   const clip = startError.value ?? endError.value ?? lengthError.value
   return clip ? later(clip) : null
 })
@@ -424,6 +426,7 @@ function onShortcut(event: KeyboardEvent) {
           :stored="game?.price ?? null"
           :game-id="game?.id"
           @error="priceError = $event"
+          @store-url-error="storeUrlError = $event"
           @failure="failure = $event"
         />
 
