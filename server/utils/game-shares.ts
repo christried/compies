@@ -1,16 +1,17 @@
 import { and, asc, count, eq, sql } from 'drizzle-orm'
-import { getRequestURL, type H3Event } from 'h3'
+import type { H3Event } from 'h3'
 import type { PoolGameFace } from '../../shared/game'
-import { GAME_SHARE_IMAGE_PARAM, gameSharePath, isGameShareToken, type GameShareSummary } from '../../shared/game-share'
+import { GAME_SHARE_IMAGE_PARAM, isGameShareToken, type GameShareSummary } from '../../shared/game-share'
 import { gameShareGames, gameShares, games, users } from '../db/schema'
 import type { Db } from './db'
 import { notArchived, ownedBy, poolGameFace } from './library'
+import { gameShareUrl } from './links'
 
 // Shared parts of the Game share routes (#715, #1044, spec #1042, GLOSSARY: Game share).
 
-/** A Game share's link, absolute on the origin of the request, as the Invite link is (`inviteUrl`). */
-export function gameShareUrl(event: H3Event, token: string): string {
-  return `${getRequestURL(event).origin}${gameSharePath(token)}`
+/** A Game share as its owner's list shows it (#715), from its row and the number of games it offers now: the list's read and the answer that makes one. */
+export function gameShareSummary(event: H3Event, share: { id: string, token: string, createdAt: Date }, count: number): GameShareSummary {
+  return { id: share.id, token: share.token, url: gameShareUrl(event, share.token), count, createdAt: share.createdAt.toISOString() }
 }
 
 /**
@@ -26,7 +27,7 @@ export async function readGameShares(db: Db, event: H3Event, ownerId: string): P
     .where(eq(gameShares.ownerId, ownerId))
     .groupBy(gameShares.id)
     .orderBy(asc(gameShares.createdAt), asc(gameShares.id))
-  return rows.map(row => ({ id: row.id, token: row.token, url: gameShareUrl(event, row.token), count: row.count, createdAt: row.createdAt.toISOString() }))
+  return rows.map(row => gameShareSummary(event, row, row.count))
 }
 
 /** A share's owner has the Host permission now (story 24): while they lack it, their shares answer as ended ones, and work again when it returns. */

@@ -7,7 +7,7 @@ import type { GameShareSummary } from '../../../shared/game-share'
 import { useClock } from '../../utils/clock'
 import { useDb } from '../../utils/db'
 import { apiError } from '../../utils/errors'
-import { gameShareUrl } from '../../utils/game-shares'
+import { gameShareSummary } from '../../utils/game-shares'
 import { notArchived, ownedBy, requireLibraryViewer } from '../../utils/library'
 import { assertLiveUser } from '../../utils/user'
 
@@ -31,5 +31,5 @@ export default defineEventHandler(async (event): Promise<GameShareSummary> => {
     for (const batch of gameShareBatches(gameIds)) await tx.insert(gameShareGames).values(batch.map(gameId => ({ shareId: made!.id, gameId })))
     return made!
   })
-  return { id: share.id, token: share.token, url: gameShareUrl(event, share.token), count: gameIds.length, createdAt: share.createdAt.toISOString() }
+  return gameShareSummary(event, share, gameIds.length)
 })
