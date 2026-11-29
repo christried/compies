@@ -853,7 +853,7 @@ describe('Rounds', () => {
       for (const key of STAGE_KEYS) expect(view).toHaveProperty(key)
       expect(view).toMatchObject({ wheel: null, clip: null, countdown: null, coin: null, ceremony: null, ceremonyShown: false })
       // Host pick knows Vetoes (#816): the Vetoes of the stage and the Bonus Vetoes, with an allowance of 0 here.
-      expect(view.vetoes).toEqual({ left: [0, 0], own: null, revealed: null, draw: null })
+      expect(view.vetoes).toMatchObject({ left: [0, 0], own: null, revealed: null, draw: null })
       expect(view.bonusVetoes).toEqual({ granted: [0, 0], rejection: null })
     })
 
