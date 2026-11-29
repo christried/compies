@@ -19,7 +19,7 @@ import { FIRST, STARTED } from './event-page-states'
 const WHEEL_FILES = CUE_IDS.filter(id => CUE_GROUPS[id].includes('wheel'))
 const VOICE = ['cb-hype', 'cb-gulp', 'cb-yay'] as const
 
-const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 const halo: RoundGame = { ...kart, id: 'g-halo', name: 'Halo' }
 
 /** A spin of 6 s that starts at `start` (epoch ms). */

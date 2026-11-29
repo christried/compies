@@ -233,6 +233,8 @@ export const games = pgTable('games', {
   priceCents: integer('price_cents'),
   priceSource: priceSource('price_source'),
   priceCheckedAt: timestamp('price_checked_at', { withTimezone: true }),
+  // The Store link (#1025, GLOSSARY: Store link): an https address as the URL parser writes it, at most STORE_URL_MAX characters; null = none.
+  storeUrl: text('store_url'),
   // When the owner archived the game (#467, spec #717 § B); null = not archived. The library list carries every own game flagged.
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdBy: uuid('created_by').notNull().references(() => users.id),
@@ -246,6 +248,8 @@ export const games = pgTable('games', {
   check('games_price_checked_pair_check', sql`(${table.priceCheckedAt} IS NULL) = (${table.priceSource} IS NULL)`),
   check('games_price_cents_source_check', sql`${table.priceCents} IS NULL OR (${table.priceSource} IS NOT NULL AND ${table.priceSource} NOT IN ('free_to_play', 'subscription'))`),
   check('games_price_cents_range_check', sql`${table.priceCents} IS NULL OR ${table.priceCents} BETWEEN 1 AND 99999`),
+  // The Store link is an https address of at most 500 characters (#1025); the server's parser writes it so.
+  check('games_store_url_check', sql`${table.storeUrl} IS NULL OR (left(${table.storeUrl}, 8) = 'https://' AND char_length(${table.storeUrl}) <= 500)`),
 ])
 
 // The games of an Event's Game pool (#146, ADR 0014): one pool, so a game is in it once. The Tiebreaker pool's column and

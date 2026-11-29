@@ -55,6 +55,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_game_notes: 'error.gameNotesInvalid',
   invalid_tags: 'error.tagsInvalid',
   invalid_price: 'error.priceInvalid',
+  invalid_store_url: 'error.storeUrlInvalid',
   image_too_large: 'error.imageTooLarge',
   image_not_webp: 'error.imageNotWebp',
   image_unsupported: 'error.imageUnsupported',

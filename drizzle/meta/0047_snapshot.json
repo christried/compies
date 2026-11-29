@@ -1,5 +1,5 @@
 {
-  "id": "42bad0d2-2496-4101-9933-6b2063b2b05e",
+  "id": "8ecfb245-c540-4878-a3e9-e0c846e69828",
   "prevId": "f19723e5-0b0a-4f99-b83a-6355f2244fae",
   "version": "7",
   "dialect": "postgresql",
@@ -1470,159 +1470,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.game_share_games": {
-      "name": "game_share_games",
-      "schema": "",
-      "columns": {
-        "share_id": {
-          "name": "share_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "game_id": {
-          "name": "game_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "game_share_games_game_id_idx": {
-          "name": "game_share_games_game_id_idx",
-          "columns": [
-            {
-              "expression": "game_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "game_share_games_share_id_game_shares_id_fk": {
-          "name": "game_share_games_share_id_game_shares_id_fk",
-          "tableFrom": "game_share_games",
-          "tableTo": "game_shares",
-          "columnsFrom": [
-            "share_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "game_share_games_game_id_games_id_fk": {
-          "name": "game_share_games_game_id_games_id_fk",
-          "tableFrom": "game_share_games",
-          "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "game_share_games_share_id_game_id_pk": {
-          "name": "game_share_games_share_id_game_id_pk",
-          "columns": [
-            "share_id",
-            "game_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.game_shares": {
-      "name": "game_shares",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token": {
-          "name": "token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "game_shares_owner_id_idx": {
-          "name": "game_shares_owner_id_idx",
-          "columns": [
-            {
-              "expression": "owner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "game_shares_owner_id_users_id_fk": {
-          "name": "game_shares_owner_id_users_id_fk",
-          "tableFrom": "game_shares",
-          "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "game_shares_token_unique": {
-          "name": "game_shares_token_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.game_tags": {
       "name": "game_tags",
       "schema": "",
@@ -1804,6 +1651,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "store_url": {
+          "name": "store_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "archived_at": {
           "name": "archived_at",
           "type": "timestamp with time zone",
@@ -1893,6 +1746,10 @@
         "games_price_cents_range_check": {
           "name": "games_price_cents_range_check",
           "value": "\"games\".\"price_cents\" IS NULL OR \"games\".\"price_cents\" BETWEEN 1 AND 99999"
+        },
+        "games_store_url_check": {
+          "name": "games_store_url_check",
+          "value": "\"games\".\"store_url\" IS NULL OR (left(\"games\".\"store_url\", 8) = 'https://' AND char_length(\"games\".\"store_url\") <= 500)"
         }
       },
       "isRLSEnabled": false

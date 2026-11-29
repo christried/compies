@@ -224,6 +224,10 @@ _Avoid_: Label, category, keyword, genre (a genre is one kind of Tag)
 What a game costs as its owner last noted it: an amount in euros, where it is bought and the day that was checked; a Member sees it wherever they may see the game (UI: Preis).
 _Avoid_: Cost, fee
 
+**Store link**:
+The address where a game can be bought or downloaded, as its owner entered it; a Member sees it wherever they may see the game (UI: „Zum Shop“).
+_Avoid_: Shop link, download link, game link, URL
+
 **Event notes**:
 The free text a Host adds to one game for one Event, beside the Game notes and with the same formatting. Only the Host writes and reads it, and it is read-only once the Event is finished (UI: „Notizen für dieses Event“).
 _Avoid_: Note (a Note belongs to a Vote), pool notes, session notes

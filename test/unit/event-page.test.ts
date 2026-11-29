@@ -207,7 +207,7 @@ describe('startedIn and unevenNoticeIn', () => {
 describe('wearsPartyhat', () => {
   const ME = 'viewer'
   const HOST = 'host'
-  const game: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+  const game: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
   const resultOf = (number: number): ResultView => ({ roundId: `r${number}`, number, game, places: [{ team: 1, place: 1, points: 1, score: null }], corrected: false, correctedAt: null, resultAt: '2090-10-30T19:34:00.000Z' })
   const seated = (id: string, zone: MemberView['zone'], team: number | null = null, isHost = false): MemberView => ({ id, name: id, image: null, isHost, zone, team, teamWord: null })
 

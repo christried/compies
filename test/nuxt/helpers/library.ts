@@ -23,6 +23,7 @@ export function game(overrides: Partial<GameView>): GameView {
     tags: [],
     archived: false,
     price: null,
+    storeUrl: null,
     ...overrides,
   }
 }

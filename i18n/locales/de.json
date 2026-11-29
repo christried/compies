@@ -1011,7 +1011,8 @@
       "subscription": "Abo"
     },
     "offer": "{amount} € bei {source}",
-    "line": "{offer} · Stand {day}"
+    "line": "{offer} · Stand {day}",
+    "storeLink": "Zum Shop"
   },
   "breadcrumb": {
     "label": "Du bist hier",
@@ -1206,6 +1207,10 @@
     "priceConfirm": "Preis stimmt noch",
     "priceConfirmed": "Preis bestätigt",
     "priceRemove": "Preis entfernen",
+    "storeUrl": "Link zum Shop",
+    "storeUrlPlaceholder": "https://…",
+    "storeUrlNotHttps": "Nur Links mit https:// gehen.",
+    "storeUrlTooLong": "Höchstens {max} Zeichen",
     "saveChanges": "Speichern",
     "saveAndNext": "Speichern und noch eins",
     "saveShortcut": "Strg + Enter speichert",
@@ -1946,6 +1951,7 @@
     "gameNotesInvalid": "Die Notizen sind zu lang.",
     "tagsInvalid": "Höchstens 8 Tags mit je höchstens 20 Zeichen, keiner doppelt.",
     "priceInvalid": "Der Preis braucht eine Quelle und einen Betrag von 0,01 € bis 999,99 €. Bei Free-to-play und Abo gibt es keinen Betrag.",
+    "storeUrlInvalid": "Der Link zum Shop braucht https:// und höchstens 500 Zeichen.",
     "imageTooLarge": "Das Bild ist zu groß.",
     "imageNotWebp": "Das Bild muss ein WebP sein.",
     "imageUnsupported": "Das Bild hat nicht die richtige Größe oder ist animiert.",

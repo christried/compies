@@ -68,6 +68,8 @@ const notesOver = ref(false)
 // The Price (#337, #361): the Price the field writes as the User types, and the one blocker the field reports.
 const price = ref<PriceDraft>(props.game?.price ? { cents: props.game.price.cents, source: props.game.price.source } : null)
 const priceError = ref<string | null>(null)
+// The Store link as typed (#1025): it sits in the Price group, whose one blocker (priceError) carries its problem too.
+const storeUrl = ref(props.game?.storeUrl ?? '')
 // „A save was tried“ (#797): the fields show their messages red after it, through the shared flag; the reason beside the button too.
 const { attempted, attempt } = provideFormAttempt()
 const saving = ref(false)
@@ -177,6 +179,8 @@ const draft = computed(() => ({
   notes: notes.value,
   // null when neither the amount nor the source is set; the field keeps the shape the shared rules read (#337, #361).
   price: price.value,
+  // The text as typed, trimmed: empty is none, and the shared rule writes an address as the URL parser does (#1025).
+  storeUrl: storeUrl.value.trim(),
 }))
 
 /**
@@ -415,6 +419,7 @@ function onShortcut(event: KeyboardEvent) {
 
         <PriceField
           v-model="price"
+          v-model:store-url="storeUrl"
           :stored="game?.price ?? null"
           :game-id="game?.id"
           @error="priceError = $event"

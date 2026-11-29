@@ -18,7 +18,7 @@ import { motion } from './motion'
 // waits until their run of the first start is over (their end frame, a skip or a close). A page that loads with the ceremony stored shows everything at once.
 // Per viewer: the Host, a Player in the winning team, a Member on the Stands.
 
-const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 const resultOf = (number: number, winner: number): ResultView => ({
   roundId: `r${number}`,
   number,

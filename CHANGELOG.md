@@ -4,6 +4,7 @@
 
 ### Neu
 
+- Ein Spiel kann einen Link zu dem Shop tragen, in dem man es kauft oder herunterlädt: Du trägst ihn im Formular beim Preis ein, mit oder ohne Preis, und auf der Seite des Spiels bringt dich „Zum Shop“ in einem neuen Tab hin ([#1025](https://github.com/christried/compies/issues/1025))
 - Du gibst Spiele deiner Bibliothek an einen anderen Host weiter: Unter „Spiele teilen“ wählst du sie aus, einzeln oder alle auf einmal, und bekommst einen Link. Wer ihn hat und selbst Host ist, holt sich Kopien davon in die eigene Bibliothek. Deine geteilten Spiele stehen in der Bibliothek, und du beendest einen Link, wann du willst ([#715](https://github.com/christried/compies/issues/715), [#1044](https://github.com/christried/compies/issues/1044))
 
 ### Geändert
