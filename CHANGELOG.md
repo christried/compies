@@ -6,6 +6,10 @@
 
 - Knöpfe, die nur ein Symbol zeigen, sagen jetzt in einem Tooltip im Look von Compies, was sie tun: Er erscheint kurz nachdem die Maus darauf liegt, sofort, wenn du mit der Tastatur hinkommst, und nie nach einem Tippen auf dem Handy ([#873](https://github.com/christried/compies/issues/873))
 
+### Behoben
+
+- Die Host-Steuerung am unteren Rand springt nicht mehr ein Stück nach links, wenn ein Clip startet, und nicht zurück, wenn er endet ([#975](https://github.com/christried/compies/issues/975))
+
 ## [0.25.0] - 2026-11-29 – Spieleabend
 
 ### Neu
