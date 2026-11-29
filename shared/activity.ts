@@ -4,7 +4,6 @@
 // string is a Team name under the key `teamNames` (#440, ADR 0016): it is composed from Team words, which every Member sees anyway.
 
 import type { Place } from './board'
-import type { VetoChange } from './settings'
 
 /**
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
@@ -92,6 +91,16 @@ export type ParamRules<D> = { [T in keyof D]: ParamsSafe<D[T]> extends true ? D[
 
 /** The table itself, or a compile error naming the entry whose params break the rule. */
 export type CheckedParams<D extends ParamRules<D>> = D
+
+/**
+ * What a save changed of the Vetoes (#1051): whether a Handicap is on after it, and each Party whose number changed with its number now. It lives
+ * here, with the params it shapes, and `shared/settings.ts` imports it: the realtime Worker imports this file, and must not reach `settings.ts`
+ * and what that imports (the deploy workflow lists the Worker's shared files).
+ */
+export interface VetoChange {
+  handicap: boolean
+  parties: { team: number, vetoes: number }[]
+}
 
 /**
  * The params of each entry type. Instants are `IsoInstant`; `number` is the number the Session was shown with; `team` is

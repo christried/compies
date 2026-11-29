@@ -1,5 +1,6 @@
 // Event settings (#138, release 1.3): the values the stepper, the settings rules and the schema share.
 
+import type { VetoChange } from './activity'
 import type { Seats } from './board'
 import { beforeFinish, type Phase } from './phase'
 import { isRecord } from './record'
@@ -130,12 +131,6 @@ export function handicapFor(teamCount: number, common: number, current: readonly
  */
 export function partyVetoAllowances(settings: Pick<EventSettings, 'teamCount' | 'vetoAllowance'> & Partial<Pick<EventSettings, 'handicap'>>): number[] {
   return handicapFor(settings.teamCount, settings.vetoAllowance ?? 0, settings.handicap ?? [])
-}
-
-/** What a save changed of the Vetoes (#1051): whether a Handicap is on after it, and each Party whose number changed with its number now. */
-export interface VetoChange {
-  handicap: boolean
-  parties: { team: number, vetoes: number }[]
 }
 
 /**
