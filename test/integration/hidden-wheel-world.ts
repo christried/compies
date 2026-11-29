@@ -118,6 +118,8 @@ export const EXPECTED_STATUS: Readonly<Record<string, Readonly<Record<string, nu
   '/api/e/:slug/ics': answers(200, 404, 200),
   // A Member of a running Event gets `wrong_phase` (`beforeFinish`) before the format is read; a non-Member 404 from `loadEvent`.
   '/api/e/:slug/share-image': answers(409, 404, 409),
+  // The viewer's own running Game shares (#715): `requireLibraryViewer`, as the library's reads below.
+  '/api/game-shares': answers(404, 404, 200),
   // `requireLibraryViewer`: only Hosts and the Admin, the others get the missing-route answer.
   '/api/games': answers(404, 404, 200),
   '/api/games/:id': answers(404, 404, 200),
