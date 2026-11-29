@@ -8,7 +8,7 @@ import { windowOpen } from './draw-timeline'
 import type { Instant } from './instant'
 import { runningOf, teamsRejection, type SessionTimes, type TeamsRejection } from './session-state'
 import type { Phase } from './phase'
-import { hasWheel, type EventSettings } from './settings'
+import { hasWheel, knowsVetoes, type EventSettings } from './settings'
 
 /** Where a draw's game came from: the Game pool, or the library beyond it. A library game never joins a pool (spec #218 § Rounds). */
 export const DRAW_SOURCES = ['pool', 'library'] as const
@@ -173,7 +173,7 @@ export function spinRejection({ left, ...input }: SpinInput): SpinRejection | nu
 
 /** What a Party's Vetoes left are counted from (#231): the Veto allowance, the Bonus Vetoes granted and the Vetoes cast, as the team numbers they belong to. */
 export interface VetoLedger {
-  /** The Veto allowance per Party; null (Host pick) has none. */
+  /** The Veto allowance per Party, in both Selection modes (#816); null counts as none. */
   allowance: number | null
   teamCount: number
   /** One entry per Bonus Veto: the team it was granted to. */
@@ -236,7 +236,7 @@ export function vetoRejection({ viewerTeam, draw, now, running, castTeams, left 
 export const BONUS_VETO_MAX = 9
 
 /** Why the Host cannot grant a Bonus Veto now (#233), in the order they are checked. */
-export type BonusVetoRejection = 'not_host' | 'not_set_up' | 'no_wheel' | 'wrong_phase' | 'invalid_value' | 'bonus_veto_limit'
+export type BonusVetoRejection = 'not_host' | 'not_set_up' | 'no_vetoes' | 'wrong_phase' | 'invalid_value' | 'bonus_veto_limit'
 
 export interface BonusVetoInput {
   isHost: boolean
@@ -251,13 +251,14 @@ export interface BonusVetoInput {
 
 /**
  * The reason the Host cannot grant a Bonus Veto now, or null (#233, spec #218 § Bonus Vetoes): the Host asks, the Event is set up
- * and has a Lucky Wheel, it has not finished, and, for a Party, the team exists and has fewer than BONUS_VETO_MAX.
+ * in a Selection mode that knows Vetoes (#816: the Lucky Wheel and Host pick alike), it has not finished, and, for a Party, the team exists
+ * and has fewer than BONUS_VETO_MAX.
  * It is no Running Session rule: a Bonus Veto counts at once, in any Phase before the Event finishes.
  */
 export function bonusVetoRejection({ isHost, settings, phase, team, granted }: BonusVetoInput): BonusVetoRejection | null {
   if (!isHost) return 'not_host'
   if (settings === null) return 'not_set_up'
-  if (!hasWheel(settings.selectionMode)) return 'no_wheel'
+  if (!knowsVetoes(settings.selectionMode)) return 'no_vetoes'
   if (phase === 'finished') return 'wrong_phase'
   if (team === null) return null
   if (!Number.isInteger(team) || team < 1 || team > settings.teamCount) return 'invalid_value'
@@ -279,8 +280,8 @@ interface PoolWarningInput {
   roundsStarted: number
   /** The Rounds that wait for a respin (waitsForRespin). */
   roundsWaiting: number
-  /** Every Party's Vetoes left, Bonus Vetoes included; null under a mode without a wheel (Host pick), where the Vetoes part drops out. */
-  vetoesLeft: readonly number[] | null
+  /** Every Party's Vetoes left, Bonus Vetoes included, under the Lucky Wheel and Host pick alike (#816). */
+  vetoesLeft: readonly number[]
 }
 
 /**
@@ -289,6 +290,6 @@ interface PoolWarningInput {
  * started. Null when the pool covers it, exactly enough included. It never blocks anything.
  */
 export function poolWarning({ left, gameCount, roundsStarted: started, roundsWaiting, vetoesLeft }: PoolWarningInput): PoolWarning | null {
-  const needed = (gameCount - (started - roundsWaiting)) + (vetoesLeft ?? []).reduce((sum, vetoes) => sum + vetoes, 0)
+  const needed = (gameCount - (started - roundsWaiting)) + vetoesLeft.reduce((sum, vetoes) => sum + vetoes, 0)
   return left < needed ? { needed, have: left } : null
 }

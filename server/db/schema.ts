@@ -99,7 +99,8 @@ export const events = pgTable('events', {
   name: text('name').notNull(),
   phase: eventPhase('phase').notNull(),
   // Event settings (#138, 1.3), set in the stepper. All null = not set up: only Events created before 1.3.
-  // `hiddenWheel` and `vetoAllowance` belong to the Lucky Wheel; with another Selection mode they are false and null.
+  // `hiddenWheel` belongs to the Lucky Wheel; with another Selection mode it is false. `vetoAllowance` belongs to both built modes (#816); a Host pick
+  // Event from before 0.28 has null, which settingsFromRow reads as 0.
   format: eventFormat('format'),
   teamCount: integer('team_count'),
   teamSize: integer('team_size'),

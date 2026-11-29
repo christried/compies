@@ -54,7 +54,10 @@ export interface EventSettings {
   selectionMode: SelectionMode
   /** Only with `lucky_wheel`; false otherwise. */
   hiddenWheel: boolean
-  /** Vetoes per Party; only with `lucky_wheel`, null otherwise. */
+  /**
+   * Vetoes per Party, 0 to 9, under both Selection modes (#816); 0 is Host pick's default. Settings the rules parsed or read from a row always hold
+   * a number. Null only means „not chosen“ in a payload or a stepper's start (parseSettings gives the mode's default) and „hidden“ in a viewer's read (settingsForViewer).
+   */
   vetoAllowance: number | null
   /** Pool preview (#225): whether Members other than the Host see the pools before the games come up. Always false under a Hidden wheel. */
   poolPreview: boolean
@@ -70,12 +73,28 @@ export type SettingsError
     | 'points_flat' // every place earns the same (#175)
     | 'mode_unavailable' // pick_ban, losers_pick, losers_advantage
     | 'veto_allowance_range'
-    | 'wheel_options_without_wheel' // hiddenWheel true or vetoAllowance set with a mode other than lucky_wheel
+    | 'wheel_options_without_wheel' // hiddenWheel true with a mode other than lucky_wheel (#816: the Veto allowance is no wheel option any more)
     | 'pool_preview_hidden_wheel' // poolPreview true together with a Hidden wheel (#225)
 
-/** Whether the Selection mode spins a Lucky Wheel: only then the Hidden wheel and the Veto allowance apply. Later modes add their own branches here. */
+/** Whether the Selection mode spins a Lucky Wheel: only then the Hidden wheel and spinning apply. Later modes add their own branches here. */
 export function hasWheel(mode: SelectionMode): boolean {
   return mode === 'lucky_wheel'
+}
+
+/** The Selection modes that know Vetoes (#816): the Lucky Wheel and Host pick. A mode that is „Bald verfügbar“ joins when it is built. */
+const VETO_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick']
+
+/**
+ * Whether the Selection mode knows Vetoes (#816): a Veto allowance, a Veto on a set game, Bonus Vetoes and their part of the pool warning.
+ * What asked `hasWheel` for a Veto asks here; `hasWheel` stays for the wheel itself (the spin, the Hidden wheel).
+ */
+export function knowsVetoes(mode: SelectionMode): boolean {
+  return VETO_MODES.includes(mode)
+}
+
+/** Whether the Event plays with Vetoes: set up, and a Selection mode that knows them. Not a type predicate, as `eventHasWheel`. */
+export function eventKnowsVetoes(settings: Pick<EventSettings, 'selectionMode'> | null): boolean {
+  return settings !== null && knowsVetoes(settings.selectionMode)
 }
 
 /** Whether the Event plays with a Lucky Wheel: set up, and a Selection mode that spins one. Not a type predicate: its false branch would narrow `settings` to null (#256). */
@@ -87,6 +106,9 @@ export function eventHasWheel(settings: Pick<EventSettings, 'selectionMode'> | n
 export function defaultVetoAllowance(teamSize: number): number {
   return Math.max(3, teamSize)
 }
+
+/** The Veto allowance Host pick starts with (#816): none, so Host pick without Vetoes stays the default. */
+export const HOST_PICK_VETO_ALLOWANCE = 0
 
 /** One point fewer per place, last place 0: [n-1, …, 1, 0]. */
 export function linearPoints(teamCount: number): number[] {
@@ -146,16 +168,16 @@ export function tiePossible(gameCount: number, teamCount: number): boolean {
 
 /**
  * The three parts of the recommended Game pool size (#288): the Game count, the vetoes of all Parties (Veto allowance × team
- * count) on the Lucky Wheel, and one game when a Tie is possible (the last game of ADR 0014). `vetoes` is 0 off the Lucky Wheel.
+ * count) in a Selection mode that knows Vetoes (#816: Host pick too), and one game when a Tie is possible (the last game of ADR 0014).
  */
 export function poolNeed(settings: Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'>): { games: number, vetoes: number, extra: 0 | 1 } {
-  const vetoes = hasWheel(settings.selectionMode) ? (settings.vetoAllowance ?? 0) * settings.teamCount : 0
+  const vetoes = knowsVetoes(settings.selectionMode) ? (settings.vetoAllowance ?? 0) * settings.teamCount : 0
   return { games: settings.gameCount, vetoes, extra: tiePossible(settings.gameCount, settings.teamCount) ? 1 : 0 }
 }
 
 /**
- * Recommended Game pool size: the Game count, plus the vetoes of all Parties (Veto allowance × team count) on the
- * Lucky Wheel, plus one game when a Tie is possible (the last game of ADR 0014). The Host pick adds only that one game.
+ * Recommended Game pool size: the Game count, plus the vetoes of all Parties (Veto allowance × team count), plus one game
+ * when a Tie is possible (the last game of ADR 0014).
  */
 export function recommendedPoolSize(settings: Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'>): number {
   const { games, vetoes, extra } = poolNeed(settings)
@@ -164,7 +186,7 @@ export function recommendedPoolSize(settings: Pick<EventSettings, 'gameCount' | 
 
 /**
  * The hint under the Game pool (#146, #279): null while the pool has the recommended size, else the numbers behind
- * „Wird knapp“. `vetoes` are the vetoes of all Parties on the Lucky Wheel (Veto allowance × team count), 0 otherwise;
+ * „Wird knapp“. `vetoes` are the vetoes of all Parties (Veto allowance × team count, poolNeed);
  * `extra` is the possible last game of a Tie (1) or none (0). It never blocks anything.
  */
 export function poolHint(
@@ -230,22 +252,19 @@ export function parseSettings(input: unknown): Parsed {
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, vetoAllowance, poolPreview } = input
   if (poolPreview !== undefined && typeof poolPreview !== 'boolean') return fail('invalid_settings')
-  if (!hasWheel(selectionMode)) {
-    if ((hiddenWheel !== undefined && hiddenWheel !== false) || (vetoAllowance !== undefined && vetoAllowance !== null)) return fail('wheel_options_without_wheel')
-    return { ok: true, settings: { ...base, hiddenWheel: false, vetoAllowance: null, poolPreview: poolPreview ?? true } }
-  }
-
+  const wheel = hasWheel(selectionMode)
+  if (!wheel && hiddenWheel !== undefined && hiddenWheel !== false) return fail('wheel_options_without_wheel')
   if (hiddenWheel !== undefined && typeof hiddenWheel !== 'boolean') return fail('invalid_settings')
   // A Hidden wheel has no Pool preview: asking for both is refused, leaving it out means off (#225).
   if (hiddenWheel === true && poolPreview === true) return fail('pool_preview_hidden_wheel')
-  const preview = hiddenWheel === true ? false : poolPreview ?? true
-  // An absent or null allowance means „not chosen“: the default applies.
-  if (vetoAllowance === undefined || vetoAllowance === null) {
-    return { ok: true, settings: { ...base, hiddenWheel: hiddenWheel ?? false, vetoAllowance: defaultVetoAllowance(teamSize), poolPreview: preview } }
-  }
-  if (!isInt(vetoAllowance)) return fail('invalid_settings')
-  if (vetoAllowance < VETO_ALLOWANCE_MIN || vetoAllowance > VETO_ALLOWANCE_MAX) return fail('veto_allowance_range')
-  return { ok: true, settings: { ...base, hiddenWheel: hiddenWheel ?? false, vetoAllowance, poolPreview: preview } }
+  const hidden = hiddenWheel ?? false
+  const preview = hidden ? false : poolPreview ?? true
+
+  // The Veto allowance belongs to every mode that knows Vetoes (#816); both built modes do. An absent or null one means „not chosen“: the mode's default applies.
+  const allowance = vetoAllowance ?? (wheel ? defaultVetoAllowance(teamSize) : HOST_PICK_VETO_ALLOWANCE)
+  if (!isInt(allowance)) return fail('invalid_settings')
+  if (allowance < VETO_ALLOWANCE_MIN || allowance > VETO_ALLOWANCE_MAX) return fail('veto_allowance_range')
+  return { ok: true, settings: { ...base, hiddenWheel: hidden, vetoAllowance: knowsVetoes(selectionMode) ? allowance : null, poolPreview: preview } }
 }
 
 /** The Hidden wheel of a stored row: a null counts as hidden, so a row that lost the value never shows a pool it should hide (N11). */
@@ -263,7 +282,10 @@ export function storedPoolPreview(stored: boolean | null, hiddenWheel: boolean |
   return stored ?? true
 }
 
-/** Settings from the stored columns; null when the Event is not set up (any required column null). */
+/**
+ * Settings from the stored columns; null when the Event is not set up (any required column null). A Veto allowance that is not stored reads
+ * as 0 (#816): a Host pick Event from before 0.28 has none, and plays without Vetoes until the Host changes the number.
+ */
 export function settingsFromRow(row: {
   format: Format | null
   teamCount: number | null
@@ -277,7 +299,7 @@ export function settingsFromRow(row: {
 }): EventSettings | null {
   const { format, teamCount, teamSize, gameCount, pointsTable, selectionMode } = row
   if (format === null || teamCount === null || teamSize === null || gameCount === null || pointsTable === null || selectionMode === null) return null
-  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), vetoAllowance: row.vetoAllowance, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel) }
+  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), vetoAllowance: knowsVetoes(selectionMode) ? (row.vetoAllowance ?? 0) : null, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel) }
 }
 
 // Changing the settings of an Event that exists (#147).
@@ -298,7 +320,7 @@ export function settingsLocked(phase: Phase): boolean {
 /**
  * The settings as a viewer reads them (#453, GLOSSARY: Veto allowance). The Host always knows the Veto allowance; every other Member
  * from the first Session start on (Phase running or later). Before that the number is null and `vetoAllowanceHidden` says so, so the
- * client tells „hidden“ from „no Vetoes“ (Host pick). The number itself is never looked at: an allowance of 0 is hidden like any other.
+ * client tells „hidden“ from „no Vetoes“. The number itself is never looked at: an allowance of 0 is hidden like any other, under Host pick too (#816).
  * The Event read goes through this; the state and the rules keep the true number.
  */
 export function settingsForViewer(
@@ -306,7 +328,7 @@ export function settingsForViewer(
   viewer: { isHost: boolean, phase: Phase },
 ): { settings: EventSettings | null, vetoAllowanceHidden: boolean } {
   const knows = viewer.isHost || settingsLocked(viewer.phase)
-  if (settings === null || !eventHasWheel(settings) || knows) return { settings, vetoAllowanceHidden: false }
+  if (settings === null || !eventKnowsVetoes(settings) || knows) return { settings, vetoAllowanceHidden: false }
   return { settings: { ...settings, vetoAllowance: null }, vetoAllowanceHidden: true }
 }
 
@@ -365,18 +387,18 @@ export const LOCKED_WHILE_DRAWN = ['hiddenWheel', 'vetoAllowance'] as const
 export type SettingsChangeError = SettingsError | 'setting_locked' | 'locked_while_drawn' | 'team_size_below_fullest' | 'veto_allowance_below_spent' | 'game_count_below_started' | 'wrong_phase'
 
 /**
- * The change put over the current settings, ready for parseSettings. Wheel values left over from the Lucky Wheel (from
- * `current`) never fail a Host pick Event, so they are dropped; ones the change itself sends stay and do fail, as on create.
+ * The change put over the current settings, ready for parseSettings. A Hidden wheel left over from the Lucky Wheel (from
+ * `current`) never fails a Host pick Event, so it is dropped; one the change itself sends stays and does fail, as on create.
+ * A change of the Selection mode that sends no Veto allowance drops the carried-over one, so the new mode starts at its own
+ * default (#816); while the mode stays, the number stays.
  * A change to a Hidden wheel that does not say anything about the Pool preview drops the carried-over one, so it defaults to
  * off (#225); a change that itself sends `poolPreview: true` with a Hidden wheel stays and fails.
  */
 export function mergeSettings(current: EventSettings, change: Record<string, unknown>): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...current, ...change }
   if (change.hiddenWheel === true && !('poolPreview' in change)) delete merged.poolPreview
-  if (merged.selectionMode === 'admin_pick') {
-    if (!('hiddenWheel' in change)) delete merged.hiddenWheel
-    if (!('vetoAllowance' in change)) delete merged.vetoAllowance
-  }
+  if (merged.selectionMode === 'admin_pick' && !('hiddenWheel' in change)) delete merged.hiddenWheel
+  if (merged.selectionMode !== current.selectionMode && !('vetoAllowance' in change)) delete merged.vetoAllowance
   return merged
 }
 

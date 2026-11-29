@@ -165,6 +165,8 @@ export const API_ERROR_STATUS = {
   game_already_drawn: 409,
   /** The Selection mode has no wheel to spin (#229). */
   no_wheel: 409,
+  /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816). Both built modes know them: no Event the rules accept meets it. */
+  no_vetoes: 409,
   /** No game is left on the wheel (#229). */
   pool_empty: 409,
   /** No clip is running, so the Host has none to skip (#230). */

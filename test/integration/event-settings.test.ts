@@ -93,7 +93,8 @@ describe('changing the settings of an Event (#147)', () => {
 
   const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 3 }
   /** What a Host pick Event created from TEST_SETTINGS stores: the Pool preview defaults to on (#225). */
-  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, poolPreview: true }
+  // The payload leaves the Veto allowance unchosen: Host pick stores its 0 (#816).
+  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, vetoAllowance: 0, poolPreview: true }
 
   describe('before the first Session', () => {
     it('stores a new Game count, Team size, Veto allowance and Hidden wheel, and answers with the new settings', async () => {
@@ -119,15 +120,25 @@ describe('changing the settings of an Event (#147)', () => {
       expect(settingsFromRow(await row(slug))).toMatchObject({ teamCount: 3, selectionMode: 'lucky_wheel', hiddenWheel: true, vetoAllowance: 3 })
     })
 
-    it('refuses wheel options sent to a Host pick Event instead of answering 200 and storing false', async () => {
+    it('refuses a Hidden wheel sent to a Host pick Event instead of answering 200 and storing false', async () => {
       const slug = await createdEvent()
 
-      for (const settings of [{ hiddenWheel: true }, { vetoAllowance: 3 }]) {
-        const response = await patch(slug, { settings })
-        expect(response.status).toBe(400)
-        expect(response.statusText).toBe('wheel_options_without_wheel')
-      }
+      const response = await patch(slug, { settings: { hiddenWheel: true } })
+      expect(response.status).toBe(400)
+      expect(response.statusText).toBe('wheel_options_without_wheel')
       expect(settingsFromRow(await row(slug))).toEqual(STORED_SETTINGS)
+    })
+
+    it('changes the Veto allowance of a Host pick Event, and refuses one outside 0 to 9 (#816)', async () => {
+      const slug = await createdEvent()
+
+      expect((await patch(slug, { settings: { vetoAllowance: 3 } })).status).toBe(200)
+      expect(settingsFromRow(await row(slug))).toEqual({ ...STORED_SETTINGS, vetoAllowance: 3 })
+
+      const response = await patch(slug, { settings: { vetoAllowance: 10 } })
+      expect(response.status).toBe(400)
+      expect(response.statusText).toBe('veto_allowance_range')
+      expect((await row(slug)).vetoAllowance).toBe(3)
     })
 
     it('switches a Glücksrad Event to Host pick without wheel keys and drops its wheel options', async () => {
@@ -136,7 +147,7 @@ describe('changing the settings of an Event (#147)', () => {
       const response = await patch(slug, { settings: { selectionMode: 'admin_pick' } })
 
       expect(response.status).toBe(200)
-      expect(settingsFromRow(await row(slug))).toEqual({ ...luckyWheel, selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: null, poolPreview: false })
+      expect(settingsFromRow(await row(slug))).toEqual({ ...luckyWheel, selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0, poolPreview: false })
     })
 
     it('refuses a change that breaks a settings rule and keeps the row', async () => {

@@ -173,7 +173,7 @@ The Selection mode in which the Host spins a wheel of games from the Game pool; 
 _Avoid_: Wheel of fortune, roulette, random pick
 
 **Host pick**:
-The Selection mode in which the Host sets every next game (UI: Host-Wahl).
+The Selection mode in which the Host sets every next game; with a Veto allowance above zero a Party can veto it (UI: Host-Wahl).
 _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 
 **Hidden wheel**:
