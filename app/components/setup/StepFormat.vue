@@ -40,14 +40,14 @@ function chooseFormat(value: Format | 'bracket' | 'league') {
 }
 
 const ffa = computed(() => settings.value.format === 'ffa')
+// The teams or Seats whose Players stay through the save: none when the Format differs from the saved one (`teamsKept`).
+const kept = computed(() => teamsKept(props.locks?.format ? { format: props.locks.format } : null, settings.value))
+const formatSwitched = computed(() => props.locks?.format !== undefined && props.locks.format !== settings.value.format)
 
 // Each stepper's top is the lower of its own limit and what is left of the 24 Players.
 const teamCountMax = computed(() => Math.min(TEAM_COUNT_MAX, Math.floor(TEAM_PLAYERS_MAX / settings.value.teamSize)))
 const teamSizeMax = computed(() => Math.min(TEAM_SIZE_MAX, Math.floor(TEAM_PLAYERS_MAX / settings.value.teamCount)))
 const teamCountMaxReason = computed(() => (teamCountMax.value < TEAM_COUNT_MAX ? t('stepper.format.playersMax') : t('stepper.format.teamCountMax')))
-// The teams or Seats whose Players stay through the save: none when the Format differs from the saved one (`teamsKept`).
-const kept = computed(() => teamsKept(props.locks?.format ? { format: props.locks.format } : null, settings.value))
-const formatSwitched = computed(() => props.locks?.format !== undefined && props.locks.format !== settings.value.format)
 const teamSizeMaxReason = computed(() => (teamSizeMax.value < TEAM_SIZE_MAX ? t('stepper.format.playersMax') : t('stepper.format.teamSizeMax')))
 
 // The fullest of the teams the draft keeps: a lower team count lowers the floor at once (#197); a switched Format keeps none.
