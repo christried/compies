@@ -39,9 +39,9 @@ const wheelWith = (spin: SpinView | null, vetoes: Partial<VetoView> = {}): Wheel
 })
 
 /** The Event page's read: a Session that runs, the Event's Veto allowance (none unless a test says) and the Clip of the latest draw. */
-function serveWheel(wheel: WheelView | null, first: { vetoAllowance?: number | null, clip?: ClipView | null, isHost?: boolean } = {}) {
+function serveWheel(wheel: WheelView | null, first: { vetoAllowance?: number | null, handicap?: number[] | null, clip?: ClipView | null, isHost?: boolean } = {}) {
   const read = (slug: string, wheelOfRead: WheelView | null, rest = first) => viewWithSessions(slug, [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
-    event: { isHost: rest.isHost ?? false, phase: 'running' }, settings: { ...defaultSettings(), vetoAllowance: rest.vetoAllowance ?? null },
+    event: { isHost: rest.isHost ?? false, phase: 'running' }, settings: { ...defaultSettings(), vetoAllowance: rest.vetoAllowance ?? null, handicap: rest.handicap ?? null },
     runningSessionId: `session-${slug}-0`, wheel: wheelOfRead, clip: rest.clip ?? null,
   })
   const served = serve(slug => read(slug, wheel))
@@ -356,6 +356,17 @@ describe('the Veto window on the Event page', () => {
       await flushPromises()
 
       expect(VETO_FILES).toHaveLength(6)
+      for (const id of VETO_FILES) expect(requests[id], id).toBe(1)
+    })
+
+    // A Handicap with a common number of 0 (#1050): a Party with its own Vetoes is enough, before any window.
+    it('are all six requested once under a Handicap whose common number is 0', async () => {
+      const served = serveWheel(wheelWith(null), { vetoAllowance: 0, handicap: [0, 2] })
+
+      page = await mountSuspended(EventPage, { route: `/e/${served.slug}` })
+      await vi.waitFor(() => expect(VETO_FILES.every(id => requests[id] === 1)).toBe(true))
+      await flushPromises()
+
       for (const id of VETO_FILES) expect(requests[id], id).toBe(1)
     })
 

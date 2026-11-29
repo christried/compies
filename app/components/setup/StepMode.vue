@@ -11,7 +11,7 @@ import { AVAILABLE_SELECTION_MODES, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasW
 // The step never blocks. In the settings editor (#147) `locks.reason` locks the mode (the Event
 // is running; Pseudo-Games, Pool vorher zeigen and the Veto allowance stay open), `locks.drawing` locks Pseudo-Games and the
 // Veto allowance while a game is being drawn (#231), and `locks.floors` keeps the Veto allowance from going below what a Party
-// has spent.
+// has spent. The Handicap's switch and its numbers per team sit below the Veto allowance (HandicapField, #1050).
 const props = defineProps<{ locks?: StepLocks }>()
 const draft = defineModel<EventDraft>({ required: true })
 const blocker = defineModel<string | null>('blocker', { default: null })
@@ -86,7 +86,11 @@ function hideWheel(hidden: boolean) {
         :help="hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
         :disabled="hiddenWheel"
       />
-      <div class="flex flex-wrap items-center gap-3">
+      <!-- The one field while the Handicap is off; on, HandicapField shows a number per team instead (#1050). -->
+      <div
+        v-if="draft.settings.handicap === null"
+        class="flex flex-wrap items-center gap-3"
+      >
         <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
           <b>{{ t('setup.mode.vetoes') }}</b>
           <span class="text-[12px] text-ink-2">{{ locks?.drawing ?? t('setup.mode.vetoesHelp') }}</span>
@@ -102,6 +106,10 @@ function hideWheel(hidden: boolean) {
           @update:model-value="draft = withVetoAllowance(draft, $event)"
         />
       </div>
+      <HandicapField
+        v-model="draft"
+        :locks="locks"
+      />
     </div>
   </div>
 </template>

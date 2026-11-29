@@ -73,8 +73,11 @@ export function summaryRows(
     { key: 'mode', label: t('stepper.summary.mode'), value: modeText(settings, t), settings: ['selectionMode', 'hiddenWheel', 'poolPreview'] },
   ]
   // The Lucky Wheel and Host pick have Vetoes (#145, #1049), „Keine“ at 0. A viewer who may not know the number yet reads that it comes at the start (#453).
+  // Under a Handicap the row says that the Parties have different numbers and gives none (#1050); a viewer who may not know the numbers has no Handicap in the read.
   if (knowsVetoes(settings.selectionMode)) {
-    const value = extra.vetoHidden ? t('stepper.summary.vetoHidden') : vetoText(settings.vetoAllowance ?? 0, t)
+    const value = extra.vetoHidden
+      ? t('stepper.summary.vetoHidden')
+      : settings.handicap !== null ? t('stepper.summary.vetoHandicap') : vetoText(settings.vetoAllowance ?? 0, t)
     rows.push({ key: 'vetoes', label: t('stepper.summary.vetoes'), value, settings: ['vetoAllowance'] })
   }
   rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })

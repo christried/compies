@@ -81,7 +81,7 @@ export interface GroupInput {
   wheel: boolean
   /** `view.vetoes != null` (#1049): the read carries the Vetoes, on the wheel and under Host pick alike. */
   vetoes: boolean
-  /** `view.settings?.vetoAllowance ?? 0`. */
+  /** The most Vetoes any Party has by the read's settings (each Party's own under a Handicap, #1050), 0 without settings or while they are hidden. */
   vetoAllowance: number
   /** `view.vetoes?.draw != null`. */
   vetoWindow: boolean

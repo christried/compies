@@ -42,7 +42,7 @@ export function view(slug: string, votes: Vote[], overrides: EventOverrides = {}
     // An Event that was never set up (#144) unless a test says otherwise: no settings, nothing about the pools (#148, #147).
     settings: overrides.settings === undefined ? null as EventSettings | null : overrides.settings,
     vetoAllowanceHidden: overrides.vetoAllowanceHidden ?? false,
-    settingsFloors: overrides.settingsFloors === undefined ? (event.isHost ? { teamSize: 1, vetoAllowance: 0, gameCount: 0 } : null) : overrides.settingsFloors,
+    settingsFloors: overrides.settingsFloors === undefined ? (event.isHost ? { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 0 } : null) : overrides.settingsFloors,
     pool: overrides.pool ?? null as EventView['pool'],
     // The Tags and Notes of the games for the Host's game dialog (#443): only the Host's read has them.
     hostGames: overrides.hostGames ?? null as EventView['hostGames'],
