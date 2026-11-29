@@ -2,6 +2,10 @@
 
 ## [0.26.0] - 2026-11-29 – Feinschliff
 
+### Behoben
+
+- Auf „Neuigkeiten“ erreichst du jetzt jede Version: Am Handy holt die Zeile mit den Versionen die gewählte ins Bild, und auf dem großen Bildschirm passt die Liste „Versionen“ ins Fenster, scrollt in ihrer Karte und behält die Version im Blick, die du gerade liest ([#705](https://github.com/christried/compies/issues/705))
+
 ## [0.25.0] - 2026-11-29 – Spieleabend
 
 ### Neu
