@@ -67,9 +67,12 @@ export function summaryRows(
     { key: 'games', label: t('stepper.summary.gamesLabel'), value: t('stepper.summary.games', { n: settings.gameCount }, settings.gameCount), settings: ['gameCount'] },
     { key: 'mode', label: t('stepper.summary.mode'), value: modeText(settings, t), settings: ['selectionMode', 'hiddenWheel', 'poolPreview'] },
   ]
-  // Only the Lucky Wheel has vetoes (#145). A viewer who may not know the number yet reads that it comes at the start (#453).
+  // Only the Lucky Wheel has vetoes (#145). A viewer who may not know the number yet reads that it comes at the start (#453). Under a Handicap
+  // the row says that the Parties have different numbers and gives none (#1050); a viewer who may not know the numbers has no Handicap in the read.
   if (hasWheel(settings.selectionMode)) {
-    const value = extra.vetoHidden ? t('stepper.summary.vetoHidden') : t('stepper.summary.vetoValue', { n: settings.vetoAllowance })
+    const value = extra.vetoHidden
+      ? t('stepper.summary.vetoHidden')
+      : settings.handicap !== null ? t('stepper.summary.vetoHandicap') : t('stepper.summary.vetoValue', { n: settings.vetoAllowance })
     rows.push({ key: 'vetoes', label: t('stepper.summary.vetoes'), value, settings: ['vetoAllowance'] })
   }
   rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })

@@ -1842,6 +1842,7 @@
       "mode": "Auswahl",
       "vetoes": "Vetos",
       "vetoValue": "{n} pro Partei",
+      "vetoHandicap": "Je Partei verschieden",
       "vetoHidden": "Anzahl erst zum Start",
       "pool": "Pool",
       "poolValue": "{n} Spiel | {n} Spiele",

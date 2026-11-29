@@ -14,7 +14,8 @@ import { hasWheel, lockedWhenRunning, type EventSettings } from '~~/shared/setti
 // what the game carries, so no second check of who looks. The Host can edit the settings for
 // as long as the Event allows (`editTo` is the settings page, null when they cannot). From the first Session on, the rows
 // of the settings that stay fixed (LOCKED_WHEN_RUNNING) carry a lock, for Members too. Until the first Session starts a Member's Vetos
-// row reads „Anzahl erst zum Start“: the server keeps the number from them and says so with `vetoHidden` (#453).
+// row reads „Anzahl erst zum Start“: the server keeps the number from them and says so with `vetoHidden` (#453). Under a Handicap the row says
+// that the Parties have different numbers of Vetoes, without them (#1050); a Member reads it from the first start on, the Host always.
 const props = withDefaults(defineProps<{
   settings: EventSettings | null
   /** The Veto allowance is kept from this viewer until the first Session starts (#453): the Vetos row says so instead of a number. */
