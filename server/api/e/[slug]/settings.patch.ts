@@ -14,7 +14,8 @@ export default defineEventHandler((event): Promise<{ settings: EventSettings }> 
   if (before !== null) {
     const changed = changedKeys(before, after)
     if (changed.includes('gameCount')) await recordActivity(tx, publish, eventRow.id, { type: 'game_count_changed', actorId: user.id, params: { from: before.gameCount, to: after.gameCount }, now })
-    if (changed.includes('teamSize')) await recordActivity(tx, publish, eventRow.id, { type: 'team_size_changed', actorId: user.id, params: { from: before.teamSize, to: after.teamSize }, now })
+    // A changed Format is no change of the Team size (#663): free-for-all has none, and the save empties every Seat anyway.
+    if (changed.includes('teamSize') && !changed.includes('format')) await recordActivity(tx, publish, eventRow.id, { type: 'team_size_changed', actorId: user.id, params: { from: before.teamSize, to: after.teamSize }, now })
     const vetoes = settingsLocked(eventRow.phase) ? changedVetoes(before, after) : null
     if (vetoes !== null) {
       // The Team names of the moment (ADR 0016): a save changes no Team word, and once running no team count, so asking after it gives the names before it.
