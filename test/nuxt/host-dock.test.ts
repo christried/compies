@@ -312,6 +312,24 @@ describe('HostDock', () => {
     page.unmount()
   })
 
+  it('centres the pill, its bubble and Mehr over the stage without the viewport width, so a Clip\'s lock does not move them (#975)', async () => {
+    // While a Clip locks the page (`overflow-hidden` with `scroll-gutter` on <html>), `100vw` loses the scrollbar's width and the
+    // centre moves by half of it; the fixed element's containing block (`100%`) stays the same.
+    const page = await mountSuspended(HostDock, {
+      props: { actions: [action('A', { primary: true, disabledReason: 'Noch kein Termin gewählt.' }), action('B', { place: 'more' })], panel: true },
+      attachTo: document.body,
+    })
+    await page.get('[aria-haspopup="menu"]').trigger('click')
+
+    const centred = [page.get('[role="toolbar"]'), page.get('p'), page.get('[role="menu"]')]
+    for (const element of centred) {
+      const classes = [...element.element.classList]
+      expect(classes, element.html()).toContain('md:left-[calc((100%-var(--cp-panel-w))/2)]')
+      expect(classes.filter(name => name.includes('100vw'))).toEqual([])
+    }
+    page.unmount()
+  })
+
   it('closes on a click outside and gives focus back to Mehr', async () => {
     const page = await mountAttached([action('A'), action('B'), action('C'), action('D', { place: 'more' })])
     await page.get('[aria-haspopup="menu"]').trigger('click')
