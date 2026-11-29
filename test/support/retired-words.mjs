@@ -1,6 +1,6 @@
 // The words of GLOSSARY.md (#175). A UI word the glossary replaces goes into RETIRED with its successor,
-// so neither the copy nor the changelog falls back to it. This is the one home of the list (#628):
-// test/unit/copy.test.ts reads it for the copy and the Unreleased lines.
+// so the copy doesn't fall back to it. This is the one home of the list (#628):
+// test/unit/copy.test.ts reads it.
 // A word is retired when a text includes it, case-sensitive.
 
 /** @type {Record<string, string>} word to successor */

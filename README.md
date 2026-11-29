@@ -25,8 +25,8 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `R2_JURISDICTION` | Optional: `eu` when the buckets use the EU jurisdiction, else empty |
    | `REALTIME_URL` | The realtime Worker the Event page connects to: `http://localhost:8787` locally, the `*.workers.dev` URL of the staging or production Worker in Vercel (read at build time). Empty: no live connection, the page polls every 15 s |
    | `ROOM_TOKEN_SECRET` | Random string that signs the 60-second room token; the Worker holds the same value |
-   | `ROOM_INTERNAL_SECRET` | Random string that signs the calls from the app to the Worker, and the deploy workflow's game-day check; the Worker holds the same value |
-   | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the app's deploy check and the Worker both read them) |
+   | `ROOM_INTERNAL_SECRET` | Random string that signs the calls from the app to the Worker; the Worker holds the same value |
+   | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the Worker reads them) |
 
    The admin list applies at each sign-in, so a change takes effect at that User's next sign-in.
 
@@ -45,7 +45,7 @@ The Event page updates live through a Cloudflare Worker with one PartyServer roo
 
 ### Deploying the Worker
 
-`.github/workflows/realtime-deploy.yml` deploys it: a push to `staging` deploys `compies-rt-staging`, a push to `main` deploys `compies-rt`, each only when the push touches `realtime/` or a `shared/` file the Worker imports. A production deploy drops every open socket, so it first asks the app's deploy check (`GET /api/internal/deploy-check`, signed with the room's internal key) and fails on a day with a Session Date (Europe/Berlin) or while a Session runs (for 16 h after its start). To deploy anyway, or to deploy by hand, run the workflow from the Actions tab: `target` picks the Worker, `override` skips the check. Releases to `main` wait for a day without a Session.
+`.github/workflows/realtime-deploy.yml` deploys it: a push to `staging` deploys `compies-rt-staging`, a push to `main` deploys `compies-rt`, each only when the push touches `realtime/` or a `shared/` file the Worker imports. A production deploy drops every open socket. To deploy by hand, run the workflow from the Actions tab: `target` picks the Worker.
 
 The workflow needs these GitHub Actions secrets:
 
@@ -53,7 +53,6 @@ The workflow needs these GitHub Actions secrets:
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | Token from the template „Edit Cloudflare Workers“, scoped to the account. Without it staging skips the deploy with a warning and production fails |
 | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Workers |
-| `ROOM_INTERNAL_SECRET_PRODUCTION` | The production `ROOM_INTERNAL_SECRET` (the one Vercel's Production environment and the production Worker have); signs the game-day check |
 
 Each Worker's own `ROOM_TOKEN_SECRET` and `ROOM_INTERNAL_SECRET` are Worker secrets (`wrangler secret put … --env staging|production`, from `realtime/`), and the same pair, with `REALTIME_URL`, is set in Vercel per environment.
 
