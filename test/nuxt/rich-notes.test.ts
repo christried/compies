@@ -19,7 +19,7 @@ async function render(notes: NotesDoc, props: { headingLevel?: 'h3' | 'h4', size
 /** The text a link shows first: its first node with text (the link's text sits in a slot, whose fragment opens with an empty node). */
 const linkText = (anchor: Element) => [...anchor.childNodes].find(node => node.textContent !== '')?.textContent
 
-const link = (value: string, href: string) =>paragraph(text(value, [{ type: 'link', attrs: { href } }]))
+const link = (value: string, href: string) => paragraph(text(value, [{ type: 'link', attrs: { href } }]))
 
 describe('RichNotes (#728)', () => {
   it('renders a paragraph as a p inside one div', async () => {
