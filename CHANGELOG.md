@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-11-29 – Spieleabend
+
 ### Neu
 
 - Der Host kann das verdeckte Glücksrad jetzt auch aufdecken, wenn das Event schon abgeschlossen ist, gleich danach oder Wochen später. Ein aufgedecktes Rad bleibt auf der Seite des beendeten Events stehen, für alle und auch später im Archiv, mit den Spielen, die am Ende noch drauf waren ([#1028](https://github.com/christried/compies/issues/1028), [#1031](https://github.com/christried/compies/issues/1031))
