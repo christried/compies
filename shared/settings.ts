@@ -132,6 +132,20 @@ export function partyVetoAllowances(settings: Pick<EventSettings, 'teamCount' | 
   return handicapFor(settings.teamCount, settings.vetoAllowance ?? 0, settings.handicap ?? [])
 }
 
+/**
+ * What a save changed of the Vetoes (#1051), for the Activity feed: whether a Handicap is on after it, and each Party whose number changed with its
+ * number now, ascending by team. Null when it changed none of them and left the Handicap's switch as it was: the common number under a Handicap is
+ * no Party's number, so changing it alone changes no Veto. `before` null (an Event set up for the first time) changes nothing.
+ */
+export function changedVetoes(before: EventSettings | null, after: EventSettings): { handicap: boolean, parties: { team: number, vetoes: number }[] } | null {
+  if (before === null) return null
+  const was = partyVetoAllowances(before)
+  const parties = partyVetoAllowances(after).flatMap((vetoes, index) => (vetoes === was[index] ? [] : [{ team: index + 1, vetoes }]))
+  const handicap = after.handicap !== null
+  if (parties.length === 0 && handicap === (before.handicap !== null)) return null
+  return { handicap, parties }
+}
+
 /** One point fewer per place, last place 0: [n-1, …, 1, 0]. */
 export function linearPoints(teamCount: number): number[] {
   return Array.from({ length: teamCount }, (_, place) => teamCount - 1 - place)

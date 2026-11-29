@@ -40,7 +40,7 @@ function stampOf(eventId: string, now: Date) {
 }
 
 /**
- * What a writer must hand over besides the params' own fields (#440): the Team names of the teams the entry names, for the six
+ * What a writer must hand over besides the params' own fields (#440): the Team names of the teams the entry names, for the
  * kinds that name one (TEAM_NAMING_TYPES). A kind that forgets them does not compile.
  */
 type NamedTeams<T extends ActivityType> = T extends TeamNamingType ? { teamNames: TeamNames } : unknown

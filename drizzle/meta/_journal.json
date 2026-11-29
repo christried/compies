@@ -351,6 +351,13 @@
       "when": 1795986902276,
       "tag": "0049_handicap",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795988134021,
+      "tag": "0050_vetoes_changed",
+      "breakpoints": true
     }
   ]
 }
