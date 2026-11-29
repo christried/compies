@@ -1,9 +1,8 @@
 <script lang="ts">
-import { ArrowUpRight } from '@lucide/vue'
 import { defineComponent, h, type PropType, type VNodeChild } from 'vue'
 import { asRecord } from '~~/shared/record'
-import { NOTES_LINK_REL, notesLinkHref, type NotesDoc } from '~~/shared/notes-doc'
-import AppTooltip from '~/components/common/AppTooltip.vue'
+import { notesLinkHref, type NotesDoc } from '~~/shared/notes-doc'
+import ExternalLink from '~/components/common/ExternalLink.vue'
 
 // The renderer of a notes document (#728, ADR 0019): every place that shows notes calls it. It walks the document into the app's own elements and
 // never builds HTML (ADR 0019): no raw-HTML directive or property, also not as a prop of h(), and no sanitiser. A text node's string is a child, so Vue escapes it.
@@ -47,23 +46,17 @@ function renderText(node: unknown, text: string): VNodeChild {
 const shortAddress = (address: string) => address.replace(/^https?:\/\//i, '').replace(/^www\./i, '')
 
 /**
- * A link as one anchor around its text nodes (they differ only in bold or italic), then a word joiner and the arrow, so the arrow never wraps
- * alone, and the new-tab text for assistive technology. The app's tooltip shows the full address (#1039).
+ * A link as one anchor around its text nodes (they differ only in bold or italic): the app's external link (ExternalLink, with its arrow, new-tab text
+ * and tooltip).
  */
-function renderLink(nodes: unknown[], href: string, newTab: string): VNodeChild {
+function renderLink(nodes: unknown[], href: string): VNodeChild {
   const only = nodes.length === 1 ? nodes[0] : null
   const shown = only !== null && textOf(only) === href ? shortAddress(href) : null
-  return h('a', { href, target: '_blank', rel: NOTES_LINK_REL }, [
-    ...nodes.map(node => renderText(node, shown ?? textOf(node))),
-    '⁠',
-    h(ArrowUpRight, { 'class': 'cp-note-arrow', 'aria-hidden': 'true' }),
-    h('span', { class: 'cp-note-new-tab sr-only' }, ` ${newTab}`),
-    h(AppTooltip, () => href),
-  ])
+  return h(ExternalLink, { href }, () => nodes.map(node => renderText(node, shown ?? textOf(node))))
 }
 
 /** The inline nodes of a textblock: a text node with its marks, consecutive text nodes of one link in one anchor, any other node as the text below it. */
-function renderInline(nodes: unknown[], newTab: string): VNodeChild[] {
+function renderInline(nodes: unknown[]): VNodeChild[] {
   const out: VNodeChild[] = []
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i]
@@ -74,24 +67,24 @@ function renderInline(nodes: unknown[], newTab: string): VNodeChild[] {
     }
     const run = [node]
     while (i + 1 < nodes.length && linkOf(nodes[i + 1]) === href) run.push(nodes[++i])
-    out.push(renderLink(run, href, newTab))
+    out.push(renderLink(run, href))
   }
   return out
 }
 
-function renderBlock(node: unknown, headingLevel: 'h3' | 'h4', newTab: string): VNodeChild {
+function renderBlock(node: unknown, headingLevel: 'h3' | 'h4'): VNodeChild {
   const type = asRecord(node).type
   if (type === 'paragraph') {
-    const inline = renderInline(children(node), newTab)
+    const inline = renderInline(children(node))
     // An empty paragraph (a converted blank line, migration 0038) stays one line high.
     return h('p', inline.length > 0 ? inline : [h('br')])
   }
   if (type === 'heading') {
     if (children(node).length === 0) return null
-    return h(headingLevel, renderInline(children(node), newTab))
+    return h(headingLevel, renderInline(children(node)))
   }
   if (type === 'bulletList' || type === 'orderedList') {
-    const items = children(node).map(item => h('li', children(item).map(block => renderBlock(block, headingLevel, newTab))))
+    const items = children(node).map(item => h('li', children(item).map(block => renderBlock(block, headingLevel))))
     if (items.length === 0) return null
     return h(type === 'bulletList' ? 'ul' : 'ol', items)
   }
@@ -109,9 +102,8 @@ export default defineComponent({
     headingLevel: { type: String as PropType<'h3' | 'h4'>, default: 'h3' },
   },
   setup(props) {
-    const { t } = useI18n()
     // whitespace-pre-wrap keeps the leading and double spaces of a converted line (#728); the arrow of the long link wraps with its address.
-    return () => h('div', { class: ['cp-note', `cp-note--${props.size}`, 'whitespace-pre-wrap [overflow-wrap:anywhere]'] }, children(props.doc).map(block => renderBlock(block, props.headingLevel, t('notes.link.new_tab'))))
+    return () => h('div', { class: ['cp-note', `cp-note--${props.size}`, 'whitespace-pre-wrap [overflow-wrap:anywhere]'] }, children(props.doc).map(block => renderBlock(block, props.headingLevel)))
   },
 })
 </script>

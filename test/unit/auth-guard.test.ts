@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { guardRoute, isInviteLinkPath, safeRedirect } from '../../app/utils/profile/auth-guard'
+import { gameSharePath } from '../../shared/game-share'
 
 function route(fullPath: string) {
   const url = new URL(fullPath, 'http://localhost')
@@ -66,6 +67,19 @@ describe('guardRoute', () => {
       expect(guardRoute(route('/anmelden?redirect=%2Farchiv'), user)).toBe('/archiv')
       expect(guardRoute(route('/einrichten?redirect=%2Farchiv'), user)).toBe('/archiv')
       expect(guardRoute(route('/anmelden'), user)).toBe('/')
+    })
+  })
+
+  // A Game share's link (#1045, spec #1042 story 35): signed out, the visitor goes through the sign-in (and profile setup) and comes back to the share.
+  describe('a Game share\'s link', () => {
+    const share = gameSharePath('AbCdEfGhIjKlMnOp')
+    const kept = `redirect=${encodeURIComponent(share)}`
+
+    it('goes through the sign-in and profile setup and back to the share', () => {
+      expect(guardRoute(route(share), null)).toBe(`/anmelden?${kept}`)
+      expect(guardRoute(route(`/anmelden?${kept}`), newUser)).toBe(`/einrichten?${kept}`)
+      expect(guardRoute(route(`/anmelden?${kept}`), user)).toBe(share)
+      expect(guardRoute(route(`/einrichten?${kept}`), user)).toBe(share)
     })
   })
 })

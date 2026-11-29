@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm'
-import { authAccounts, authSessions, draws, eventGameNotes, eventMembers, eventPoolGames, events, games, messages, pollVotes, rounds, users } from '../db/schema'
+import { authAccounts, authSessions, draws, eventGameNotes, eventMembers, eventPoolGames, events, gameShares, games, messages, pollVotes, rounds, users } from '../db/schema'
 import type { Db } from './db'
 import type { ImageStore } from './image-store'
 import { endMembership } from './invite'
@@ -35,7 +35,7 @@ export interface UserDeletion {
  * still point at it. `now` is the caller's clock (ADR 0013); every instant written is `now`.
  *
  * A Host's Events and library go with the account (#917, ADR 0020): every Event they host is removed outright with all that hangs on it (it counts as no membership
- * below), then their games with the Tags. The one refusal is `games_held`: a game of theirs named by another Host's Event, which ADR 0018 rules out. The row's
+ * below), then their Game shares and their games with the Tags. The one refusal is `games_held`: a game of theirs named by another Host's Event, which ADR 0018 rules out. The row's
  * last statement is the emptying, so a failure anywhere rolls the rest back with it. Throws `UserNotDeletable` for a User that is unknown, deleted already, or refused.
  */
 export async function deleteUser(db: Db, userId: string, now: Date): Promise<UserDeletion> {
@@ -77,6 +77,8 @@ export async function deleteUser(db: Db, userId: string, now: Date): Promise<Use
       await tx.delete(eventMembers).where(inArray(eventMembers.eventId, hosted))
       await tx.delete(events).where(inArray(events.id, hosted))
     }
+    // The Game shares go with the library (#715): their rows of games go with the share (`game_share_games` cascades), and a copy another Host took stays theirs.
+    await tx.delete(gameShares).where(eq(gameShares.ownerId, userId))
     // The library: the Tags go with their games (`game_tags` cascades) and a Tag with no game left has no row (GLOSSARY: Tag).
     if (ownedIds.length > 0) await tx.delete(games).where(eq(games.createdBy, userId))
     // An image goes unless a game of another library still names its key (a copy keeps it, ADR 0018; the rule of `image.put.ts`).

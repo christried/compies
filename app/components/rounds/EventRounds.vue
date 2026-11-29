@@ -10,6 +10,7 @@ import type { EndView, RoundView } from '~~/shared/stage'
 
 // The open Rounds on the stage (#228, 11-event-seite § EventPage, screen 15): every Round whose game is set and not put back,
 // as a game tile (#435: picture and name only, no „wird gespielt“ badge and no Price; the Price is in the game dialog, which every Member's tile opens, #443, #444),
+// with „Zum Shop“ under it for everyone where the game has a Store link (#1043; the pool's tiles and the wheel's card have none),
 // in the order they started. An open Round has no Result and so no number (the number comes with the Result, #273). Everyone sees
 // the game's name and picture; the Host also gets its Game notes, open,
 // „Ergebnis eintragen“, which opens the result sheet for that Round (#273), and „Zurücklegen“ as a hold, which removes the Round and returns
@@ -124,6 +125,16 @@ watch(resultFor, async (id, was) => {
             :facts="hostGames?.[round.game.id] ?? null"
           />
         </div>
+        <!-- The game being played, for whoever notices now that they do not own it (#1043). A row of 44 px, so the link's hit area stays clear of the tile and of what follows. -->
+        <p
+          v-if="round.game.storeUrl"
+          class="m-0 flex min-h-11 items-center"
+        >
+          <StoreLink
+            :href="round.game.storeUrl"
+            class="hit-44"
+          />
+        </p>
         <GameNotesDisclosure
           v-if="round.notes || notesOf(round.game.id)"
           :notes="round.notes ?? null"

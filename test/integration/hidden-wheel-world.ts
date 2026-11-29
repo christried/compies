@@ -39,14 +39,15 @@ export function vetoRead({ left, own = null, revealed = null, draw = expect.obje
   return { left, own, revealed, draw }
 }
 
-export interface Secret { id: string, name: string, videoId: string, notes: string, notesDoc: NotesDoc, tag: string, imageUrl: string, imageKey: string, cents: number, price: GamePrice | null, playersMin: number, playersMax: number }
+export interface Secret { id: string, name: string, videoId: string, notes: string, notesDoc: NotesDoc, tag: string, imageUrl: string, imageKey: string, cents: number, price: GamePrice | null, storeUrl: string, playersMin: number, playersMax: number }
 
 // The Price's amount is a trace (#338): distinct per game, it names the game whose Price a read carries.
 export const priceTrace = (secret: Secret) => `"cents":${secret.cents}`
 // The player count is a trace too (#444): two-digit and distinct per game, so `"playersMin":11` cannot match `"playersMin":110`. Every game has the one Suitability
 // `teams` (a Suitability cannot name its game), so the Suitabilities are guarded by `expectNoGameFacts` instead.
 export const playersTraces = (secret: Secret) => [`"playersMin":${secret.playersMin}`, `"playersMax":${secret.playersMax}`]
-export const traces = (secret: Secret) => [secret.name, secret.id, secret.imageKey, secret.videoId, secret.notes, priceTrace(secret), ...playersTraces(secret)]
+// The Store link is a trace as it is (#1043): an address of its own per game, which travels with the Price.
+export const traces = (secret: Secret) => [secret.name, secret.id, secret.imageKey, secret.videoId, secret.notes, priceTrace(secret), secret.storeUrl, ...playersTraces(secret)]
 // The Host's read holds every trace, the Tag too, in `hostGames` (#443); a Player's holds none of them, so the Tag is a player trace like the rest (#335).
 export const playerTraces = (secret: Secret) => [...traces(secret), secret.tag]
 
@@ -118,6 +119,10 @@ export const EXPECTED_STATUS: Readonly<Record<string, Readonly<Record<string, nu
   '/api/e/:slug/ics': answers(200, 404, 200),
   // A Member of a running Event gets `wrong_phase` (`beforeFinish`) before the format is read; a non-Member 404 from `loadEvent`.
   '/api/e/:slug/share-image': answers(409, 404, 409),
+  // The viewer's own running Game shares (#715): `requireLibraryViewer`, as the library's reads below.
+  '/api/game-shares': answers(404, 404, 200),
+  // A Game share's page (#1044): the sweep's world has none, so its made-up token answers the missing route to every viewer, as an ended share's does.
+  '/api/game-shares/:token': answers(404, 404, 404),
   // `requireLibraryViewer`: only Hosts and the Admin, the others get the missing-route answer.
   '/api/games': answers(404, 404, 200),
   '/api/games/:id': answers(404, 404, 200),
@@ -177,6 +182,7 @@ export async function sweepGets(request: TestRequest, { viewers, event, games }:
     if (param === 'invite') return [event.inviteToken]
     if (param === 'id') return games.map(game => game.id)
     if (param === 'key') return games.map(game => game.imageKey)
+    if (param === 'token') return ['AbCdEfGhIjKlMnOp']
     throw new Error(`a new route parameter \`:${param}\`: add a filler to the sweep`)
   }
   const swept: SweptRoute[] = []
@@ -259,10 +265,12 @@ export function hiddenWheelWorld() {
     const n = name.charCodeAt(0) - 64
     const playersMin = 10 + n
     const playersMax = 50 + n
+    // A Store link per game (#1043), closed by a slash, so one game's address is no part of another's.
+    const storeUrl = `https://shop.example/${name.toLowerCase().replaceAll(' ', '-')}/`
     const created = await request('/api/games', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cookie': hostSigned.cookie },
-      body: JSON.stringify({ name, youtubeUrl: `https://youtu.be/${videoId}`, ...(clipLength === undefined ? {} : { clipLength }), notes: notesDoc, tags: [tag], price: { cents, source: 'steam' }, playersMin, playersMax, suitabilities: ['teams'] }),
+      body: JSON.stringify({ name, youtubeUrl: `https://youtu.be/${videoId}`, ...(clipLength === undefined ? {} : { clipLength }), notes: notesDoc, tags: [tag], price: { cents, source: 'steam' }, storeUrl, playersMin, playersMax, suitabilities: ['teams'] }),
     })
     expect(created.status).toBe(200)
     const { id, price } = await created.json() as GameView
@@ -274,7 +282,7 @@ export function hiddenWheelWorld() {
     expect(uploaded.status).toBe(200)
     const view = await uploaded.json() as GameView
     expect(view.youtubeId).toBe(videoId)
-    return { id, name, videoId, notes, notesDoc, tag, imageUrl: view.imageUrl!, imageKey: view.imageUrl!.slice('/api/images/'.length), cents, price, playersMin, playersMax }
+    return { id, name, videoId, notes, notesDoc, tag, imageUrl: view.imageUrl!, imageKey: view.imageUrl!.slice('/api/images/'.length), cents, price, storeUrl, playersMin, playersMax }
   }
 
   /** A, B in the Game pool, C in the library only (#279: there is no Tiebreaker pool); the Player has joined. */

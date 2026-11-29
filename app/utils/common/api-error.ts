@@ -55,11 +55,16 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_game_notes: 'error.gameNotesInvalid',
   invalid_tags: 'error.tagsInvalid',
   invalid_price: 'error.priceInvalid',
+  invalid_store_url: 'error.storeUrlInvalid',
   image_too_large: 'error.imageTooLarge',
   image_not_webp: 'error.imageNotWebp',
   image_unsupported: 'error.imageUnsupported',
   invalid_pools: 'error.poolsInvalid',
   unknown_game: 'error.unknownGame',
+  invalid_share_games: 'error.shareGamesInvalid',
+  share_games_too_many: 'error.shareGamesTooMany',
+  share_games_gone: 'error.shareGamesGone',
+  own_game_share: 'error.ownGameShare',
   setting_locked: 'error.settingLocked',
   team_size_below_fullest: 'error.teamSizeBelowFullest',
   veto_allowance_below_spent: 'error.vetoAllowanceBelowSpent',
@@ -138,6 +143,8 @@ const SCREENS = {
   directDates: { duplicate_slot: 'error.dateDuplicate' },
   /** The failure line of the settings editor (einstellungen.vue). */
   eventSettings: { wrong_phase: 'eventSettings.wrongPhase' },
+  /** The refusal above the cards of a Game share's page (#1044): a malformed list is the receiver's pick, not a game of their library. */
+  gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>
 
 /** The screen a reason shows on, where it is worded differently from the shared words (not a Place: GLOSSARY). Absent (undefined) = the shared words. */

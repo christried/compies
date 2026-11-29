@@ -60,7 +60,7 @@ describe('legal pages', () => {
     const text = page.get('main').text()
     expect(text).toContain('Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht.')
     expect(text).toContain('Sehen darf ein Bild der Host, in dessen Bibliothek das Spiel liegt,')
-    expect(text).toContain('Andere Hosts und Admins sehen es nicht.')
+    expect(text).toContain('Sonst sehen es weder andere Hosts noch Admins.')
     expect(text).not.toContain('gemeinsame Spielebibliothek')
     expect(text).not.toContain('Lesen können sie Personen mit Host-Berechtigung und Admins')
   })
@@ -183,7 +183,7 @@ describe('legal pages', () => {
 
     const avatar = paragraphs('7. Profilbild')
     expect(avatar).toHaveLength(2)
-    expect(avatar[0]).toBe('Neben deinem Anzeigenamen zeigt Compies ein rundes Profilbild: dir selbst, den Mitgliedern der Events, denen du angehörst, und, wenn du Host bist, allen, die einen Einladungslink zu deinem Event öffnen, auch ohne Anmeldung. Es ist das Bild, das du auf der Seite „Profil“ hochgeladen hast, sonst dein Profilbild bei Discord bzw. Twitch, sonst dein Anfangsbuchstabe.')
+    expect(avatar[0]).toBe('Neben deinem Anzeigenamen zeigt Compies ein rundes Profilbild: dir selbst, den Mitgliedern der Events, denen du angehörst, und, wenn du Host bist, allen, die einen Einladungslink zu deinem Event öffnen, auch ohne Anmeldung, sowie den Hosts, die einen Link öffnen, mit dem du Spiele teilst (Abschnitt 11). Es ist das Bild, das du auf der Seite „Profil“ hochgeladen hast, sonst dein Profilbild bei Discord bzw. Twitch, sonst dein Anfangsbuchstabe.')
     expect(avatar[1]).toMatch(/^Ein eigenes Bild liegt bei uns \(Abschnitt 5\) und wird von unserem Server geladen; Discord und Twitch erfahren davon nichts\. Du kannst es jederzeit ersetzen oder entfernen; dann gilt wieder dein Bild bei Discord bzw\. Twitch\. Wird uns ein eigenes Profilbild gemeldet, können wir es entfernen; wir löschen es dann sofort aus dem Speicher \(Abschnitt 5\), und es gilt ebenfalls wieder dein Bild bei Discord bzw\. Twitch\. Eine Benachrichtigung bekommst du darüber nicht\. Ohne eigenes Bild wird das Profilbild direkt von den Servern von Discord bzw\. Twitch geladen\. Dabei erhält der jeweilige Dienst /)
   })
 
@@ -192,7 +192,7 @@ describe('legal pages', () => {
     const paragraphs = (heading: string) => page.findAll('section').find(s => s.get('h2').text() === heading)!.findAll('p').map(p => p.text())
 
     const retention = paragraphs('16. Speicherdauer').at(-1)!
-    expect(retention.endsWith('Dein Nutzerkonto löschst du selbst auf der Seite „Profil“ („Konto löschen“); kannst du dich nicht mehr anmelden, genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Wir löschen dein Nutzerkonto dann für dich, mit derselben Wirkung. Die Löschung gilt sofort und lässt sich nicht rückgängig machen. Gelöscht werden: dein Name, deine E-Mail-Adresse, dein Anzeigename, dein Profilbild, deine Verknüpfung mit Discord bzw. Twitch und deine Anmeldesitzungen; alle Events, die du als Host angelegt hast, mit allem, was dazugehört, auch für die anderen Mitglieder und auch die abgeschlossenen; deine Bibliothek mit ihren Spielen, Notizen und Bildern (ein Bild erst, wenn keine Kopie eines anderen Hosts es mehr nutzt, Abschnitt 5); der Text deiner Nachrichten im Chat; deine Stimmen und Anmerkungen; dein Teamwort im aktuellen Teamnamen. Es bleibt ein leerer Eintrag ohne Namen, der nur festhält, wann das Konto gelöscht wurde. An ihm hängt, was in Events anderer Hosts nicht dir allein gehört: dein Platz in einem abgeschlossenen Event, die Vetos deines Teams und die Einträge des Aktivitäts-Feeds über dich; statt deines Namens steht dort „Gelöschtes Konto“. Die Einträge des Aktivitäts-Feeds behalten den Teamnamen von damals und damit auch dein Teamwort darin (Abschnitt 11). Aus Events anderer Hosts, die noch nicht abgeschlossen sind, scheidest du aus. Meldest du dich danach wieder an, entsteht ein neues Nutzerkonto ohne Verbindung zum alten. In den Wiederherstellungsdaten unseres Datenbankanbieters (Abschnitt 4) bleiben gelöschte Daten noch bis zu 6 Stunden enthalten.')).toBe(true)
+    expect(retention.endsWith('Dein Nutzerkonto löschst du selbst auf der Seite „Profil“ („Konto löschen“); kannst du dich nicht mehr anmelden, genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Wir löschen dein Nutzerkonto dann für dich, mit derselben Wirkung. Die Löschung gilt sofort und lässt sich nicht rückgängig machen. Gelöscht werden: dein Name, deine E-Mail-Adresse, dein Anzeigename, dein Profilbild, deine Verknüpfung mit Discord bzw. Twitch und deine Anmeldesitzungen; alle Events, die du als Host angelegt hast, mit allem, was dazugehört, auch für die anderen Mitglieder und auch die abgeschlossenen; deine Bibliothek mit ihren Spielen, Notizen und Bildern (ein Bild erst, wenn keine Kopie eines anderen Hosts es mehr nutzt, Abschnitt 5) und die Links, mit denen du Spiele teilst; der Text deiner Nachrichten im Chat; deine Stimmen und Anmerkungen; dein Teamwort im aktuellen Teamnamen. Kopien deiner Spiele, die sich andere Hosts über einen solchen Link geholt haben, gehören ihnen und bleiben. Es bleibt ein leerer Eintrag ohne Namen, der nur festhält, wann das Konto gelöscht wurde. An ihm hängt, was in Events anderer Hosts nicht dir allein gehört: dein Platz in einem abgeschlossenen Event, die Vetos deines Teams und die Einträge des Aktivitäts-Feeds über dich; statt deines Namens steht dort „Gelöschtes Konto“. Die Einträge des Aktivitäts-Feeds behalten den Teamnamen von damals und damit auch dein Teamwort darin (Abschnitt 11). Aus Events anderer Hosts, die noch nicht abgeschlossen sind, scheidest du aus. Meldest du dich danach wieder an, entsteht ein neues Nutzerkonto ohne Verbindung zum alten. In den Wiederherstellungsdaten unseres Datenbankanbieters (Abschnitt 4) bleiben gelöschte Daten noch bis zu 6 Stunden enthalten.')).toBe(true)
     expect(retention).not.toContain('Wir entfernen dann auch deine Nachrichten im Chat.')
 
     const rights = paragraphs('18. Deine Rechte')
@@ -229,6 +229,24 @@ describe('legal pages', () => {
     expect(obligation.endsWith('im Sinne von Art. 22 DSGVO findet nicht statt.')).toBe(true)
   })
 
+  it('name the Game share and the Store link in sections 4, 5, 7, 11, 14 and 16 word for word: what a share shows, to whom, that nothing about its use is stored, and what stays (#1046, spec #1042)', async () => {
+    const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
+    const sections = page.findAll('section')
+    const sectionText = (heading: string) => sections.find(s => s.get('h2').text().startsWith(heading))!.text()
+    const paragraphs = (heading: string) => sections.find(s => s.get('h2').text().startsWith(heading))!.findAll('p').map(p => p.text())
+
+    expect(sectionText('4.')).toContain('die Spiele in der Bibliothek jedes Hosts mit ihren Notizen, die Links, mit denen ein Host Spiele daraus teilt, und die Notizen eines Hosts für ein Event (Abschnitt 11).')
+    expect(sectionText('5.')).toContain('Teilt der Host das Spiel (Abschnitt 11), sieht das Bild außerdem, wer angemeldet ist, die Host-Berechtigung hat und den Link dazu öffnet, solange der Host den Link nicht beendet. Sonst sehen es weder andere Hosts noch Admins.')
+    expect(sectionText('14.')).toContain('sowie die Mitglieder der Events, denen du angehörst, und die Hosts, die einen Link öffnen, mit dem du Spiele teilst (Abschnitt 11).')
+
+    const events = paragraphs('11.')
+    const library = events.find(p => p.startsWith('Jeder Host hat außerdem eine eigene Spielebibliothek.'))!
+    expect(library).toContain('Zu den Angaben eines Spiels kann ein Link zum Shop gehören, den der Host einträgt; die Mitglieder eines Events sehen ihn als „Zum Shop“ dort, wo sie auch den Preis des Spiels sehen, und unter dem Spiel einer Runde, solange diese noch kein Ergebnis hat. Öffnest du einen Link aus Notizen oder „Zum Shop“, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.')
+    expect(events[events.indexOf(library) + 1]).toBe('Mit „Spiele teilen“ kann ein Host Spiele seiner Bibliothek anderen Hosts anbieten. Dazu speichern wir, wer teilt und wann, welche Spiele dazugehören und eine Kennung, die sich nicht erraten lässt und im Link steht. Wer den Link öffnet, angemeldet ist und die Host-Berechtigung hat, sieht Anzeigename und Profilbild des Hosts, der teilt, und die angebotenen Spiele mit den Angaben und Bildern, die auch die Mitglieder eines Events sehen, ohne Notizen und ohne Tags; archivierte Spiele zeigt der Link nicht. Wer keine Host-Berechtigung hat, sieht weder Spiele noch Anzeigename und Profilbild. Hat der Host, der teilt, keine Host-Berechtigung mehr, zeigt der Link nichts. Teile den Link daher nur mit Hosts, die die Spiele bekommen sollen. Wer den Link geöffnet oder sich Spiele daraus geholt hat, speichert Compies nicht; auch der Host, der teilt, erfährt es nicht. Solange er die Host-Berechtigung hat, kann er den Link jederzeit beenden; danach führt er ins Leere. Holt sich ein Host Spiele aus dem Link, legt Compies Kopien in seiner eigenen Bibliothek an, ohne Notizen und ohne Tags. Die Kopien gehören von da an ihm: Was einer von beiden später ändert, erreicht den anderen nicht, und die Kopien bleiben, auch wenn der Link endet oder der Host, der geteilt hat, sein Nutzerkonto löscht (Abschnitt 16).')
+
+    expect(sectionText('16.')).toContain('Ein Link, mit dem ein Host Spiele teilt, bleibt gespeichert, bis der Host ihn beendet; von selbst läuft er nicht ab.')
+  })
+
   it('name the compies-appearance cookie in section 9 and move the Stand (#405, spec #398)', async () => {
     const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
     const section = page.findAll('section').find(s => s.get('h2').text() === '9. Cookies und Speicher im Browser')
@@ -241,8 +259,8 @@ describe('legal pages', () => {
     expect(text.indexOf('Sitzungs-Cookies (Better Auth)')).toBeLessThan(text.indexOf(cookie))
     expect(text.indexOf(cookie)).toBeLessThan(text.indexOf('Lokaler Speicher (compies-sound)'))
     expect(section!.findAll('p')).toHaveLength(15)
-    // The one place the date is pinned: the day of the last change, 28 November 2026 (0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
-    expect(page.get('main').text()).toContain('Stand: 28. November 2026.')
+    // The one place the date is pinned: the day of the last change, 29 November 2026 (0.27, §§ 4, 5, 7, 11, 14 and 16 for the Game share and the Store link, #1046; on 28 November 2026 0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
+    expect(page.get('main').text()).toContain('Stand: 29. November 2026.')
   })
 
   it('name the three Volume entries in section 9 right after compies-sound, and the Countdown title in section 11 (#1035, spec #1029)', async () => {

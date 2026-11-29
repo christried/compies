@@ -66,7 +66,7 @@ describe('Pool preview secrecy (#225)', () => {
     vi.unstubAllEnvs()
   })
 
-  interface PoolGame { id: string, name: string, videoId: string, imageUrl: string, imageKey: string, notes: string, notesDoc: NotesDoc, tag: string, cents: number, price: GamePrice | null, playersMin: number, playersMax: number }
+  interface PoolGame { id: string, name: string, videoId: string, imageUrl: string, imageKey: string, notes: string, notesDoc: NotesDoc, tag: string, cents: number, price: GamePrice | null, storeUrl: string, playersMin: number, playersMax: number }
 
   async function newGame(name: string, videoId: string): Promise<PoolGame> {
     // Lower case, so the key and the label are one string (#335). The Price's cents are distinct per game (#338): the amount names its game in a read.
@@ -75,10 +75,12 @@ describe('Pool preview secrecy (#225)', () => {
     // Distinct two-digit player counts per game (#444), like the cents; every game suits teams.
     const playersMin = 10 + (name.charCodeAt(0) - 64)
     const playersMax = 50 + (name.charCodeAt(0) - 64)
+    // A Store link per game (#1043), closed by a slash, so one game's address is no part of another's.
+    const storeUrl = `https://shop.example/${name.toLowerCase().replaceAll(' ', '-')}/`
     const created = await request('/api/games', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cookie': hostCookie },
-      body: JSON.stringify({ name, youtubeUrl: `https://youtu.be/${videoId}`, notes: notesFromLines([`Hausregel zu ${name}`]), tags: [tag], price: { cents, source: 'steam' }, playersMin, playersMax, suitabilities: ['teams'] }),
+      body: JSON.stringify({ name, youtubeUrl: `https://youtu.be/${videoId}`, notes: notesFromLines([`Hausregel zu ${name}`]), tags: [tag], price: { cents, source: 'steam' }, storeUrl, playersMin, playersMax, suitabilities: ['teams'] }),
     })
     expect(created.status).toBe(200)
     const { id, price } = await created.json() as GameView
@@ -89,7 +91,7 @@ describe('Pool preview secrecy (#225)', () => {
     })
     expect(uploaded.status).toBe(200)
     const view = await uploaded.json() as GameView
-    return { id, name, videoId, imageUrl: view.imageUrl!, imageKey: view.imageUrl!.slice('/api/images/'.length), notes: `Hausregel zu ${name}`, notesDoc: view.notes!, tag, cents, price, playersMin, playersMax }
+    return { id, name, videoId, imageUrl: view.imageUrl!, imageKey: view.imageUrl!.slice('/api/images/'.length), notes: `Hausregel zu ${name}`, notesDoc: view.notes!, tag, cents, price, storeUrl, playersMin, playersMax }
   }
 
   /** A, B in the Game pool, C in the library only (#279: there is no Tiebreaker pool); the Player has joined. */
@@ -115,13 +117,13 @@ describe('Pool preview secrecy (#225)', () => {
   const hostGamesOf = (raw: string) => (JSON.parse(raw) as EventView).hostGames
 
   // Everything a pool game shows: the Event read of a viewer who may see the pools holds all of it, that of one who may not holds none of it (notes too, #223, #224).
-  // The Price's amount is a trace too (#338): distinct per game, it names the game whose Price a read carries.
+  // The Price's amount is a trace too (#338): distinct per game, it names the game whose Price a read carries. So is the Store link (#1043), which travels with the Price.
   const priceTrace = (game: PoolGame) => `"cents":${game.cents}`
   // The player count is a trace as well (#444); the Suitabilities have none (every game suits teams), `expectNoGameFacts` guards their key.
   const playersTraces = (game: PoolGame) => [`"playersMin":${game.playersMin}`, `"playersMax":${game.playersMax}`]
-  const traces = (game: PoolGame) => [game.name, game.id, game.imageKey, game.videoId, game.notes, priceTrace(game), ...playersTraces(game)]
-  // What a Member who may see the pools gets of a game: its picture, name, players, Suitabilities and Price; the notes are the Host's (#224, #338, #444).
-  const memberTraces = (game: PoolGame) => [game.name, game.id, game.imageKey, game.videoId, priceTrace(game), ...playersTraces(game)]
+  const traces = (game: PoolGame) => [game.name, game.id, game.imageKey, game.videoId, game.notes, priceTrace(game), game.storeUrl, ...playersTraces(game)]
+  // What a Member who may see the pools gets of a game: its picture, name, players, Suitabilities, Price and Store link; the notes are the Host's (#224, #338, #444, #1043).
+  const memberTraces = (game: PoolGame) => [game.name, game.id, game.imageKey, game.videoId, priceTrace(game), game.storeUrl, ...playersTraces(game)]
   // A Tag is in the library and in the Host's `hostGames` (#443), never in a Player's read (#335): the Host's read holds every trace, the Tag too, a Player's none of them.
   const playerTraces = (game: PoolGame) => [...traces(game), game.tag]
 
@@ -231,7 +233,7 @@ describe('Pool preview secrecy (#225)', () => {
     for (const game of pool.slice(0, 2)) expect((await fetchImage(game, playerCookie)).status).toBe(200)
   })
 
-  it('gives a Player who may see the pools only the id, name, picture, players, Suitabilities, video id and Price of each game, never its notes, Tags or clip (#444)', async () => {
+  it('gives a Player who may see the pools only the id, name, picture, players, Suitabilities, video id, Price and Store link of each game, never its notes, Tags or clip (#444, #1043)', async () => {
     const { slug, pool } = await setUp(TEST_SETTINGS)
 
     const raw = await rawRead(playerCookie, slug)
@@ -240,16 +242,16 @@ describe('Pool preview secrecy (#225)', () => {
 
     // The face's keys: the Price (#338), the player count and the Suitabilities (#444) are what a Member's pool game adds to the picture and the name.
     for (const game of shown!) {
-      expect(Object.keys(game).sort()).toEqual(['id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+      expect(Object.keys(game).sort()).toEqual(['id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
     }
     for (const [index, game] of shown!.entries()) {
-      expect(game).toMatchObject({ price: pool[index]!.price, playersMin: pool[index]!.playersMin, playersMax: pool[index]!.playersMax, suitabilities: ['teams'] })
+      expect(game).toMatchObject({ price: pool[index]!.price, storeUrl: pool[index]!.storeUrl, playersMin: pool[index]!.playersMin, playersMax: pool[index]!.playersMax, suitabilities: ['teams'] })
     }
     for (const game of pool) expect(raw).not.toContain(game.notes)
     for (const game of pool) expect(raw).not.toContain(game.tag)
     // The control: the Host's game carries every field, the notes and the Price too.
     const hostPool = (JSON.parse(await rawRead(hostCookie, slug)) as EventView).pool!
-    expect(Object.keys(hostPool[0]!).sort()).toEqual(['archived', 'clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'notes', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+    expect(Object.keys(hostPool[0]!).sort()).toEqual(['archived', 'clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'notes', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
     expect(hostPool[0]).toMatchObject({ notes: pool[0]!.notesDoc, price: pool[0]!.price })
   })
 
@@ -257,7 +259,7 @@ describe('Pool preview secrecy (#225)', () => {
     ['the Pool preview on', TEST_SETTINGS, true],
     ['the Pool preview off', HOST_PICK, false],
     ['a visible Lucky Wheel', VISIBLE_WHEEL, false],
-  ])('carries the Tags only in the Host\'s hostGames and none in a Player\'s Event read, and the Price only where the pool shows it, with %s (#335, #338, #443)', async (_rule, settings, playerSeesPool) => {
+  ])('carries the Tags only in the Host\'s hostGames and none in a Player\'s Event read, and the Price and the Store link only where the pool shows it, with %s (#335, #338, #443, #1043)', async (_rule, settings, playerSeesPool) => {
     const { slug, pool } = await setUp(settings)
     const [alpha, beta, gamma] = pool as [PoolGame, PoolGame, PoolGame]
 
@@ -275,6 +277,8 @@ describe('Pool preview secrecy (#225)', () => {
     expect(hostRaw).toContain(priceTrace(alpha))
     expect(hostRaw).toContain(priceTrace(beta))
     expect(hostRaw).not.toContain(priceTrace(gamma))
+    for (const game of [alpha, beta]) expect(hostRaw).toContain(game.storeUrl)
+    expect(hostRaw).not.toContain(gamma.storeUrl)
 
     const playerRaw = await rawRead(playerCookie, slug)
     expect(hostGamesOf(playerRaw)).toBeNull()
@@ -285,6 +289,7 @@ describe('Pool preview secrecy (#225)', () => {
       expect(playerRaw).toContain('"checkedAt"')
       expect(playerRaw).toContain(priceTrace(alpha))
       expect(playerRaw).toContain(priceTrace(beta))
+      for (const game of [alpha, beta]) expect(playerRaw).toContain(game.storeUrl)
       // The players and the Suitabilities travel with the face, where the pool shows it (#444).
       expect(playerRaw).toContain('"suitabilities"')
       for (const game of [alpha, beta]) for (const trace of playersTraces(game)) expect(playerRaw).toContain(trace)
@@ -293,9 +298,12 @@ describe('Pool preview secrecy (#225)', () => {
       expect(playerRaw).not.toContain('"price"')
       expect(playerRaw).not.toContain('"checkedAt"')
       for (const game of pool) expect(playerRaw).not.toContain(priceTrace(game))
+      expect(playerRaw).not.toContain('"storeUrl"')
+      for (const game of pool) expect(playerRaw).not.toContain(game.storeUrl)
       expectNoGameFacts(playerRaw)
     }
     expect(playerRaw).not.toContain(priceTrace(gamma))
+    expect(playerRaw).not.toContain(gamma.storeUrl)
     for (const trace of playersTraces(gamma)) expect(playerRaw).not.toContain(trace)
     // The control: the library does carry them.
     const library = await request('/api/games', { headers: { cookie: hostCookie } })
@@ -312,7 +320,7 @@ describe('Pool preview secrecy (#225)', () => {
     /** The games of the Game pool, which a visible wheel shows by name. */
     const wheelGames = new Set<string>()
     /** What must not reach the Player: everything of a game, but a name and an id the wheel shows. */
-    const hidden = (game: PoolGame) => (wheelGames.has(game.id) ? [game.imageKey, game.videoId, game.notes, game.tag, priceTrace(game), ...playersTraces(game)] : playerTraces(game))
+    const hidden = (game: PoolGame) => (wheelGames.has(game.id) ? [game.imageKey, game.videoId, game.notes, game.tag, priceTrace(game), game.storeUrl, ...playersTraces(game)] : playerTraces(game))
     /** A Running Session: Player and Second in a team each, Alpha and Beta in the Game pool, Gamma and Epsilon only in the library. */
     async function runningEvent() {
       const { slug, pool } = await setUp(settings)
@@ -358,7 +366,7 @@ describe('Pool preview secrecy (#225)', () => {
       await hostSets(rig(), { slug, host: hostSigned }, alpha.id)
 
       const got = await whatThePlayerGets(slug, eventId)
-      expect(JSON.parse(got.event)).toMatchObject({ pool: null, hostGames: null, rounds: [{ game: { id: alpha.id, name: 'Alpha Arena', price: alpha.price, playersMin: alpha.playersMin, playersMax: alpha.playersMax, suitabilities: ['teams'] } }] })
+      expect(JSON.parse(got.event)).toMatchObject({ pool: null, hostGames: null, rounds: [{ game: { id: alpha.id, name: 'Alpha Arena', price: alpha.price, storeUrl: alpha.storeUrl, playersMin: alpha.playersMin, playersMax: alpha.playersMax, suitabilities: ['teams'] } }] })
       // Only the set game's players: no other game's are in any read (#444).
       for (const trace of playersTraces(alpha)) expect(got.event).toContain(trace)
       expectNoGameFacts(got.feed, got.room)
@@ -372,13 +380,14 @@ describe('Pool preview secrecy (#225)', () => {
       for (const game of [beta, gamma, library]) expect((await fetchImage(game, playerCookie)).status).toBe(404)
     })
 
-    it('gives a Player the set game with its Price and no notes or Tags, under the same keys as its name', async () => {
+    it('gives a Player the set game with its Price and Store link and no notes or Tags, under the same keys as its name', async () => {
       const { slug, alpha } = await runningEvent()
       await hostSets(rig(), { slug, host: hostSigned }, alpha.id)
 
       const [round] = (JSON.parse(await rawRead(playerCookie, slug)) as EventView).rounds
-      expect(Object.keys(round!.game).sort()).toEqual(['clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+      expect(Object.keys(round!.game).sort()).toEqual(['clipLength', 'clipStart', 'id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
       expect(round!.game.price).toEqual(alpha.price)
+      expect(round!.game.storeUrl).toBe(alpha.storeUrl)
     })
 
     it('shows a Player a library game that is set, and none of the pools\' games', async () => {

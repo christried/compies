@@ -3,16 +3,20 @@ import { apiErrorKey } from '~/utils/common/api-error'
 import { formatFullDay } from '~/utils/common/berlin-time'
 import { priceSourceLabel, type PriceDraft } from '~/utils/library/price'
 import {
-  PRICE_SOURCES, formatPriceAmount, parsePriceAmount, priceTakesAmount, type GamePrice, type GameView, type PriceSource,
+  PRICE_SOURCES, STORE_URL_MAX, formatPriceAmount, parsePriceAmount, priceTakesAmount, storeUrlProblem, type GamePrice, type GameView, type PriceSource,
 } from '~~/shared/game'
 
 // The Price group of the game form (#337, #361; GLOSSARY: Price): the amount, the source, the „Stand“ line with
-// „Preis stimmt noch“, and „Preis entfernen“. It owns its inputs and its rules' wording; the form reads the Price
+// „Preis stimmt noch“, „Preis entfernen“, and the Store link (#1025), which is independent of the Price: any source or none takes one,
+// and „Preis entfernen“ leaves it. The form reads the link as typed through `v-model:store-url`; the link is no member of the amount and source
+// group (§ Copy): it has its own line under its field, and its problem reaches the form apart, through `storeUrlError`. It owns its inputs and its rules' wording; the form reads the Price
 // through `v-model` (the amount as typed, the source, null while neither is set) and the one blocker of the Price
 // through `error`, which carries the problems as they are: the form shows its reason after a try, and the fields show
 // their line only once touched or after a try, as one line under both (#797). The rules themselves are the shared ones (shared/game.ts). `failure` tells the form why the
 // confirm was refused, for its banner.
 const model = defineModel<PriceDraft>({ required: true })
+/** The Store link as typed (#1025); empty is none. */
+const storeUrl = defineModel<string>('storeUrl', { required: true })
 const props = defineProps<{
   /** The Price the server holds: the „Stand“ line and „Preis stimmt noch“ read it (#337). */
   stored: GamePrice | null
@@ -21,6 +25,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   error: [message: string | null]
+  storeUrlError: [message: string | null]
   failure: [message: string | null]
 }>()
 
@@ -68,8 +73,17 @@ watch(price, (value) => {
   model.value = value
 }, { flush: 'sync' })
 
+// The Store link's rule is the shared one (storeUrlProblem); an empty field is none and no problem (#1025).
+const storeUrlError = computed(() => {
+  const problem = storeUrlProblem(storeUrl.value)
+  if (problem === 'not_https') return t('gameEdit.storeUrlNotHttps')
+  if (problem === 'too_long') return t('gameEdit.storeUrlTooLong', { max: STORE_URL_MAX })
+  return undefined
+})
+
 const blocker = computed<string | null>(() => amountError.value ?? sourceError.value ?? null)
 watch(blocker, message => emit('error', message), { flush: 'sync' })
+watch(storeUrlError, message => emit('storeUrlError', message ?? null), { flush: 'sync' })
 
 /** „Preis entfernen“ (#337): empties both fields; in edit mode nothing is deleted until the form's save sends `price: null`. */
 function removePrice() {
@@ -167,5 +181,14 @@ async function confirmPrice() {
         {{ t('gameEdit.priceRemove') }}
       </AppButton>
     </div>
+    <TextField
+      v-model="storeUrl"
+      :label="t('gameEdit.storeUrl')"
+      :error="storeUrlError"
+      :placeholder="t('gameEdit.storeUrlPlaceholder')"
+      type="url"
+      inputmode="url"
+      autocomplete="off"
+    />
   </fieldset>
 </template>

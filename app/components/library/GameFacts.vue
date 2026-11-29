@@ -6,10 +6,11 @@ import type { GameTag, PoolGame } from '~~/shared/game'
 import { colorTags } from '~~/shared/tag-colors'
 
 // A game's facts as pills and its Tags as chips (screen 23 `?s=detail` #141, #142, #335, #337, #427): the library entry's and the game dialog's (#443).
+// „Zum Shop“ (#1025) follows the Price in the facts' list, with or without a Price: wherever the facts show the Price, they show the Store link.
 // Two lists, a fragment: the pills (the spelled-out player count, the Suitabilities, the Clip length when given, the Price) and the Tags, each in its colour.
 // A part the game lacks is absent, with no empty list. The Clip pill is the library entry's: the dialog passes no `clipLength`, and a Member's passes no Tags.
 const props = withDefaults(defineProps<{
-  game: Pick<PoolGame, 'playersMin' | 'playersMax' | 'suitabilities' | 'price'>
+  game: Pick<PoolGame, 'playersMin' | 'playersMax' | 'suitabilities' | 'price' | 'storeUrl'>
   tags?: GameTag[]
   /** The Clip's length in seconds; the Clip pill shows only when it is set. */
   clipLength?: number | null
@@ -28,7 +29,7 @@ const tagChips = computed(() => colorTags(props.tags))
 
 <template>
   <ul
-    v-if="players || suitabilities || clipLength !== null || game.price"
+    v-if="players || suitabilities || clipLength !== null || game.price || game.storeUrl"
     class="m-0 flex list-none flex-wrap gap-2 p-0"
   >
     <li
@@ -71,6 +72,12 @@ const tagChips = computed(() => colorTags(props.tags))
         :size="14"
       />
       {{ priceText }}
+    </li>
+    <li
+      v-if="game.storeUrl"
+      class="inline-flex min-h-8 items-center px-1"
+    >
+      <StoreLink :href="game.storeUrl" />
     </li>
   </ul>
   <ul

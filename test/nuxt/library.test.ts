@@ -7,6 +7,7 @@ import EditPage from '~/pages/bibliothek/[id]/bearbeiten.vue'
 import LibraryPage from '~/pages/bibliothek/index.vue'
 import NewGamePage from '~/pages/bibliothek/neu.vue'
 import { GAME_NAME_MAX, type GameTag, type GameView } from '~~/shared/game'
+import type { GameShareSummary } from '~~/shared/game-share'
 import { notesFromLines } from '~~/shared/notes-doc'
 import { kitty, signInAs } from './auth'
 import { restoreScreen, stubScreen } from './event-page'
@@ -22,6 +23,10 @@ let list: { games: GameView[], tagsInUse?: GameTag[], eventCounts?: Record<strin
 let listMode: 'ok' | 'hang' = 'ok'
 let detail: GameView | null = withClip
 const patched = vi.fn()
+// The Host's running Game shares (#715), listed above the games.
+let shareList: GameShareSummary[] = []
+
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => shareList })
 
 registerEndpoint('/api/games', {
   method: 'GET',
@@ -58,7 +63,9 @@ describe('the library page', () => {
     list = { games: [] }
     listMode = 'ok'
     detail = withClip
+    shareList = []
     await clearNuxtData('games')
+    await clearNuxtData('game-shares')
     useState('game-library').value = null
     await clearNuxtData(`game-${withClip.id}`)
   })
@@ -71,6 +78,20 @@ describe('the library page', () => {
 
     expect(page.get('h1').text()).toBe('Hier wird noch gebaut.')
     expect(page.text()).not.toContain('Counter-Strike 2')
+  })
+
+  it('lists the Host\'s Game shares above the games and opens the picker from „Spiele teilen“ (#715)', async () => {
+    list = { games: [withClip] }
+    shareList = [{ id: '00000000-0000-4000-8000-0000000000c1', token: 'AbCdEfGhIjKlMnOp', url: 'http://localhost/bibliothek/teilen/AbCdEfGhIjKlMnOp', count: 3, createdAt: '2026-11-20T18:00:00.000Z' }]
+
+    const page = await mountSuspended(LibraryPage, { route: '/bibliothek' })
+    await settle(page)
+    await vi.waitFor(() => expect(page.text()).toContain('Geteilte Spiele'))
+
+    expect(page.get('section').text()).toContain('3 Spiele')
+    const open = page.findAll('button').find(button => button.text() === 'Spiele teilen')!
+    await open.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Alle auswählen'))
   })
 
   it('shows the Platform admin the library', async () => {
@@ -1028,6 +1049,57 @@ describe('Price (#337)', () => {
     const plain = await mountSuspended(DetailPage, { route: `/bibliothek/${withClip.id}` })
     await vi.waitFor(() => expect(plain.find('h1').exists()).toBe(true))
     expect(plain.text()).not.toContain('· Stand')
+  })
+})
+
+// „Zum Shop“ on the game's page (#1025): beside the Price, with or without one, opening in a new tab.
+describe('Store link (#1025)', () => {
+  const HADES = 'https://store.steampowered.com/app/1145360/Hades/'
+
+  beforeEach(async () => {
+    signInAs(host)
+    await clearNuxtData(`game-${withClip.id}`)
+  })
+
+  async function detailPage() {
+    const page = await mountSuspended(DetailPage, { route: `/bibliothek/${withClip.id}` })
+    await vi.waitFor(() => expect(page.find('h1').exists()).toBe(true))
+    return page
+  }
+
+  function shopLink(page: VueWrapper) {
+    return page.findAll('a').find(link => link.text().startsWith('Zum Shop'))
+  }
+
+  it('shows „Zum Shop“ after the Price, opening the Store link in a new tab without the opener or referrer', async () => {
+    detail = { ...withClip, price: { cents: 2499, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: HADES }
+    const page = await detailPage()
+
+    const link = shopLink(page)!
+    expect(link.attributes('href')).toBe(HADES)
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+    expect(link.text()).toContain('(öffnet in neuem Tab)')
+    // The app's one external link (#1025): the look and the arrow of a link in the notes.
+    expect(link.classes()).toContain('cp-link')
+    expect(link.get('svg').classes()).toContain('cp-note-arrow')
+    const price = page.findAll('li').find(item => item.text().includes('24,99 € bei Steam'))!
+    expect(price.element.compareDocumentPosition(link.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows „Zum Shop“ for a game without a Price', async () => {
+    detail = { ...withClip, playersMin: null, playersMax: null, suitabilities: [], price: null, storeUrl: HADES }
+    const page = await detailPage()
+
+    expect(shopLink(page)?.attributes('href')).toBe(HADES)
+  })
+
+  it('shows no „Zum Shop“ for a game without a Store link', async () => {
+    detail = { ...withClip, price: { cents: 2499, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: null }
+    const page = await detailPage()
+
+    expect(shopLink(page)).toBeUndefined()
+    expect(page.text()).not.toContain('Zum Shop')
   })
 })
 
