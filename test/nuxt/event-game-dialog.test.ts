@@ -321,6 +321,19 @@ describe('a Member\'s tiles on the Event page open the dialog (#444)', () => {
     expect(rounds.textContent).not.toContain('Zurücklegen')
   })
 
+  // A finished Event's page lists no Round card: the Spielepool's tile is where the dialog of a game that was played opens.
+  it('has „Zum Shop“ in a finished Event, in the Spielepool\'s dialog of a game with a Store link (#1043)', async () => {
+    const shop = 'https://www.mariokart.example/kart/'
+    const { slug } = serveHost(false, 'finished', false, [base, pong, { ...kart, storeUrl: shop }])
+    await mount(slug, 'So wird gespielt')
+
+    tileButton('So wird gespielt', 'Kart')!.click()
+    await flushPromises()
+
+    expect(dialog()!.querySelector('h2')?.textContent).toBe('Kart')
+    expect([...dialog()!.querySelectorAll('a')].map(link => link.getAttribute('href'))).toEqual([shop])
+  })
+
   it('has no pool tile for a Member who sees no pool, and the Rounds and the drawn game still open', async () => {
     const { slug } = serve(s => viewWithSessions(s, [{ number: null, startsAt: '2026-10-30T19:00:00.000Z', startedAt: STARTED }], 0, {
       event: { isHost: false, phase: 'running' },
