@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, CalendarClock, Download, Ellipsis, Plus, Search, Trash2 } from '@lucide/vue'
+import { ArrowDown, CalendarClock, Download, Plus, Search, Trash2 } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
 import { formatSessionWhen, formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { sessionMenuKeys, shownSessionNumbers, type SessionMenuKey } from '~/utils/event/event-page'
@@ -14,7 +14,7 @@ import { isStarted, sessionState, type SessionState } from '~~/shared/session-st
 // numbered after the dated ones, as the dock's „Termin für Session m“. Everybody can put a dated Session in their calendar
 // (the calendar sheet, #81); the Host moves it (Verschieben), starts a new search for its Date (Neue Terminsuche) or
 // removes it, both as one second holds (#74), as long as it has not started. All of that sits in one „Mehr“ menu at the end of
-// the row (#349, the MoveToMenu, sessionMenuKeys says which entries); a Session that polls links to the poll instead. The Notes of
+// the row (#349, the MoreMenu, sessionMenuKeys says which entries; a menu with only the calendar is its button, #872); a Session that polls links to the poll instead. The Notes of
 // a Slot are a collapsed disclosure under the row. „Session hinzufügen“ sits at the end. The Event page runs the actions and opens
 // the dialogs and sheets.
 const props = withDefaults(defineProps<{
@@ -78,55 +78,22 @@ const title = (number: number | null) => (number === null ? t('event.sessions.se
 
 const menuKeys = (row: (typeof rows.value)[number]) => sessionMenuKeys({ kind: row.kind, isHost: isHost.value, canChangeSessions: props.canChangeSessions, several: several.value })
 
-// The „Mehr“ menu of the row whose trigger was pressed (as the GameBoard's, #160).
-const menu = ref<{ rowId: string, anchor: HTMLElement } | null>(null)
-
-function openMenu(event: MouseEvent, rowId: string) {
-  menu.value = { rowId, anchor: event.currentTarget as HTMLElement }
-}
-
-/** Closes the menu and gives the focus back to the trigger, which is gone when its row turned into a poll. */
-function closeMenu() {
-  const anchor = menu.value?.anchor
-  menu.value = null
-  if (anchor?.isConnected) anchor.focus()
-}
-
-/** A hold entry: the menu closes once the server took the action; a refusal leaves it open and the hold goes idle by itself (#74). */
-const holdThen = (run: () => Promise<boolean>) => async () => {
-  const worked = await run()
-  if (worked) closeMenu()
-  return worked
-}
-
-const menuRow = computed(() => rows.value.find(row => row.id === menu.value?.rowId))
-const menuTitle = computed(() => (menuRow.value ? t('event.sessions.more', { title: title(menuRow.value.number) }) : ''))
-
-const targets = computed<MoveTarget[]>(() => {
-  const row = menuRow.value
-  if (!row) return []
+// The entries of a row's „Mehr“ menu (#349); MoreMenu turns a Member's lone calendar entry into its own button (#872) and closes a menu whose
+// entries a Realtime refetch took away (the row started, or turned into a poll and lost its trigger).
+const rowTargets = computed(() => new Map(rows.value.map((row) => {
   const entry = (key: SessionMenuKey): MoveTarget => {
     switch (key) {
       case 'calendar': return { key, label: row.number === null ? t('event.sessions.calendarSingle') : t('event.sessions.calendar', { n: row.number }), icon: Download, reason: null }
       case 'reschedule': return { key, label: t('poll.reschedule'), icon: CalendarClock, reason: null }
-      case 'reopen': return { key, label: t('mvp.reopen.cta'), icon: Search, reason: null, hold: holdThen(() => props.reopen(row.id)) }
-      case 'remove': return { key, label: t('mvp.sessions.remove'), icon: Trash2, reason: null, hold: holdThen(() => props.remove(row.id)) }
+      case 'reopen': return { key, label: t('mvp.reopen.cta'), icon: Search, reason: null, hold: () => props.reopen(row.id) }
+      case 'remove': return { key, label: t('mvp.sessions.remove'), icon: Trash2, reason: null, hold: () => props.remove(row.id) }
     }
   }
-  return menuKeys(row).map(entry)
-})
+  return [row.id, menuKeys(row).map(entry)]
+})))
 
-// A Realtime refetch can start or end the row's Session, turn it into a poll or remove it while its menu is open: the menu then has no
-// entries (and its trigger is gone), so it closes, without a focus call (#349, review SPEC-2).
-watch(targets, (entries) => {
-  if (menu.value !== null && entries.length === 0) menu.value = null
-})
-
-/** A plain entry: the menu closes first, so the focus is on the trigger before a dialog or sheet opens (as HostDock.runFromMenu). */
-function pick(key: string) {
-  const rowId = menu.value?.rowId
-  if (rowId === undefined) return
-  closeMenu()
+/** A plain entry: MoreMenu has closed the menu, so the focus is on the trigger before a dialog or sheet opens (as HostDock.runFromMenu). */
+function pick(rowId: string, key: string) {
   if (key === 'calendar') emit('calendar')
   else if (key === 'reschedule') emit('reschedule', rowId)
 }
@@ -203,14 +170,11 @@ function pick(key: string) {
               :size="16"
             />
           </AppButton>
-          <IconButton
+          <MoreMenu
             v-else
-            :icon="Ellipsis"
             :label="t('event.sessions.more', { title: title(row.number) })"
-            :size="40"
-            aria-haspopup="menu"
-            :aria-expanded="menu?.rowId === row.id"
-            @click="openMenu($event, row.id)"
+            :targets="rowTargets.get(row.id) ?? []"
+            @pick="pick(row.id, $event)"
           />
         </div>
 
@@ -248,14 +212,5 @@ function pick(key: string) {
         {{ t('mvp.sessions.max', { max: SESSIONS_MAX }) }}
       </p>
     </template>
-
-    <MoveToMenu
-      :open="menu !== null"
-      :title="menuTitle"
-      :targets="targets"
-      :anchor="menu?.anchor ?? null"
-      @close="menu = null"
-      @pick="pick"
-    />
   </section>
 </template>
