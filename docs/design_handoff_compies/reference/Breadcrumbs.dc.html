@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="./tokens/compies-tokens.css">
+<script src="./tokens/lucide-subset.js"></script>
+<style>body{margin:0;background:#fff3df}a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:var(--cp-focus)}button{font:inherit;color:inherit}</style>
+</helmet>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffd23f"></rect><rect x="18" y="40" width="26" height="20" rx="10" fill="#fffdf8" stroke="#151515" stroke-width="4"></rect><rect x="56" y="40" width="26" height="20" rx="10" fill="#151515"></rect></svg></template>
+<div data-theme="light" lang="de" style="width:max-content;min-width:100%;box-sizing:border-box;padding:80px;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-weight:500;font-size:16px;line-height:1.45;display:flex;flex-direction:column;gap:110px">
+
+  <section style="display:flex;flex-direction:column;gap:28px;max-width:1880px">
+    <span style="font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cp-ink-2)">Reference · Navigation · new element</span>
+    <h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:96px;line-height:.92">Brotkrumen</h1>
+    <p style="margin:0;max-width:86ch;font-size:19px;text-wrap:pretty">A breadcrumb at the top of a page that sits below another page, where the back link is today. Four trails, at 1440 and 390, Hell and Dunkel, with every state of a crumb. Handoff: <b>22-breadcrumbs.md</b>. No new token. Every Event name and picture here is made up; no real User or Event.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <sc-for list="{{ toc }}" as="t" hint-placeholder-count="3"><a href="{{ t.href }}" style="display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 6px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-weight:800;text-decoration:none"><span style="display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cp-primary);border:2px solid var(--cp-line);font-family:var(--cp-font-num);font-size:14px;box-sizing:border-box">{{ t.no }}</span>{{ t.n }}</a></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <sc-for list="{{ dec }}" as="d" hint-placeholder-count="5">
+        <div style="flex:0 0 300px;display:flex;flex-direction:column;gap:8px;padding:18px 20px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+          <b style="font-family:var(--cp-font-display);font-weight:400;font-size:24px;line-height:1">{{ d.t }}</b>
+          <span style="font-size:15px;text-wrap:pretty">{{ d.b }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 22px;border:var(--cp-bw) solid var(--cp-line);border-radius:20px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm);align-self:flex-start">
+      <span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">Theme</span>
+      <div role="radiogroup" aria-label="Theme" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ themeOpts }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--cp-line);background:{{ o.bg }};color:var(--cp-ink);font-size:14px;font-weight:800;cursor:pointer" style-focus="outline:3px solid var(--cp-focus);outline-offset:3px">{{ o.n }}</button></sc-for>
+      </div>
+      <span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">?theme=both|light|dark · ?sec=A|B|C · ?sec=A2</span>
+    </div>
+  </section>
+
+  <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="3">
+  <section id="{{ sec.id }}" style="display:flex;flex-direction:column;gap:40px">
+    <div style="display:flex;gap:22px;align-items:flex-start;max-width:1600px">
+      <span style="flex:none;display:grid;place-items:center;min-width:64px;height:64px;box-sizing:border-box;padding:0 12px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-primary);box-shadow:var(--cp-shadow-sm);font-family:var(--cp-font-num);font-size:24px">{{ sec.no }}</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:52px;line-height:1">{{ sec.title }}</h2>
+        <ul style="margin:0;padding-left:22px;max-width:1180px;font-size:18px;line-height:1.5;display:flex;flex-direction:column;gap:4px;text-wrap:pretty">
+          <sc-for list="{{ sec.notes }}" as="n" hint-placeholder-count="3"><li>{{ n }}</li></sc-for>
+        </ul>
+      </div>
+    </div>
+
+    <sc-for list="{{ sec.frames }}" as="f" hint-placeholder-count="2">
+    <div id="{{ f.id }}" style="display:flex;flex-direction:column;gap:14px;scroll-margin-top:40px">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;max-width:1500px"><a href="{{ f.href }}" style="display:inline-grid;place-items:center;min-width:44px;height:32px;box-sizing:border-box;padding:0 10px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-family:var(--cp-font-mono);font-size:15px;font-weight:700;text-decoration:none" style-hover="color:var(--cp-paper)">{{ f.id }}</a><b style="font-size:22px;font-weight:800">{{ f.cap }}</b><span style="flex-basis:100%;font-size:16px;color:var(--cp-ink-2);text-wrap:pretty;max-width:120ch">{{ f.sub }}</span></div>
+      <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+      <sc-for list="{{ f.th }}" as="th" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ th.n }}</span>
+        <div data-theme="{{ th.k }}" lang="de" style="box-sizing:border-box;border:3px solid #151515;border-radius:20px;overflow:hidden;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-size:15px;line-height:1.45">
+
+          <sc-if value="{{ f.isPage }}" hint-placeholder-val="{{ false }}">
+          <div style="zoom:{{ f.z }}">
+          <div style="position:relative;width:{{ f.W }}px;height:{{ f.H }}px;overflow:hidden">
+            <sc-if value="{{ f.desk }}" hint-placeholder-val="{{ false }}"><header style="position:absolute;left:0;right:0;top:0;height:64px;box-sizing:border-box;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;align-items:center;gap:12px;padding:0 24px">
+              <img src="./assets/compibert/compibert-head.svg" alt="" width="34" height="34" style="display:block"><span style="font-family:var(--cp-font-display);font-size:22px;text-transform:uppercase;line-height:1;margin-right:12px">Compies</span>
+              <sc-for list="{{ f.nav }}" as="n" hint-placeholder-count="4"><span style="align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 11px;border-bottom:3px solid {{ n.bb }};font-size:14px;line-height:16px;font-weight:{{ n.fw }};color:{{ n.fg }}">{{ n.n }}<sc-if value="{{ n.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:600;color:var(--cp-ink-2)">{{ n.sub }}</span></sc-if></span></sc-for>
+              <span style="flex:1"></span>
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)"><dc-import name="Icon" icon="sun" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)"><dc-import name="Icon" icon="volume-2" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:#cfe9da;color:#151515;font-weight:800">K</span>
+            </header></sc-if>
+            <sc-if value="{{ f.mob }}" hint-placeholder-val="{{ false }}"><header style="position:absolute;left:0;right:0;top:0;height:56px;box-sizing:border-box;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;align-items:center;gap:10px;padding:0 14px">
+              <img src="./assets/compibert/compibert-head.svg" alt="" width="30" height="30" style="display:block">
+              <span style="flex:1;min-width:0;display:flex;align-items:center"><sc-if value="{{ f.hasMobTitle }}" hint-placeholder-val="{{ false }}"><b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.mobTitle }}</b></sc-if></span>
+              <span style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)"><dc-import name="Icon" icon="volume-2" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+              <span style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:#cfe9da;color:#151515;font-weight:800">K</span>
+            </header></sc-if>
+            <div style="position:absolute;left:{{ f.sx }}px;top:{{ f.hh }}px;width:{{ f.sw }}px;box-sizing:border-box;padding:{{ f.spad }};display:flex;flex-direction:column">
+              <dc-import name="BreadcrumbTrail" items="{{ f.items }}" label="{{ f.navLabel }}" margin="-6px 0 2px -10px" hint-size="100%,44px"></dc-import>
+              <h1 style="margin:0 0 22px;font-family:var(--cp-font-display);font-weight:400;font-size:{{ f.h1 }};line-height:1">{{ f.title }}</h1>
+              <div style="height:{{ f.phH }}px;border-radius:16px;border:2px dashed var(--cp-line-soft);background:repeating-linear-gradient(135deg,transparent 0 12px,var(--cp-line-soft) 12px 13px);display:grid;place-items:center;font-family:var(--cp-font-mono);font-size:14px;color:var(--cp-ink-2)">{{ f.ph }}</div>
+            </div>
+          </div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ f.isStrip }}" hint-placeholder-val="{{ false }}">
+          <div style="width:{{ f.W }}px;box-sizing:border-box;padding:{{ f.pad }};display:flex;flex-direction:column;gap:14px">
+            <sc-for list="{{ f.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;flex-direction:column;gap:2px;border-left:2px dashed var(--cp-line-soft);margin-left:-2px">
+                <span style="padding-left:8px;font-family:var(--cp-font-mono);font-size:12px;color:var(--cp-ink-2)">{{ r.cap }}</span>
+                <dc-import name="BreadcrumbTrail" items="{{ r.items }}" label="{{ r.navLabel }}" margin="0 0 0 -10px" hint-size="100%,44px"></dc-import>
+              </div>
+            </sc-for>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ f.isAnat }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:22px;padding:28px 32px;width:1180px;box-sizing:border-box">
+            <div style="zoom:2;padding:4px 14px"><dc-import name="BreadcrumbTrail" items="{{ f.items }}" label="Du bist hier" margin="0" hint-size="100%,44px"></dc-import></div>
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+              <sc-for list="{{ f.spec }}" as="s" hint-placeholder-count="8"><div style="display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:2px solid var(--cp-line);border-radius:12px;background:var(--cp-surface)"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cp-ink-2)">{{ s.k }}</span><span style="font-size:15px;font-weight:700">{{ s.v }}</span></div></sc-for>
+            </div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ f.isStates }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:repeat(4,260px);gap:24px 20px;padding:28px 32px">
+            <sc-for list="{{ f.cells }}" as="c" hint-placeholder-count="8">
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;align-items:center;height:112px;border-radius:12px;border:2px dashed var(--cp-line-soft)"><div style="zoom:2;padding:0 14px"><dc-import name="BreadcrumbTrail" items="{{ c.items }}" label="Du bist hier" margin="0" hint-size="100px,44px"></dc-import></div></div>
+                <b style="font-size:16px;font-weight:800">{{ c.cap }}</b>
+                <span style="font-size:14px;color:var(--cp-ink-2);text-wrap:pretty">{{ c.sub }}</span>
+              </div>
+            </sc-for>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ f.isLive }}" hint-placeholder-val="{{ false }}">
+          <div style="width:620px;box-sizing:border-box;padding:24px 28px;display:flex;flex-direction:column;gap:14px">
+            <sc-for list="{{ th.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font-family:var(--cp-font-mono);font-size:12px;color:var(--cp-ink-2)">{{ r.cap }}</span>
+                <dc-import name="BreadcrumbTrail" items="{{ r.items }}" label="{{ r.navLabel }}" margin="0 0 0 -10px" hint-size="100%,44px"></dc-import>
+              </div>
+            </sc-for>
+          </div>
+          </sc-if>
+
+        </div>
+      </div>
+      </sc-for>
+      </div>
+    </div>
+    </sc-for>
+  </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = (() => { const q = new URLSearchParams(location.search); return { theme: q.get('theme') || 'both', sec: (q.get('sec') || '').toUpperCase(), hov: null, prs: null, foc: null }; })();
+  renderVals() {
+    const S = this.state, set = o => this.setState(o);
+    const G = 'Counter-Strike 2', GL = 'Warhammer 40,000: Dawn of War – Definitive Edition';
+    const E = 'Herbst-Zocken', EL = 'Spieleabend nach der letzten Prüfung, mit allen aus dem dritten Stock';
+    const noop = e => e.preventDefault();
+    const LOOK = {
+      rest: { bc: 'transparent', bg: 'transparent', sh: 'none', tf: 'none', fg: 'var(--cp-ink-2)' },
+      hover: { bc: 'var(--cp-line)', bg: 'var(--cp-surface)', sh: 'var(--cp-shadow-sm)', tf: 'none', fg: 'var(--cp-ink)' },
+      press: { bc: 'var(--cp-line)', bg: 'var(--cp-paper-2)', sh: 'none', tf: 'translate(3px,3px)', fg: 'var(--cp-ink)' },
+    };
+    const link = (label, o = {}) => {
+      const st = o.st || 'rest';
+      return { link: true, cur: false, sep: !!o.sep, back: !!o.back, label, title: o.name && o.long ? label : '',
+        flex: o.name ? '0 1 auto' : 'none', max: o.name ? (o.vp === 'mob' ? '100%' : '320px') : 'none',
+        pad: o.back ? '0 10px 0 4px' : '0 8px', ...LOOK[st === 'focus' ? 'hover' : st],
+        ol: (st === 'focus' || o.foc) ? '3px solid var(--cp-focus)' : 'none',
+        hit: o.hit ? '1.5px dashed var(--cp-focus)' : 'none', tab: o.live ? 0 : -1, click: noop, ...(o.h || {}) };
+    };
+    const cur = (label, o = {}) => ({ link: false, cur: true, sep: !!o.sep, label, title: o.name && o.long ? label : '', flex: o.name ? '0 1 auto' : 'none', max: o.name ? '320px' : 'none' });
+    const trail = (t, vp, long, ex) => {
+      const g = long ? GL : G, e = long ? EL : E;
+      const full = { 1: [['l', 'Bibliothek'], ['c', g, 1]], 2: [['l', 'Bibliothek'], ['l', g, 1], ['c', 'Bearbeiten']], 3: [['l', 'Bibliothek'], ['c', 'Neues Spiel']], 4: [['l', e, 1], ['c', 'Einstellungen']] }[t];
+      const X = i => (ex ? ex(i) : {});
+      if (vp === 'mob') { const p = full[full.length - 2]; return [link(p[1], { back: true, name: !!p[2], long, vp, ...X(0) })]; }
+      return full.map(([k, l, n], i) => k === 'l' ? link(l, { sep: i > 0, name: !!n, long, vp, ...X(i) }) : cur(l, { sep: i > 0, name: !!n, long }));
+    };
+    const live = (key) => i => {
+      const k = key + '-' + i;
+      return { live: true, st: S.prs === k ? 'press' : S.hov === k ? 'hover' : 'rest', foc: S.foc === k, h: {
+        enter: () => set({ hov: k }), leave: () => set({ hov: null, prs: null }),
+        down: () => set({ prs: k }), up: () => set({ prs: null }),
+        focus: ev => set({ foc: ev.currentTarget.matches(':focus-visible') ? k : null }), blur: () => set({ foc: null }),
+        key: ev => { if (ev.key === 'Enter') { set({ prs: k }); setTimeout(() => this.setState({ prs: null }), 120); } } } };
+    };
+    const navItems = k => [['Events', k === 'ev', k === 'ev' ? E : ''], ['Archiv'], ['Bibliothek', k === 'lib'], ['Profil']]
+      .map(([n, on, sub]) => ({ n, bb: on ? 'var(--cp-hot)' : 'transparent', fw: on ? 800 : 600, fg: on ? 'var(--cp-ink)' : 'var(--cp-ink-2)', sub: sub || '', hasSub: !!sub }));
+    const ALL = [{ k: 'light', n: 'Hell' }, { k: 'dark', n: 'Dunkel' }];
+    const TH = ALL.filter(t => S.theme === 'both' || S.theme === t.k);
+    const href = id => '?sec=' + id;
+
+    const PAGES = [
+      { t: 1, cap: 'Bibliothek › {game}', title: G, ph: 'Clip-Vorschau · Fakten · Statistik', nav: 'lib', parent: 'Bibliothek' },
+      { t: 2, cap: 'Bibliothek › {game} › Bearbeiten', title: 'Spiel bearbeiten', ph: 'Formular „Spiel bearbeiten“', nav: 'lib', parent: G },
+      { t: 3, cap: 'Bibliothek › Neues Spiel', title: 'Spiel anlegen', ph: 'Formular „Spiel anlegen“', nav: 'lib', parent: 'Bibliothek' },
+      { t: 4, cap: '{Event} › Einstellungen', title: 'Einstellungen', ph: 'Einstellungen des Events', nav: 'ev', parent: E },
+    ];
+    const SUBD = {
+      1: 'The game is the current page and the h1. The trail replaces today\'s back link „‹ Bibliothek“ above it.',
+      2: 'The game is a link in the middle. The kicker „Bearbeiten“ above the h1 goes: the trail says it. The h1 becomes „Spiel bearbeiten“.',
+      3: 'Two fixed words, nothing to cut. The h1 stays „Spiel anlegen“ (library.create); the crumb names the page.',
+      4: 'The Event\'s own page is the parent (its name is the link). The header still marks „Events“ with the Event name under it.',
+    };
+    const SUBM = {
+      1: 'The trail shrinks to the parent: „‹ Bibliothek“. Where the back link is today, now 44 high.',
+      2: 'Parent = the game: „‹ Counter-Strike 2“. The h1 „Spiel bearbeiten“ says the rest.',
+      3: '„‹ Bibliothek“. The h1 „Spiel anlegen“ names the page.',
+      4: 'Parent = the Event: „‹ Herbst-Zocken“. The header shows the Event name too; the link is the way back.',
+    };
+    const desk = p => ({ id: 'A' + p.t, href: href('A' + p.t), cap: '1440 · ' + p.cap, sub: SUBD[p.t] + ' Shown at 75 %.', isPage: true, desk: true, mob: false,
+      W: 1440, H: 330, z: .75, hh: 64, sx: 170, sw: 1100, spad: '24px 24px 0', h1: '44px', phH: 150,
+      items: trail(p.t, 'desk'), navLabel: 'Du bist hier', title: p.title, ph: p.ph, nav: navItems(p.nav), hasMobTitle: false, mobTitle: '' });
+    const mob = p => ({ id: 'B' + p.t, href: href('B' + p.t), cap: '390 · ' + p.cap, sub: SUBM[p.t], isPage: true, desk: false, mob: true,
+      W: 390, H: 290, z: 1, hh: 56, sx: 0, sw: 390, spad: '16px 14px 0', h1: '34px', phH: 130,
+      items: trail(p.t, 'mob'), navLabel: 'Zurück', title: p.title, ph: p.ph, nav: [], hasMobTitle: p.nav === 'ev', mobTitle: E });
+
+    const capD = { 1: 'Bibliothek › {game} · 50 characters: the current crumb is cut at 320', 2: 'Bibliothek › {game} › Bearbeiten · the middle crumb is cut, „Bearbeiten“ stays', 3: 'Bibliothek › Neues Spiel · fixed words, nothing to cut', 4: '{Event} › Einstellungen · 70 characters: the Event is cut at 320' };
+    const capM = { 1: '‹ Bibliothek · never long', 2: '‹ {game} · cut at the stage width (362)', 3: '‹ Bibliothek · never long', 4: '‹ {Event} · cut at the stage width (362)' };
+    const stripD = { id: 'A5', href: href('A5'), cap: '1440 · Lange Namen, 1 : 1', sub: 'Only the name crumb gives way, capped at 320 px with „…“. The fixed words never shrink. The trail stays on one line at every width ≥ md (≈ 560 px worst case, the stage is ≥ 932).', isStrip: true, W: 1100, pad: '20px 24px',
+      rows: [1, 2, 4, 3].map(t => ({ cap: capD[t], items: trail(t, 'desk', true), navLabel: 'Du bist hier' })) };
+    const stripM = { id: 'B5', href: href('B5'), cap: '390 · Lange Namen, 1 : 1', sub: 'The back link takes the stage width (390 − 2 × 14) and cuts the name with „…“. The chevron never goes.', isStrip: true, W: 390, pad: '16px 14px',
+      rows: [1, 2, 3, 4].map(t => ({ cap: capM[t], items: trail(t, 'mob', true), navLabel: 'Zurück' })) };
+
+    const anat = { id: 'C1', href: href('C1'), cap: 'Aufbau · 200 %', sub: 'Dashed: each link\'s 44 px hit box. „Bibliothek“ is hovered to show the pill inside it.', isAnat: true,
+      items: trail(2, 'desk', false, i => ({ hit: true, st: i === 0 ? 'hover' : 'rest' })),
+      spec: [['Row', '44 high, one line, no wrap'], ['Link', '44 high: the hit area'], ['Pill', '32 high · 0 8 + 2 border · radius 999'], ['Label', '14 / 700 · ink-2'], ['Current', '14 / 800 · ink · padding 0 10'], ['Separator', 'chevron-right 14 · ink-2 · 16 × 44'], ['Name cap', '320 px ≥ md · „…“'], ['Offset', 'margin −6 0 2 −10']].map(([k, v]) => ({ k, v })) };
+    const states = { id: 'C2', href: href('C2'), cap: 'Zustände · 200 %', sub: 'Every state of a crumb. The pill border is there at rest too (transparent), so nothing shifts.', isStates: true,
+      cells: [
+        ['Ruhe', 'ink-2 text, no pill.', [link('Bibliothek')]],
+        ['Hover', 'surface, 2 px line, shadow-sm, ink. dur-fast, ease-snap.', [link('Bibliothek', { st: 'hover' })]],
+        ['Fokus (Tastatur)', 'Hover look + 3 px focus ring, offset 3. Only on :focus-visible.', [link('Bibliothek', { st: 'focus' })]],
+        ['Gedrückt', 'paper-2, no shadow, translate(3px, 3px): into its shadow. dur-instant.', [link('Bibliothek', { st: 'press' })]],
+        ['Aktuelle Seite', 'ink 14 / 800, no pill, not a link, aria-current="page". Never changes.', [cur('Bearbeiten')]],
+        ['Trenner', 'chevron-right 14, ink-2, 16 × 44, aria-hidden. Never changes.', [{ sep: true, link: false, cur: false, flex: 'none' }]],
+        ['Kompakt · Ruhe', '< md: chevron-left 16 + the parent. Padding 0 10 0 4.', [link('Bibliothek', { back: true })]],
+        ['Kompakt · Gedrückt', 'Same states as a crumb: hover, focus, pressed.', [link('Bibliothek', { back: true, st: 'press' })]],
+      ].map(([cap, sub, items]) => ({ cap, sub, items })) };
+    const liveF = { id: 'C3', href: href('C3'), cap: 'Live · 1 : 1', sub: 'Hover, press, Tab through. The links do not navigate here.', isLive: true };
+
+    const withTh = (f) => ({ ...f, th: TH.map(t => f.isLive ? { ...t, rows: [
+      { cap: '≥ md · Bibliothek › {game} › Bearbeiten', items: trail(2, 'desk', false, live(t.k + '-a')), navLabel: 'Du bist hier' },
+      { cap: '≥ md · {Event} › Einstellungen', items: trail(4, 'desk', false, live(t.k + '-b')), navLabel: 'Du bist hier' },
+      { cap: '< md · ‹ {game}', items: trail(2, 'mob', false, live(t.k + '-c')), navLabel: 'Zurück' },
+    ] } : t) });
+
+    const SECS = [
+      { id: 'A', no: 'A', title: 'Vier Pfade · 1440', notes: [
+        'From md (980 px): the whole trail, one line, as the first thing on the stage, where the back link is today. The kicker line above the h1 goes; the trail says where you are.',
+        'Every crumb but the last is a link; the last is the current page (aria-current="page"). No Home crumb: the logo is Home.',
+        'Only the name crumb (game or Event) gives way: capped at 320 px, cut with „…“, full name in title. Bibliothek, Bearbeiten, Neues Spiel, Einstellungen never shrink.'],
+        frames: [...PAGES.map(desk), stripD] },
+      { id: 'B', no: 'B', title: 'Vier Pfade · 390', notes: [
+        'Below md the trail becomes one back link to the parent: „‹ Bibliothek“, „‹ {game}“, „‹ {Event}“. The h1 under it names the current page, so nothing is lost.',
+        'The link may take the whole stage width and cuts a long name with „…“. 44 high; the chevron sits on the content edge.',
+        'nav aria-label „Zurück“ (common.back) instead of „Du bist hier“, no list: one link.'],
+        frames: [...PAGES.map(mob), stripM] },
+      { id: 'C', no: 'C', title: 'Krumen, Zustände', notes: [
+        'A crumb reads as text until you touch it: hover lifts a pill, press pushes it into its shadow (ground rule 4). The current page and the separator never change.',
+        'The link is 44 high (the hit area), the pill 32 inside it. Same tokens in Hell and Dunkel; nothing new.'],
+        frames: [anat, states, liveF] },
+    ];
+    const sec = S.sec;
+    const sections = SECS.filter(s => !sec || s.id === sec[0]).map(s => ({ ...s, frames: s.frames.filter(f => sec.length < 2 || f.id === sec).map(withTh) }));
+    return {
+      sections,
+      toc: SECS.map(s => ({ no: s.no, n: s.title, href: '#' + s.id })),
+      dec: [
+        { t: 'Nur der Name weicht', b: 'The game or Event crumb is the only one cut („…“, 320 px cap ≥ md). Fixed words never shrink.' },
+        { t: 'Unter md: nur zurück', b: 'Below 980 the trail is one link to the parent, „‹ Bibliothek“. The h1 names the current page.' },
+        { t: 'Kein Kicker mehr', b: 'The line above the h1 („Bearbeiten“, „Bibliothek“) goes; the trail carries it. Edit page h1: „Spiel bearbeiten“.' },
+        { t: 'Text, bis man ihn anfasst', b: 'Rest is ink-2 text. Hover lifts a pill, press moves it into its shadow, focus adds the ring.' },
+        { t: '44 hoch', b: 'Every link is 44 high; the pill is 32 inside it. The row is pulled 10 px left so the first label sits on the content edge.' },
+      ],
+      themeOpts: [['both', 'Beide'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => ({ n, on: S.theme === k, bg: S.theme === k ? 'var(--cp-primary)' : 'var(--cp-surface)', pick: () => set({ theme: k }) })),
+    };
+  }
+}
+</script>
+</body>
+</html>
