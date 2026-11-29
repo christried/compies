@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as schema from '../../server/db/schema'
-import { authSessions, eventMembers, events, games, messages, pollVotes, users } from '../../server/db/schema'
+import { authSessions, eventMembers, events, gameShares, games, messages, pollVotes, users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import type { Db } from '../../server/utils/db'
 import { deleteUser } from '../../server/utils/delete-user'
@@ -143,7 +143,7 @@ describe('writes after the deletion of an account (#991)', () => {
       const event = await setUpEvent(rig, { host: hostP, players: { doomed: doomedP }, seats: [], outsiders: { late: lateP }, confirmed: 0 })
       return event
     }
-    const countOf = async (table: typeof messages | typeof pollVotes | typeof eventMembers | typeof events | typeof games) => (await counted.select().from(table)).length
+    const countOf = async (table: typeof messages | typeof pollVotes | typeof eventMembers | typeof events | typeof games | typeof gameShares) => (await counted.select().from(table)).length
 
     it('POST /api/me/appearance', async () => {
       const { players } = await world()
@@ -243,6 +243,17 @@ describe('writes after the deletion of an account (#991)', () => {
       const response = await send('POST', '/api/games', doomedHost.cookie, { name: 'Spät' })
       expect(response.status).toBe(401)
       expect(await countOf(games)).toBe(0)
+    })
+
+    it('POST /api/game-shares (no Game share of a Deleted User, #715)', async () => {
+      await world()
+      const doomedHost = await hostSignsIn(rig, doomedHostP)
+      const made = await send('POST', '/api/games', doomedHost.cookie, { name: 'Geteilt' })
+      const { id } = await made.json() as { id: string }
+      stale.user = await deleted(doomedHost)
+      const response = await send('POST', '/api/game-shares', doomedHost.cookie, { gameIds: [id] })
+      expect(response.status).toBe(401)
+      expect(await countOf(gameShares)).toBe(0)
     })
 
     it('the 401 comes before the 404: a Deleted User, no Member any more, is told to sign in', async () => {

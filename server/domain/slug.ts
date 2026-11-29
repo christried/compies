@@ -1,3 +1,4 @@
+import { GAME_SHARE_TOKEN_LENGTH } from '../../shared/game-share'
 import { INVITE_TOKEN_LENGTH } from '../../shared/links'
 
 // New Event addresses (ADR 0006): the slug is the kebab-cased name plus 4 random characters, the
@@ -42,4 +43,9 @@ export function createSlug(name: string, suffix = randomChars(SLUG_SUFFIX_LENGTH
 /** A fresh Invite token: 12 base62 characters. */
 export function createInviteToken(): string {
   return randomChars(INVITE_TOKEN_LENGTH, BASE62)
+}
+
+/** A fresh Game share token (#715): GAME_SHARE_TOKEN_LENGTH base62 characters. */
+export function createGameShareToken(): string {
+  return randomChars(GAME_SHARE_TOKEN_LENGTH, BASE62)
 }
