@@ -330,6 +330,13 @@
       "when": 1795902040266,
       "tag": "0046_countdown_title",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795971550775,
+      "tag": "0047_game_shares",
+      "breakpoints": true
     }
   ]
 }
