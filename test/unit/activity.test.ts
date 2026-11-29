@@ -482,7 +482,7 @@ describe('a Deleted User in a sentence (#915)', () => {
   })
 })
 
-// The Team names an entry stores (#440, ADR 0016): the six kinds that name a team show the name they stored, with the team's position on its piece
+// The Team names an entry stores (#440, ADR 0016): the kinds that name a team show the name they stored, with the team's position on its piece
 // for the TeamMark; an entry without a stored name reads as its kind did before 0.12.
 describe('the Team names of an entry (#440)', () => {
   const live: BoardTeam[] = [{ position: 1, name: 'Neue Bande' }, { position: 2, name: null }]

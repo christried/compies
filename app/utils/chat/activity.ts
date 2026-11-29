@@ -1,4 +1,4 @@
-import { Armchair, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Coins, Dices, Flag, Gamepad2, Medal, Pencil, Play, RotateCcw, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
+import { Armchair, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Coins, Dices, Flag, Gamepad2, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -94,6 +94,7 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'result_corrected': return { icon: Pencil, tone: 'surface' }
     case 'event_finished': return { icon: Medal, tone: 'primary' }
     case 'member_removed': return { icon: UserMinus, tone: 'surface' }
+    case 'vetoes_changed': return { icon: Shield, tone: 'surface' }
   }
 }
 
@@ -182,6 +183,8 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
     // The Host removed a Member (#697): the sentence names the removed User and never the Host. The name comes from `people`, a User who deleted their account later reads „Gelöschtes Konto“.
     case 'member_removed':
       return t('activity.memberRemoved', { name: entryName(entry, entry.params.userId, entry.people[entry.params.userId] ?? '', t) })
+    case 'vetoes_changed':
+      return vetoesChangedText(entry, name, t, team)
   }
 }
 
@@ -220,6 +223,18 @@ function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: T
     return own ? t('activity.moveTeam', { name, team }) : t('activity.movedTeam', { actor, name, team })
   }
   return own ? t('activity.moveStands', { name }) : t('activity.movedStands', { actor, name })
+}
+
+/**
+ * Changed Vetoes (#1051): one Party's number names that Party by the Team name the entry stored; several numbers say the number every Party has now when
+ * no Handicap is on (the common number), else only that they changed; no number at all is the Handicap's switch alone.
+ */
+function vetoesChangedText(entry: Extract<ActivityEntry, { type: 'vetoes_changed' }>, name: string, t: Translate, teamOf: (position: number) => string): string {
+  const { handicap, parties } = entry.params
+  const [first] = parties
+  if (first === undefined) return t(handicap ? 'activity.handicapOn' : 'activity.handicapOff', { name })
+  if (parties.length === 1) return t('activity.vetoesParty', { name, team: teamOf(first.team), n: first.vetoes })
+  return handicap ? t('activity.vetoesParties', { name }) : t('activity.vetoesCommon', { name, n: first.vetoes })
 }
 
 /** A Session that has started, as the feed's groups need it: its shown number (null for the only Session) and when it ran (ISO instants). */

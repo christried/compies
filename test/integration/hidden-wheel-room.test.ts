@@ -189,7 +189,8 @@ describe('Hidden wheel secrecy (#148)', () => {
       // #235, from the landing on, result_entered, #273, and result_corrected, #275). The rest come with #233 (bonus_veto_granted) and
       // #277 (event_finished): the finish is written only by the case that finishes the flow's Event, below.
       // `member_removed` (#697) is written by the Host's removal of a Member, which this flow never does: remove-member.test.ts pins the entry.
-      const written = ACTIVITY_TYPES.filter(type => !['bonus_veto_granted', 'event_finished', 'member_removed'].includes(type))
+      // `vetoes_changed` (#1051) is written by a save of the Vetoes after the start, which this flow never does: activity-vetoes-changed.test.ts pins it.
+      const written = ACTIVITY_TYPES.filter(type => !['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed'].includes(type))
       clock.advance(WINDOW_MS + 10_000)
       expect(new Set((await activityOf(playerCookie, slug)).entries.map(entry => entry.type))).toEqual(new Set(written))
     })

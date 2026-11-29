@@ -40,6 +40,8 @@ const NAMED: Record<ActivityType, { params: unknown, people: string[], games: st
   event_finished: { params: { winners: [2] }, people: [], games: [], teams: [2] },
   // 0.22 (#697): the removal names the removed User and no team (an entry that names none stores no Team name, ADR 0016).
   member_removed: { params: { userId: 'u1' }, people: ['u1'], games: [], teams: [] },
+  // 0.28 (#1051): changed Vetoes name their Party only when exactly one Party's number changed.
+  vetoes_changed: { params: { handicap: true, parties: [{ team: 3, vetoes: 4 }] }, people: [], games: [], teams: [3] },
 }
 
 describe('ACTIVITY_NAMES', () => {
@@ -65,13 +67,18 @@ describe('the teams of an entry (#440)', () => {
     expect(activityTeams('member_moved', { userId: 'u1', from: { zone: 'team', team: 1 }, to: { zone: 'stands' } })).toEqual([])
   })
 
+  it('names the one Party of changed Vetoes, and none when several changed or only the Handicap\'s switch did (#1051)', () => {
+    expect(activityTeams('vetoes_changed', { handicap: true, parties: [{ team: 1, vetoes: 0 }, { team: 2, vetoes: 3 }] })).toEqual([])
+    expect(activityTeams('vetoes_changed', { handicap: false, parties: [] })).toEqual([])
+  })
+
   it('names no team in a correction, which holds no position, nor in the entries about a game or a date', () => {
     expect(activityTeams('result_corrected', { roundId: 'r', number: 1, gameId: 'g1' })).toEqual([])
     expect(activityTeams('game_set', { roundId: 'r', gameId: 'g1' })).toEqual([])
   })
 
-  it('lists exactly the six kinds that store a Team name, and every one of them names teams in its sample', () => {
-    expect([...TEAM_NAMING_TYPES].sort()).toEqual(['bonus_veto_granted', 'event_finished', 'member_moved', 'result_entered', 'team_name_reset', 'vetoes_revealed'])
+  it('lists exactly the seven kinds that store a Team name, and every one of them names teams in its sample', () => {
+    expect([...TEAM_NAMING_TYPES].sort()).toEqual(['bonus_veto_granted', 'event_finished', 'member_moved', 'result_entered', 'team_name_reset', 'vetoes_changed', 'vetoes_revealed'])
     expect(ACTIVITY_TYPES.filter(type => NAMED[type].teams.length > 0).sort()).toEqual([...TEAM_NAMING_TYPES].sort())
   })
 })

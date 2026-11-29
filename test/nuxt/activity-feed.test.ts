@@ -495,4 +495,49 @@ describe('ActivityFeed', () => {
       expect(lines(wrapper).filter(line => line.includes('korrigiert'))).toEqual([])
     })
   })
+
+  // Changed Vetoes (#1051): one line per save, naming the Party with its mark when exactly one Party's number changed.
+  describe('changed Vetoes (#1051)', () => {
+    const changed = (id: string, minutesAgo: number, params: Record<string, unknown>) => entry(id, minutesAgo, { actor: { id: 'u-host', name: 'Hostess' }, type: 'vetoes_changed', params } as Partial<ActivityEntry>)
+
+    it('says what changed, in each of its forms, with the number counted', async () => {
+      const feed = serveFeed([
+        changed('common', 7, { handicap: false, parties: [{ team: 1, vetoes: 3 }, { team: 2, vetoes: 3 }], teamNames: {} }),
+        changed('one', 6, { handicap: false, parties: [{ team: 1, vetoes: 1 }, { team: 2, vetoes: 1 }], teamNames: {} }),
+        changed('party', 5, { handicap: true, parties: [{ team: 2, vetoes: 4 }], teamNames: { 2: 'Wilde Gurken' } }),
+        changed('single', 4, { handicap: true, parties: [{ team: 1, vetoes: 1 }], teamNames: { 1: null } }),
+        changed('several', 3, { handicap: true, parties: [{ team: 1, vetoes: 0 }, { team: 2, vetoes: 5 }], teamNames: {} }),
+        changed('on', 2, { handicap: true, parties: [], teamNames: {} }),
+        changed('off', 1, { handicap: false, parties: [], teamNames: {} }),
+      ])
+      const wrapper = await mountSuspended(ActivityFeed, { props: { slug: feed.slug, room: fakeRoom().room } })
+      await vi.waitFor(() => expect(lines(wrapper)).toHaveLength(7))
+
+      const shown = lines(wrapper)
+      expect(shown[0]).toContain('Hostess hat die Vetos geändert: Jede Partei hat jetzt 3 Vetos')
+      expect(shown[1]).toContain('Hostess hat die Vetos geändert: Jede Partei hat jetzt 1 Veto')
+      expect(shown[2]).toContain('Hostess hat die Vetos geändert: Wilde Gurken hat jetzt 4 Vetos')
+      expect(shown[3]).toContain('Hostess hat die Vetos geändert: Team Rot hat jetzt 1 Veto')
+      expect(shown[4]).toContain('Hostess hat die Vetos der Parteien geändert')
+      expect(shown[5]).toContain('Hostess hat das Handicap eingeschaltet')
+      expect(shown[6]).toContain('Hostess hat das Handicap ausgeschaltet')
+    })
+
+    it('sets the mark before the one Party it names, and none on the other forms', async () => {
+      const feed = serveFeed([
+        changed('party', 2, { handicap: true, parties: [{ team: 2, vetoes: 0 }], teamNames: { 2: 'Wilde Gurken' } }),
+        changed('common', 1, { handicap: false, parties: [{ team: 1, vetoes: 2 }, { team: 2, vetoes: 2 }], teamNames: {} }),
+      ])
+      const wrapper = await mountSuspended(ActivityFeed, { props: { slug: feed.slug, room: fakeRoom().room } })
+      await vi.waitFor(() => expect(lines(wrapper)).toHaveLength(2))
+
+      expect(lines(wrapper)[0]).toContain('Wilde Gurken hat jetzt 0 Vetos')
+      const items = wrapper.findAll('[role="log"] li')
+      const marks = items[0]!.findAllComponents(TeamMark)
+      expect(marks).toHaveLength(1)
+      expect(marks[0]!.props('team')).toBe(2)
+      expect(items[0]!.findAll('b').map(bold => bold.text())).toEqual(['Hostess', 'Wilde Gurken'])
+      expect(items[1]!.findAllComponents(TeamMark)).toHaveLength(0)
+    })
+  })
 })
