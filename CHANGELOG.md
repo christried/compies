@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.27.0] - 2026-11-29 – Bibliothek teilen
+
+### Neu
+
+- Du gibst Spiele deiner Bibliothek an einen anderen Host weiter: Unter „Spiele teilen“ wählst du sie aus, einzeln oder alle auf einmal, und bekommst einen Link. Wer ihn hat und selbst Host ist, holt sich Kopien davon in die eigene Bibliothek. Deine geteilten Spiele stehen in der Bibliothek, und du beendest einen Link, wann du willst ([#715](https://github.com/christried/compies/issues/715), [#1044](https://github.com/christried/compies/issues/1044))
+
 ## [0.26.0] - 2026-11-29 – Feinschliff
 
 ### Neu
