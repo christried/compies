@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Plus, X } from '@lucide/vue'
-import { addPoolGame, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
+import { addPoolGame, settingsOf, togglePoolGame, wheelPoolSize, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { NO_FILTERS, eventPreset, filterGames, type GameFilters, type GameView, type PoolGame } from '~~/shared/game'
-import { hasWheel, knowsVetoes, poolHint } from '~~/shared/settings'
+import { hasWheel, knowsVetoes, partyVetoAllowances, poolHint } from '~~/shared/settings'
 
 // The Game pool (#146; the Tiebreaker pool is gone, #279). The Host picks games in the game browser (#173, its filters are
 // local, never the address) and can make a missing one in a sheet; it lands in the pool, and the wizard's other input stays
@@ -21,8 +21,9 @@ const { toast } = useToast()
 useStepBlocker(blocker)
 
 const games = computed(() => draft.value.pool)
-// The note on Bonus Vetoes (#279): under the Lucky Wheel, and under Host-Wahl once it has Vetoes (#1049), where it played without them before.
-const bonusNote = computed(() => knowsVetoes(draft.value.settings.selectionMode) && (hasWheel(draft.value.settings.selectionMode) || vetoAllowanceOf(draft.value) > 0))
+// The note on Bonus Vetoes (#279): under the Lucky Wheel, and under Host-Wahl once a Party has Vetoes (#1049; its own number under a Handicap, #1050).
+const bonusNote = computed(() => knowsVetoes(draft.value.settings.selectionMode)
+  && (hasWheel(draft.value.settings.selectionMode) || partyVetoAllowances(settingsOf(draft.value)).some(allowance => allowance > 0)))
 const library = computed(() => props.locks?.library !== false)
 // The browser starts from the Event (#690): „Spielerzahl“ and „Passt zu“ at the team count times Team size and its kind of play.
 // The step is mounted fresh on every entry, so a changed team count reaches it through the draft; `following` holds until the Host
@@ -55,7 +56,7 @@ const liveWarning = computed(() => props.locks?.poolWarning ?? null)
 // `Last` when a Tie adds the possible last game.
 const HINT_KEYS = {
   vetoes: { one: 'stepper.pool.hintWheelOne', many: 'stepper.pool.hintWheel', oneLast: 'stepper.pool.hintWheelOneLast', manyLast: 'stepper.pool.hintWheelLast' },
-  none: { one: 'stepper.pool.hintAdminOne', many: 'stepper.pool.hintAdmin', oneLast: 'stepper.pool.hintAdminOneLast', manyLast: 'stepper.pool.hintAdminLast' },
+  noVetoes: { one: 'stepper.pool.hintAdminOne', many: 'stepper.pool.hintAdmin', oneLast: 'stepper.pool.hintAdminOneLast', manyLast: 'stepper.pool.hintAdminLast' },
 } as const
 const hintText = computed(() => {
   const numbers = hint.value
@@ -64,7 +65,7 @@ const hintText = computed(() => {
   // count of 1 has its own key. With the Lucky Wheel the vetoes (Veto allowance × at least 2 teams) and the needed
   // games are always plural.
   const one = numbers.games === 1
-  const keys = HINT_KEYS[numbers.vetoes > 0 ? 'vetoes' : 'none']
+  const keys = HINT_KEYS[numbers.vetoes > 0 ? 'vetoes' : 'noVetoes']
   const key = numbers.extra > 0 ? (one ? keys.oneLast : keys.manyLast) : (one ? keys.one : keys.many)
   return t(key, { games: numbers.games, vetoes: numbers.vetoes, needed: numbers.needed, have: numbers.have }, numbers.have)
 })

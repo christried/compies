@@ -3,8 +3,10 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
+import StepPool from '~/components/setup/StepPool.vue'
 import CreatePage from '~/pages/neu.vue'
 import EditorPage from '~/pages/e/[slug]/einstellungen.vue'
+import { newDraft } from '~/utils/setup/event-draft'
 import type { GameView } from '~~/shared/game'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { defaultSettings } from '~~/shared/settings'
@@ -448,6 +450,28 @@ describe('the pool steps', () => {
       await settle(page)
 
       expect(note(page)!.text()).toBe('Plane ein paar Spiele mehr ein, falls du zwischendurch Bonus-Vetos vergibst.')
+    })
+
+    // Under a Handicap a Party has its own number (#1050): the note reads every Party's, never the common number alone.
+    async function mountHostPick(handicap: number[]): Promise<Page> {
+      signInAs(host)
+      const draft = { ...newDraft(), hostPickVetoAllowance: 0, settings: { ...newDraft().settings, selectionMode: 'admin_pick' as const, teamCount: 2, handicap } }
+      const page = await mountSuspended(StepPool, { props: { modelValue: draft } })
+      mounted.push(page)
+      await settle(page)
+      return page
+    }
+
+    it('shows under Host-Wahl with a Handicap where one Party has Vetoes and the common number is 0', async () => {
+      const page = await mountHostPick([0, 3])
+
+      expect(note(page)!.text()).toBe('Plane ein paar Spiele mehr ein, falls du zwischendurch Bonus-Vetos vergibst.')
+    })
+
+    it('is not shown under Host-Wahl with a Handicap where no Party has Vetoes', async () => {
+      const page = await mountHostPick([0, 0])
+
+      expect(note(page)).toBeUndefined()
     })
   })
 

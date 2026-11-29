@@ -5,6 +5,8 @@ import type { Component } from 'vue'
 import StepFormat from '~/components/setup/StepFormat.vue'
 import StepMode from '~/components/setup/StepMode.vue'
 import { newDraft, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
+import { TEAM_SIZE_MAX } from '~~/shared/settings'
+import { TEAM_WORD_MAX } from '~~/shared/team-word'
 import { tooltipOf } from './tooltip'
 
 // The Handicap in the Selection mode step (#1050, spec #1048 stories 16 to 21): the switch beside „Vetos pro Partei“, one stepper per team with
@@ -99,6 +101,17 @@ describe('the Handicap in the Selection mode step (#1050)', () => {
 
     expect(teamRows(page)).toEqual([['Die Kekse', '1'], ['Team Orange', '2'], ['Nachteulen', '3']])
     expect(spinOf(page, 'Vetos für Die Kekse')?.text()).toBe('1')
+  })
+
+  it('shows the longest Team name allowed whole, on the chip, in the stepper\'s name and in the floor\'s line', async () => {
+    // TEAM_SIZE_MAX words of TEAM_WORD_MAX characters, joined by spaces.
+    const longest = Array.from({ length: TEAM_SIZE_MAX }, () => 'W'.repeat(TEAM_WORD_MAX)).join(' ')
+    const floors = { teamSize: 1, vetoAllowance: 1, handicap: [1, 0, 0], gameCount: 0 }
+    const { page } = await mountStep(wheelDraft({ handicap: [1, 2, 3] }), { floors, teams: [{ position: 1, name: longest }, { position: 2, name: null }, { position: 3, name: null }] })
+
+    expect(teamRows(page)).toEqual([[longest, '1'], ['Team Orange', '2'], ['Team Gelb', '3']])
+    expect(spinOf(page, `Vetos für ${longest}`)?.text()).toBe('1')
+    expect(await tooltipOf(button(page, `Vetos für ${longest}: weniger`))).toBe(`${longest} hat schon 1 Veto eingesetzt.`)
   })
 
   it('keeps a team\'s number from going below the Vetoes that team has cast, and says why', async () => {

@@ -1,6 +1,7 @@
 import type { EventView } from '~~/shared/event'
 import { msOf } from '~~/shared/instant'
 import { REMOVE_AFTER_MS } from '../rounds/wheel'
+import type { StageReadInput } from './event-stage'
 
 // The stage smoke's plan (#675, note 19-rauch-auf-der-buehne): how fast it drifts, and the five shapes it is made of. Like the sound cues
 // (`sound-cues.ts`) it is a pure function of the viewer's own Event read: no clock in here, so a late joiner or a reload lands in the same
@@ -12,8 +13,11 @@ export interface SmokeWindow { from: number, to: number }
 /** The Veto reveal runs 1.2 s from the end of the window (note 19 § Moments). */
 const VETO_REVEAL_MS = 1200
 
+/** What the smoke reads of the Event read: the wheel's spin and the Vetoes' window as the waiting rule reads them, the coin and the ceremony. */
+export type SmokeInput = StageReadInput & Pick<EventView, 'coin' | 'ceremony'>
+
 /** Lucky Wheel spin, Veto reveal, coin flip and Award ceremony, from the read the page already has; what is null gives no window. */
-export function smokeWindows(view: Pick<EventView, 'wheel' | 'coin' | 'ceremony'> & Partial<Pick<EventView, 'vetoes'>>): SmokeWindow[] {
+export function smokeWindows(view: SmokeInput): SmokeWindow[] {
   const windows: SmokeWindow[] = []
   const { wheel, vetoes, coin, ceremony } = view
   // After the stop the Veto window opens; the spin's moment ends with its last bulb, the wheel's own 2.2 s later (note 19 § Moments).

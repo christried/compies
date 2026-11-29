@@ -97,8 +97,8 @@ export function settingsOf(draft: EventDraft): EventSettings {
 export function withHandicap(draft: EventDraft, on: boolean, floor = 0): EventDraft {
   const common = vetoAllowanceOf(draft)
   if (on) return { ...draft, settings: { ...draft.settings, handicap: handicapFor(draft.settings.teamCount, common) } }
-  const off = { ...draft, settings: { ...draft.settings, handicap: null } }
-  return common < floor ? withVetoAllowance(off, floor) : off
+  const withoutHandicap = { ...draft, settings: { ...draft.settings, handicap: null } }
+  return common < floor ? withVetoAllowance(withoutHandicap, floor) : withoutHandicap
 }
 
 /** The draft with one team's number of the Handicap set (index 0 = team 1, #1050). */
