@@ -7,7 +7,8 @@ const { t } = useI18n()
 <template>
   <span
     class="tape-chip inline-block h-2.5 w-4 flex-none"
-    :title="t('mvp.zone.navMarker')"
     aria-hidden="true"
-  />
+  >
+    <AppTooltip>{{ t('mvp.zone.navMarker') }}</AppTooltip>
+  </span>
 </template>

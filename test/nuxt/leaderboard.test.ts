@@ -7,6 +7,7 @@ import type { StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
 import { standingsOf } from '~~/shared/results'
+import { tooltipOf } from './tooltip'
 
 // The Standings (#274, GLOSSARY: Standings; 03-screens 17, the calm state): a real table with a visually hidden head, one row per Party in the
 // order the Event read gives (the component sorts and ranks nothing), a shared rank printed twice, and the points read out with their noun.
@@ -145,14 +146,15 @@ describe('the Standings', () => {
     expect(rows().map(row => row.attributes('data-team'))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
   })
 
-  it('cuts the longest Team name and keeps its full text in the title', async () => {
+  it('cuts the longest Team name and shows its full text in the tooltip only while it is cut', async () => {
     // Eight Team words of the longest allowed length, joined by spaces: the longest a composed Team name gets.
     const longest = Array.from({ length: 8 }, () => 'W'.repeat(12)).join(' ')
     await mount({ standings: [standing(1, 1, 3)], teams: named([longest]) })
 
-    const name = cells(rows()[0]!)[1]!.get('[title]')
+    const name = cells(rows()[0]!)[1]!.get('[data-name]')
     expect(name.classes()).toContain('truncate')
-    expect(name.attributes('title')).toBe(longest)
+    expect(await tooltipOf(name, { cut: true })).toBe(longest)
+    expect(await tooltipOf(name)).toBeNull()
     expect(name.text()).toBe(longest)
   })
 

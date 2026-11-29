@@ -208,8 +208,7 @@ async function onSave() {
             <b
               data-name
               class="min-w-0 flex-1 truncate text-[14px]"
-              :title="nameOf(team)"
-            >{{ nameOf(team) }}</b>
+            >{{ nameOf(team) }}<AppTooltip cut>{{ nameOf(team) }}</AppTooltip></b>
             <span
               data-earns
               class="flex-none font-num text-[14px] text-ink-2"

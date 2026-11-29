@@ -13,6 +13,7 @@ import { MESSAGE_MAX } from '~~/shared/message-text'
 import { characterCount } from '~~/shared/text'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { memberView } from './event-page'
+import { tooltipOf } from './tooltip'
 
 // The Chat panel (#761, spec #719 § A): the Activity feed's test (`activity-feed.test.ts`) for Messages. The room is a fake that the test sends messages on
 // (the component asks for `on` and `state` only); the Chat's read is a served endpoint that pages newest first.
@@ -855,7 +856,7 @@ describe('ChatPanel', () => {
       const { wrapper } = await mountDeleting([live('a', SANNE, 0, 'meins'), live('b', LARSI, 10, 'deins'), gone('c', SANNE, 20, 'writer')])
 
       expect(controls(wrapper).map(control => control.attributes('aria-label'))).toEqual(['Nachricht von Sanne löschen'])
-      expect(controlOf(wrapper, 'a')!.attributes('title')).toBe('Löschen')
+      expect(await tooltipOf(controlOf(wrapper, 'a')!)).toBe('Löschen')
       expect(controlOf(wrapper, 'a')!.attributes('type')).toBe('button')
       expect(controlOf(wrapper, 'a')!.attributes('tabindex')).toBeUndefined()
       expect(controlOf(wrapper, 'b')).toBeUndefined()
