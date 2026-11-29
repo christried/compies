@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, inArray } from 'drizzle-orm'
 import { defineEventHandler, readBody } from 'h3'
 import { gameShareGames, gameShares, games } from '../../db/schema'
 import { parseGameShareInput } from '../../domain/game-share'
