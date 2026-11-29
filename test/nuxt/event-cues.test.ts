@@ -24,7 +24,7 @@ import { FIRST, STARTED } from './event-page-states'
 const WHEEL_FILES = CUE_IDS.filter(id => CUE_GROUPS[id].includes('wheel'))
 const VETO_FILES = CUE_IDS.filter(id => id.startsWith('veto-'))
 
-const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const kart: RoundGame = { id: 'g-kart', name: 'Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 
 /** A spin of 6 s on a wheel of 5 slices that starts `lead` ms from now, by the page's own clock (a test has no live room, so the clock is the device's). */
 function spinIn(lead: number, drawId = 'd1'): SpinView {
