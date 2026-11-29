@@ -50,6 +50,8 @@ export const API_ERROR_STATUS = {
   invalid_share_games: 400,
   /** A game picked on a Game share's page left the share or was Archived since the page loaded (#1044): nothing is added. */
   share_games_gone: 409,
+  /** The owner adds from their own Game share (#1045): their page offers nothing to add, and the server refuses it too. */
+  own_game_share: 403,
   too_few_slots: 400,
   in_past: 400,
   slot_past: 400,
