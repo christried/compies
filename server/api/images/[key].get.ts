@@ -1,10 +1,13 @@
 import { eq } from 'drizzle-orm'
-import { defineEventHandler, getRouterParam, setHeader } from 'h3'
+import { defineEventHandler, getQuery, getRouterParam, setHeader } from 'h3'
 import { games, users } from '../../db/schema'
+import { GAME_SHARE_IMAGE_PARAM } from '../../../shared/game-share'
+import { canSeeLibrary } from '../../../shared/game'
 import { isProfileImageKey } from '../../domain/image'
 import { canSeeImage, ownsImage } from '../../domain/image-access'
 import { useClock } from '../../utils/clock'
 import { useDb } from '../../utils/db'
+import { shareOwnersOfImage } from '../../utils/game-shares'
 import { useImageStore } from '../../utils/image-store'
 import { libraryNotFound } from '../../utils/library'
 import { gameEventsOf } from '../../utils/pools'
@@ -19,7 +22,8 @@ import { getUser } from '../../utils/user'
 // Who may not see it, and an unknown key, get the same answer as a missing route. The cache is private
 // because access depends on the viewer; the key changes with the image, so it can be kept for good.
 // Copies of a game share a key (ADR 0018), so every row with the key counts: its owners see the image (#723), and nobody else
-// does but the Members of an Event that uses such a game, not under a Hidden wheel (#148), and of a game a Round has set (#228) or a draw has stopped on (#229).
+// does but the Members of an Event that uses such a game, not under a Hidden wheel (#148), and of a game a Round has set (#228) or a draw has stopped on (#229),
+// and a Host whose request carries a running Game share's token (`?share=`, #1044) for a picture the share offers. Without the token nothing changes.
 export default defineEventHandler(async (event) => {
   const key = getRouterParam(event, 'key') ?? ''
   const db = useDb(event)
@@ -41,8 +45,12 @@ export default defineEventHandler(async (event) => {
   if (rows.length === 0) throw libraryNotFound()
   const ownerIds = rows.map(row => row.createdBy)
   // An owner needs no Event lookup; for everyone else the Events they are Members of decide.
-  const gameEvents = viewer && !ownsImage(viewer, ownerIds) ? await gameEventsOf(db, viewer.id, key, useClock(event).now()) : []
-  if (!canSeeImage({ viewer, ownerIds, gameEvents })) throw libraryNotFound()
+  const owner = ownsImage(viewer, ownerIds)
+  const gameEvents = viewer && !owner ? await gameEventsOf(db, viewer.id, key, useClock(event).now()) : []
+  // A share's token is looked up only for a viewer with the Host permission who owns no copy: nobody else can see a picture through it.
+  const token = getQuery(event)[GAME_SHARE_IMAGE_PARAM]
+  const shareOwners = viewer && canSeeLibrary(viewer) && !owner && typeof token === 'string' ? await shareOwnersOfImage(db, token, key) : []
+  if (!canSeeImage({ viewer, ownerIds, gameEvents, shareOwners })) throw libraryNotFound()
 
   const image = await useImageStore(event).get(key)
   if (!image) throw libraryNotFound()

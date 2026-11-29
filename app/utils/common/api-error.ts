@@ -62,6 +62,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_pools: 'error.poolsInvalid',
   unknown_game: 'error.unknownGame',
   invalid_share_games: 'error.shareGamesInvalid',
+  share_games_gone: 'error.shareGamesGone',
   setting_locked: 'error.settingLocked',
   team_size_below_fullest: 'error.teamSizeBelowFullest',
   veto_allowance_below_spent: 'error.vetoAllowanceBelowSpent',
