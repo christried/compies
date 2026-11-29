@@ -179,9 +179,11 @@ describe('Game shares, the owner\'s side (#715)', () => {
 
       const foreign = await send('DELETE', `/api/game-shares/${share.token}`, other)
       const unknown = await send('DELETE', '/api/game-shares/AbCdEfGhIjKlMnOp', other)
+      const malformed = await send('DELETE', `/api/game-shares/${share.token}x`, owner)
 
       expect(foreign.status).toBe(404)
       expect(await foreign.text()).toEqual(await unknown.text())
+      expect(malformed.status).toBe(404)
       expect(await listOf(owner)).toEqual([share])
     })
   })
