@@ -100,10 +100,14 @@ describe('the Admin page\'s „Konto löschen“', () => {
   it('offers „Konto löschen“ on the row of a User who is no Platform admin, as the only entry when there is no uploaded picture', async () => {
     const page = await mountPage()
 
+    // A menu with one entry is that entry's button elsewhere (#872), but „Konto löschen“ is destructive: it stays behind the row's „…“, in red.
+    expect(rowOf(page, 'Larsi')!.findAll('button[aria-label="Konto löschen"]')).toHaveLength(0)
+    expect(menuButtonOf(page, 'Larsi').get('svg').classes()).toContain('lucide-ellipsis')
     await menuButtonOf(page, 'Larsi').trigger('click')
 
     await vi.waitFor(() => expect(menuItems()).toHaveLength(1))
     expect(menuItems()[0]!.textContent?.trim()).toBe('Konto löschen')
+    expect(menuItems()[0]!.classList).toContain('text-error-fg')
   })
 
   it('offers no „Konto löschen“ on a Platform admin\'s row, the signed-in admin\'s own included: no menu without a picture, only „Profilbild entfernen“ with one', async () => {

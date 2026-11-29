@@ -43,8 +43,10 @@ const { t } = useI18n()
 const toolbar = useTemplateRef<HTMLElement>('toolbar')
 const sheetOpen = ref(false)
 
-// With a side panel the centre is (viewport − panel) / 2 (11-event-seite § HostDock).
-const centre = computed(() => (props.panel ? 'md:left-[calc((100vw-var(--cp-panel-w))/2)]' : ''))
+// With a side panel the centre is (viewport − panel) / 2 (11-event-seite § HostDock). The viewport is the fixed element's containing
+// block (`100%`), not `100vw`: while a Clip locks the page (`overflow-hidden` with `scroll-gutter`, ClipBackdrop) `100vw` loses the
+// scrollbar's width and the centre would move by half of it (#975).
+const centre = computed(() => (props.panel ? 'md:left-[calc((100%-var(--cp-panel-w))/2)]' : ''))
 
 const pillActions = computed(() => props.actions.filter(action => action.place !== 'more').slice(0, 3))
 

@@ -3,6 +3,7 @@ import { ArrowUpRight } from '@lucide/vue'
 import { defineComponent, h, type PropType, type VNodeChild } from 'vue'
 import { asRecord } from '~~/shared/record'
 import { NOTES_LINK_REL, notesLinkHref, type NotesDoc } from '~~/shared/notes-doc'
+import AppTooltip from '~/components/common/AppTooltip.vue'
 
 // The renderer of a notes document (#728, ADR 0019): every place that shows notes calls it. It walks the document into the app's own elements and
 // never builds HTML (ADR 0019): no raw-HTML directive or property, also not as a prop of h(), and no sanitiser. A text node's string is a child, so Vue escapes it.
@@ -47,16 +48,17 @@ const shortAddress = (address: string) => address.replace(/^https?:\/\//i, '').r
 
 /**
  * A link as one anchor around its text nodes (they differ only in bold or italic), then a word joiner and the arrow, so the arrow never wraps
- * alone, and the new-tab text for assistive technology. The title is the full address.
+ * alone, and the new-tab text for assistive technology. The app's tooltip shows the full address (#1039).
  */
 function renderLink(nodes: unknown[], href: string, newTab: string): VNodeChild {
   const only = nodes.length === 1 ? nodes[0] : null
   const shown = only !== null && textOf(only) === href ? shortAddress(href) : null
-  return h('a', { href, target: '_blank', rel: NOTES_LINK_REL, title: href }, [
+  return h('a', { href, target: '_blank', rel: NOTES_LINK_REL }, [
     ...nodes.map(node => renderText(node, shown ?? textOf(node))),
     '⁠',
     h(ArrowUpRight, { 'class': 'cp-note-arrow', 'aria-hidden': 'true' }),
     h('span', { class: 'cp-note-new-tab sr-only' }, ` ${newTab}`),
+    h(AppTooltip, () => href),
   ])
 }
 

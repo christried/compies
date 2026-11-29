@@ -8,6 +8,7 @@ import type { CountdownView } from '~~/shared/stage'
 import { serverClockReadyKey } from '~/composables/event/useServerClock'
 import { stubInView } from './in-view'
 import { motion } from './motion'
+import { tooltipOf } from './tooltip'
 
 // The Countdown card's look and motion (#340, 13-countdown, 04-motion § Countdown): the four states, the keyed state of the last ten
 // seconds, the tick and the zero burst (each only for a viewer who was there), reduced motion, and what the screen reader hears.
@@ -848,7 +849,6 @@ describe('the Countdown title (spec #1029 § Countdown title, 21-spieleabend § 
       const page = await mount(titled(countdown ?? runningWith(130_000)), { isHost })
 
       expect(shownHeading(page)).toBe('Pause')
-      expect(page.get('h2').attributes('title')).toBe('Pause')
       expect(page.get('h2 .sr-only').text()).toBe('Countdown: Pause')
       expect(headerRow(page).children).toHaveLength(2)
       page.unmount()
@@ -860,11 +860,14 @@ describe('the Countdown title (spec #1029 § Countdown title, 21-spieleabend § 
     expect(page.get('h2').attributes('id')).toBe(page.get('section').attributes('aria-labelledby'))
     expect(page.get('h2 .sr-only').text()).toBe('Countdown: Pause')
     expect(page.get('h2 [aria-hidden="true"]').text()).toBe('Pause')
+    // A title cut with „…“ shows in full in the tooltip, a whole one shows none (#1039).
+    expect(await tooltipOf(page.get('h2'), { cut: true })).toBe('Pause')
+    expect(await tooltipOf(page.get('h2'))).toBeNull()
     page.unmount()
 
     const plain = await mount(READY)
     expect(plain.get('h2').text()).toBe('Countdown')
-    expect(plain.get('h2').attributes('title')).toBeUndefined()
+    expect(await tooltipOf(plain.get('h2'), { cut: true })).toBeNull()
     expect(plain.get('h2').classes()).toContain('text-[24px]')
   })
 

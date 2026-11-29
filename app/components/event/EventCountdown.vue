@@ -164,13 +164,15 @@ watch(actionsKey, () => {
       <h2
         :id="headingId"
         ref="heading"
-        :title="countdown.title ?? undefined"
         class="m-0 min-w-0 flex-1 font-display font-normal md:text-[28px] md:leading-none"
         :class="headingClass"
       >
         <template v-if="countdown.title !== null">
           <span class="sr-only">{{ t('countdown.titled', { title: countdown.title }) }}</span>
           <span aria-hidden="true">{{ countdown.title }}</span>
+          <AppTooltip cut>
+            {{ countdown.title }}
+          </AppTooltip>
         </template>
         <template v-else>
           {{ t('countdown.title') }}

@@ -7,6 +7,8 @@ const { t } = useI18n()
 useHead({ title: () => t('gameEdit.title') })
 const user = useAuthUser()
 const { toast } = useToast()
+// The breadcrumb (#815): „Bibliothek › Neues Spiel“; the h1 names the action („Spiel anlegen“, 22-breadcrumbs § Page heads).
+const crumbs = computed(() => [{ label: t('nav.library'), to: '/bibliothek' }, { label: t('breadcrumb.newGame') }])
 
 // „Noch eins“ (#806): the toast after „Spiel anlegen“ opens a fresh form for the next game, as „Speichern und noch eins“
 // does after a save. A new route, so the form starts empty.
@@ -45,10 +47,7 @@ async function onSavedAndNext(game: GameView) {
     no-tabs
   >
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-[18px]">
-      <BackLink
-        to="/bibliothek"
-        :label="t('nav.library')"
-      />
+      <PageBreadcrumb :crumbs="crumbs" />
       <div class="flex flex-col gap-0.5">
         <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
           {{ t('gameEdit.title') }}

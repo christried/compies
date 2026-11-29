@@ -44,17 +44,15 @@ const parts = computed(() => {
       target="_blank"
       rel="noopener noreferrer"
       :aria-label="t('news.issue', { n: node.text.slice(1) })"
-      :title="t('news.issue', { n: node.text.slice(1) })"
       class="inline-flex h-[22px] items-center rounded-pill border-2 border-line bg-surface-2 px-[7px] align-[2px] font-mono text-[12px] leading-none font-bold text-ink no-underline transition-colors dur-fast hover:bg-primary hover:text-on-primary"
-    >{{ node.text }}</a>
+    >{{ node.text }}<AppTooltip>{{ t('news.issue', { n: node.text.slice(1) }) }}</AppTooltip></a>
     <a
       v-else-if="node.type === 'link'"
       :href="node.href"
       target="_blank"
       rel="noopener noreferrer"
-      :title="t('news.newTab')"
       class="font-bold text-ink underline decoration-2 underline-offset-[3px] transition-colors dur-fast hover:text-focus"
-    >{{ node.text }}</a>
+    >{{ node.text }}<AppTooltip>{{ t('news.newTab') }}</AppTooltip></a>
     <template v-else>
       {{ node.text }}
     </template>

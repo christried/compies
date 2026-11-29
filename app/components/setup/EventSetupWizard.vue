@@ -28,6 +28,8 @@ const props = defineProps<{
   navTitle?: string
   /** Replaces „Schritt n von m“ above the step's title; `null` leaves the kicker out (#807). */
   kicker?: string | null
+  /** The step title's heading level (EventStepper `titleLevel`): 2 under a page h1 of its own. */
+  titleLevel?: 1 | 2
   /** Weiter on the last step („Event erstellen“, „Speichern“) and while `submit` is running. */
   lastLabel: string
   savingLabel: string
@@ -114,6 +116,7 @@ async function next() {
     :nav-title="navTitle"
     :kicker="kicker"
     :title="t(`stepper.steps.${stepKey}.title`)"
+    :title-level="titleLevel"
     :info-title="infoTitle"
     :next-label="nextLabel"
     :next-blocked="blocker"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-// Round icon-only button. The label is required: it becomes the aria-label and the tooltip (`tooltip` false leaves the tooltip out, #616). `tone` gives it a solid
+// Round icon-only button. The label is required: it becomes the aria-label and the app's tooltip, AppTooltip (#873; `tooltip` false leaves the tooltip out, #616). `tone` gives it a solid
 // fill (✓ success, ✗ error); `size` is the visual diameter, the hit area stays 44 px (02-components § IconButton).
 withDefaults(defineProps<{
   icon: Component
@@ -12,7 +12,7 @@ withDefaults(defineProps<{
   expanded?: boolean
   tone?: 'success' | 'error'
   size?: 32 | 36 | 40
-  /** The native tooltip (the label); off where a popover opens on hover instead. */
+  /** The tooltip (the label, in AppTooltip); off where a popover opens on hover instead. */
   tooltip?: boolean
 }>(), { pressed: undefined, expanded: undefined, tone: undefined, size: 40, tooltip: true })
 </script>
@@ -35,11 +35,13 @@ withDefaults(defineProps<{
     :aria-label="label"
     :aria-pressed="pressed"
     :aria-expanded="expanded"
-    :title="tooltip ? label : undefined"
   >
     <AppIcon
       :icon="icon"
       :size="size === 40 ? 18 : 16"
     />
+    <AppTooltip v-if="tooltip">
+      {{ label }}
+    </AppTooltip>
   </button>
 </template>

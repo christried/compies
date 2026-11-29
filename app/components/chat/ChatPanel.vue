@@ -485,10 +485,10 @@ const groups = computed(() => groupMessages([
                   v-if="canDelete(message)"
                   type="button"
                   :aria-label="deleteLabel(group)"
-                  :title="t('chat.delete')"
                   class="hit-44 grid size-8 flex-none place-items-center rounded-pill text-ink-2 hover:bg-surface-2 hover:text-error-fg"
                   @click="requestDelete(message.id)"
                 >
+                  <AppTooltip>{{ t('chat.delete') }}</AppTooltip>
                   <AppIcon
                     :icon="Trash2"
                     :size="15"
