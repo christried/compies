@@ -37,7 +37,7 @@
 | Push notifications | [1.0] |
 | Compibert everywhere, sound, boot, smoke background | [1.0] |
 | Battle replay | [1.0 – last ticket] |
-| Crews, bracket, league, self-reported results, stands features, English | [Post-1.0] |
+| Crews (dropped, #692), bracket, league, self-reported results, stands features, English | [Post-1.0] |
 
 ## MVP cut (ship first)
 
@@ -96,14 +96,14 @@ With each ticket, delete the matching construction routes and BaustelleZone usag
 
 ## Post-1.0 issues (one issue each)
 
-Filed as Idea issues on 2026-11-16: Crews with the founding permission [#692](https://github.com/christried/compies/issues/692), tournament bracket [#693](https://github.com/christried/compies/issues/693), league [#694](https://github.com/christried/compies/issues/694), reported Results [#695](https://github.com/christried/compies/issues/695), the Stands [#696](https://github.com/christried/compies/issues/696), English [#679](https://github.com/christried/compies/issues/679), kick or ban [#697](https://github.com/christried/compies/issues/697). The chat proposals are open questions of [#667](https://github.com/christried/compies/issues/667), custom emotes of [#668](https://github.com/christried/compies/issues/668). A comment per Slot is the Note of a Vote (`GLOSSARY.md`), already built.
+Filed as Idea issues on 2026-11-16: Crews with the founding permission [#692](https://github.com/christried/compies/issues/692) (dropped on 2026-11-28), tournament bracket [#693](https://github.com/christried/compies/issues/693), league [#694](https://github.com/christried/compies/issues/694), reported Results [#695](https://github.com/christried/compies/issues/695), the Stands [#696](https://github.com/christried/compies/issues/696), English [#679](https://github.com/christried/compies/issues/679), kick or ban [#697](https://github.com/christried/compies/issues/697). The chat proposals are open questions of [#667](https://github.com/christried/compies/issues/667), custom emotes of [#668](https://github.com/christried/compies/issues/668). A comment per Slot is the Note of a Vote (`GLOSSARY.md`), already built.
 
 | Issue | Mockup | Notes |
 |---|---|---|
-| Crews: overview, found, members + host rights, crew invite (rotatable), crew archive | `App Post-1.0.dc.html?s=crews` (5 states) | Data model already has `crewId` (nullable) on Events and permissions |
-| Permission to found crews (admin), later „open for everyone“ | same, state „Ohne Gründungsrecht“ | |
+| Crews: overview, found, members + host rights, crew invite (rotatable), crew archive | `App Post-1.0.dc.html?s=crews` (5 states) | Dropped on 2026-11-28 (#692). The mockup stays as the record of the design. |
+| Permission to found crews (admin), later „open for everyone“ | same, state „Ohne Gründungsrecht“ | Dropped with crews (#692) |
 | Format: tournament bracket | `?s=bracket` | „Bald verfügbar“ card in 1.0 setup |
-| Format: league | `?s=league` | suggests 3 / 1 / 0, needs crews |
+| Format: league | `?s=league` | suggests 3 / 1 / 0 |
 | Players report results, host confirms, contradictions go to host | `?s=report` (3 states) | |
 | More features for the stands | none yet | brief §7 |
 | English + further languages | `?s=lang` | copy deck already keyed |
@@ -111,9 +111,9 @@ Filed as Idea issues on 2026-11-16: Crews with the founding permission [#692](ht
 
 ## Data model notes (for the MVP to be future-proof)
 
-Minimum tables for the MVP, shaped so 1.0 and crews need no rebuild:
+Minimum tables for the MVP, shaped so 1.0 needs no rebuild (crews were dropped, #692):
 - `users` (+ Better Auth tables): `displayName`, `avatarUrl`, `canHost`, `isAdmin`.
-- `events`: `id`, `slug`, `inviteToken`, `hostId`, `crewId` (nullable, Post-1.0), `name`, `phase` (`draft | poll | date_set | running | finished | archived`), and nullable 1.0 config: `format`, `partyCount`, `teamSize`, `gameCount`, `pointsTable` (jsonb), `selectionMode`, `hiddenWheel`, `spinSeconds`. There is no date mode: the Date poll is open while any Session has no Date.
+- `events`: `id`, `slug`, `inviteToken`, `hostId`, `crewId` (never built: crews were dropped, #692), `name`, `phase` (`draft | poll | date_set | running | finished | archived`), and nullable 1.0 config: `format`, `partyCount`, `teamSize`, `gameCount`, `pointsTable` (jsonb), `selectionMode`, `hiddenWheel`, `spinSeconds`. There is no date mode: the Date poll is open while any Session has no Date.
 - `sessions` (one per evening): `id`, `eventId`, `startsAt` (nullable), `withdrawnStartsAt` (nullable, the Date its last Reopen withdrew, for the notice), `slotId` (nullable, the Slot its Date came from), `icsSequence`. A Slot is open when no Session refers to it. The Session number is derived from the Dates (1…n in Date order).
 - `event_members`: `eventId`, `userId`, `joinedAt`, `zone` (`bench | stands | team`, default `bench`), `partyId` (nullable), `teamWord` (nullable). Created when a signed-in user opens the invite link.
 - `poll_slots`: `id`, `eventId`, `startsAt` (UTC), `position`.

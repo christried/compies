@@ -65,7 +65,7 @@ Tone: friendly, clear, a little cheeky. Short sentences. Du-form. No „·“ se
 | Activity feed | `activity.*` |
 | MVP construction + MVP screens | `mvp.*` (home, create, poll, zone, site per area, ics) |
 | Battle replay references | `replay.refs` |
-| Post-1.0 copy (crews, bracket, league, report) | `post10.*` (keep out of the 1.0 bundle) |
+| Post-1.0 copy (bracket, league, report; crews dropped, #692, so no `post10.crews` key) | `post10.*` (keep out of the 1.0 bundle) |
 
 ## Rules for developers
 - The app is „Compies“ in every text (tab titles, PWA name, .ics title, legal texts). Only the wordmark is all caps, and the wordmark gets its capitals from CSS, not from the string.
