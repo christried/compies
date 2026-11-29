@@ -28,6 +28,7 @@ const FULL: PoolGameFace = {
   playersMax: 6,
   suitabilities: ['teams', 'one_v_one'],
   price: PRICE,
+  storeUrl: null,
 }
 const longTag = (n: number) => `${String.fromCharCode(65 + n)}`.repeat(TAG_MAX)
 const EIGHT_TAGS = Array.from({ length: TAGS_PER_GAME_MAX }, (_, n) => ({ key: longTag(n).toLowerCase(), label: longTag(n) }))
@@ -228,7 +229,7 @@ describe('the game dialog for the Host (#443)', () => {
   })
 
   it('shows only the picture and the name, and the link, for a game with no player count, Suitabilities, Price, Tags or Notes', async () => {
-    await open({ game: { id: FULL.id, name: 'Pong', imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] }, facts: { tags: [], notes: null } })
+    await open({ game: { id: FULL.id, name: 'Pong', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] }, facts: { tags: [], notes: null } })
 
     expect(dialog().querySelector('h2')?.textContent).toBe('Pong')
     expect(dialog().querySelector('[data-cover="placeholder"]')).not.toBeNull()
@@ -340,7 +341,7 @@ describe('the game dialog for a Member (#443, #444)', () => {
   })
 
   it('shows picture and name only, with no empty pill row, for a game with no players, no Suitabilities and no Price', async () => {
-    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: [], price: null } })
+    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: [], price: null, storeUrl: null } })
 
     expect(dialog().querySelector('h2')?.textContent).toBe('Mario Kart')
     expect(dialog().querySelector('img')).not.toBeNull()
@@ -349,13 +350,13 @@ describe('the game dialog for a Member (#443, #444)', () => {
   })
 
   it('shows a game with only a Suitability as that one pill', async () => {
-    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: ['ffa'], price: null } })
+    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: ['ffa'], price: null, storeUrl: null } })
 
     expect(pills()).toEqual(['FFA'])
   })
 
   it('shows a game with one player count as one pill', async () => {
-    await open({ audience: 'member', game: { ...FULL, playersMin: 1, playersMax: 1, suitabilities: [], price: null } })
+    await open({ audience: 'member', game: { ...FULL, playersMin: 1, playersMax: 1, suitabilities: [], price: null, storeUrl: null } })
 
     expect(pills()).toEqual(['1 Spielende'])
   })

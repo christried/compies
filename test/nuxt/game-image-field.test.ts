@@ -26,6 +26,7 @@ const created: GameView = {
   tags: [],
   archived: false,
   price: null,
+  storeUrl: null,
 }
 const withImage: GameView = { ...created, imageUrl: '/api/images/b1-abc.webp' }
 

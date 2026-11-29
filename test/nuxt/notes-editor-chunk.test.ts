@@ -34,6 +34,7 @@ const GAME: PoolGameFace = {
   playersMax: 6,
   suitabilities: [],
   price: null,
+  storeUrl: null,
 }
 
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!

@@ -96,7 +96,7 @@ export async function loadGame(db: Db, id: string, ownerId: string): Promise<typ
   return row
 }
 
-/** A games row as an Event's pool shows it to a Member (#224): picture, name, Price (#338), players and Suitabilities (#444). */
+/** A games row as an Event's pool shows it to a Member (#224): picture, name, Price (#338) with its Store link (#1025), players and Suitabilities (#444). */
 export function poolGameFace(row: typeof games.$inferSelect): PoolGameFace {
   return {
     id: row.id,
@@ -105,6 +105,7 @@ export function poolGameFace(row: typeof games.$inferSelect): PoolGameFace {
     imageUrl: row.imageKey ? `${IMAGE_PATH}${row.imageKey}` : null,
     youtubeId: row.youtubeId,
     price: priceOf(row),
+    storeUrl: row.storeUrl,
     playersMin: row.playersMin,
     playersMax: row.playersMax,
     suitabilities: row.suitabilities,

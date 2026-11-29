@@ -196,7 +196,7 @@ describe('wheelCuePlan keeps the drawn game secret', () => {
     roundId: 'r2',
     drawId: 'd2',
     labels: ['Halo', 'x', 'y', 'z', 'w'],
-    game: { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null },
+    game: { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null },
     current: false,
   }
   const unknown: SpinView = { ...known, labels: ['???', 'x', 'y', 'z', 'w'], game: null, drawId: 'd1', roundId: 'r1', current: true }

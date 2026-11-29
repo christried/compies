@@ -31,7 +31,7 @@ mockNuxtImport('loadGsap', async () => {
 })
 
 const PARTIES = 4
-const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const halo: RoundGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 const resultOf = (number: number): ResultView => ({
   roundId: `r${number}`,
   number,
