@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.28.0] - 2026-11-29 – Vetos
+
+### Neu
+
+- Auch bei Host-Wahl kannst du den Parteien Vetos geben: Unter „Vetos pro Partei“ legst du 0 bis 9 fest, und bei jedem Spiel, das du setzt, ist „Veto erlauben“ angehakt, solange eine Partei noch ein Veto hat. Die Parteien können das Spiel dann im Veto-Fenster ablehnen, und du wählst neu. Bonus-Vetos gibst du hier genauso, und ohne Vetos bleibt alles wie bisher ([#1049](https://github.com/christried/compies/issues/1049))
+
 ## [0.27.0] - 2026-11-29 – Bibliothek teilen
 
 ### Neu
