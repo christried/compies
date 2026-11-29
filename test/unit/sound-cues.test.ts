@@ -651,8 +651,12 @@ describe('reachableGroups', () => {
   const ROWS: [name: string, over: Partial<GroupInput>, reached: CueGroup[]][] = [
     ['no flag', {}, []],
     ['a wheel', { wheel: true }, ['wheel']],
-    ['a wheel and a Veto allowance', { wheel: true, vetoAllowance: 2 }, ['wheel', 'veto']],
-    ['a wheel and a Veto window, without an allowance', { wheel: true, vetoWindow: true }, ['wheel', 'veto']],
+    ['a wheel with its Vetoes and a Veto allowance', { wheel: true, vetoes: true, vetoAllowance: 2 }, ['wheel', 'veto']],
+    ['a wheel with its Vetoes and a Veto window, without an allowance', { wheel: true, vetoes: true, vetoWindow: true }, ['wheel', 'veto']],
+    // Host pick (#1049): the read carries the Vetoes and no wheel.
+    ['the Vetoes of Host pick and a Veto allowance', { vetoes: true, vetoAllowance: 2 }, ['veto']],
+    ['the Vetoes of Host pick and a Veto window, without an allowance', { vetoes: true, vetoWindow: true }, ['veto']],
+    ['the Vetoes without an allowance or a window', { vetoes: true }, []],
     ['a running Session', { sessionRunning: true }, ['coin']],
     ['a toss in the read', { toss: true }, ['coin']],
     ['the Standings\' flag', { standings: true }, ['standings']],
@@ -671,19 +675,20 @@ describe('reachableGroups', () => {
     expect(new Set(ROWS.flatMap(([, , reached]) => reached))).toEqual(new Set(Object.keys(PLACE)))
   })
 
-  it('reaches no Veto group without a wheel, whatever the allowance and the window say', () => {
+  it('reaches no Veto group without the Vetoes in the read, whatever the allowance and the window say', () => {
     expect(reachableGroups(groupInput({ vetoAllowance: 2, vetoWindow: true }))).toEqual([])
+    expect(reachableGroups(groupInput({ wheel: true, vetoAllowance: 2, vetoWindow: true }))).toEqual(['wheel'])
   })
 
   it('returns every group, in the order of the union, once, with every flag on', () => {
-    const all = reachableGroups(groupInput({ wheel: true, vetoAllowance: 2, vetoWindow: true, sessionRunning: true, toss: true, standings: true, board: true, emote: true, finished: true, tour: true, countdown: true }))
+    const all = reachableGroups(groupInput({ wheel: true, vetoes: true, vetoAllowance: 2, vetoWindow: true, sessionRunning: true, toss: true, standings: true, board: true, emote: true, finished: true, tour: true, countdown: true }))
 
     expect(all).toEqual(Object.keys(PLACE).sort((a, b) => PLACE[a as CueGroup] - PLACE[b as CueGroup]))
   })
 
   it('does not compile with a field missing: every field of the input is required (#829)', () => {
     // @ts-expect-error `tour` is missing
-    const missing: GroupInput = { wheel: true, vetoAllowance: 0, vetoWindow: false, sessionRunning: false, toss: false, standings: false, board: false, finished: false }
+    const missing: GroupInput = { wheel: true, vetoes: false, vetoAllowance: 0, vetoWindow: false, sessionRunning: false, toss: false, standings: false, board: false, finished: false }
 
     expect(reachableGroups(missing)).toEqual(['wheel'])
   })
@@ -696,7 +701,7 @@ describe('the input of the group rule (Secrecy)', () => {
    * which of the two it is, and a field that is neither (a game, a label, a side, an instant) has no row it could take.
    */
   const KIND = {
-    wheel: 'flag', vetoAllowance: 'count', vetoWindow: 'flag', sessionRunning: 'flag', toss: 'flag', standings: 'flag', board: 'flag', emote: 'flag', finished: 'flag', tour: 'flag', countdown: 'flag',
+    wheel: 'flag', vetoes: 'flag', vetoAllowance: 'count', vetoWindow: 'flag', sessionRunning: 'flag', toss: 'flag', standings: 'flag', board: 'flag', emote: 'flag', finished: 'flag', tour: 'flag', countdown: 'flag',
   } satisfies Record<keyof GroupInput, 'flag' | 'count'>
 
   it('holds only flags and one count, and every field of the type has a row', () => {

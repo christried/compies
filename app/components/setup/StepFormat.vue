@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ListOrdered, Lock, Swords, User, Users } from '@lucide/vue'
 import type { Component } from 'vue'
-import type { EventDraft, StepLocks } from '~/utils/setup/event-draft'
+import { vetoAllowanceOf, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_FORMATS, TEAM_COUNT_MAX, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, TEAM_SIZE_MAX, TEAM_SIZE_MIN, teamSizeFloor, withTeams, type Format } from '~~/shared/settings'
 
 // Format and team layout (#144). Free-for-all, bracket and league show as „Bald verfügbar“. With
@@ -9,7 +9,7 @@ import { AVAILABLE_FORMATS, TEAM_COUNT_MAX, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, TE
 // limit says which limit it is. In the settings editor (#147) `locks.reason` locks the Format and the team count
 // (the Event is running). The Team size floor is the fullest of the teams the draft keeps (`locks.teamPlayers`, #163),
 // so a lower team count lowers it too (#197). A lower team count than the saved one shows how many Players go to the
-// Stands from the removed teams (#163).
+// Stands from the removed teams (#163). A Handicap follows the team count, and an added team starts at the common number (#1050).
 const props = defineProps<{ locks?: StepLocks }>()
 const draft = defineModel<EventDraft>({ required: true })
 const settings = useDraftSettings(draft)
@@ -88,7 +88,7 @@ const standsCount = computed(() => (props.locks?.teamPlayers ?? []).slice(settin
           :min-reason="t('stepper.format.teamCountMin')"
           :locked-reason="locks?.reason"
           :max-reason="teamCountMaxReason"
-          @update:model-value="settings = withTeams(settings, $event, settings.teamSize)"
+          @update:model-value="settings = withTeams(settings, $event, settings.teamSize, vetoAllowanceOf(draft))"
         />
       </div>
       <NoticeBanner
@@ -109,7 +109,7 @@ const standsCount = computed(() => (props.locks?.teamPlayers ?? []).slice(settin
           :label="t('stepper.format.teamSize')"
           :min-reason="teamSizeMinReason"
           :max-reason="teamSizeMaxReason"
-          @update:model-value="settings = withTeams(settings, settings.teamCount, $event)"
+          @update:model-value="settings = withTeams(settings, settings.teamCount, $event, vetoAllowanceOf(draft))"
         />
       </div>
       <p

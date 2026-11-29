@@ -5,7 +5,7 @@ import { clockTick } from '~/utils/common/motion'
 import { clockText, vetoActionShown, vetoBarState } from '~/utils/rounds/veto-bar'
 import { teamNameAt } from '~/utils/board/board'
 import type { BoardTeam } from '~~/shared/event'
-import type { WheelView } from '~~/shared/stage'
+import type { VetoView } from '~~/shared/stage'
 
 // The Veto bar (review 0.7, F4; 02-components § VetoWindow, 04-motion § Veto window, reference App Spielrunde „Clip + Veto-Fenster“,
 // „Eigenes Veto versiegelt“): the Veto window's action in a fixed layer above the clip, because the stage is long and the hold button
@@ -14,7 +14,8 @@ import type { WheelView } from '~~/shared/stage'
 // them the time. At the desktop width it is a pill that leaves the side panel free, on a phone it floats above the tab bar. With
 // the Host dock on the page it sits above the dock. It rises in with `animate-veto-in` and leaves with the fade the clip uses.
 const props = defineProps<{
-  wheel: WheelView
+  /** The Vetoes of the read (#816): the wheel's own, or under Host pick their own (#1049). */
+  vetoes: VetoView
   /** The Event's Teams: the lock names the Party, never the Player who cast (#355). */
   teams: readonly BoardTeam[]
   /** A Party is a single Player (team size 1): the bar speaks to „du“ instead of „euer Team“. */
@@ -29,7 +30,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { docked } = useHostDock()
-const vetoes = computed(() => props.wheel.vetoes)
+const vetoes = computed(() => props.vetoes)
 const { open, secondsLeft } = useVetoClock(() => vetoes.value.draw, props.serverNow)
 
 const own = computed(() => vetoes.value.own)

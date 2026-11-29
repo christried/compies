@@ -51,18 +51,19 @@ describe('InfoSheet', () => {
   it('explains the Veto allowance in the words of the product brief (#145)', async () => {
     const page = await mountSuspended(InfoSheet, { props: { topic: 'wheel' } })
 
-    expect(page.text()).toContain('Jede Partei hat gleich viele Vetos für das ganze Event, die Zahl legst du fest. Im Team darf jedes Mitglied sie einsetzen.')
+    expect(page.text()).toContain('Jede Partei hat ihre Vetos für das ganze Event, die Zahl legst du fest. Im Team darf jedes Mitglied sie einsetzen.')
     expect(page.text()).not.toContain('Jeder Spieler bringt 1 Veto mit')
   })
 
-  it('tells the Host, under „So läuft’s“ of the Glücksrad, that the others see the Veto number only from the start on (#453)', async () => {
+  it('tells the Host, under „So läuft’s“ of the Glücksrad and of Host-Wahl, that the others see the Veto number only from the start on (#453, #1049)', async () => {
     const sentence = 'Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.'
-    const page = await mountSuspended(InfoSheet, { props: { topic: 'wheel' } })
+    for (const topic of ['wheel', 'admin'] as const) {
+      const page = await mountSuspended(InfoSheet, { props: { topic } })
+      const how = page.findAll('section').find(section => section.find('h3').text() === 'So läuft’s')
+      expect(how!.findAll('p').map(paragraph => paragraph.text()).at(-1), topic).toBe(sentence)
+    }
 
-    const how = page.findAll('section').find(section => section.find('h3').text() === 'So läuft’s')
-    expect(how!.findAll('p').map(paragraph => paragraph.text()).at(-1)).toBe(sentence)
-
-    for (const topic of ['teams', 'ffa', 'admin', 'end'] as const) {
+    for (const topic of ['teams', 'ffa', 'end'] as const) {
       expect((await mountSuspended(InfoSheet, { props: { topic } })).text(), topic).not.toContain(sentence)
     }
   })

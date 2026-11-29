@@ -79,9 +79,11 @@ export const CUE_GROUPS: Record<CueId, readonly [CueGroup, ...CueGroup[]]> = {
 export interface GroupInput {
   /** `view.wheel != null`. */
   wheel: boolean
-  /** `view.settings?.vetoAllowance ?? 0`. */
+  /** `view.vetoes != null` (#1049): the read carries the Vetoes, on the wheel and under Host pick alike. */
+  vetoes: boolean
+  /** The most Vetoes any Party has by the read's settings (each Party's own under a Handicap, #1050), 0 without settings or while they are hidden. */
   vetoAllowance: number
-  /** `view.wheel?.vetoes.draw != null`. */
+  /** `view.vetoes?.draw != null`. */
   vetoWindow: boolean
   /** `view.runningSessionId != null`: the Event has a running Session, so the Host can toss (#669). */
   sessionRunning: boolean
@@ -103,13 +105,13 @@ export interface GroupInput {
 
 /**
  * The groups whose files this read can need, ascending in the order of the `CueGroup` union. The wheel's are reached with a wheel. The Veto
- * window's too when the Event allows Vetoes (the early signal: a set game's window opens at its commit and the files must be decoded by
+ * window's with the Vetoes (a wheel or Host pick, #1049) when the Event allows Vetoes (the early signal: a set game's window opens at its commit and the files must be decoded by
  * then) or has a window (the late one). Everyone gets all of a group's files, whether their Party casts or not: no request may depend on a cast.
  */
 export function reachableGroups(input: GroupInput): CueGroup[] {
   const groups: CueGroup[] = []
   if (input.wheel) groups.push('wheel')
-  if (input.wheel && (input.vetoAllowance > 0 || input.vetoWindow)) groups.push('veto')
+  if (input.vetoes && (input.vetoAllowance > 0 || input.vetoWindow)) groups.push('veto')
   if (input.sessionRunning || input.toss) groups.push('coin')
   if (input.standings) groups.push('standings')
   if (input.board) groups.push('board')
@@ -243,7 +245,7 @@ export function tourStepCue(stepId: string): CueId | null {
  */
 export interface VetoCueInput {
   /**
-   * `view.wheel?.vetoes.draw`: the Event's latest draw, only while it has a Veto window; null = no window = no veto cue. `vetoEndsAt` is
+   * `view.vetoes?.draw`: the Event's latest draw, only while it has a Veto window; null = no window = no veto cue. `vetoEndsAt` is
    * null for a Member before the stop (the read sends it with the read that follows), the Host has it always.
    */
   draw: Pick<VetoDrawView, 'drawId' | 'kind' | 'stopAt' | 'vetoEndsAt'> | null
@@ -349,7 +351,7 @@ export interface VetoArrivalState {
  * revealed. The one copy: the cue player and the header's reaction both take their baseline from it (#1008).
  */
 export function arrivalOf(view: EventView): VetoArrivalState {
-  const vetoes = view.wheel?.vetoes
+  const vetoes = view.vetoes
   const draw = vetoes?.draw
   return {
     draw: draw ? { drawId: draw.drawId, kind: draw.kind, stopAt: draw.stopAt, vetoEndsAt: draw.vetoEndsAt } : null,

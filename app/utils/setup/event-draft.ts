@@ -1,7 +1,7 @@
-import type { EventView } from '~~/shared/event'
+import type { BoardTeam, EventView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { defaultSettings, defaultVetoAllowance, hasWheel, type EventSettings, type SettingsFloors } from '~~/shared/settings'
+import { HOST_PICK_VETO_ALLOWANCE, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, type EventSettings, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -30,6 +30,8 @@ export interface StepLocks {
   poolWarning?: PoolWarning | null
   /** The Players per team of the Event as it is saved, index 0 = team 1, one entry per saved team (#163). The Format step counts the Stands hint from it. */
   teamPlayers?: number[]
+  /** The saved teams with their Team names (the Event read's `teams`): the Handicap's rows name a team by it (#1050). Absent in the setup, where every team is its colour. */
+  teams?: readonly BoardTeam[]
 }
 
 /** The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them. */
@@ -42,8 +44,10 @@ export interface EventDraft {
   hiddenWheel: boolean
   /** „Pool vorher zeigen“ (#225): on by default, kept while Host-Wahl is chosen, and off under „Pseudo-Games“. */
   poolPreview: boolean
-  /** The Host's Veto allowance, kept while Host-Wahl is chosen; null follows the Team size until the Host touches it (#145). */
+  /** The Lucky Wheel's Veto allowance, kept while Host-Wahl is chosen; null follows the Team size until the Host touches it (#145). */
   vetoAllowance: number | null
+  /** Host-Wahl's Veto allowance (#1049): its own number, 0 until the Host sets one, kept while the Lucky Wheel is chosen. */
+  hostPickVetoAllowance: number
   /** The games of the Game pool, in the order they were added (#146, #286). Games, not ids, so the step and Fertig can show them. */
   pool: PoolGame[]
   dates: SessionsDraft
@@ -57,23 +61,50 @@ export function newDraft(): EventDraft {
     hiddenWheel,
     poolPreview,
     vetoAllowance,
+    hostPickVetoAllowance: HOST_PICK_VETO_ALLOWANCE,
     pool: [],
     dates: { mode: 'poll', sessionCount: 1, slots: [''], direct: [''] },
   }
 }
 
-/** The Veto allowance the Lucky Wheel would have: the Host's, or max(3, Team size) until they set one. */
-export function vetoAllowanceOf(draft: Pick<EventDraft, 'vetoAllowance' | 'settings'>): number {
+/**
+ * The Veto allowance of the chosen Selection mode: the Lucky Wheel's is the Host's, or max(3, Team size) until they set one;
+ * Host-Wahl's is its own, 0 until the Host sets one (#1049).
+ */
+export function vetoAllowanceOf(draft: Pick<EventDraft, 'vetoAllowance' | 'hostPickVetoAllowance' | 'settings'>): number {
+  if (!hasWheel(draft.settings.selectionMode)) return draft.hostPickVetoAllowance
   return draft.vetoAllowance ?? defaultVetoAllowance(draft.settings.teamSize)
 }
 
+/** The draft with the Veto allowance of the chosen Selection mode set; the other mode's stays as it was (#1049). */
+export function withVetoAllowance(draft: EventDraft, allowance: number): EventDraft {
+  return hasWheel(draft.settings.selectionMode) ? { ...draft, vetoAllowance: allowance } : { ...draft, hostPickVetoAllowance: allowance }
+}
+
 /**
- * The settings that are stored: only the Lucky Wheel has the wheel options, Host pick has none (#145). The Pool preview
- * is the Host's choice, except under a Hidden wheel, where it is always off (#225).
+ * The settings that are stored: only the Lucky Wheel has the Hidden wheel (#145); both modes have their Veto allowance (#1049).
+ * The Pool preview is the Host's choice, except under a Hidden wheel, where it is always off (#225).
  */
 export function settingsOf(draft: EventDraft): EventSettings {
-  if (!hasWheel(draft.settings.selectionMode)) return { ...draft.settings, hiddenWheel: false, vetoAllowance: null, poolPreview: draft.poolPreview }
+  if (!hasWheel(draft.settings.selectionMode)) return { ...draft.settings, hiddenWheel: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.poolPreview }
   return { ...draft.settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }
+}
+
+/**
+ * The draft with the Handicap on or off (#1050, spec #1048 stories 18 and 21). On, every team starts at the common number; off, the common number
+ * is back, raised to `floor` (the most Vetoes a Party has cast) when it is below it, since the server refuses a common number below that.
+ */
+export function withHandicap(draft: EventDraft, on: boolean, floor = 0): EventDraft {
+  const common = vetoAllowanceOf(draft)
+  if (on) return { ...draft, settings: { ...draft.settings, handicap: handicapFor(draft.settings.teamCount, common) } }
+  const withoutHandicap = { ...draft, settings: { ...draft.settings, handicap: null } }
+  return common < floor ? withVetoAllowance(withoutHandicap, floor) : withoutHandicap
+}
+
+/** The draft with one team's number of the Handicap set (index 0 = team 1, #1050). */
+export function withTeamVetoes(draft: EventDraft, index: number, allowance: number): EventDraft {
+  const handicap = handicapFor(draft.settings.teamCount, vetoAllowanceOf(draft), draft.settings.handicap ?? []).map((value, at) => (at === index ? allowance : value))
+  return { ...draft, settings: { ...draft.settings, handicap } }
 }
 
 /** How many pool games stand for the wheel (#726): an Archived game is listed in the pool and kept, but it is not on the wheel, so no count of the pool includes it. */
@@ -106,17 +137,20 @@ export function draftBody(draft: EventDraft) {
 
 /**
  * The draft of the settings editor (#147), made from the Event as the Host reads it. A stored Veto allowance is the
- * Host's choice, so a Team size change must not overwrite it; a Host pick Event has none stored (null), so the Lucky Wheel
- * would follow the Team size. Name and dates are not edited here.
+ * Host's choice for the Event's Selection mode, so a Team size change must not overwrite it. The other mode starts as in a new
+ * draft (#1049): a Host pick Event switched to the Lucky Wheel follows the Team size, a Lucky Wheel Event switched to Host pick has 0.
+ * Name and dates are not edited here.
  */
 export function draftFromEvent(view: Pick<EventView, 'settings' | 'pool'>): EventDraft {
   const { hiddenWheel, vetoAllowance, poolPreview, ...settings } = view.settings ?? defaultSettings()
+  const wheel = hasWheel(settings.selectionMode)
   return {
     ...newDraft(),
     settings,
     hiddenWheel,
     poolPreview,
-    vetoAllowance,
+    vetoAllowance: wheel ? vetoAllowance : null,
+    hostPickVetoAllowance: wheel ? HOST_PICK_VETO_ALLOWANCE : (vetoAllowance ?? HOST_PICK_VETO_ALLOWANCE),
     // The Host always gets the games whole; null and the face only (a Member's) only narrow the type, a Member has no editor.
     pool: view.pool?.filter(isFullPoolGame) ?? [],
   }

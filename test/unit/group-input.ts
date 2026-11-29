@@ -6,6 +6,7 @@ import type { GroupInput } from '../../app/utils/sound/sound-cues'
  */
 export const groupInput = (over: Partial<GroupInput> = {}): GroupInput => ({
   wheel: false,
+  vetoes: false,
   vetoAllowance: 0,
   vetoWindow: false,
   sessionRunning: false,

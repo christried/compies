@@ -1,5 +1,6 @@
 // Event settings (#138, release 1.3): the values the stepper, the settings rules and the schema share.
 
+import type { VetoChange } from './activity'
 import type { Seats } from './board'
 import { beforeFinish, type Phase } from './phase'
 import { isRecord } from './record'
@@ -54,8 +55,17 @@ export interface EventSettings {
   selectionMode: SelectionMode
   /** Only with `lucky_wheel`; false otherwise. */
   hiddenWheel: boolean
-  /** Vetoes per Party; only with `lucky_wheel`, null otherwise. */
+  /**
+   * Vetoes per Party, 0 to 9, under both Selection modes (#816); 0 is Host pick's default. Settings the rules parsed or read from a row always hold
+   * a number. Null only means „not chosen“ in a payload or a stepper's start (parseSettings gives the mode's default) and „hidden“ in a viewer's read (settingsForViewer).
+   */
   vetoAllowance: number | null
+  /**
+   * The Handicap (#817, GLOSSARY: Handicap): null while it is off, else each Party's own Veto allowance, 0 to 9, index 0 = team 1, one entry per team.
+   * The common number stays in `vetoAllowance` beside it: a team added by a raised team count and a switched-off Handicap fall back to it. What a
+   * Party has is `partyVetoAllowances`, never one of the two keys alone. Null too in a viewer's read while the numbers are hidden (settingsForViewer).
+   */
+  handicap: number[] | null
   /** Pool preview (#225): whether Members other than the Host see the pools before the games come up. Always false under a Hidden wheel. */
   poolPreview: boolean
 }
@@ -70,12 +80,28 @@ export type SettingsError
     | 'points_flat' // every place earns the same (#175)
     | 'mode_unavailable' // pick_ban, losers_pick, losers_advantage
     | 'veto_allowance_range'
-    | 'wheel_options_without_wheel' // hiddenWheel true or vetoAllowance set with a mode other than lucky_wheel
+    | 'wheel_options_without_wheel' // hiddenWheel true with a mode other than lucky_wheel (#816: the Veto allowance is no wheel option any more)
     | 'pool_preview_hidden_wheel' // poolPreview true together with a Hidden wheel (#225)
 
-/** Whether the Selection mode spins a Lucky Wheel: only then the Hidden wheel and the Veto allowance apply. Later modes add their own branches here. */
+/** Whether the Selection mode spins a Lucky Wheel: only then the Hidden wheel and spinning apply. Later modes add their own branches here. */
 export function hasWheel(mode: SelectionMode): boolean {
   return mode === 'lucky_wheel'
+}
+
+/** The Selection modes that know Vetoes (#816): the Lucky Wheel and Host pick. A mode that is „Bald verfügbar“ joins when it is built. */
+const VETO_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick']
+
+/**
+ * Whether the Selection mode knows Vetoes (#816): a Veto allowance, a Veto on a set game, Bonus Vetoes and their part of the pool warning.
+ * What asked `hasWheel` for a Veto asks here; `hasWheel` stays for the wheel itself (the spin, the Hidden wheel).
+ */
+export function knowsVetoes(mode: SelectionMode): boolean {
+  return VETO_MODES.includes(mode)
+}
+
+/** Whether the Event plays with Vetoes: set up, and a Selection mode that knows them. Not a type predicate, as `eventHasWheel`. */
+export function eventKnowsVetoes(settings: Pick<EventSettings, 'selectionMode'> | null): boolean {
+  return settings !== null && knowsVetoes(settings.selectionMode)
 }
 
 /** Whether the Event plays with a Lucky Wheel: set up, and a Selection mode that spins one. Not a type predicate: its false branch would narrow `settings` to null (#256). */
@@ -86,6 +112,39 @@ export function eventHasWheel(settings: Pick<EventSettings, 'selectionMode'> | n
 /** The Veto allowance a Lucky Wheel starts with: at least 3, or one per Player of a team. */
 export function defaultVetoAllowance(teamSize: number): number {
   return Math.max(3, teamSize)
+}
+
+/** The Veto allowance Host pick starts with (#816): none, so Host pick without Vetoes stays the default. */
+export const HOST_PICK_VETO_ALLOWANCE = 0
+
+/**
+ * A Handicap's numbers for `teamCount` teams (#817): the numbers it has, cut to the team count, and the common number for every team it has none
+ * for. With no numbers it is what turning the Handicap on gives: every team at the common number.
+ */
+export function handicapFor(teamCount: number, common: number, current: readonly number[] = []): number[] {
+  return Array.from({ length: teamCount }, (_, index) => current[index] ?? common)
+}
+
+/**
+ * Each Party's Veto allowance (index 0 = team 1; #817): its own number under a Handicap, else the common number. The Veto ledger, the pool hint and
+ * the Activity feed's „which Party's number changed“ all read the allowance here.
+ */
+export function partyVetoAllowances(settings: Pick<EventSettings, 'teamCount' | 'vetoAllowance'> & Partial<Pick<EventSettings, 'handicap'>>): number[] {
+  return handicapFor(settings.teamCount, settings.vetoAllowance ?? 0, settings.handicap ?? [])
+}
+
+/**
+ * What a save changed of the Vetoes (#1051), for the Activity feed: whether a Handicap is on after it, and each Party whose number changed with its
+ * number now, ascending by team. Null when it changed none of them and left the Handicap's switch as it was: the common number under a Handicap is
+ * no Party's number, so changing it alone changes no Veto. `before` null (an Event set up for the first time) changes nothing.
+ */
+export function changedVetoes(before: EventSettings | null, after: EventSettings): VetoChange | null {
+  if (before === null) return null
+  const was = partyVetoAllowances(before)
+  const parties = partyVetoAllowances(after).flatMap((vetoes, index) => (vetoes === was[index] ? [] : [{ team: index + 1, vetoes }]))
+  const handicap = after.handicap !== null
+  if (parties.length === 0 && handicap === (before.handicap !== null)) return null
+  return { handicap, parties }
 }
 
 /** One point fewer per place, last place 0: [n-1, …, 1, 0]. */
@@ -129,14 +188,25 @@ export function defaultSettings(): EventSettings {
     selectionMode: 'admin_pick',
     hiddenWheel: false,
     vetoAllowance: null,
+    handicap: null,
     poolPreview: true,
   }
 }
 
-/** The settings after the teams change: a preset points table follows the team count, a custom one is cut or padded with 0 (#144). */
-export function withTeams<S extends Pick<EventSettings, 'teamCount' | 'teamSize' | 'pointsTable'>>(settings: S, teamCount: number, teamSize: number): S {
+/**
+ * The settings after the teams change: a preset points table follows the team count, a custom one is cut or padded with 0 (#144). A Handicap
+ * follows it too (#817): a removed team's number goes, an added team starts at the common number, which is the settings' own Veto allowance or,
+ * for a stepper that keeps that number beside its settings, the `common` it passes.
+ */
+export function withTeams<S extends Pick<EventSettings, 'teamCount' | 'teamSize' | 'pointsTable'> & Partial<Pick<EventSettings, 'vetoAllowance' | 'handicap'>>>(
+  settings: S,
+  teamCount: number,
+  teamSize: number,
+  common: number = settings.vetoAllowance ?? 0,
+): S {
   const { preset, values } = settings.pointsTable
-  return { ...settings, teamCount, teamSize, pointsTable: { preset, values: pointsFor(preset, teamCount, values) } }
+  const resized = { ...settings, teamCount, teamSize, pointsTable: { preset, values: pointsFor(preset, teamCount, values) } }
+  return settings.handicap ? { ...resized, handicap: handicapFor(teamCount, common, settings.handicap) } : resized
 }
 
 /** An Event can end in a Tie (GLOSSARY: Tie): at an even Game count, or whenever more than two Parties play (ADR 0014, #279). */
@@ -144,31 +214,35 @@ export function tiePossible(gameCount: number, teamCount: number): boolean {
   return gameCount % 2 === 0 || teamCount > 2
 }
 
+/** The settings the recommended Game pool size is counted from; no `handicap` counts as a Handicap that is off. */
+type PoolSettings = Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'> & Partial<Pick<EventSettings, 'handicap'>>
+
 /**
- * The three parts of the recommended Game pool size (#288): the Game count, the vetoes of all Parties (Veto allowance × team
- * count) on the Lucky Wheel, and one game when a Tie is possible (the last game of ADR 0014). `vetoes` is 0 off the Lucky Wheel.
+ * The three parts of the recommended Game pool size (#288): the Game count, the vetoes of all Parties (every Party's Veto allowance added up:
+ * the common number × team count, or the teams' own numbers under a Handicap, #817) in a Selection mode that knows Vetoes (#816: Host pick too),
+ * and one game when a Tie is possible (the last game of ADR 0014).
  */
-export function poolNeed(settings: Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'>): { games: number, vetoes: number, extra: 0 | 1 } {
-  const vetoes = hasWheel(settings.selectionMode) ? (settings.vetoAllowance ?? 0) * settings.teamCount : 0
+export function poolNeed(settings: PoolSettings): { games: number, vetoes: number, extra: 0 | 1 } {
+  const vetoes = knowsVetoes(settings.selectionMode) ? partyVetoAllowances(settings).reduce((sum, allowance) => sum + allowance, 0) : 0
   return { games: settings.gameCount, vetoes, extra: tiePossible(settings.gameCount, settings.teamCount) ? 1 : 0 }
 }
 
 /**
- * Recommended Game pool size: the Game count, plus the vetoes of all Parties (Veto allowance × team count) on the
- * Lucky Wheel, plus one game when a Tie is possible (the last game of ADR 0014). The Host pick adds only that one game.
+ * Recommended Game pool size: the Game count, plus the vetoes of all Parties (poolNeed), plus one game
+ * when a Tie is possible (the last game of ADR 0014).
  */
-export function recommendedPoolSize(settings: Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'>): number {
+export function recommendedPoolSize(settings: PoolSettings): number {
   const { games, vetoes, extra } = poolNeed(settings)
   return games + vetoes + extra
 }
 
 /**
  * The hint under the Game pool (#146, #279): null while the pool has the recommended size, else the numbers behind
- * „Wird knapp“. `vetoes` are the vetoes of all Parties on the Lucky Wheel (Veto allowance × team count), 0 otherwise;
+ * „Wird knapp“. `vetoes` are the vetoes of all Parties (every Party's Veto allowance added up, poolNeed);
  * `extra` is the possible last game of a Tie (1) or none (0). It never blocks anything.
  */
 export function poolHint(
-  settings: Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'>,
+  settings: PoolSettings,
   poolSize: number,
 ): null | { games: number, vetoes: number, extra: 0 | 1, needed: number, have: number } {
   const needed = recommendedPoolSize(settings)
@@ -192,7 +266,7 @@ function oneOf<T extends string>(list: readonly T[], value: unknown): value is T
 
 /**
  * Validates a full settings payload (create, and „Event einrichten“ in #147). Names the first broken rule, in
- * the order Format, teams, Game count, points table, Selection mode, wheel options.
+ * the order Format, teams, Game count, points table, Selection mode, wheel options, Veto allowance, Handicap.
  */
 export function parseSettings(input: unknown): Parsed {
   if (!isRecord(input)) return fail('invalid_settings')
@@ -230,22 +304,29 @@ export function parseSettings(input: unknown): Parsed {
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, vetoAllowance, poolPreview } = input
   if (poolPreview !== undefined && typeof poolPreview !== 'boolean') return fail('invalid_settings')
-  if (!hasWheel(selectionMode)) {
-    if ((hiddenWheel !== undefined && hiddenWheel !== false) || (vetoAllowance !== undefined && vetoAllowance !== null)) return fail('wheel_options_without_wheel')
-    return { ok: true, settings: { ...base, hiddenWheel: false, vetoAllowance: null, poolPreview: poolPreview ?? true } }
-  }
-
+  const wheel = hasWheel(selectionMode)
+  if (!wheel && hiddenWheel !== undefined && hiddenWheel !== false) return fail('wheel_options_without_wheel')
   if (hiddenWheel !== undefined && typeof hiddenWheel !== 'boolean') return fail('invalid_settings')
   // A Hidden wheel has no Pool preview: asking for both is refused, leaving it out means off (#225).
   if (hiddenWheel === true && poolPreview === true) return fail('pool_preview_hidden_wheel')
-  const preview = hiddenWheel === true ? false : poolPreview ?? true
-  // An absent or null allowance means „not chosen“: the default applies.
-  if (vetoAllowance === undefined || vetoAllowance === null) {
-    return { ok: true, settings: { ...base, hiddenWheel: hiddenWheel ?? false, vetoAllowance: defaultVetoAllowance(teamSize), poolPreview: preview } }
+  const hidden = hiddenWheel ?? false
+  const preview = hidden ? false : poolPreview ?? true
+
+  // The Veto allowance belongs to every mode that knows Vetoes (#816); both built modes do. An absent or null one means „not chosen“: the mode's default applies.
+  const allowance = vetoAllowance ?? (wheel ? defaultVetoAllowance(teamSize) : HOST_PICK_VETO_ALLOWANCE)
+  if (!isInt(allowance)) return fail('invalid_settings')
+  if (allowance < VETO_ALLOWANCE_MIN || allowance > VETO_ALLOWANCE_MAX) return fail('veto_allowance_range')
+
+  // The Handicap (#817): absent or null is off; on, it is one number per team in the allowance's range. A list of another length is malformed, not out of range.
+  const { handicap } = input
+  let partyAllowances: number[] | null = null
+  if (handicap !== undefined && handicap !== null) {
+    if (!Array.isArray(handicap) || handicap.length !== teamCount || !handicap.every(isInt)) return fail('invalid_settings')
+    if (handicap.some(value => value < VETO_ALLOWANCE_MIN || value > VETO_ALLOWANCE_MAX)) return fail('veto_allowance_range')
+    partyAllowances = [...handicap]
   }
-  if (!isInt(vetoAllowance)) return fail('invalid_settings')
-  if (vetoAllowance < VETO_ALLOWANCE_MIN || vetoAllowance > VETO_ALLOWANCE_MAX) return fail('veto_allowance_range')
-  return { ok: true, settings: { ...base, hiddenWheel: hiddenWheel ?? false, vetoAllowance, poolPreview: preview } }
+  const vetoes = knowsVetoes(selectionMode)
+  return { ok: true, settings: { ...base, hiddenWheel: hidden, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? partyAllowances : null, poolPreview: preview } }
 }
 
 /** The Hidden wheel of a stored row: a null counts as hidden, so a row that lost the value never shows a pool it should hide (N11). */
@@ -263,7 +344,12 @@ export function storedPoolPreview(stored: boolean | null, hiddenWheel: boolean |
   return stored ?? true
 }
 
-/** Settings from the stored columns; null when the Event is not set up (any required column null). */
+/**
+ * Settings from the stored columns; null when the Event is not set up (any required column null). A Veto allowance that is not stored reads
+ * as 0 (#816): a Host pick Event from before 0.28 has none, and plays without Vetoes until the Host changes the number. No stored Handicap is a
+ * Handicap that is off (#817). Stored numbers are fitted to the team count (handicapFor): the code before 0.28 changes a team count without
+ * knowing them (ADR 0007), and no reader may meet a list of another length.
+ */
 export function settingsFromRow(row: {
   format: Format | null
   teamCount: number | null
@@ -273,11 +359,15 @@ export function settingsFromRow(row: {
   selectionMode: SelectionMode | null
   hiddenWheel: boolean | null
   vetoAllowance: number | null
+  handicap?: number[] | null
   poolPreview: boolean | null
 }): EventSettings | null {
   const { format, teamCount, teamSize, gameCount, pointsTable, selectionMode } = row
   if (format === null || teamCount === null || teamSize === null || gameCount === null || pointsTable === null || selectionMode === null) return null
-  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), vetoAllowance: row.vetoAllowance, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel) }
+  const vetoes = knowsVetoes(selectionMode)
+  const vetoAllowance = vetoes ? (row.vetoAllowance ?? 0) : null
+  const handicap = vetoes && row.handicap ? handicapFor(teamCount, vetoAllowance ?? 0, row.handicap) : null
+  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel) }
 }
 
 // Changing the settings of an Event that exists (#147).
@@ -298,16 +388,17 @@ export function settingsLocked(phase: Phase): boolean {
 /**
  * The settings as a viewer reads them (#453, GLOSSARY: Veto allowance). The Host always knows the Veto allowance; every other Member
  * from the first Session start on (Phase running or later). Before that the number is null and `vetoAllowanceHidden` says so, so the
- * client tells „hidden“ from „no Vetoes“ (Host pick). The number itself is never looked at: an allowance of 0 is hidden like any other.
- * The Event read goes through this; the state and the rules keep the true number.
+ * client tells „hidden“ from „no Vetoes“. The number itself is never looked at: an allowance of 0 is hidden like any other, under Host pick too (#816).
+ * A Handicap's numbers are hidden with it (#817), and so is the Handicap itself: before the first start a Member reads the same with and without one.
+ * The Event read goes through this; the state and the rules keep the true numbers.
  */
 export function settingsForViewer(
   settings: EventSettings | null,
   viewer: { isHost: boolean, phase: Phase },
 ): { settings: EventSettings | null, vetoAllowanceHidden: boolean } {
   const knows = viewer.isHost || settingsLocked(viewer.phase)
-  if (settings === null || !eventHasWheel(settings) || knows) return { settings, vetoAllowanceHidden: false }
-  return { settings: { ...settings, vetoAllowance: null }, vetoAllowanceHidden: true }
+  if (settings === null || !eventKnowsVetoes(settings) || knows) return { settings, vetoAllowanceHidden: false }
+  return { settings: { ...settings, vetoAllowance: null, handicap: null }, vetoAllowanceHidden: true }
 }
 
 /** Settings can change in every Phase before the Event is finished. */
@@ -317,20 +408,23 @@ export function settingsEditable(phase: Phase): boolean {
 
 /**
  * The lowest values the Event allows now: Team size never below the fullest team, Veto allowance never below the most
- * Vetoes a Party has spent, Game count never below the Rounds started (#228).
+ * Vetoes a Party has spent, a Handicap's number never below the Vetoes its own Party has spent (#817), Game count never below the Rounds started (#228).
  */
 export interface SettingsFloors {
   teamSize: number
+  /** The common number's floor, which holds while the Handicap is off: the most Vetoes any Party has cast. */
   vetoAllowance: number
+  /** Each team's floor under a Handicap (index 0 = team 1, one entry per team): the Vetoes that Party has cast. */
+  handicap: readonly number[]
   gameCount: number
 }
 
-/** What the floors are read from: the Players seated in each team (index 0 = team 1), the Rounds started and the most Vetoes any Party has cast. */
+/** What the floors are read from: the Players seated in each team (index 0 = team 1), the Rounds started and the Vetoes each Party has cast. */
 export interface FloorFacts {
   playersPerTeam: readonly number[]
   roundsStarted: number
-  /** The most Vetoes any one Party has cast in the Event, settled or not (#231). */
-  vetoesSpent: number
+  /** The Vetoes each Party has cast in the Event (index 0 = team 1; a team past the list has cast none), counted as `floorsOf` counts them (#231, #817). */
+  vetoesCast: readonly number[]
 }
 
 /** The Players per team, index 0 = team 1, for `teamCount` teams: the server's seats and the editor's members both count here (#195). */
@@ -349,33 +443,41 @@ export function teamSizeFloor(playersPerTeam: readonly number[], teamCount: numb
 
 /**
  * The floors at `teamCount` teams (#195, #228). Without a team count (an Event that is not set up) every team counts,
- * so no Team size is offered below the fullest one. The Veto allowance floor is the most Vetoes any Party has cast (#231).
+ * so no Team size is offered below the fullest one. The Veto allowance floor is the most Vetoes any Party has cast (#231); under a Handicap each
+ * team has its own, the Vetoes that Party has cast (#817).
  */
-export function floorsAt({ playersPerTeam: players, roundsStarted, vetoesSpent }: FloorFacts, teamCount: number = players.length): SettingsFloors {
-  return { teamSize: teamSizeFloor(players, teamCount), vetoAllowance: vetoesSpent, gameCount: roundsStarted }
+export function floorsAt({ playersPerTeam: players, roundsStarted, vetoesCast }: FloorFacts, teamCount: number = players.length): SettingsFloors {
+  return { teamSize: teamSizeFloor(players, teamCount), vetoAllowance: Math.max(0, ...vetoesCast), handicap: handicapFor(teamCount, 0, vetoesCast), gameCount: roundsStarted }
 }
 
 /**
  * Settings that stay fixed while a Round is being drawn (#231, review 1.4 A3): the wheel spins or a Veto window runs. „Pseudo-Games“
  * would change what the Players see of a draw that is under way; the Veto allowance decides who may veto in the open
- * window, and may never fall below a sealed Veto (the floor counts the casts only once their window is over).
+ * window, and may never fall below a sealed Veto (the floor counts the casts only once their window is over); a Handicap's numbers are
+ * Veto allowances and stay fixed with it (#817).
  */
-export const LOCKED_WHILE_DRAWN = ['hiddenWheel', 'vetoAllowance'] as const
+export const LOCKED_WHILE_DRAWN = ['hiddenWheel', 'vetoAllowance', 'handicap'] as const
 
 export type SettingsChangeError = SettingsError | 'setting_locked' | 'locked_while_drawn' | 'team_size_below_fullest' | 'veto_allowance_below_spent' | 'game_count_below_started' | 'wrong_phase'
 
 /**
- * The change put over the current settings, ready for parseSettings. Wheel values left over from the Lucky Wheel (from
- * `current`) never fail a Host pick Event, so they are dropped; ones the change itself sends stay and do fail, as on create.
+ * The change put over the current settings, ready for parseSettings. A Hidden wheel left over from the Lucky Wheel (from
+ * `current`) never fails a Host pick Event, so it is dropped; one the change itself sends stays and does fail, as on create.
+ * A change of the Selection mode that sends no Veto allowance drops the carried-over one, so the new mode starts at its own
+ * default (#816); while the mode stays, the number stays. A Handicap goes with the allowance it belongs to (#817): a changed mode drops the
+ * carried-over one, and a changed team count fits it to the new count (a removed team's number goes, an added team starts at the common number).
+ * Numbers the change itself sends stay as sent, so parseSettings refuses a list of the wrong length.
  * A change to a Hidden wheel that does not say anything about the Pool preview drops the carried-over one, so it defaults to
  * off (#225); a change that itself sends `poolPreview: true` with a Hidden wheel stays and fails.
  */
 export function mergeSettings(current: EventSettings, change: Record<string, unknown>): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...current, ...change }
   if (change.hiddenWheel === true && !('poolPreview' in change)) delete merged.poolPreview
-  if (merged.selectionMode === 'admin_pick') {
-    if (!('hiddenWheel' in change)) delete merged.hiddenWheel
-    if (!('vetoAllowance' in change)) delete merged.vetoAllowance
+  if (merged.selectionMode === 'admin_pick' && !('hiddenWheel' in change)) delete merged.hiddenWheel
+  if (merged.selectionMode !== current.selectionMode && !('vetoAllowance' in change)) delete merged.vetoAllowance
+  if (current.handicap !== null && !('handicap' in change)) {
+    if (merged.selectionMode !== current.selectionMode) delete merged.handicap
+    else if (isInt(merged.teamCount) && isInt(merged.vetoAllowance)) merged.handicap = handicapFor(merged.teamCount, merged.vetoAllowance, current.handicap)
   }
   return merged
 }
@@ -385,7 +487,8 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
  * Otherwise the change is merged over `current` (only keys present in `change`), then: wrong_phase when the Phase is not
  * settingsEditable; in a settingsLocked Phase any LOCKED_WHEN_RUNNING key whose value differs → setting_locked; while a Round
  * is being drawn any LOCKED_WHILE_DRAWN key whose value differs → locked_while_drawn (#231); then
- * parseSettings on the merged settings; then the floors. The floors come as a function of the team count, called with the
+ * parseSettings on the merged settings; then the floors (a Handicap's numbers each against their own Party's casts, the common number against the
+ * highest cast count only while the Handicap is off, #817). The floors come as a function of the team count, called with the
  * parsed one: a change that lowers the team count is measured against the teams that remain (#197).
  */
 export function checkSettingsChange(
@@ -412,7 +515,11 @@ export function checkSettingsChange(
   const { settings } = parsed
   const floors = context.floors(settings.teamCount)
   if (settings.teamSize < floors.teamSize) return { ok: false, error: 'team_size_below_fullest' }
-  if (settings.vetoAllowance !== null && settings.vetoAllowance < floors.vetoAllowance) return { ok: false, error: 'veto_allowance_below_spent' }
+  // Under a Handicap each team is measured against its own casts, and the common number against nothing: no Party plays with it (#817).
+  if (settings.handicap !== null) {
+    if (settings.handicap.some((allowance, index) => allowance < (floors.handicap[index] ?? 0))) return { ok: false, error: 'veto_allowance_below_spent' }
+  }
+  else if (settings.vetoAllowance !== null && settings.vetoAllowance < floors.vetoAllowance) return { ok: false, error: 'veto_allowance_below_spent' }
   if (settings.gameCount < floors.gameCount) return { ok: false, error: 'game_count_below_started' }
   return parsed
 }

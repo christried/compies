@@ -6,7 +6,8 @@ import { dateBlockedKey } from '~/utils/event/event-page'
 import { leadersOf } from '~~/shared/finish'
 import { isFullPoolGame } from '~~/shared/game'
 import { hasStarted } from '~~/shared/session-state'
-import { eventHasWheel } from '~~/shared/settings'
+import { opensWindow } from '~~/shared/rounds'
+import { eventHasWheel, eventKnowsVetoes } from '~~/shared/settings'
 import type { DatedSessionView, EventView } from '~~/shared/event'
 
 // The Host's dialogs and sheets of the Event page (#52, #55, #164): the Date confirm dialog, the reschedule dialog, the
@@ -120,8 +121,10 @@ const poolLeft = computed(() => {
   return (props.view.pool ?? []).filter(isFullPoolGame).filter(game => left.has(game.id))
 })
 
-// Only a Selection mode with a wheel has Vetoes (#232): there the Host can allow one on the game they set.
-const vetoSwitch = computed(() => eventHasWheel(props.view.settings))
+// The Host can allow a Veto on the game they set while some Party has one left (#232, #1049; the rule the server opens the window by),
+// by default under Host pick and not under the Lucky Wheel.
+const vetoSwitch = computed(() => eventKnowsVetoes(props.view.settings) && opensWindow(props.view.vetoes?.left ?? []))
+const vetoByDefault = computed(() => !eventHasWheel(props.view.settings))
 
 /** Sets the game as the next Round, with a Veto window when the Host allowed one; the picker closes once the server took it. */
 function setNextGame(gameId: string, vetoAllowed: boolean) {
@@ -254,6 +257,7 @@ defineExpose({
     :pool="poolLeft"
     :busy="setting"
     :veto-switch="vetoSwitch"
+    :veto-by-default="vetoByDefault"
     @close="pickerOpen = false"
     @pick="setNextGame"
   />

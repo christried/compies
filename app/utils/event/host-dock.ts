@@ -113,7 +113,7 @@ export const GAME_ACTIONS: DockKey[] = ['bonusVeto', 'coin', 'countdown']
 
 /**
  * The dock's layout for a state. `pollOpen`: the Date poll is open, so the Dates can be set and the Slots edited. `bonusVetoOpen`: the Host
- * may grant a Bonus Veto (#233: the Event has a Lucky Wheel and no reason refuses it), so the action sits in Mehr in every layout but setup.
+ * may grant a Bonus Veto (#233: the Selection mode knows Vetoes, Host pick too since #1049, and no reason refuses it), so the action sits in Mehr in every layout but setup.
  */
 export function dockLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoOpen: boolean }): DockLayout {
   const layout = withUncover(stateLayout(state, open), state)

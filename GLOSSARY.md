@@ -173,7 +173,7 @@ The Selection mode in which the Host spins a wheel of games from the Game pool; 
 _Avoid_: Wheel of fortune, roulette, random pick
 
 **Host pick**:
-The Selection mode in which the Host sets every next game (UI: Host-Wahl).
+The Selection mode in which the Host sets every next game; with a Veto allowance above zero a Party can veto it (UI: Host-Wahl).
 _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 
 **Hidden wheel**:
@@ -201,8 +201,12 @@ The game's YouTube excerpt that every device plays from the same second, for the
 _Avoid_: Trailer, preview, video
 
 **Veto allowance**:
-The number of Vetoes each Party has for the whole Event, the same for every Party and set by the Host; Bonus Vetoes come on top. Until the first Session starts only the Host knows the number.
+The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers.
 _Avoid_: Vetoes per player, veto budget
+
+**Handicap**:
+An Event setting under which each Party has its own Veto allowance, which the Host can change until the Finish (UI: Handicap).
+_Avoid_: Advantage, penalty, head start, uneven Vetoes
 
 **Bonus Veto**:
 A Veto the Host grants one Party on top of the Veto allowance. The Host never takes a Veto away.

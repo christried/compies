@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import type { EventView } from '~~/shared/event'
 import { reducedMotion } from '~/utils/common/motion'
-import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows } from '~/utils/event/stage-smoke'
+import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows, type SmokeInput } from '~/utils/event/stage-smoke'
 
 // The smoke behind the Event page's stage (#675, note 19-rauch-auf-der-buehne, option 1b „Aufsteigend“): five soft colour clouds that drift up
 // over the shell's paper (the Hell dot grid, Dunkel's stage fog) and under every card. It is decoration: `aria-hidden`, no pointer, no text.
@@ -10,7 +9,7 @@ import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows } from '~/utils/ev
 // message or timer on the server). The layer is fixed over the visible stage, under the header and left of the panel: the page scrolls as a
 // document, so an absolute layer would be page-tall and scroll away.
 const props = defineProps<{
-  view: Pick<EventView, 'wheel' | 'coin' | 'ceremony'>
+  view: SmokeInput
   serverNow: () => number
   /** The Clip shows on this device (`clipOpen && data.clip`): the smoke dims to half and drifts at half speed until it is closed. */
   clipShown: boolean

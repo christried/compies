@@ -8,7 +8,7 @@ import type { Place } from './board'
 /**
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
  * which adds every type the Release writes (0.7: the six after `team_size_changed`, migration 0016, #226; 0.8: the three at the end,
- * migration 0022, #273).
+ * migration 0022, #273; 0.28: `vetoes_changed`, migration 0050, #1051).
  */
 export const ACTIVITY_TYPES = [
   'member_joined',
@@ -33,6 +33,7 @@ export const ACTIVITY_TYPES = [
   'result_corrected',
   'event_finished',
   'member_removed',
+  'vetoes_changed',
 ] as const
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
@@ -53,11 +54,11 @@ export type InstantActivityType = (typeof INSTANT_ACTIVITY_TYPES)[number]
 export type TeamNames = Record<string, string | null>
 
 /**
- * The entry types whose sentence names a team, and so store its Team name (#440). `recordActivity` demands `teamNames` for exactly
+ * The entry types whose sentence may name a team, and so store its Team name (#440). `recordActivity` demands `teamNames` for exactly
  * these. `result_corrected` is not one: its params hold no team position and its sentence names none. A test keeps this list in
  * step with `ACTIVITY_NAMES`.
  */
-export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished'] as const satisfies readonly ActivityType[]
+export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed'] as const satisfies readonly ActivityType[]
 export type TeamNamingType = (typeof TEAM_NAMING_TYPES)[number]
 
 /** An instant in the params: an ISO string, built from a `Date` by `isoInstant` (the stored rows already hold these). */
@@ -92,6 +93,16 @@ export type ParamRules<D> = { [T in keyof D]: ParamsSafe<D[T]> extends true ? D[
 export type CheckedParams<D extends ParamRules<D>> = D
 
 /**
+ * What a save changed of the Vetoes (#1051): whether a Handicap is on after it, and each Party whose number changed with its number now. It lives
+ * here, with the params it shapes, and `shared/settings.ts` imports it: the realtime Worker imports this file, and must not reach `settings.ts`
+ * and what that imports (the deploy workflow lists the Worker's shared files).
+ */
+export interface VetoChange {
+  handicap: boolean
+  parties: { team: number, vetoes: number }[]
+}
+
+/**
  * The params of each entry type. Instants are `IsoInstant`; `number` is the number the Session was shown with; `team` is
  * the team's position (a Party's team number). A drawn game's id is fine here: 0.7-04 makes its entry readable only from
  * the stop instant on. `teamNames` (#440, TEAM_NAMING_TYPES): every entry that names a team stores the Team name that team had
@@ -124,6 +135,10 @@ export type ActivityParams = CheckedParams<{
   event_finished: { winners: number[], teamNames?: TeamNames }
   // 0.22 (#697): the Host removed a Member; `userId` is the removed User. No `teamNames`: the sentence names no team.
   member_removed: { userId: string }
+  // 0.28 (#1051): the Host changed the Vetoes after the first start. `handicap`: whether a Handicap is on after the save; `parties`: each Party whose
+  // number changed, with its number now, ascending by team (empty when only the Handicap's switch changed). The sentence names the Party only when
+  // exactly one changed, so `teamNames` holds that one or none.
+  vetoes_changed: VetoChange & { teamNames?: TeamNames }
 }>
 
 /**
@@ -148,6 +163,8 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
   event_finished: { teams: params => params.winners },
   // The removed User may be no Member any more; the feed's read resolves their name from `users` (#697).
   member_removed: { people: params => [params.userId] },
+  // Changed Vetoes name their Party only when exactly one Party's number changed (#1051).
+  vetoes_changed: { teams: params => (params.parties.length === 1 ? [params.parties[0]!.team] : []) },
 }
 
 /** The User ids an entry's params name (ACTIVITY_NAMES), for one entry of this type. */
