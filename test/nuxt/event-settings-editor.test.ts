@@ -253,6 +253,24 @@ describe('the settings editor', () => {
     expect(shownToasts().map(toast => toast.text)).toContain('Gespeichert.')
   })
 
+  // The Handicap (#1050): in the settings each team shows its Team name, and the save sends each team's number.
+  it('names each team of the Handicap by its Team name and saves each team\'s number', async () => {
+    const teams: BoardTeam[] = [{ position: 1, name: 'Die Kekse' }, { position: 2, name: null }]
+    const { slug, patched } = setUp({ settings: { ...wheel, teamCount: 2 }, teams, pool: [kart] })
+    const page = await mountEditor(slug)
+    await goTo(page, 'Auswahlmodus')
+
+    await page.findAll('[role="switch"]').find(sw => sw.text().includes('Handicap'))!.trigger('click')
+    expect(page.findAll('[data-team-vetoes] [data-team-name]').map(name => name.text())).toEqual(['Die Kekse', 'Team Orange'])
+    await button(page, 'Vetos für Die Kekse: mehr').trigger('click')
+    await goTo(page, 'Spielepool')
+    await settle(page)
+    await cta(page).trigger('click')
+
+    await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
+    expect(patched).toHaveBeenCalledWith({ settings: { ...wheel, teamCount: 2, handicap: [3, 2] }, pool: [kart.id] })
+  })
+
   // The Event page shows the saved settings at once: the save refreshes the Event's read by its shared key, so the
   // page does not wait for its next 15 s poll (#174). The page's own summary is checked, not the editor's step.
   it('shows the saved settings on the Event page at once, without waiting for the poll', async () => {
