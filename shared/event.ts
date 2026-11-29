@@ -7,7 +7,7 @@ import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
 import type { NotesDoc } from './notes-doc'
 import type { UncoverRejection } from './uncover'
-import type { BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, ResultView, RoundView, SetGameView, StandingView, WheelView } from './stage'
+import type { BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
 
 // Event limits shared by the create form and the server (#1 § Domain rules).
 
@@ -178,8 +178,8 @@ export interface EventView {
   }
   /** The Event's settings (#144); null for an Event from before 1.3 that was never set up. Members get them too, but the Veto allowance is the Host's until the first Session starts (#453): then it is null here. */
   settings: EventSettings | null
-  /** Whether the Veto allowance is kept from this viewer (#453): true for every Member but the Host of a Lucky Wheel Event until its first
-   *  Session starts. Then `settings.vetoAllowance` is null and no other field carries the number. False under Host pick (there is no allowance). */
+  /** Whether the Veto allowance is kept from this viewer (#453): true for every Member but the Host until the Event's first Session starts,
+   *  under the Lucky Wheel and Host pick alike (#816). Then `settings.vetoAllowance` is null and no other field carries the number. */
   vetoAllowanceHidden: boolean
   /** The lowest Team size and Veto allowance the settings editor offers (#147). Only the Host gets them; null for every other Member. */
   settingsFloors: SettingsFloors | null
@@ -234,6 +234,11 @@ export interface EventView {
   /** The Lucky Wheel (#229): in a running Session of a Lucky Wheel Event, else null. */
   wheel: WheelView | null
   /**
+   * The Vetoes of the stage (#231, #816): each Party's Vetoes left, the viewer's own Party and the Veto window's draw, in a running Session of an
+   * Event whose Selection mode knows Vetoes, the Lucky Wheel and Host pick alike; null otherwise. On a Lucky Wheel Event it is `wheel.vetoes`.
+   */
+  vetoes: VetoView | null
+  /**
    * Whether the Host has uncovered the Hidden wheel (#957): from then on it is a visible wheel for everyone (`wheelHidden` in shared/uncover.ts), while
    * `settings.hiddenWheel` keeps the setting. The same for every Member; false for an Event whose wheel was never uncovered.
    */
@@ -257,7 +262,7 @@ export interface EventView {
   ceremony: CeremonyView | null
   /** Whether the Award ceremony has been started at least once (#445): the finished page shows its result only from then on. The same for every Member; false before the Finish. */
   ceremonyShown: boolean
-  /** The Bonus Vetoes (#233): the Host gets them while the Event has a Lucky Wheel; null for everyone else and without the wheel. */
+  /** The Bonus Vetoes (#233): the Host gets them while the Event's Selection mode knows Vetoes (#816: Host pick too); null for everyone else. */
   bonusVetoes: BonusVetoView | null
   /** The Best slot, or null when no future Slot has a yes or maybe Vote. */
   bestSlotId: string | null

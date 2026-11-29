@@ -56,7 +56,7 @@ describe('Bonus Vetoes (#233)', () => {
 
   /**
    * A Running Session (or only an Event, with `started: false`) of a Lucky Wheel Event, or of a Host pick one with `mode`: one Player in
-   * each of two Parties, four games in the Game pool, the Veto allowance `allowance` (Lucky Wheel only).
+   * each of two Parties, four games in the Game pool, the Veto allowance `allowance`.
    */
   async function event({ mode = 'lucky_wheel', allowance = 1, started = true }: { mode?: 'lucky_wheel' | 'admin_pick', allowance?: number, started?: boolean } = {}) {
     const make = started ? startRunningEvent : setUpEvent
@@ -66,7 +66,7 @@ describe('Bonus Vetoes (#233)', () => {
       seats: started ? [['one', 1], ['two', 2]] : [],
       sessions: 1,
       confirmed: started ? 1 : 0,
-      settings: { teamSize: 1, selectionMode: mode, vetoAllowance: mode === 'lucky_wheel' ? allowance : null },
+      settings: { teamSize: 1, selectionMode: mode, vetoAllowance: allowance },
       games: ['Halo', 'Kart', 'Dart', 'Uno'].map(name => ({ key: name, values: { name }, pool: true })),
     })
     return { slug: ev.slug, eventId: ev.eventId, hostCookie: ev.host.cookie, one: ev.players.one.cookie, two: ev.players.two.cookie }
@@ -94,12 +94,12 @@ describe('Bonus Vetoes (#233)', () => {
     expect(await bonusRows(party)).toEqual([])
   })
 
-  it('is the Lucky Wheel only: under Host pick the grant is refused with no_wheel', async () => {
-    const party = await event({ mode: 'admin_pick' })
+  it('is granted under Host pick too (#816)', async () => {
+    const party = await event({ mode: 'admin_pick', allowance: 0 })
 
-    expect(await errorOf(await grant(party, 1))).toEqual({ status: 409, code: 'no_wheel' })
-    expect(await bonusRows(party)).toEqual([])
-    expect((await read(party)).bonusVetoes).toBeNull()
+    expect((await grant(party, 1)).status).toBe(200)
+    expect(await bonusRows(party)).toHaveLength(1)
+    expect((await read(party)).bonusVetoes).toEqual({ granted: [1, 0], rejection: null })
   })
 
   it('answers a team the Event does not have, or a body without one, with invalid_value', async () => {
@@ -176,11 +176,11 @@ describe('Bonus Vetoes (#233)', () => {
     expect((await read(party, party.one)).bonusVetoes).toBeNull()
   })
 
-  it('shows the Host no Bonus Veto without a Lucky Wheel, and the Parties of a Lucky Wheel Event before its first Session starts too', async () => {
+  it('shows the Host the Bonus Vetoes under Host pick (#816), and the Parties of a Lucky Wheel Event before its first Session starts too', async () => {
     const adminPick = await event({ mode: 'admin_pick' })
     const unstarted = await event({ started: false })
 
-    expect((await read(adminPick)).bonusVetoes).toBeNull()
+    expect((await read(adminPick)).bonusVetoes).toEqual({ granted: [0, 0], rejection: null })
     expect((await read(unstarted)).bonusVetoes).toEqual({ granted: [0, 0], rejection: null })
   })
 })

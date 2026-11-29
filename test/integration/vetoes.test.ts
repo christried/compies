@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { activity, bonusVetoes, draws, games, rounds, vetoes } from '../../server/db/schema'
+import { activity, bonusVetoes, draws, events, games, rounds, vetoes } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import type { EventView } from '../../shared/event'
@@ -67,13 +67,13 @@ describe('Vetoes', () => {
   /**
    * A Running Session of a Lucky Wheel Event with two Parties of two (One and Two in team 1, Three and Four in team 2), a Member
    * who took no seat and one on the Stands, an outsider who is no Member, and four games in the Game pool. The Veto allowance is
-   * `allowance` per Party, the Game count `gameCount`.
+   * `allowance` per Party, the Game count `gameCount`, the Selection mode `mode` (#816: Host pick has Vetoes too).
    */
-  async function running({ allowance = 2, gameCount = 10, hiddenWheel = false, clip = {} }: { allowance?: number, gameCount?: number, hiddenWheel?: boolean, clip?: { youtubeId?: string, clipStart?: number, clipLength?: number } } = {}) {
+  async function running({ allowance = 2, gameCount = 10, hiddenWheel = false, clip = {}, mode = 'lucky_wheel' }: { allowance?: number, gameCount?: number, hiddenWheel?: boolean, clip?: { youtubeId?: string, clipStart?: number, clipLength?: number }, mode?: 'lucky_wheel' | 'admin_pick' } = {}) {
     const event = await startRunningEvent(rig, {
       host, players: people, outsiders: { outsider },
       seats: [['one', 1], ['two', 1], ['three', 2], ['four', 2], ['stands', 'stands']] as const,
-      settings: { teamSize: 2, gameCount, selectionMode: 'lucky_wheel', vetoAllowance: allowance, hiddenWheel },
+      settings: { teamSize: 2, gameCount, selectionMode: mode, vetoAllowance: allowance, ...(mode === 'lucky_wheel' ? { hiddenWheel } : {}) },
       quiet: 'room-and-feed',
       games: [
         { key: 'halo', pool: true, values: { ...clip, name: 'Halo', priceCents: 1999, priceSource: 'steam', priceCheckedAt: new Date('2026-11-03T10:00:00.000Z') } },
@@ -561,6 +561,98 @@ describe('Vetoes', () => {
       expect(view.pool).toBeNull()
       for (const name of ['Kart', 'Dart', 'Uno']) expect(text).not.toContain(name)
       for (const game of party.games.slice(1)) expect(text).not.toContain(game.id)
+    })
+  })
+
+  describe('under Host pick (#816)', () => {
+    const hostPick = (options: { allowance?: number, gameCount?: number } = {}) => running({ ...options, mode: 'admin_pick' })
+    const grant = (party: Party, team: number) => send('POST', `/api/e/${party.slug}/bonus-vetoes`, party.hostCookie, { team })
+
+    /** Sets a game with „Veto erlauben“ and answers the Round and its open draw. */
+    async function setWithVeto(party: Party, gameId = party.games[0]!.id) {
+      const response = await set(party, gameId, true)
+      expect(response.status).toBe(200)
+      const { roundId } = await response.json() as { roundId: string }
+      const [row] = (await drawRows()).filter(draw => draw.roundId === roundId && draw.outcome === null)
+      return { roundId, drawId: row?.id, gameId }
+    }
+
+    it('opens the Veto window for a game set with a Veto allowed: the Round waits, a Player reads the window and may cast', async () => {
+      const party = await hostPick({ allowance: 1 })
+
+      const { roundId, drawId, gameId } = await setWithVeto(party)
+
+      expect(await roundRows(party)).toMatchObject([{ id: roundId, gameId: null, setAt: null }])
+      expect(await drawRows()).toMatchObject([{ kind: 'set', gameId, stopAt: new Date(T0), vetoEndsAt: new Date(iso(WINDOW_MS)), outcome: null }])
+      const view = await read(party, party.cookies.one)
+      expect(view.wheel).toBeNull()
+      expect(view.vetoes).toMatchObject({ left: [1, 1], own: { team: 1, cast: false, rejection: null }, draw: { drawId, kind: 'set', game: { id: gameId, name: 'Halo' } } })
+      expect((await read(party)).roundBeingDrawn).toBe(true)
+      expect((await cast(party, drawId!, party.cookies.one)).status).toBe(200)
+    })
+
+    it('settles the Draw as vetoed when a Party casts: the game leaves the Game pool and the Host sets another into the same Round', async () => {
+      const party = await hostPick({ allowance: 1, gameCount: 1 })
+      const { roundId, drawId, gameId } = await setWithVeto(party)
+      expect((await cast(party, drawId!, party.cookies.three)).status).toBe(200)
+
+      clock.advance(WINDOW_MS)
+      const view = await read(party)
+
+      expect(await drawRows()).toMatchObject([{ outcome: 'vetoed', settledAt: new Date(iso(WINDOW_MS)) }])
+      expect(view.setGame).toMatchObject({ rejection: null, respin: true })
+      expect(view.setGame!.left).not.toContain(gameId)
+      expect(view.setGame!.left).toHaveLength(3)
+      expect(view.vetoes).toMatchObject({ left: [1, 0], revealed: [{ team: 2 }] })
+
+      const again = await set(party, party.games[1]!.id)
+      expect(again.status).toBe(200)
+      expect(await again.json()).toEqual({ roundId })
+      expect(await roundRows(party)).toMatchObject([{ id: roundId, gameId: party.games[1]!.id }])
+    })
+
+    it('opens no window when no Party has a Veto left: the game is set at once, the switch on or not', async () => {
+      const party = await hostPick({ allowance: 0 })
+
+      expect((await set(party, party.games[0]!.id, true)).status).toBe(200)
+
+      expect(await drawRows()).toMatchObject([{ kind: 'set', vetoEndsAt: null, outcome: 'set' }])
+      expect(await roundRows(party)).toMatchObject([{ gameId: party.games[0]!.id }])
+      expect((await read(party, party.cookies.one)).vetoes).toMatchObject({ left: [0, 0], draw: null })
+    })
+
+    it('grants a Bonus Veto, and the Party uses it on a set game though the allowance is 0', async () => {
+      const party = await hostPick({ allowance: 0 })
+
+      expect((await grant(party, 2)).status).toBe(200)
+      expect((await read(party)).bonusVetoes).toEqual({ granted: [0, 1], rejection: null })
+      const { drawId } = await setWithVeto(party)
+
+      expect(drawId).toBeDefined()
+      expect(await errorOf(await cast(party, drawId!, party.cookies.one))).toEqual({ status: 409, code: 'no_vetoes_left' })
+      expect((await cast(party, drawId!, party.cookies.three)).status).toBe(200)
+      clock.advance(WINDOW_MS)
+      expect((await read(party, party.cookies.four)).vetoes).toMatchObject({ left: [0, 0], revealed: [{ team: 2 }] })
+      expect(await drawRows()).toMatchObject([{ outcome: 'vetoed' }])
+    })
+
+    it('plays an Event from before 0.28 without Vetoes: no number stored reads as 0, and a Veto allowed opens no window', async () => {
+      const party = await hostPick({ allowance: 2 })
+      await testDb.db.update(events).set({ vetoAllowance: null }).where(eq(events.id, party.eventId))
+
+      expect((await set(party, party.games[0]!.id, true)).status).toBe(200)
+
+      expect(await drawRows()).toMatchObject([{ kind: 'set', vetoEndsAt: null, outcome: 'set' }])
+      const view = await read(party)
+      expect(view.settings).toMatchObject({ selectionMode: 'admin_pick', vetoAllowance: 0 })
+      expect(view.vetoes).toMatchObject({ left: [0, 0], draw: null })
+    })
+
+    it('counts the Vetoes left in the Host\'s pool warning', async () => {
+      // Four games in the pool, Game count 2, one Veto per Party: 2 + 2 needed.
+      expect((await read(await hostPick({ allowance: 1, gameCount: 2 }))).setGame!.poolWarning).toBeNull()
+      await resetDatabase(testDb.db)
+      expect((await read(await hostPick({ allowance: 2, gameCount: 2 }))).setGame!.poolWarning).toEqual({ needed: 6, have: 4 })
     })
   })
 

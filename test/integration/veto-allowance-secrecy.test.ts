@@ -76,7 +76,7 @@ describe('the Veto allowance is hidden until the Event starts (#453)', () => {
       seats: confirmed === 0 ? [] : [['one', 1], ['two', 2]],
       sessions,
       confirmed,
-      settings: { teamSize: 1, selectionMode: mode, vetoAllowance: mode === 'lucky_wheel' ? ALLOWANCE : null },
+      settings: { teamSize: 1, selectionMode: mode, vetoAllowance: ALLOWANCE },
     })
     return { ...made, hostCookie: made.host.cookie, one: made.players.one.cookie, fan: made.players.fan.cookie }
   }
@@ -148,11 +148,12 @@ describe('the Veto allowance is hidden until the Event starts (#453)', () => {
     await expectKnown(party, party.hostCookie)
   })
 
-  it('has no allowance to hide under Host pick, before and after the start', async () => {
+  it('hides the allowance under Host pick too, until the first Session starts (#816)', async () => {
     const party = await event({ mode: 'admin_pick' })
-    await expectKnown(party, party.one, null)
+    await expectHidden(party, party.one)
+    await expectKnown(party, party.hostCookie)
     await hostStartsSession(rig, party)
-    await expectKnown(party, party.one, null)
+    await expectKnown(party, party.one)
   })
 
   it('has nothing to hide in an Event that is not set up', async () => {

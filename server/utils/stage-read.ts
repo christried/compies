@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { games } from '../db/schema'
 import { WHEEL_UNKNOWN } from '../domain/wheel'
 import { drawGameKnown, windowEnded } from '../../shared/draw-timeline'
@@ -9,7 +9,7 @@ import type { BonusVetoView, FinishedWheelView, ResultView, RoundView, VetoView,
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
 import { pointsForPlace } from '../../shared/results'
-import { eventHasWheel } from '../../shared/settings'
+import { eventHasWheel, eventKnowsVetoes } from '../../shared/settings'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
 import {
@@ -78,16 +78,17 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
 export type StageFields = UnionToIntersection<Awaited<ReturnType<(typeof stageSections)[number]>>>
 
 /**
- * The parts the stage and the floors need on top of READ_PARTS for this viewer (#416): nothing for a Member who does not see the wheel
+ * The parts the stage and the floors need on top of READ_PARTS for this viewer (#416): nothing for a Member who sees no Vetoes
  * (roundsSection reads and returns the open Rounds only), the Vetoes and the Game pool for the Host (the floors count the Vetoes, the games left
- * come from the pool), and the Bonus Vetoes with them on a Lucky Wheel Event; the same for a Member of a Lucky Wheel Event with a Running Session. A
- * Member of a finished Event whose wheel was uncovered reads the Game pool for its wheel (finishedWheelSection, #1031).
+ * come from the pool), and the Bonus Vetoes with them in a Selection mode that knows Vetoes (#816: the Lucky Wheel and Host pick); the same for a
+ * Member of such an Event with a Running Session. A Member of a finished Event whose wheel was uncovered reads the Game pool for its wheel
+ * (finishedWheelSection, #1031).
  */
 export function stageParts(state: ReadState, viewer: Viewer): StatePart[] {
-  const lucky = eventHasWheel(state.settings)
-  const onWheel = lucky && runningOf(state.sessions) !== undefined
-  if (!viewer.isHost && !onWheel) return finishedWheelShown(state) ? ['pool'] : []
-  return lucky ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
+  const withVetoes = eventKnowsVetoes(state.settings)
+  const onStage = withVetoes && runningOf(state.sessions) !== undefined
+  if (!viewer.isHost && !onStage) return finishedWheelShown(state) ? ['pool'] : []
+  return withVetoes ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
 }
 
 /** A state that lacks a part the viewer needs: the handler did not read `stageParts` (a bug, not a request's fault). */
@@ -100,34 +101,60 @@ function lacking(parts: string): never {
  * every Member from the moment it is set, with the Pool preview off and under a Hidden wheel alike, and its Game notes are
  * the Host's alone (decided 2026-11-01). Nothing else about the pools reaches a Member through here. A Round that is being drawn
  * is not listed: its game is not known yet; the read settles a draw that is due before this runs (settleBeforeRead, #229).
- * The Lucky Wheel (#229) comes with them, since it reads the same draws and the games left. The Host's reasons are the state's rules
+ * The Lucky Wheel (#229) comes with them, since it reads the same draws and the games left, and the Vetoes (`vetoes`, #816) in every Selection
+ * mode that knows them: on a Lucky Wheel Event the wheel's own, under Host pick a view of their own. The Host's reasons are the state's rules
  * (setReason, spinReason), the ones the routes enforce.
  */
-export async function roundsSection({ db, state, viewer, now }: StageContext): Promise<Pick<EventView, 'rounds' | 'setGame' | 'wheel' | 'roundBeingDrawn' | 'bonusVetoes'>> {
+export async function roundsSection({ db, state, viewer, now }: StageContext): Promise<Pick<EventView, 'rounds' | 'setGame' | 'wheel' | 'vetoes' | 'roundBeingDrawn' | 'bonusVetoes'>> {
   const roundRows = roundRowsOf(state)
   const open: RoundView[] = state.rounds.flatMap(({ round, game }) => (isOpen(round) && game
     ? [{ id: round.id, startedAt: round.startedAt.toISOString(), setAt: round.setAt!.toISOString(), game: roundGameView(game), ...(viewer.isHost && game.notes ? { notes: game.notes } : {}) }]
     : []))
   const { settings } = state
   const lucky = eventHasWheel(settings)
-  const onWheel = lucky && runningOf(state.sessions) !== undefined
-  if (!viewer.isHost && !onWheel) return { rounds: open, setGame: null, wheel: null, roundBeingDrawn: false, bonusVetoes: null }
+  const running = runningOf(state.sessions) !== undefined
+  const onStage = eventKnowsVetoes(settings) && running
+  if (!viewer.isHost && !onStage) return { rounds: open, setGame: null, wheel: null, vetoes: null, roundBeingDrawn: false, bonusVetoes: null }
   if (!hasParts(state, ['vetoes', 'pool'])) return lacking('the Vetoes and the Game pool')
-  const withBonus = lucky ? (hasParts(state, ['bonus']) ? state : lacking('the Bonus Vetoes')) : null
+  const withBonus = eventKnowsVetoes(settings) ? (hasParts(state, ['bonus']) ? state : lacking('the Bonus Vetoes')) : null
   const draws = state.draws
   const left = gamesLeftOf(state)
   // Another Party's cast on a draw whose window still runs does not exist for this viewer (knownVetoRows, shared with the pool warning): the
   // Vetoes left a viewer reads are counted from the casts they may know, never from vetoesLeftOf, which counts the sealed ones (CODING_STANDARDS § Secrecy).
   const vetoesLeft = withBonus ? vetoesLeftCounting(withBonus, knownVetoRows(withBonus.vetoes, draws, partyOf(state, viewer.id), now)) : null
+  const wheel = withBonus && vetoesLeft && lucky && running ? await wheelView(db, withBonus, viewer, now, wheelHiddenOf(state), left, vetoesLeft) : null
+  const vetoes = wheel ? wheel.vetoes : withBonus && vetoesLeft && running ? await stageVetoView(db, withBonus, viewer, now, vetoesLeft) : null
   return {
     rounds: open,
     roundBeingDrawn: viewer.isHost && roundBeingDrawnOf(state),
     setGame: viewer.isHost
-      ? { rejection: setReason(state, true), spinRejection: spinReason(state, true), respin: roundRows.some(round => waitsForRespin(round, draws)), left, poolWarning: poolWarningOf(state, viewer, vetoesLeft, left) }
+      ? { rejection: setReason(state, true), spinRejection: spinReason(state, true), respin: roundRows.some(round => waitsForRespin(round, draws)), left, poolWarning: poolWarningOf(state, viewer, vetoesLeft ?? [], left) }
       : null,
-    wheel: settings !== null && withBonus && vetoesLeft && onWheel ? await wheelView(db, withBonus, viewer, now, wheelHiddenOf(state), left, vetoesLeft) : null,
+    wheel,
+    vetoes,
     bonusVetoes: withBonus && viewer.isHost ? bonusVetoView(withBonus) : null,
   }
+}
+
+/** The Event's draws, latest commit first (ties by id): the first is the Event's latest draw, the one a Veto window belongs to (#232). */
+function latestFirstOf(draws: readonly DrawRow[]): DrawRow[] {
+  return [...draws].sort((a, b) => b.committedAt.getTime() - a.committedAt.getTime() || (a.id < b.id ? 1 : -1))
+}
+
+/** The Veto window's draw (#232): the Event's latest draw of any kind, while it has a window. */
+function windowDrawOf(latestFirst: readonly DrawRow[]): DrawRow | undefined {
+  return latestFirst[0]?.vetoEndsAt ? latestFirst[0] : undefined
+}
+
+/**
+ * The Vetoes of a running Session without a wheel (#816, Host pick): the same view the wheel carries (vetoView), its window's game read on its own,
+ * only once the viewer may know it (drawGameKnown: a set game from its set instant on).
+ */
+async function stageVetoView(db: Db, state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Viewer, now: Date, vetoesLeft: number[]): Promise<VetoView> {
+  const windowDraw = windowDrawOf(latestFirstOf(state.draws))
+  const known = windowDraw !== undefined && drawGameKnown({ isHost: viewer.isHost, draw: windowDraw, now })
+  const [game] = windowDraw && known ? await db.select().from(games).where(eq(games.id, windowDraw.gameId)) : []
+  return vetoView(state, viewer, now, windowDraw, known, game ? roundGameView(game) : null, vetoesLeft)
 }
 
 /**
@@ -165,7 +192,7 @@ export async function resultsSection({ state, viewer, now }: { state: EventState
 }
 
 /**
- * The Vetoes of the Lucky Wheel for one viewer (#231, spec #218 § Vetoes: sealed until the end of the window). A Veto cast on a
+ * The Vetoes for one viewer (#231, spec #218 § Vetoes: sealed until the end of the window), on the wheel and under Host pick (#816). A Veto cast on a
  * draw whose window still runs is the casting Party's own business: it counts toward `left` and shows as cast only for that
  * Party's Players. From `vetoEndsAt` on (the draw is settled by then, settleBeforeRead) every Party's Vetoes count and the
  * Vetoes of the window's draw are listed by Party. Which Player cast one never leaves the server (#355). The Stands, and a Host outside the teams, get no own part.
@@ -195,10 +222,10 @@ function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Vie
 /**
  * The Host's pool warning (#234, spec #218 § Pool warning): the games left against the games the Host may still need. The Vetoes count
  * as the Host may know them (`vetoesLeft`, counted from knownVetoRows): a Veto cast on a draw whose window still runs counts only when the Host plays in that
- * Party, so the warning does not flip when someone casts a sealed Veto. Under Host pick the Vetoes part drops out (`vetoesLeft` null). Only the Host reads it,
+ * Party, so the warning does not flip when someone casts a sealed Veto. They count under Host pick too (#816). Only the Host reads it,
  * and only while the Event runs (the setup hint covers the rest).
  */
-function poolWarningOf(state: EventState<'rounds'>, viewer: Viewer, vetoesLeft: number[] | null, left: readonly string[]): PoolWarning | null {
+function poolWarningOf(state: EventState<'rounds'>, viewer: Viewer, vetoesLeft: readonly number[], left: readonly string[]): PoolWarning | null {
   const { settings, draws } = state
   if (!viewer.isHost || state.eventRow.phase !== 'running' || settings === null) return null
   const roundRows = roundRowsOf(state)
@@ -219,10 +246,9 @@ function poolWarningOf(state: EventState<'rounds'>, viewer: Viewer, vetoesLeft: 
  */
 async function wheelView(db: Db, state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Viewer, now: Date, hidden: boolean, left: readonly string[], vetoesLeft: number[]): Promise<WheelView> {
   const { draws } = state
-  const latestFirst = [...draws].sort((a, b) => b.committedAt.getTime() - a.committedAt.getTime() || (a.id < b.id ? 1 : -1))
+  const latestFirst = latestFirstOf(draws)
   const spin = latestFirst.find(draw => draw.kind === 'spin')
-  // The Veto window's draw (#232): the latest draw of any kind, when it has a window.
-  const windowDraw = latestFirst[0]?.vetoEndsAt ? latestFirst[0] : undefined
+  const windowDraw = windowDrawOf(latestFirst)
   const spinKnown = spin !== undefined && drawGameKnown({ isHost: viewer.isHost, draw: spin, now })
   const sees = viewer.isHost || !hidden
   const ids = new Set<string>()
@@ -326,9 +352,9 @@ export async function ceremonySection({ eventRow, state }: StageContext): Promis
 
 /**
  * The Bonus Vetoes (#233, spec #218 § Bonus Vetoes): the Host gets how many each Party has, and the Event-level reason it cannot grant
- * one now, while the Event has a Lucky Wheel (the caller asks only then). Null for every other viewer, and for an Event without the wheel or without settings.
+ * one now, while the Event's Selection mode knows Vetoes (#816: Host pick too; the caller asks only then). Null for every other viewer, and for an Event without settings.
  */
 function bonusVetoView(state: EventState<'bonus'>): BonusVetoView | null {
-  if (state.settings === null || !eventHasWheel(state.settings)) return null
+  if (!eventKnowsVetoes(state.settings)) return null
   return { granted: bonusCountsOf(state), rejection: bonusVetoReason(state, true, null) }
 }
