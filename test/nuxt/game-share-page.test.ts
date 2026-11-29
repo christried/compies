@@ -162,7 +162,7 @@ describe('the Game share\'s page in its other states (#1045)', () => {
 
     const page = await mountSuspended(SharePage, { route: ROUTE })
 
-    await vi.waitFor(() => expect(page.get('[role="status"]').text()).toContain('Spiele aus einem geteilten Link holen sich nur Hosts.'))
+    await vi.waitFor(() => expect(page.get('[role="status"]').text()).toBe('Spiele aus einem geteilten Link holen sich nur Leute, die hosten dürfen. Frag die Plattform-Admin, wenn du auch mal ran willst.'))
     expect(page.findAll('li')).toHaveLength(0)
     expect(page.find('header img').exists()).toBe(false)
     expect(page.text()).not.toContain('Zu meiner Bibliothek hinzufügen')
