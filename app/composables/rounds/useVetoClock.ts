@@ -6,7 +6,7 @@ import type { VetoDrawView } from '~~/shared/stage'
  * What open and ended mean is the Draw timeline's (shared/draw-timeline.ts, #414). The inline window (VetoWindow) and the fixed bar
  * (VetoBar) both run on it, on the server ticker (#257) that reads the time every frame until the window's end (04-motion:
  * countdowns render every frame). Before the page has mounted nothing is open or ended, so the server's render and the first client
- * render agree. `draw` is the window's draw (`wheel.vetoes.draw`), null when the latest draw has none. `fraction` runs from 1 at the
+ * render agree. `draw` is the window's draw (`vetoes.draw`, #1049), null when the latest draw has none. `fraction` runs from 1 at the
  * stop to 0 at the end of the Draw's own window. A fixed bar and a window that comes and goes have nothing stable to watch, so the
  * clock does not pause out of view.
  */

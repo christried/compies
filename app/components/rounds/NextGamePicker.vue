@@ -13,8 +13,10 @@ const props = defineProps<{
   pool: PoolGame[]
   /** True while the request runs. */
   busy: boolean
-  /** Whether the Selection mode has Vetoes (a wheel, #232): then the Host decides with a switch whether the Parties may veto the game. */
+  /** Whether some Party has a Veto left (#232, #1049): then the Host decides with a switch whether the Parties may veto the game. */
   vetoSwitch?: boolean
+  /** Whether the switch is on when the sheet opens: under Host pick, where the Veto is the normal case; off under the Lucky Wheel (#1049). */
+  vetoByDefault?: boolean
 }>()
 
 const emit = defineEmits<{ close: [], pick: [gameId: string, vetoAllowed: boolean] }>()
@@ -26,13 +28,13 @@ const user = useAuthUser()
 const library = computed(() => canSeeLibrary(user.value))
 const filters = ref<GameFilters>({ ...NO_FILTERS })
 const chosen = ref<{ id: string, name: string } | null>(null)
-const vetoAllowed = ref(false)
+const vetoAllowed = ref(props.vetoByDefault)
 
-// A sheet that opens again starts with nothing picked and the Veto off.
+// A sheet that opens again starts with nothing picked and the Veto as the mode has it by default.
 watch(() => props.open, (open) => {
   if (open) {
     chosen.value = null
-    vetoAllowed.value = false
+    vetoAllowed.value = props.vetoByDefault
     filters.value = { ...NO_FILTERS }
   }
 })
@@ -131,7 +133,7 @@ const isChosen = (id: string) => chosen.value?.id === id
         <AppButton
           :disabled="chosen === null || busy"
           class="disabled:border-dashed disabled:border-ink-3 disabled:bg-paper-2 disabled:text-ink-3 disabled:shadow-none"
-          @click="chosen && emit('pick', chosen.id, vetoAllowed)"
+          @click="chosen && emit('pick', chosen.id, vetoSwitch && vetoAllowed)"
         >
           {{ t('nextGame.confirm') }}
         </AppButton>

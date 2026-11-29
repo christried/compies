@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { Crown, FerrisWheel, Hand, Lock, Scale, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
-import { vetoAllowanceOf, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
+import { vetoAllowanceOf, withVetoAllowance, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_SELECTION_MODES, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheel, type SelectionMode } from '~~/shared/settings'
 
 // The Selection mode (#145). The Lucky Wheel (Glücksrad) and Host-Wahl are open; the other three are shown as „Bald
-// verfügbar“ on their cards, so the Host knows what is coming (no note under them, #174). With the Lucky Wheel:
-// Pseudo-Games and the Veto allowance, both kept in the draft while Host-Wahl is chosen, and the Veto allowance follows the Team size until the Host sets
-// it (`vetoAllowanceOf`). „Pool vorher zeigen“ (#225) sits in the wheel's box with the Lucky Wheel and in a box of its own
-// with Host-Wahl. The step never blocks. In the settings editor (#147) `locks.reason` locks the mode (the Event
+// verfügbar“ on their cards, so the Host knows what is coming (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
+// kept in the draft while Host-Wahl is chosen. Both modes have „Pool vorher zeigen“ (#225) and the Veto allowance (#1049), each
+// mode its own number (`vetoAllowanceOf`): the Lucky Wheel's follows the Team size until the Host sets it, Host-Wahl's starts at 0.
+// The step never blocks. In the settings editor (#147) `locks.reason` locks the mode (the Event
 // is running; Pseudo-Games, Pool vorher zeigen and the Veto allowance stay open), `locks.drawing` locks Pseudo-Games and the
 // Veto allowance while a game is being drawn (#231), and `locks.floors` keeps the Veto allowance from going below what a Party
 // has spent.
@@ -40,8 +40,9 @@ const veto = computed(() => vetoAllowanceOf(draft.value))
 
 // „Pool vorher zeigen“ (#225) is always off under „Pseudo-Games“. Turning „Pseudo-Games“ on turns it off; turning it off
 // leaves it off until the Host turns it on, so nothing is revealed by surprise (also not a value kept from Host-Wahl).
+const hiddenWheel = computed(() => wheel.value && draft.value.hiddenWheel)
 const poolPreview = computed({
-  get: () => draft.value.poolPreview && !(wheel.value && draft.value.hiddenWheel),
+  get: () => draft.value.poolPreview && !hiddenWheel.value,
   set: (value) => {
     draft.value = { ...draft.value, poolPreview: value }
   },
@@ -69,21 +70,10 @@ function hideWheel(hidden: boolean) {
       :locked-reason="locks?.reason"
       @update:model-value="choose"
     />
-    <div
-      v-if="!wheel"
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
-    >
+    <!-- One box for both modes: „Pseudo-Games“ with the Lucky Wheel only, then „Pool vorher zeigen“, then the Vetoes (#1049). -->
+    <div class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4">
       <ToggleSwitch
-        v-model="poolPreview"
-        :label="t('setup.mode.poolPreview')"
-        :help="t('setup.mode.poolPreviewHelp')"
-      />
-    </div>
-    <div
-      v-else
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
-    >
-      <ToggleSwitch
+        v-if="wheel"
         :model-value="draft.hiddenWheel"
         :label="t('setup.mode.hideWheel')"
         :help="locks?.drawing ?? t('setup.mode.hideWheelHelp')"
@@ -93,8 +83,8 @@ function hideWheel(hidden: boolean) {
       <ToggleSwitch
         v-model="poolPreview"
         :label="t('setup.mode.poolPreview')"
-        :help="draft.hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
-        :disabled="draft.hiddenWheel"
+        :help="hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
+        :disabled="hiddenWheel"
       />
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
@@ -109,7 +99,7 @@ function hideWheel(hidden: boolean) {
           :locked-reason="locks?.drawing"
           :min-reason="vetoMinReason"
           :max-reason="t('setup.mode.vetoesMax')"
-          @update:model-value="draft = { ...draft, vetoAllowance: $event }"
+          @update:model-value="draft = withVetoAllowance(draft, $event)"
         />
       </div>
     </div>

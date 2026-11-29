@@ -412,7 +412,8 @@
       },
       "admin": {
         "title": "Host-Wahl",
-        "how": "Du als Host bestimmst jedes Spiel selbst. Kein Zufall, keine Vetos.",
+        "how": "Du als Host bestimmst jedes Spiel selbst. Ohne Vetos steht jedes Spiel, das du setzt. Gibst du den Parteien Vetos, kann jede Partei ein Spiel, das du setzt, während des Clips und noch 30 Sekunden danach ablehnen. Jede Partei hat gleich viele Vetos für das ganze Event und kann pro Spiel höchstens 1 Veto einlegen. Beim Setzen entscheidest du, ob ein Veto erlaubt ist. Gibt es ein Veto, wählst du neu.",
+        "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "good": "Events mit festem Programm.",
         "warn": "Du kannst übrigens in jedem Modus jederzeit selbst eingreifen und das nächste Spiel setzen."
       },
@@ -1837,6 +1838,7 @@
       "mode": "Auswahl",
       "vetoes": "Vetos",
       "vetoValue": "{n} pro Partei",
+      "vetoNone": "Keine",
       "vetoHidden": "Anzahl erst zum Start",
       "pool": "Pool",
       "poolValue": "{n} Spiel | {n} Spiele",
@@ -1941,7 +1943,7 @@
     "selected": "{name} ist ausgewählt",
     "choose": "Such dir ein Spiel aus.",
     "chosen": "Alle sehen es sofort.",
-    "vetoAllowed": "Vetos erlauben",
+    "vetoAllowed": "Veto erlauben",
     "vetoAllowedHelp": "Die Parteien können das Spiel dann im Veto-Fenster ablehnen.",
     "confirm": "Setzen"
   },

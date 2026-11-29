@@ -74,7 +74,7 @@ export function useHostActions(
     const current = toValue(view)
     if (!current) return []
     const state = hostDockState(current)
-    // The Bonus Veto is in the dock while the Event's read allows one (#233): a Lucky Wheel, and no Event-level reason refuses it.
+    // The Bonus Veto is in the dock while the Event's read allows one (#233): a Selection mode that knows Vetoes (#1049: Host pick too), and no Event-level reason refuses it.
     const layout = dockLayout(state, { pollOpen: toValue(pollOpen), bonusVetoOpen: current.bonusVetoes?.rejection === null })
     /** Runs `run`, or answers the click with the reason as a toast while the rule refuses. */
     const guarded = (reason: string | undefined, run: () => void) => () => (reason ? toast({ tone: 'info', text: reason }) : run())

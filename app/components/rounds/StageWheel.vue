@@ -3,7 +3,7 @@ import { viewWheelHidden } from '~/utils/event/event-page'
 import type { EventView } from '~~/shared/event'
 
 // The wheel block of the Event page (#229, #231, #257): the Lucky Wheel and, while a draw has its Veto window, the window. The page
-// lists the block only when the view has the wheel (eventPageState, #256), so `wheel` is there. The Veto bar (VetoBar) is not in
+// lists the block when the view has the wheel or, under Host pick, a Veto window (#1049); the window reads `vetoes` (#816). The Veto bar (VetoBar) is not in
 // here: it is a fixed layer that must stay outside the page's TransitionGroup, and the window itself never casts a Veto.
 const props = defineProps<{
   view: EventView
@@ -11,12 +11,14 @@ const props = defineProps<{
   serverNow: () => number
 }>()
 
-const wheel = computed(() => props.view.wheel!)
+const wheel = computed(() => props.view.wheel)
+const vetoes = computed(() => props.view.vetoes)
 </script>
 
 <template>
   <div class="flex flex-col gap-[18px] md:gap-[22px]">
     <LuckyWheel
+      v-if="wheel"
       :wheel="wheel"
       :hidden="viewWheelHidden(view)"
       :is-host="view.event.isHost"
@@ -24,8 +26,8 @@ const wheel = computed(() => props.view.wheel!)
       :host-games="view.hostGames"
     />
     <VetoWindow
-      v-if="wheel.vetoes.draw"
-      :wheel="wheel"
+      v-if="vetoes?.draw"
+      :vetoes="vetoes"
       :teams="view.teams"
       :server-now="serverNow"
     />

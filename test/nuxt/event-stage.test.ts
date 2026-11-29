@@ -394,9 +394,13 @@ const spin = (stopOffset: number, withGame: boolean): SpinView => ({
 const vetoes = (draw: { endsOffset: number } | null, revealed: VetoView['revealed']): VetoView => ({
   left: [1, 1], own: null, revealed, draw: draw && { drawId: 'd1', kind: 'spin', stopAt: iso(draw.endsOffset - 60_000), vetoEndsAt: iso(draw.endsOffset), game },
 })
-const wheelView = (wheel: { spin?: SpinView | null, vetoes?: VetoView } | null): Pick<EventView, 'wheel'> => ({
-  wheel: wheel && { count: 3, slices: null, spin: wheel.spin ?? null, vetoes: wheel.vetoes ?? vetoes(null, null) },
-})
+/** A Lucky Wheel Event's read: the wheel, and its Vetoes in `vetoes` too (#816). */
+const wheelView = (wheel: { spin?: SpinView | null, vetoes?: VetoView } | null): Pick<EventView, 'wheel' | 'vetoes'> => {
+  const shown = wheel && { count: 3, slices: null, spin: wheel.spin ?? null, vetoes: wheel.vetoes ?? vetoes(null, null) }
+  return { wheel: shown, vetoes: shown?.vetoes ?? null }
+}
+/** A Host pick Event's read (#1049): the Vetoes, no wheel. */
+const hostPickView = (shown: VetoView): Pick<EventView, 'wheel' | 'vetoes'> => ({ wheel: null, vetoes: shown })
 
 const coinOf = (landOffset: number): NonNullable<EventView['coin']> => ({ id: 'toss-1', side: 'heads', startedAt: iso(landOffset - 2000), landsAt: iso(landOffset) })
 const ceremonyOf = (endOffset: number): NonNullable<EventView['ceremony']> => ({ startsAt: iso(endOffset - 5050), endsAt: iso(endOffset), gag: 'trip' })
@@ -412,6 +416,10 @@ describe('the instants of the stage', () => {
 
   it('has the Veto window\'s end as an instant (#256)', () => {
     expect(instants(wheelView({ vetoes: vetoes({ endsOffset: 2000 }, null) }))).toEqual([NOW + 2000])
+  })
+
+  it('has the Veto window\'s end as an instant under Host pick, without a wheel (#1049)', () => {
+    expect(instants(hostPickView(vetoes({ endsOffset: 2000 }, null)))).toEqual([NOW + 2000])
   })
 
   it('has the coin\'s landing as an instant (#256)', () => {
@@ -451,6 +459,11 @@ describe('a read that still waits for a passed instant', () => {
 
   it('waits for a Veto window whose end has passed but whose Vetoes are not revealed', () => {
     expect(stageUnsettled(wheelView({ vetoes: vetoes({ endsOffset: -1 }, null) }), NOW)).toBe(true)
+  })
+
+  it('waits for a Veto window under Host pick whose end has passed but whose Vetoes are not revealed (#1049)', () => {
+    expect(stageUnsettled(hostPickView(vetoes({ endsOffset: -1 }, null)), NOW)).toBe(true)
+    expect(stageUnsettled(hostPickView(vetoes({ endsOffset: -1 }, [])), NOW)).toBe(false)
   })
 
   it('is settled while the window runs, once the Vetoes are revealed (also none), and without a window', () => {
