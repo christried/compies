@@ -143,7 +143,7 @@ describe('writes after the deletion of an account (#991)', () => {
       const event = await setUpEvent(rig, { host: hostP, players: { doomed: doomedP }, seats: [], outsiders: { late: lateP }, confirmed: 0 })
       return event
     }
-    const countOf = async (table: typeof messages | typeof pollVotes | typeof eventMembers | typeof events | typeof games) => (await counted.select().from(table)).length
+    const countOf = async (table: typeof messages | typeof pollVotes | typeof eventMembers | typeof events | typeof games | typeof gameShares) => (await counted.select().from(table)).length
 
     it('POST /api/me/appearance', async () => {
       const { players } = await world()
