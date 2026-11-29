@@ -72,10 +72,7 @@ async function save(sent: EventDraft) {
     </template>
 
     <div class="mx-auto flex w-full flex-col gap-[18px] px-1">
-      <BackLink
-        :to="eventPath(slug)"
-        :label="t('eventSettings.back')"
-      />
+      <PageBreadcrumb :crumbs="[{ label: view.event.name, to: eventPath(slug), name: true }, { label: t('breadcrumb.settings') }]" />
 
       <NoticeBanner
         v-if="!editable"
