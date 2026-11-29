@@ -2,9 +2,9 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import { kitty, signInAs } from './auth'
-import { clickMenuItem, dialog, openSessionMenu, serve, view, viewWithSessions } from './event-page'
+import { dialog, serve, view, viewWithSessions } from './event-page'
 
-// „In den Kalender“ (#81): the calendar button of a dated Session in the Sessions card (#166) opens the sheet where a Member picks their calendar. Google and
+// „In den Kalender“ (#81): the calendar button of a dated Session in the Sessions card (#166; a Member's menu holds only it, so it is its own button, #872) opens the sheet where a Member picks their calendar. Google and
 // Outlook get the calendar file's title and description, the Date in UTC and an end 7 h later.
 
 /** The query of a link's address, decoded. */
@@ -14,6 +14,14 @@ function query(link: HTMLAnchorElement | undefined) {
 
 function linksIn(root: ParentNode) {
   return [...root.querySelectorAll('a')]
+}
+
+/** Clicks a Member's calendar button and lets Vue run the handler. */
+async function clickCalendar(root: ParentNode, label: string) {
+  const button = root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+  expect(button, label).not.toBeNull()
+  button!.click()
+  await new Promise(resolve => setTimeout(resolve))
 }
 
 describe('the calendar sheet', () => {
@@ -30,7 +38,7 @@ describe('the calendar sheet', () => {
     }))
     const page = await mountSuspended(EventPage, { route: `/e/${slug}` })
 
-    await clickMenuItem(await openSessionMenu(page.element), 'Session in den Kalender')
+    await clickCalendar(page.element, 'Session in den Kalender')
 
     const sheet = dialog()!
     expect(sheet.textContent).toContain('In welchen Kalender?')
@@ -76,7 +84,7 @@ describe('the calendar sheet', () => {
     ], 1, { event: { phase: 'poll' } }))
     const page = await mountSuspended(EventPage, { route: `/e/${slug}` })
 
-    await clickMenuItem(await openSessionMenu(page.element, 1), 'Session 1 in den Kalender')
+    await clickCalendar(page.element, 'Session 1 in den Kalender')
 
     const sheet = dialog()!
     const links = linksIn(sheet)
