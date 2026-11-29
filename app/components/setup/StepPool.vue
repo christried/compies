@@ -56,7 +56,7 @@ const liveWarning = computed(() => props.locks?.poolWarning ?? null)
 // `Last` when a Tie adds the possible last game.
 const HINT_KEYS = {
   vetoes: { one: 'stepper.pool.hintWheelOne', many: 'stepper.pool.hintWheel', oneLast: 'stepper.pool.hintWheelOneLast', manyLast: 'stepper.pool.hintWheelLast' },
-  none: { one: 'stepper.pool.hintAdminOne', many: 'stepper.pool.hintAdmin', oneLast: 'stepper.pool.hintAdminOneLast', manyLast: 'stepper.pool.hintAdminLast' },
+  noVetoes: { one: 'stepper.pool.hintAdminOne', many: 'stepper.pool.hintAdmin', oneLast: 'stepper.pool.hintAdminOneLast', manyLast: 'stepper.pool.hintAdminLast' },
 } as const
 const hintText = computed(() => {
   const numbers = hint.value
@@ -65,7 +65,7 @@ const hintText = computed(() => {
   // count of 1 has its own key. With the Lucky Wheel the vetoes (Veto allowance × at least 2 teams) and the needed
   // games are always plural.
   const one = numbers.games === 1
-  const keys = HINT_KEYS[numbers.vetoes > 0 ? 'vetoes' : 'none']
+  const keys = HINT_KEYS[numbers.vetoes > 0 ? 'vetoes' : 'noVetoes']
   const key = numbers.extra > 0 ? (one ? keys.oneLast : keys.manyLast) : (one ? keys.one : keys.many)
   return t(key, { games: numbers.games, vetoes: numbers.vetoes, needed: numbers.needed, have: numbers.have }, numbers.have)
 })
