@@ -1097,7 +1097,7 @@
     "have": "Hast du schon",
     "take": "Zu meiner Bibliothek hinzufügen ({n})",
     "sharedTitle": "Geteilte Spiele",
-    "noHost": "Spiele aus einem geteilten Link holen sich nur Hosts. Frag den Admin nach dem Hostrecht.",
+    "noHost": "Spiele aus einem geteilten Link holen sich nur Leute, die hosten dürfen. Frag die Plattform-Admin, wenn du auch mal ran willst.",
     "ownText": "Das ist dein eigener Link. So sieht ihn, wer ihn öffnet."
   },
   "eventNotes": {
