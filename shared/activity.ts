@@ -4,6 +4,7 @@
 // string is a Team name under the key `teamNames` (#440, ADR 0016): it is composed from Team words, which every Member sees anyway.
 
 import type { Place } from './board'
+import type { VetoChange } from './settings'
 
 /**
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
@@ -128,7 +129,7 @@ export type ActivityParams = CheckedParams<{
   // 0.28 (#1051): the Host changed the Vetoes after the first start. `handicap`: whether a Handicap is on after the save; `parties`: each Party whose
   // number changed, with its number now, ascending by team (empty when only the Handicap's switch changed). The sentence names the Party only when
   // exactly one changed, so `teamNames` holds that one or none.
-  vetoes_changed: { handicap: boolean, parties: { team: number, vetoes: number }[], teamNames?: TeamNames }
+  vetoes_changed: VetoChange & { teamNames?: TeamNames }
 }>
 
 /**

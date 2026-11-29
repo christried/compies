@@ -132,12 +132,18 @@ export function partyVetoAllowances(settings: Pick<EventSettings, 'teamCount' | 
   return handicapFor(settings.teamCount, settings.vetoAllowance ?? 0, settings.handicap ?? [])
 }
 
+/** What a save changed of the Vetoes (#1051): whether a Handicap is on after it, and each Party whose number changed with its number now. */
+export interface VetoChange {
+  handicap: boolean
+  parties: { team: number, vetoes: number }[]
+}
+
 /**
  * What a save changed of the Vetoes (#1051), for the Activity feed: whether a Handicap is on after it, and each Party whose number changed with its
  * number now, ascending by team. Null when it changed none of them and left the Handicap's switch as it was: the common number under a Handicap is
  * no Party's number, so changing it alone changes no Veto. `before` null (an Event set up for the first time) changes nothing.
  */
-export function changedVetoes(before: EventSettings | null, after: EventSettings): { handicap: boolean, parties: { team: number, vetoes: number }[] } | null {
+export function changedVetoes(before: EventSettings | null, after: EventSettings): VetoChange | null {
   if (before === null) return null
   const was = partyVetoAllowances(before)
   const parties = partyVetoAllowances(after).flatMap((vetoes, index) => (vetoes === was[index] ? [] : [{ team: index + 1, vetoes }]))
@@ -318,14 +324,14 @@ export function parseSettings(input: unknown): Parsed {
 
   // The Handicap (#817): absent or null is off; on, it is one number per team in the allowance's range. A list of another length is malformed, not out of range.
   const { handicap } = input
-  let numbers: number[] | null = null
+  let partyAllowances: number[] | null = null
   if (handicap !== undefined && handicap !== null) {
     if (!Array.isArray(handicap) || handicap.length !== teamCount || !handicap.every(isInt)) return fail('invalid_settings')
     if (handicap.some(value => value < VETO_ALLOWANCE_MIN || value > VETO_ALLOWANCE_MAX)) return fail('veto_allowance_range')
-    numbers = [...handicap]
+    partyAllowances = [...handicap]
   }
   const vetoes = knowsVetoes(selectionMode)
-  return { ok: true, settings: { ...base, hiddenWheel: hidden, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? numbers : null, poolPreview: preview } }
+  return { ok: true, settings: { ...base, hiddenWheel: hidden, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? partyAllowances : null, poolPreview: preview } }
 }
 
 /** The Hidden wheel of a stored row: a null counts as hidden, so a row that lost the value never shows a pool it should hide (N11). */

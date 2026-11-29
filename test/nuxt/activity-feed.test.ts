@@ -6,7 +6,7 @@ import ActivityFeed from '~/components/chat/ActivityFeed.vue'
 import TeamMark from '~/components/common/TeamMark.vue'
 import type { FeedSession } from '~/utils/chat/activity'
 import { formatSlotWhen } from '~/utils/common/berlin-time'
-import type { ActivityEntry, ActivityPage, TeamNames } from '~~/shared/activity'
+import type { ActivityEntry, ActivityPage, ActivityParams, TeamNames } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
 import { GAME_NAME_MAX } from '~~/shared/game'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
@@ -498,7 +498,7 @@ describe('ActivityFeed', () => {
 
   // Changed Vetoes (#1051): one line per save, naming the Party with its mark when exactly one Party's number changed.
   describe('changed Vetoes (#1051)', () => {
-    const changed = (id: string, minutesAgo: number, params: Record<string, unknown>) => entry(id, minutesAgo, { actor: { id: 'u-host', name: 'Hostess' }, type: 'vetoes_changed', params } as Partial<ActivityEntry>)
+    const changed = (id: string, minutesAgo: number, params: ActivityParams['vetoes_changed']) => entry(id, minutesAgo, { actor: { id: 'u-host', name: 'Hostess' }, type: 'vetoes_changed', params })
 
     it('says what changed, in each of its forms, with the number counted', async () => {
       const feed = serveFeed([
