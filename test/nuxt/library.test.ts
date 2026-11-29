@@ -7,6 +7,7 @@ import EditPage from '~/pages/bibliothek/[id]/bearbeiten.vue'
 import LibraryPage from '~/pages/bibliothek/index.vue'
 import NewGamePage from '~/pages/bibliothek/neu.vue'
 import { GAME_NAME_MAX, type GameTag, type GameView } from '~~/shared/game'
+import type { GameShareSummary } from '~~/shared/game-share'
 import { notesFromLines } from '~~/shared/notes-doc'
 import { kitty, signInAs } from './auth'
 import { restoreScreen, stubScreen } from './event-page'
@@ -22,6 +23,10 @@ let list: { games: GameView[], tagsInUse?: GameTag[], eventCounts?: Record<strin
 let listMode: 'ok' | 'hang' = 'ok'
 let detail: GameView | null = withClip
 const patched = vi.fn()
+// The Host's running Game shares (#715), listed above the games.
+let shareList: GameShareSummary[] = []
+
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => shareList })
 
 registerEndpoint('/api/games', {
   method: 'GET',
@@ -58,7 +63,9 @@ describe('the library page', () => {
     list = { games: [] }
     listMode = 'ok'
     detail = withClip
+    shareList = []
     await clearNuxtData('games')
+    await clearNuxtData('game-shares')
     useState('game-library').value = null
     await clearNuxtData(`game-${withClip.id}`)
   })
@@ -71,6 +78,20 @@ describe('the library page', () => {
 
     expect(page.get('h1').text()).toBe('Hier wird noch gebaut.')
     expect(page.text()).not.toContain('Counter-Strike 2')
+  })
+
+  it('lists the Host\'s Game shares above the games and opens the picker from „Spiele teilen“ (#715)', async () => {
+    list = { games: [withClip] }
+    shareList = [{ id: '00000000-0000-4000-8000-0000000000c1', token: 'AbCdEfGhIjKlMnOp', url: 'http://localhost/bibliothek/teilen/AbCdEfGhIjKlMnOp', count: 3, createdAt: '2026-11-20T18:00:00.000Z' }]
+
+    const page = await mountSuspended(LibraryPage, { route: '/bibliothek' })
+    await settle(page)
+    await vi.waitFor(() => expect(page.text()).toContain('Geteilte Spiele'))
+
+    expect(page.get('section').text()).toContain('3 Spiele')
+    const open = page.findAll('button').find(button => button.text() === 'Spiele teilen')!
+    await open.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Alle auswählen'))
   })
 
   it('shows the Platform admin the library', async () => {
