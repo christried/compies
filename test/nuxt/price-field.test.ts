@@ -76,7 +76,7 @@ const NEEDS_SOURCE = 'Bitte eine Quelle wählen'
 // events on, so `page.emitted` reads them as it did on the field itself.
 const Host = defineComponent({
   props: { modelValue: { type: Object as PropType<PriceDraft>, default: null }, stored: { type: Object as PropType<GamePrice | null>, default: null }, gameId: { type: String, default: undefined }, storeUrl: { type: String, default: '' } },
-  emits: ['update:modelValue', 'update:storeUrl', 'error', 'failure'],
+  emits: ['update:modelValue', 'update:storeUrl', 'error', 'storeUrlError', 'failure'],
   setup(props, { emit }) {
     const { attempt } = provideFormAttempt()
     return () => h('div', [
@@ -88,6 +88,7 @@ const Host = defineComponent({
         'onUpdate:storeUrl': (value: string) => emit('update:storeUrl', value),
         'onUpdate:modelValue': (value: PriceDraft) => emit('update:modelValue', value),
         'onError': (message: string | null) => emit('error', message),
+        'onStoreUrlError': (message: string | null) => emit('storeUrlError', message),
         'onFailure': (message: string | null) => emit('failure', message),
       }),
       h('button', { 'data-submit': '', 'onClick': attempt }, 'Speichern'),
@@ -382,5 +383,17 @@ describe('the Price field (#361)', () => {
     await flushPromises()
 
     expect(patchedWith).not.toHaveBeenCalled()
+  })
+
+  // The Store link (#1025) sits in the fieldset but in no group with the amount and the source (§ Copy): its line is its own, and so is its blocker.
+  it('reports a bad Store link apart from the blocker of the Price', async () => {
+    const page = await mountField({ storeUrl: 'https://shop.example' })
+
+    await page.setProps({ storeUrl: 'http://shop.example' })
+    expect(page.emitted<[string | null]>('storeUrlError')!.at(-1)).toEqual(['Nur Links mit https:// gehen.'])
+    expect(page.emitted<[string | null]>('error')?.at(-1)?.[0] ?? null).toBeNull()
+
+    await page.setProps({ storeUrl: 'https://shop.example' })
+    expect(page.emitted<[string | null]>('storeUrlError')!.at(-1)).toEqual([null])
   })
 })
