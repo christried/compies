@@ -75,7 +75,7 @@ export const API_ERROR_STATUS = {
   no_host_permission: 403,
   /** The settings are missing, of the wrong type or malformed (#144). */
   invalid_settings: 400,
-  /** A known Format that 1.3 cannot run yet: free-for-all (#144). */
+  /** A known Format the rules cannot run yet (#144); none since free-for-all is one (#663). */
   format_unavailable: 400,
   /** 2 to 8 teams. */
   team_count_range: 400,
@@ -127,6 +127,8 @@ export const API_ERROR_STATUS = {
   invalid_team_word: 400,
   /** Only a Player in a team has a Team word (#161). */
   not_in_team: 409,
+  /** Free-for-all has no Team word: a Party's name is its Player's Display name (#663, ADR 0021). */
+  no_team_word: 409,
   /** The Session has started: it is not removed, rescheduled or reopened any more (#164). */
   session_started: 409,
   /** The Event has no settings, so no Session can start (#164, start rule). */

@@ -279,6 +279,7 @@
       "label": "Dein Wort für den Teamnamen",
       "noSpaces": "Nur ein Wort, ohne Leerzeichen.",
       "noTeam": "Du bist gerade in keinem Team. Dein Wort zählt, sobald du einem beitrittst.",
+      "noneInFfa": "Bei „Alle gegen alle“ gibt es kein Teamwort.",
       "order": "Reihenfolge:",
       "reset": "Name zurücksetzen",
       "change": "Teamwort ändern",

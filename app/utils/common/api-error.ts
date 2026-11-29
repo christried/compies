@@ -77,6 +77,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   team_full: 'board.reason.full',
   invalid_team_word: 'team.word.noSpaces',
   not_in_team: 'team.word.noTeam',
+  no_team_word: 'team.word.noneInFfa',
   session_started: 'error.sessionStarted',
   not_set_up: 'dock.startBlocked.not_set_up',
   session_running: 'dock.startBlocked.session_running',

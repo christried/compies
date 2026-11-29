@@ -10,7 +10,9 @@ import { parseTeamWord } from '../../../../shared/team-word'
 
 // A Player sets their own Team word (#161, spec #153 § API contracts): `{ word }`, an empty word removes it. Only a
 // Player in a team has one, in every Phase until the Finish (#438; changeEvent refuses a finished Event). The Event row is locked, so a word and a move of the same Player queue up.
+// Free-for-all has no Team word (#663, ADR 0021): there the write is refused for everyone, seated or not.
 export default defineEventHandler((event): Promise<TeamWordSet> => changeEvent(event, { lock: 'update' }, async ({ tx, eventRow, user, body, now }) => {
+  if (eventRow.format === 'ffa') throw apiError('no_team_word')
   const state = await readEventState(tx, eventRow, now, ['members'])
   const seat = seatOf(state, user.id)
   if (seat?.zone !== 'team') throw apiError('not_in_team')
