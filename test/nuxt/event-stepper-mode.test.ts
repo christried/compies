@@ -212,7 +212,7 @@ describe('the Selection mode step', () => {
       await toModeStep(page)
       await radios(page)[1]!.trigger('click')
 
-      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Pool vorher zeigen'])
+      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Pool vorher zeigen', 'Handicap'])
       expect(hideSwitch(page).element.parentElement).toBe(previewSwitch(page)!.element.parentElement)
     })
 

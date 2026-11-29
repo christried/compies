@@ -60,6 +60,40 @@ describe('HowWePlayCard (#148)', () => {
     expect(card.text()).not.toContain('pro Partei')
   })
 
+  // The Handicap (#1050, spec #1048 stories 26 and 27): the card says that the Parties have different numbers of Vetoes and gives none. Before the
+  // first start only the Host's read has the Handicap; a Member's has neither it nor the number (settingsForViewer), so their card says nothing of it.
+  describe('with a Handicap', () => {
+    const handicap: EventSettings = { ...wheel, handicap: [1, 4, 0, 2] }
+    const vetoRow = (card: Awaited<ReturnType<typeof mountCard>>) => card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()]).find(([label]) => label === 'Vetos')
+
+    it('tells the Host before the first start that the Parties have different numbers of Vetoes, without the numbers', async () => {
+      const card = await mountCard({ settings: handicap, pool: visiblePool, isHost: true })
+
+      expect(vetoRow(card)).toEqual(['Vetos', 'Je Partei verschieden'])
+      expect(card.text()).not.toMatch(/\d pro Partei/)
+    })
+
+    it('says nothing of a Handicap to a Member before the first start', async () => {
+      const card = await mountCard({ settings: { ...wheel, vetoAllowance: null, handicap: null }, vetoHidden: true, pool: visiblePool })
+
+      expect(vetoRow(card)).toEqual(['Vetos', 'Anzahl erst zum Start'])
+      expect(card.text()).not.toContain('verschieden')
+    })
+
+    it('tells every Member from the first start on', async () => {
+      const card = await mountCard({ settings: handicap, pool: visiblePool, locked: true })
+
+      expect(vetoRow(card)).toEqual(['Vetos', 'Je Partei verschieden'])
+    })
+
+    it('gives the common number without one, before and after the first start', async () => {
+      for (const locked of [false, true]) {
+        const card = await mountCard({ settings: wheel, pool: visiblePool, locked })
+        expect(vetoRow(card)).toEqual(['Vetos', '3 pro Partei'])
+      }
+    })
+  })
+
   // Vetoes under Host pick (#1049, spec #1048 story 14): the card says what holds, with and without them.
   describe('under Host-Wahl', () => {
     const rowsOf = (card: Awaited<ReturnType<typeof mountCard>>) => card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
