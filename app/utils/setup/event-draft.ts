@@ -1,7 +1,7 @@
-import type { EventView } from '~~/shared/event'
+import type { BoardTeam, EventView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { defaultSettings, defaultVetoAllowance, hasWheel, type EventSettings, type SettingsFloors } from '~~/shared/settings'
+import { defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, type EventSettings, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -30,6 +30,8 @@ export interface StepLocks {
   poolWarning?: PoolWarning | null
   /** The Players per team of the Event as it is saved, index 0 = team 1, one entry per saved team (#163). The Format step counts the Stands hint from it. */
   teamPlayers?: number[]
+  /** The saved teams with their Team names (the Event read's `teams`): the Handicap's rows name a team by it (#1050). Absent in the setup, where every team is its colour. */
+  teams?: readonly BoardTeam[]
 }
 
 /** The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them. */
@@ -74,6 +76,23 @@ export function vetoAllowanceOf(draft: Pick<EventDraft, 'vetoAllowance' | 'setti
 export function settingsOf(draft: EventDraft): EventSettings {
   if (!hasWheel(draft.settings.selectionMode)) return { ...draft.settings, hiddenWheel: false, vetoAllowance: null, poolPreview: draft.poolPreview }
   return { ...draft.settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }
+}
+
+/**
+ * The draft with the Handicap on or off (#1050, spec #1048 stories 18 and 21). On, every team starts at the common number; off, the common number
+ * is back, raised to `floor` (the most Vetoes a Party has cast) when it is below it, since the server refuses a common number below that.
+ */
+export function withHandicap(draft: EventDraft, on: boolean, floor = 0): EventDraft {
+  const common = vetoAllowanceOf(draft)
+  if (on) return { ...draft, settings: { ...draft.settings, handicap: handicapFor(draft.settings.teamCount, common) } }
+  const off = { ...draft, settings: { ...draft.settings, handicap: null } }
+  return common < floor ? { ...off, vetoAllowance: floor } : off
+}
+
+/** The draft with one team's number of the Handicap set (index 0 = team 1, #1050). */
+export function withTeamVetoes(draft: EventDraft, index: number, allowance: number): EventDraft {
+  const handicap = handicapFor(draft.settings.teamCount, vetoAllowanceOf(draft), draft.settings.handicap ?? []).map((value, at) => (at === index ? allowance : value))
+  return { ...draft, settings: { ...draft.settings, handicap } }
 }
 
 /** How many pool games stand for the wheel (#726): an Archived game is listed in the pool and kept, but it is not on the wheel, so no count of the pool includes it. */
