@@ -4,11 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SharePage from '~/pages/bibliothek/teilen/[token].vue'
 import { GAME_NAME_MAX, type GameView, type PoolGameFace } from '~~/shared/game'
 import type { GameShareView } from '~~/shared/game-share'
-import { signInAs } from './auth'
+import { kitty, signInAs } from './auth'
 import { game, host } from './helpers/library'
 
 // The Game share's page for a Host (#1044, spec #1042 stories 26 to 34): the owner's name and picture, the offered games as cards with ticks, a game the
-// receiver has by name marked and left unticked, and the count on the button that adds the ticked ones.
+// receiver has by name marked and left unticked, and the count on the button that adds the ticked ones. Its other states (#1045): a User without the Host
+// permission, the owner's own link, an ended or unknown link and a read that failed otherwise.
 
 const TOKEN = 'AbCdEfGhIjKlMnOp'
 const ROUTE = `/bibliothek/teilen/${TOKEN}`
@@ -21,12 +22,20 @@ const marioKart = face('00000000-0000-4000-8000-0000000000b1', 'Mario Kart')
 const tetris = face('00000000-0000-4000-8000-0000000000b2', 'Tetris')
 const long = face('00000000-0000-4000-8000-0000000000b3', LONG)
 
-let shareView: GameShareView = { owner: { name: 'Hostess', image: 'https://example.com/Hostess.png' }, games: [] }
+const OWNER = { name: 'Hostess', image: 'https://example.com/Hostess.png' }
+let shareView: GameShareView = { owner: OWNER, games: [], own: false }
+let readStatus: number | null = null
 let library: GameView[] = []
 let refuse = false
 const added = vi.fn()
 
-registerEndpoint(`/api/game-shares/${TOKEN}`, { method: 'GET', handler: () => shareView })
+registerEndpoint(`/api/game-shares/${TOKEN}`, {
+  method: 'GET',
+  handler: () => {
+    if (readStatus) throw createError({ statusCode: readStatus, statusMessage: readStatus === 404 ? 'library_not_found' : 'boom' })
+    return shareView
+  },
+})
 registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: library, tagsInUse: [], eventCounts: {}, lastPlayed: {} }) })
 registerEndpoint('/api/games/tags', { method: 'GET', handler: () => [] })
 registerEndpoint(`/api/game-shares/${TOKEN}/add`, {
@@ -40,7 +49,7 @@ registerEndpoint(`/api/game-shares/${TOKEN}/add`, {
 })
 
 async function mount(games: PoolGameFace[], own: GameView[] = []) {
-  shareView = { owner: { name: 'Hostess', image: 'https://example.com/Hostess.png' }, games }
+  shareView = { owner: OWNER, games, own: false }
   library = own
   const page = await mountSuspended(SharePage, { route: ROUTE })
   await vi.waitFor(() => expect(page.findAll('li')).toHaveLength(games.length))
@@ -54,6 +63,7 @@ describe('the Game share\'s page (#1044)', () => {
   beforeEach(async () => {
     signInAs(host)
     refuse = false
+    readStatus = null
     added.mockClear()
     await clearNuxtData()
     useState('game-library').value = null
@@ -125,5 +135,66 @@ describe('the Game share\'s page (#1044)', () => {
 
     await vi.waitFor(() => expect(page.get('[role="alert"]').text()).toContain('Ein Spiel davon wird nicht mehr angeboten.'))
     expect(useRouter().currentRoute.value.path).toBe(ROUTE)
+  })
+})
+
+describe('the Game share\'s page in its other states (#1045)', () => {
+  beforeEach(async () => {
+    readStatus = null
+    await clearNuxtData()
+    useState('game-library').value = null
+  })
+
+  it('tells a User without the Host permission that it is needed, and shows no game and no owner', async () => {
+    signInAs(kitty)
+    shareView = { owner: null, games: null }
+
+    const page = await mountSuspended(SharePage, { route: ROUTE })
+
+    await vi.waitFor(() => expect(page.get('[role="status"]').text()).toContain('Spiele aus einem geteilten Link holen sich nur Hosts.'))
+    expect(page.findAll('li')).toHaveLength(0)
+    expect(page.find('header img').exists()).toBe(false)
+    expect(page.text()).not.toContain('Zu meiner Bibliothek hinzufügen')
+  })
+
+  it('shows the owner their own link as the receiver sees it, with a line that it is theirs and nothing to tick or add', async () => {
+    signInAs(host)
+    shareView = { owner: OWNER, games: [marioKart, tetris], own: true }
+    library = [game({ id: marioKart.id, name: 'Mario Kart' }), game({ id: tetris.id, name: 'Tetris' })]
+
+    const page = await mountSuspended(SharePage, { route: ROUTE })
+
+    await vi.waitFor(() => expect(page.findAll('li')).toHaveLength(2))
+    expect(page.get('h1').text()).toBe('Spiele von Hostess')
+    expect(page.get('[role="status"]').text()).toContain('Das ist dein eigener Link. So sieht ihn, wer ihn öffnet.')
+    expect(page.findAll('li button')).toHaveLength(0)
+    expect(page.text()).not.toContain('Hast du schon')
+    expect(page.text()).not.toContain('Zu meiner Bibliothek hinzufügen')
+  })
+
+  it('shows an ended or unknown link as an invalid Invite link does', async () => {
+    signInAs(host)
+    readStatus = 404
+
+    const page = await mountSuspended(SharePage, { route: ROUTE })
+
+    await vi.waitFor(() => expect(page.get('h1').text()).toBe('Link ungültig'))
+    expect(page.find('a[href="/"]').exists()).toBe(true)
+  })
+
+  it('shows any other failed read as a failed page with a retry, which reads again', async () => {
+    signInAs(host)
+    readStatus = 500
+
+    const page = await mountSuspended(SharePage, { route: ROUTE })
+
+    await vi.waitFor(() => expect(page.get('h1').text()).toBe('Da ist was schiefgelaufen.'))
+    expect(page.text()).not.toContain('Link ungültig')
+
+    readStatus = null
+    shareView = { owner: OWNER, games: [marioKart], own: false }
+    await page.findAll('button').find(button => button.text() === 'Nochmal versuchen')!.trigger('click')
+
+    await vi.waitFor(() => expect(page.findAll('li')).toHaveLength(1))
   })
 })
