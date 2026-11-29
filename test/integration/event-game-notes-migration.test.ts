@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs'
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createTestDbBefore, migrateTo } from './harness'
+import { createTestDbBefore, migrateThrough } from './harness'
 
 // The migration that adds the Event notes (#731, spec #717 § E, ADR 0007): an `event_game_notes` table, one row per Event and game, cascading with
 // its Event. The code that serves until the switch-over never reads or writes it and inserts and updates `games` and `events` with explicit columns.
@@ -46,7 +46,8 @@ describe('migration: Event notes', () => {
     const before = await createTestDbBefore(MIGRATION)
     client = before.client
     folder = before.folder
-    migrate = () => migrateTo(before.db)
+    // Through this migration only: a later one that adds a column to `games` (0047, #1025) is not this one's change.
+    migrate = () => migrateThrough(before.db, MIGRATION)
     await client.query(`INSERT INTO users (id, name, email) VALUES ($1, 'Host', 'host@example.com')`, [HOST])
     await client.query(`INSERT INTO games (id, name, created_by) VALUES ($1, 'Eins', $3), ($2, 'Zwei', $3)`, [GAME_A, GAME_B, HOST])
     await client.query(`INSERT INTO events (id, slug, name, host_id, invite_token, phase) VALUES ($1, 'eins', 'Eins', $3, 'tok-1', 'running'), ($2, 'zwei', 'Zwei', $3, 'tok-2', 'running')`, [EVENT_1, EVENT_2, HOST])
