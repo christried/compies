@@ -108,8 +108,7 @@ const rows = computed(() => props.results.map((result) => {
                 data-game
                 class="truncate text-[13px]"
                 :class="result.corrected && '@max-[440px]:pr-16'"
-                :title="result.game.name"
-              >{{ result.game.name }}</b>
+              >{{ result.game.name }}<AppTooltip cut>{{ result.game.name }}</AppTooltip></b>
               <span
                 data-winners
                 class="flex items-start gap-1.5 text-[12px] font-bold"
@@ -124,10 +123,10 @@ const rows = computed(() => props.results.map((result) => {
                   />
                 </span>
                 <span
+                  data-names
                   class="line-clamp-2 min-w-0"
-                  :title="names"
                   :aria-hidden="winners.length > NAMES_MAX ? 'true' : undefined"
-                >{{ text }}</span>
+                >{{ text }}<AppTooltip :cut="text === names">{{ names }}</AppTooltip></span>
                 <span
                   v-if="winners.length > NAMES_MAX"
                   class="sr-only"
@@ -143,8 +142,7 @@ const rows = computed(() => props.results.map((result) => {
               data-scores
               class="shrink-[4] truncate font-num text-[13px] text-ink-2 @max-[440px]:order-1 @max-[440px]:basis-full @max-[440px]:max-w-full @max-[440px]:pl-9"
               :class="corrections ? 'max-w-[30%]' : 'max-w-[38%]'"
-              :title="scores!"
-            >{{ scores }}</span>
+            >{{ scores }}<AppTooltip cut>{{ scores }}</AppTooltip></span>
             <AppIcon
               :icon="ChevronDown"
               :size="16"
@@ -168,8 +166,7 @@ const rows = computed(() => props.results.map((result) => {
               <b
                 data-name
                 class="min-w-0 flex-1 truncate"
-                :title="nameOf(line.team)"
-              >{{ nameOf(line.team) }}</b>
+              >{{ nameOf(line.team) }}<AppTooltip cut>{{ nameOf(line.team) }}</AppTooltip></b>
               <span
                 data-earns
                 class="flex-none font-num text-ink-2"
@@ -178,8 +175,7 @@ const rows = computed(() => props.results.map((result) => {
                 v-if="line.score !== null"
                 data-score
                 class="max-w-[30%] flex-none truncate font-num"
-                :title="line.score"
-              >{{ line.score }}</span>
+              >{{ line.score }}<AppTooltip cut>{{ line.score }}</AppTooltip></span>
             </li>
           </ol>
         </details>
@@ -206,8 +202,7 @@ const rows = computed(() => props.results.map((result) => {
         <b
           data-game
           class="min-w-0 flex-1 truncate text-[13px]"
-          :title="round.game.name"
-        >{{ round.game.name }}</b>
+        >{{ round.game.name }}<AppTooltip cut>{{ round.game.name }}</AppTooltip></b>
         <span class="flex-none rounded-pill border-2 border-line bg-primary px-2.5 py-0.5 text-[12px] font-extrabold whitespace-nowrap text-on-primary">
           {{ t('rounds.playing') }}
         </span>

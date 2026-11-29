@@ -45,9 +45,9 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
     :aria-label="label"
     aria-haspopup="menu"
     :aria-expanded="menuOpen"
-    :title="t('board.dragHint')"
     @dragstart.prevent
   >
+    <AppTooltip>{{ t('board.dragHint') }}</AppTooltip>
     <UserAvatar
       class="max-md:!size-9 md:!size-11"
       :name="name"

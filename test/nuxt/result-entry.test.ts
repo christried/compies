@@ -11,6 +11,7 @@ import type { ResultPlace } from '~~/shared/results'
 import type { PointsTable } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
 import { dialog } from './event-page'
+import { tooltipOf } from './tooltip'
 
 // The result sheet (#273, spec #272, screen 16): the Parties in team order, ordered with the arrow buttons (the drag is the same move), „gleichauf“
 // between neighbours, an optional Score, the points each row earns, and one save that sends the Places. Nothing goes out before the save.
@@ -443,12 +444,13 @@ describe('the result sheet', () => {
     expect(button('Nach unten: Team Nacht').disabled).toBe(true)
   })
 
-  it('shortens a very long Team name in the row and keeps the whole name in its title', async () => {
+  it('shortens a very long Team name in the row and shows the whole name in the tooltip while it is cut', async () => {
     const long = 'Die allerwildesten Gurken der Welt und Umgebung'
     await mount({ teams: teams([long, null, null]) })
 
     const name = rows()[0]!.querySelector('[data-name]')!
-    expect(name.getAttribute('title')).toBe(long)
+    expect(await tooltipOf(name, { cut: true })).toBe(long)
+    expect(await tooltipOf(name)).toBeNull()
     expect(name.className).toContain('truncate')
   })
 

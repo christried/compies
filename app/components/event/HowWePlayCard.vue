@@ -88,9 +88,10 @@ const rows = computed(() => (props.settings === null
             <span class="min-w-0">{{ row.value }}</span>
             <span
               v-if="row.locked"
-              :title="t('howWePlay.locked')"
+              data-locked
               class="mt-0.5 inline-flex flex-none text-ink-2"
             >
+              <AppTooltip>{{ t('howWePlay.locked') }}</AppTooltip>
               <AppIcon
                 :icon="Lock"
                 :size="14"

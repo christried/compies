@@ -8,6 +8,7 @@ import { defaultSettings, type EventSettings } from '~~/shared/settings'
 import { kitty } from './auth'
 import { LARSI, SANNE, clickButton, dialog, memberView, shownToasts } from './event-page'
 import { motion } from './motion'
+import { tooltipOf } from './tooltip'
 
 // Team names on the Game board (#161, 02-components § TeamNameBuilder, App Lobby 09 „Teamwahl offen + Teamwort“): the
 // Player's own field in their team's header area, the composed name, its live region, and the Host's reset.
@@ -106,12 +107,15 @@ describe('Team names on the Game board', () => {
     expect(zone(page, 'Team Rot').text()).not.toContain('Wilde')
   })
 
-  it('keeps each team name a level 3 heading, like the Stands, and the full name in its title', async () => {
+  it('keeps each team name a level 3 heading, like the Stands, and the full name in the tooltip while it is cut', async () => {
     const members = [member(kitty.id, 'Kitty', team(1), 'Wilde'), member(LARSI, 'Larsi', team(1), 'Gurken')]
     const { page } = await mountBoard({ members, teams: teamsNamed('Wilde Gurken') })
     const headings = page.findAll('h3').map(heading => heading.text())
     expect(headings).toEqual(['Wilde Gurken', 'Team Orange', 'Tribüne'])
-    expect(page.get('h3 [title="Wilde Gurken"]').text()).toBe('Wilde Gurken')
+    const name = page.get('h3 [data-team-name]')
+    expect(name.text()).toBe('Wilde Gurken')
+    expect(await tooltipOf(name, { cut: true })).toBe('Wilde Gurken')
+    expect(await tooltipOf(name)).toBeNull()
   })
 
   it('shows the composed name in the header, in the toasts and in the people\'s labels', async () => {

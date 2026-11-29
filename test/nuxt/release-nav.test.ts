@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReleaseNav from '~/components/hub/ReleaseNav.vue'
+import { tooltipOf } from './tooltip'
 
 // Four Releases, so the list has a first, a middle and a last entry to scroll to (#705).
 const { fixture } = vi.hoisted(() => ({
@@ -77,6 +78,16 @@ describe('ReleaseNav as the rail', () => {
 
     expect(pageScroll).not.toHaveBeenCalled()
     expect(pageScrollBy).not.toHaveBeenCalled()
+  })
+
+  it('shows a Release name cut with „…“ in full in the tooltip, and a whole one in none (#1039)', async () => {
+    const rail = await mountSuspended(ReleaseNav, { props: { variant: 'rail', current: '1.3.0' } })
+    const name = rail.get('[data-release-name]')
+
+    expect(name.text()).toBe('Release 1.3.0')
+    expect(name.classes()).toContain('truncate')
+    expect(await tooltipOf(name, { cut: true })).toBe('Release 1.3.0')
+    expect(await tooltipOf(name)).toBeNull()
   })
 })
 
