@@ -116,6 +116,17 @@ describe('the breadcrumb on the four pages', () => {
     expect(hasBackLink(page)).toBe(false)
   })
 
+  it('names an Event\'s settings in its one h1 „Einstellungen“, with the step\'s title as the heading below it', async () => {
+    const { slug } = serve(s => view(s, [], { event: { isHost: true, phase: 'poll' }, settings: defaultSettings(), pool: [] }))
+    signInAs({ ...kitty, canHost: true })
+
+    const page = await open(SettingsPage, `/e/${slug}/einstellungen`)
+
+    expect(page.findAll('h1')).toHaveLength(1)
+    expect(page.get('h1').text()).toBe('Einstellungen')
+    expect(page.get('form h2').text()).toBe('Wer gegen wen und wie?')
+  })
+
   it('marks the game and the Event as the crumbs that may be cut', async () => {
     const page = await open(EditPage, `/bibliothek/${kart.id}/bearbeiten`)
     await vi.waitFor(() => expect(page.find('h1').exists()).toBe(true))

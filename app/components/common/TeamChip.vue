@@ -29,11 +29,12 @@ const props = withDefaults(defineProps<{
       :size="compact ? 20 : 26"
       class="max-md:!size-5"
     />
-    <span
+    <CutText
       v-if="!compact"
+      :text="name"
       data-team-name
       class="min-w-0 rounded-[6px] px-1.5 py-px font-display text-[13px] leading-[1.3] font-normal hyphens-auto [overflow-wrap:anywhere] line-clamp-2 md:line-clamp-none md:truncate md:px-2 md:text-[19px]"
       :style="{ backgroundColor: teamVar(props.team), color: teamVar(props.team, 'ink') }"
-    >{{ name }}<AppTooltip cut>{{ name }}</AppTooltip></span>
+    />
   </span>
 </template>

@@ -16,7 +16,7 @@ useHead({ title: () => game.value?.name ?? t('library.edit') })
 // names the page („Spiel bearbeiten“, 22-breadcrumbs § Page heads).
 const crumbs = computed(() => [
   { label: t('nav.library'), to: '/bibliothek' },
-  ...(game.value ? [{ label: game.value.name, to: `/bibliothek/${game.value.id}`, name: true }] : []),
+  ...(game.value ? [{ label: game.value.name, to: `/bibliothek/${game.value.id}`, cuttable: true }] : []),
   { label: t('breadcrumb.edit') },
 ])
 

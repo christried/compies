@@ -227,10 +227,12 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 :team="standing.team"
                 :size="28"
               />
-              <b
+              <CutText
+                as="b"
+                :text="nameOf(standing.team)"
                 data-name
                 class="min-w-0 truncate text-[14px]"
-              >{{ nameOf(standing.team) }}<AppTooltip cut>{{ nameOf(standing.team) }}</AppTooltip></b>
+              />
             </div>
           </td>
           <td class="relative rounded-r-[12px] border-y-2 border-r-2 border-line bg-surface py-1.5 pr-3 pl-1 text-right align-middle">
