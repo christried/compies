@@ -119,7 +119,7 @@ One competing unit in an Event: a team in a team format, a single player in free
 _Avoid_: Side, group
 
 **Team size**:
-The number of Seats per team in the Teams format, changeable while the Event runs but never below the number of Players in the fullest remaining team. A game starts only when all teams have the same number of Players.
+The number of Seats per team in the Teams format, changeable while the Event runs but never below the number of Players in the fullest remaining team. A game starts only when all teams have the same number of Players. Free-for-all has no Team size: every Party has one Seat.
 _Avoid_: Team capacity, players per team
 
 **Seat**:

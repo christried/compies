@@ -68,12 +68,12 @@ export function newDraft(): EventDraft {
 }
 
 /**
- * The Veto allowance of the chosen Selection mode: the Lucky Wheel's is the Host's, or max(3, Team size) until they set one;
+ * The Veto allowance of the chosen Selection mode: the Lucky Wheel's is the Host's, or the Format's default (defaultVetoAllowance) until they set one;
  * Host-Wahl's is its own, 0 until the Host sets one (#1049).
  */
 export function vetoAllowanceOf(draft: Pick<EventDraft, 'vetoAllowance' | 'hostPickVetoAllowance' | 'settings'>): number {
   if (!hasWheel(draft.settings.selectionMode)) return draft.hostPickVetoAllowance
-  return draft.vetoAllowance ?? defaultVetoAllowance(draft.settings.teamSize)
+  return draft.vetoAllowance ?? defaultVetoAllowance(draft.settings.format, draft.settings.teamSize)
 }
 
 /** The draft with the Veto allowance of the chosen Selection mode set; the other mode's stays as it was (#1049). */
