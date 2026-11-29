@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="box-sizing:border-box;width:100%;display:flex;flex-direction:column;color:var(--cp-ink);font-family:var(--cp-font-sans)">
+  <div style="display:flex;align-items:center;gap:14px;padding:{{ headPad }};min-height:{{ headMin }}px;flex-wrap:wrap">
+    <sc-if value="{{ card }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:12px;border:2px solid var(--cp-line);background:var(--cp-paper-2)"><dc-import name="Icon" icon="{{ icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></sc-if>
+    <div style="flex:1;min-width:140px;display:flex;flex-direction:column;line-height:1.3">
+      <b id="{{ uid }}-t" style="font-size:15px">Ton</b>
+      <span style="font-size:12px;color:var(--cp-ink-2);text-wrap:pretty">{{ help }}</span>
+    </div>
+    <span role="switch" aria-checked="{{ onStr }}" aria-labelledby="{{ uid }}-t" tabindex="0" style="position:relative;flex:none;width:52px;height:30px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:{{ swBg }};box-shadow:{{ swRing }}">
+      <span style="position:absolute;top:50%;left:3px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface);transform:translate({{ knobX }}px,-50%)"></span>
+    </span>
+  </div>
+  <sc-if value="{{ offNote }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:flex-start;gap:8px;margin:{{ noteMargin }};padding:8px 10px;border-radius:10px;border:2px dashed var(--cp-ink-3);background:var(--cp-paper-2);font-size:13px;font-weight:700;color:var(--cp-ink-2);line-height:1.35"><span style="flex:none;margin-top:1px"><dc-import name="Icon" icon="volume-x" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><span style="text-wrap:pretty">Ton ist aus. Die Regler gelten, sobald du ihn anmachst.</span></div></sc-if>
+  <div role="group" aria-label="Lautstärke" style="display:flex;flex-direction:column;padding:{{ listPad }};gap:{{ listGap }}">
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+      <div style="display:grid;grid-template-columns:{{ cols }};grid-template-areas:{{ areas }};align-items:center;column-gap:14px">
+        <div style="grid-area:l;display:flex;flex-direction:column;line-height:1.25;min-width:0">
+          <span style="font-size:14px;font-weight:800;color:{{ r.lc }}">{{ r.n }}</span>
+          <span style="font-size:12px;color:var(--cp-ink-2)">{{ r.h }}</span>
+        </div>
+        <span style="grid-area:v;justify-self:end;width:52px;text-align:right;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:{{ r.vc }}">{{ r.v }} %</span>
+        <div role="slider" aria-label="{{ r.n }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ r.v }}" aria-valuetext="{{ r.v }} %" aria-disabled="{{ r.dis }}" tabindex="0" style="grid-area:s;position:relative;height:44px;cursor:{{ r.cur }}">
+          <span style="position:absolute;left:0;right:0;top:17px;height:10px;box-sizing:border-box;border-radius:999px;border:2px {{ r.tbs }} {{ r.tbc }};background:var(--cp-paper-2);overflow:hidden"><span style="display:block;height:100%;width:calc(11px + (100% - 22px) * {{ r.k }});background:{{ r.fill }};border-right:{{ r.edge }}"></span></span>
+          <span style="position:absolute;top:50%;left:calc(13px + (100% - 26px) * {{ r.k }});width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) {{ r.thbs }} {{ r.thbc }};background:{{ r.thbg }};box-shadow:{{ r.thsh }};outline:{{ r.ol }};outline-offset:3px;transform:translate(-50%,-50%) scale({{ r.sc }})"></span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:340,&quot;height&quot;:340},&quot;on&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;pop&quot;,&quot;sheet&quot;,&quot;card&quot;],&quot;default&quot;:&quot;pop&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;vp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desk&quot;,&quot;mob&quot;],&quot;default&quot;:&quot;desk&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;vals&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;80,70,100&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;drag&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:-1,&quot;tsType&quot;:&quot;number&quot;},&quot;focus&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:-1,&quot;tsType&quot;:&quot;number&quot;}}">
+let U=0;
+class Component extends DCLogic {
+  uid='vol'+(++U);
+  renderVals(){
+    const p=this.props, on=p.on!==false, mode=p.mode||'pop', card=mode==='card', narrow=card&&p.vp==='mob';
+    const vals=String(p.vals||'80,70,100').split(',').map(Number), drag=p.drag??-1, focus=p.focus??-1;
+    const N=[['Allgemein','Rad, Fanfare, Compibert'],['Emotes','Deine und die der anderen'],['Clip','Der Ausschnitt zum Spiel']];
+    const rows=N.map(([n,h],i)=>{const v=vals[i]??0,k=(v/100).toFixed(3);return {n,h,v,k,dis:on?undefined:'true',cur:on?'pointer':'not-allowed',
+      lc:on?'var(--cp-ink)':'var(--cp-ink-2)',vc:on?'var(--cp-ink)':'var(--cp-ink-2)',
+      tbs:on?'solid':'dashed',tbc:on?'var(--cp-line)':'var(--cp-ink-3)',fill:on?'var(--cp-primary)':'repeating-linear-gradient(-45deg, transparent 0 5px, var(--cp-line-soft) 5px 10px)',edge:(on&&v>0&&v<100)?'2px solid var(--cp-line)':'0',
+      thbs:on?'solid':'dashed',thbc:on?'var(--cp-line)':'var(--cp-ink-3)',thbg:on?'var(--cp-surface)':'var(--cp-paper-2)',thsh:on&&drag!==i?'var(--cp-shadow-sm)':'none',
+      sc:drag===i?1.12:1,ol:focus===i?'3px solid var(--cp-focus)':'none'};});
+    const twoLine=!card||narrow;
+    return {uid:this.uid,card,icon:on?'volume-2':'volume-x',help:card?'Rad, Fanfare, Emotes und Clip auf diesem Gerät.':'Gilt nur auf diesem Gerät.',
+      onStr:on?'true':'false',swBg:on?'var(--cp-primary)':'var(--cp-paper-2)',swRing:'none',knobX:on?22:0,
+      headPad:card?'10px 16px':'14px 16px 10px',headMin:card?72:0,offNote:!on,noteMargin:card?'0 16px 8px 70px':'0 16px 6px',
+      listPad:card?(narrow?'0 16px 12px 70px':'0 16px 12px 70px'):'2px 16px 14px',listGap:twoLine?'2px':'4px',
+      cols:twoLine?'minmax(0,1fr) auto':'190px minmax(0,1fr) 52px',areas:twoLine?'"l v" "s s"':'"l s v"',rows};
+  }
+}
+</script>
+</body>
+</html>

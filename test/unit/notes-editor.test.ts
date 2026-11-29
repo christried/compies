@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkLinkAddress, editorContent, noteShortcutLabel, tidyNotes } from '~/utils/notes-editor'
+import { checkLinkAddress, editorContent, noteShortcutLabel, tidyNotes } from '~/utils/notes/notes-editor'
 import { notesLinkHref } from '~~/shared/notes-doc'
 
 // The pure rules of the notes editor (#454): what the editor emits is tidied before the shared parser rebuilds it, and the link control checks an address

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { COIN_DURATION_MS, COIN_LAND_AT, COIN_SPIN_AT } from '~~/shared/coin'
 import type { CoinView } from '~~/shared/stage'
-import { flightKeyframes } from '../../app/utils/coin-flight'
-import { CUE_GROUPS, coinCuePlan, cueFilesOf, type CoinCueInput, type CueId } from '../../app/utils/sound-cues'
+import { flightKeyframes } from '../../app/utils/rounds/coin-flight'
+import { CUE_GROUPS, coinCuePlan, cueFilesOf, type CoinCueInput, type CueId } from '../../app/utils/sound/sound-cues'
 
 // The Coin flip's cues (#669, spec #718 § The cue plan): four cues from the toss's two instants, the beats of the picture, no side (ADR 0013
 // amendment: the Event read carries `coin.side` before the landing, the UI hides it). Expected instants come from the constants the picture

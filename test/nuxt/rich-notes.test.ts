@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import RichNotes from '~/components/RichNotes.vue'
+import RichNotes from '~/components/notes/RichNotes.vue'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 
 // The renderer of the notes document (#728, ADR 0019): the document's nodes become the app's own elements, never HTML. What the page shows is

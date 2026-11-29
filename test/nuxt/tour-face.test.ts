@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import TourFace from '~/components/TourFace.vue'
+import TourFace from '~/components/tour/TourFace.vue'
 import { stubInView } from './in-view'
 import { motion } from './motion'
 

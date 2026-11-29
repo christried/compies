@@ -1,10 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { h } from 'vue'
 import { describe, expect, it } from 'vitest'
-import CeremonyStandingRow from '~/components/CeremonyStandingRow.vue'
-import CeremonyWinnerCard from '~/components/CeremonyWinnerCard.vue'
-import { ceremonyLayout, type CeremonyModel, type CeremonyWinner } from '~/utils/ceremony'
-import { ceremonySizes } from '~/utils/ceremony-sizes'
+import CeremonyStandingRow from '~/components/ceremony/CeremonyStandingRow.vue'
+import CeremonyWinnerCard from '~/components/ceremony/CeremonyWinnerCard.vue'
+import { ceremonyLayout, type CeremonyModel, type CeremonyWinner } from '~/utils/ceremony/ceremony'
+import { ceremonySizes } from '~/utils/ceremony/ceremony-sizes'
 
 // The two parts of the Award ceremony's stage that are drawn more than once (#364): a Standing row (the single stage's list, the Tie's side and
 // below lists, its line of chips) and a Winner's card (single, chain, grid). What a viewer or a screen reader finds is tested here: the text,

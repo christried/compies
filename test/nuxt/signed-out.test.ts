@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 import IndexPage from '~/pages/index.vue'
-import { signOutOn401 } from '~/utils/lost-login'
+import { signOutOn401 } from '~/utils/profile/lost-login'
 import { kitty, signInAs } from './auth'
 
 // The login ran out or the User signed out in another tab: any API answer 401 goes to sign-in.

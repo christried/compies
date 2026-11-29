@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import CoinFlip from '~/components/CoinFlip.vue'
+import CoinFlip from '~/components/rounds/CoinFlip.vue'
 import { COIN_DURATION_MS, COIN_LEAD_MS } from '~~/shared/coin'
 import type { CoinView } from '~~/shared/stage'
 import { stubInView } from './in-view'

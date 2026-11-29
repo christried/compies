@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { motionMs } from '../../app/utils/motion'
+import { motionMs } from '../../app/utils/common/motion'
 
 // The duration tokens in milliseconds (#370): the production CSS is minified, which writes `360ms` as `.36s`, and a Web Animation given
 // `parseFloat('.36s')` ran for 0.36 ms. The seam is the computed style of `<html>`: a stub that answers with the token values the page sets.

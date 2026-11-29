@@ -2,7 +2,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, getHeader, readBody, readRawBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import RichNotesEditor from '~/components/RichNotesEditor.vue'
+import RichNotesEditor from '~/components/notes/RichNotesEditor.vue'
 import CreatePage from '~/pages/bibliothek/neu.vue'
 import type { GameView } from '~~/shared/game'
 import { kitty, signInAs } from './auth'
@@ -14,7 +14,7 @@ import { editorOf } from './helpers/notes-editor'
 
 // The image conversion needs a browser canvas; the page only sees a Blob.
 const toCardWebp = vi.hoisted(() => vi.fn())
-vi.mock('~/utils/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
+vi.mock('~/utils/common/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
 
 // The page handler reloads the Game library before it leaves; a test holds that reload to look at the form meanwhile (#573).
 const refreshGameLibrary = vi.hoisted(() => vi.fn())

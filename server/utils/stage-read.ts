@@ -5,7 +5,7 @@ import { drawGameKnown, windowEnded } from '../../shared/draw-timeline'
 import { isOpen, poolWarning, roundsStarted, waitsForRespin, type PoolWarning } from '../../shared/rounds'
 import { runningOf } from '../../shared/session-state'
 import type { EventView } from '../../shared/event'
-import type { BonusVetoView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
+import type { BonusVetoView, FinishedWheelView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
 import { pointsForPlace } from '../../shared/results'
@@ -27,6 +27,8 @@ import {
   uncoverReason,
   vetoReason,
   vetoesLeftCounting,
+  wheelAtFinishOf,
+  wheelDrawnOf,
   wheelHiddenOf,
   wheelUncoveredOf,
   type EventState,
@@ -65,7 +67,7 @@ export type StageSection = (ctx: StageContext) => Promise<Partial<EventView>>
  * The stage's sections, run together by the Event read. A new piece is one entry here. A tuple, not a `StageSection[]`,
  * so `StageFields` below can be derived from what each section returns (review 0.8 Q7).
  */
-export const stageSections = [roundsSection, resultsSection, clipSection, countdownSection, coinSection, ceremonySection, uncoverSection] as const satisfies readonly StageSection[]
+export const stageSections = [roundsSection, resultsSection, clipSection, countdownSection, coinSection, ceremonySection, uncoverSection, finishedWheelSection] as const satisfies readonly StageSection[]
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void ? I : never
 
@@ -78,12 +80,13 @@ export type StageFields = UnionToIntersection<Awaited<ReturnType<(typeof stageSe
 /**
  * The parts the stage and the floors need on top of READ_PARTS for this viewer (#416): nothing for a Member who does not see the wheel
  * (roundsSection reads and returns the open Rounds only), the Vetoes and the Game pool for the Host (the floors count the Vetoes, the games left
- * come from the pool), and the Bonus Vetoes with them on a Lucky Wheel Event; the same for a Member of a Lucky Wheel Event with a Running Session.
+ * come from the pool), and the Bonus Vetoes with them on a Lucky Wheel Event; the same for a Member of a Lucky Wheel Event with a Running Session. A
+ * Member of a finished Event whose wheel was uncovered reads the Game pool for its wheel (finishedWheelSection, #1031).
  */
 export function stageParts(state: ReadState, viewer: Viewer): StatePart[] {
   const lucky = eventHasWheel(state.settings)
   const onWheel = lucky && runningOf(state.sessions) !== undefined
-  if (!viewer.isHost && !onWheel) return []
+  if (!viewer.isHost && !onWheel) return finishedWheelShown(state) ? ['pool'] : []
   return lucky ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
 }
 
@@ -284,11 +287,34 @@ export async function coinSection({ state }: StageContext): Promise<Pick<EventVi
 
 /**
  * The uncover of the Hidden wheel (#957, spec #961 § Uncover): whether the Host has uncovered it, the same for every Member, and the Host's part,
- * why it cannot be uncovered now (uncoverReason, the rule the route enforces); null for every other Member. What the uncover shows is the wheel's
- * own read (roundsSection, through `wheelHiddenOf`).
+ * why it cannot be uncovered now (uncoverReason, the rule the route enforces, in a finished Event too: #1028); null for every other Member. The
+ * Host's state holds the Game pool (stageParts). What the uncover shows is the wheel's own read (roundsSection, through `wheelHiddenOf`).
  */
 export async function uncoverSection({ eventRow, state, viewer }: StageContext): Promise<Pick<EventView, 'wheelUncovered' | 'uncover'>> {
-  return { wheelUncovered: wheelUncoveredOf(eventRow), uncover: viewer.isHost ? { rejection: uncoverReason(state, true) } : null }
+  if (!viewer.isHost) return { wheelUncovered: wheelUncoveredOf(eventRow), uncover: null }
+  if (!hasParts(state, ['pool'])) return lacking('the Game pool')
+  return { wheelUncovered: wheelUncoveredOf(eventRow), uncover: { rejection: uncoverReason(state, true) } }
+}
+
+/** Whether a finished Event shows its wheel (#1031): a Lucky Wheel Event whose Hidden wheel the Host uncovered, during the Session or after the Finish. */
+function finishedWheelShown(state: ReadState): boolean {
+  return state.eventRow.phase === 'finished' && eventHasWheel(state.settings) && state.settings!.hiddenWheel && wheelUncoveredOf(state.eventRow)
+}
+
+/**
+ * The uncovered wheel of a finished Event (#1031, spec #1029 § The uncover after the Finish): the games on it as the Event ended (`wheelAtFinishOf`, the one
+ * place for it), by their real names, and how many games of the Game pool a Draw took off it (`wheelDrawnOf`, from the draws). The same for every Member: from the uncover on every Member
+ * may know these games. Null without an uncover, for a visible wheel, Host pick and an Event that runs. The finished page holds it back while the viewer
+ * waits for the Award ceremony, as it holds the Standings (event-stage.ts, #445): nothing in it is a Secret by then.
+ */
+export async function finishedWheelSection({ db, state }: StageContext): Promise<Pick<EventView, 'finishedWheel'>> {
+  if (!finishedWheelShown(state)) return { finishedWheel: null }
+  if (!hasParts(state, ['pool'])) return lacking('the Game pool')
+  const left = wheelAtFinishOf(state)
+  const found = left.length === 0 ? [] : await db.select({ id: games.id, name: games.name }).from(games).where(inArray(games.id, left))
+  const nameOf = new Map(found.map(game => [game.id, game.name]))
+  const finishedWheel: FinishedWheelView = { slices: left.map(id => ({ id, name: nameOf.get(id) ?? '' })), drawn: wheelDrawnOf(state) }
+  return { finishedWheel }
 }
 
 /** The Award ceremony (#309, spec #308): the latest start of a finished Event, identical for every viewer (nothing in it is secret); null before the first start. */

@@ -3,8 +3,8 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AppShell from '~/components/AppShell.vue'
-import SettingsCard from '~/components/SettingsCard.vue'
+import AppShell from '~/components/shell/AppShell.vue'
+import SettingsCard from '~/components/profile/SettingsCard.vue'
 import { kitty, signInAs } from './auth'
 import { shownToasts } from './event-page'
 
@@ -81,7 +81,7 @@ describe('the Appearance button in the header', () => {
 
     const button = header.get(BUTTON)
     expect(button.element.parentElement!.classList).toContain('max-md:hidden')
-    const sound = header.get('button[aria-label="Ton"]')
+    const sound = header.get('button[data-tour="sound"]')
     expect(button.element.compareDocumentPosition(sound.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     page.unmount()
   })

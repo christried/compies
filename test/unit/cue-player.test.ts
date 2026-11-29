@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createCuePlayer, CUE_MOVE_MS, exposesCueLog } from '../../app/utils/cue-player'
-import type { Cue, CueId } from '../../app/utils/sound-cues'
+import { createCuePlayer, CUE_MOVE_MS, exposesCueLog } from '../../app/utils/sound/cue-player'
+import { CUE_VOLUME, type Cue, type CueId } from '../../app/utils/sound/sound-cues'
 import { bytesOf, FakeAudioContext, type FakeSource } from '../fake-audio'
 
 // The cue player (#531, spec #504 § The cue player): it hands every cue of a plan to the audio clock ahead of time, at the cue's server time
@@ -11,12 +11,12 @@ const NOW = 1_000_000
 /** The fake's `currentTime` at the start of every test (seconds). */
 const CLOCK = 10
 
-function setup(options: { enabled?: boolean, loadFile?: (id: CueId) => Promise<ArrayBuffer>, onSounding?: (cue: { id: CueId, delayMs: number }) => void } = {}) {
+function setup(options: { enabled?: boolean, volumes?: { general: number, emotes: number }, loadFile?: (id: CueId) => Promise<ArrayBuffer>, onSounding?: (cue: { id: CueId, delayMs: number }) => void } = {}) {
   const context = new FakeAudioContext()
   let now = NOW
   const loadFile = vi.fn(options.loadFile ?? ((id: CueId) => Promise.resolve(bytesOf(id))))
   const onChange = vi.fn()
-  const player = createCuePlayer({ context: context.asContext, serverNow: () => now, loadFile, onChange, enabled: options.enabled, onSounding: options.onSounding })
+  const player = createCuePlayer({ context: context.asContext, serverNow: () => now, loadFile, onChange, enabled: options.enabled, volumes: options.volumes, onSounding: options.onSounding })
   /** Time passes on both clocks. */
   const advance = (ms: number) => {
     now += ms
@@ -977,5 +977,83 @@ describe('playNow', () => {
       expect(context.started()).not.toEqual([])
       expect(onSounding).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('the Volume (#1024)', () => {
+  const bus = (context: FakeAudioContext) => context.gains[0]!
+
+  it('carries the general level on the bus, which is 1 at 100', () => {
+    expect(bus(setup({ volumes: { general: 100, emotes: 100 } }).context).gain.value).toBe(1)
+    expect(bus(setup({ volumes: { general: 40, emotes: 100 } }).context).gain.value).toBe(0.4)
+  })
+
+  it('changes the bus at once when the general level changes, a sounding cue included', async () => {
+    const { context, player } = setup()
+    player.preload(['wheel-stop'])
+    await settle()
+    player.playNow('wheel-stop')
+
+    player.setVolumes({ general: 25, emotes: 100 })
+
+    expect(bus(context).gain.value).toBe(0.25)
+    expect(context.started()[0]!.gain).toBe(0.7)
+  })
+
+  it('is silent at a general level of 0', () => {
+    const { context } = setup({ volumes: { general: 0, emotes: 100 } })
+    expect(bus(context).gain.value).toBe(0)
+  })
+
+  it('multiplies an Emote cue\'s gain by the Emote level, and leaves every other cue at its own', async () => {
+    const { context, player } = setup({ volumes: { general: 100, emotes: 50 } })
+    player.preload(['emo-clap', 'emo-roar', 'veto-seal'])
+    await settle()
+
+    player.playNow('emo-clap', 0, 0.6)
+    player.playNow('emo-roar')
+    player.playNow('veto-seal')
+
+    const [clap, roar, seal] = context.started()
+    expect(clap!.gain).toBeCloseTo(0.135, 6)
+    expect(roar!.gain).toBeCloseTo(0.275, 6)
+    expect(seal!.gain).toBe(CUE_VOLUME['veto-seal'] / 100)
+  })
+
+  it('gives the next Emote cue a changed Emote level', async () => {
+    const { context, player } = setup()
+    player.preload(['emo-clap'])
+    await settle()
+
+    player.playNow('emo-clap')
+    player.setVolumes({ general: 100, emotes: 0 })
+    player.playNow('emo-clap')
+
+    expect(context.started().map(source => source.gain)).toEqual([0.45, 0])
+  })
+
+  it('logs the gain a cue is heard at: its own, the factor, the Emote level and the general level', async () => {
+    const { player } = setup({ volumes: { general: 50, emotes: 50 } })
+    player.preload(['emo-clap', 'wheel-stop'])
+    await settle()
+
+    player.playNow('emo-clap', 0, 0.6)
+    player.playNow('wheel-stop')
+
+    expect(player.log[0]!.volume).toBeCloseTo(0.0675, 6)
+    expect(player.log[1]!.volume).toBeCloseTo(0.35, 6)
+  })
+
+  it('stays silent with Ton off whatever the levels are', async () => {
+    const { context, player } = setup({ enabled: false, volumes: { general: 100, emotes: 100 } })
+    player.preload(['emo-clap'])
+    await settle()
+
+    player.setVolumes({ general: 80, emotes: 60 })
+    player.playNow('emo-clap')
+    player.setPlan([cue('wheel-stop', 900)])
+    await settle()
+
+    expect(context.started()).toEqual([])
   })
 })

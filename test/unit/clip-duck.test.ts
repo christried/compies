@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLIP_VOLUME, DUCK_DOWN_MS, DUCK_STEP_MS, DUCK_UP_MS, DUCK_VOLUME, DUCKING_CUES, createClipDuck, duckHeld, duckStep } from '../../app/utils/clip-duck'
-import { CUE_LENGTHS } from '../../app/utils/cue-lengths'
-import { CUE_IDS, EMOTE_CUE, type CueId } from '../../app/utils/sound-cues'
+import { CLIP_VOLUME, DUCK_DOWN_MS, DUCK_STEP_MS, DUCK_UP_MS, DUCK_VOLUME, DUCKING_CUES, createClipDuck, duckHeld, duckStep } from '../../app/utils/sound/clip-duck'
+import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
+import { CUE_IDS, EMOTE_CUE, type CueId } from '../../app/utils/sound/sound-cues'
 
 // What a Member hears of the Clip under a cue (#670, spec #927): the Clip's volume goes down for as long as a ducking cue sounds and comes back
 // after it. The pure steps are tested on their own; the duck is tested through the values its sink (the player's `setVolume`) is given.
@@ -182,7 +182,7 @@ describe('createClipDuck', () => {
     expect(last()).toBe(DUCK_VOLUME)
   })
 
-  it('steps at the pace its config says (the listening page tunes it)', () => {
+  it('steps at the pace its config says', () => {
     const duck = createClipDuck({ config: { duckVolume: DUCK_VOLUME, downMs: DUCK_DOWN_MS, upMs: DUCK_UP_MS, stepMs: 50 } })
     const volumes: number[] = []
     duck.attach(v => volumes.push(v))
@@ -255,5 +255,70 @@ describe('createClipDuck', () => {
 
     expect(volumes.length).toBe(seen)
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('the Clip\'s level (#1024)', () => {
+  /** A duck whose Clip level (general × Clip) is `clipVolume`, with a recording sink. */
+  function at(clipVolume: number) {
+    const duck = createClipDuck({ clipVolume })
+    const volumes: number[] = []
+    duck.attach(v => volumes.push(v))
+    return { duck, volumes, last: () => volumes.at(-1) }
+  }
+
+  it('gives the sink the Clip\'s level at rest', () => {
+    expect(at(64).volumes).toEqual([64])
+    expect(at(100).volumes).toEqual([100])
+  })
+
+  it('ducks to half of the Clip\'s level and comes back to it', () => {
+    const { duck, volumes, last } = at(64)
+
+    duck.note({ id: 'emo-clap', delayMs: 0 })
+    vi.advanceTimersByTime(DUCK_DOWN_MS + DUCK_STEP_MS)
+    expect(last()).toBe(32)
+
+    vi.advanceTimersByTime(settleMs('emo-clap'))
+    expect(last()).toBe(64)
+    expect(Math.min(...volumes)).toBe(32)
+    expect(Math.max(...volumes)).toBe(64)
+  })
+
+  it('reaches the sink at once when the level changes, at rest and during a duck', () => {
+    const { duck, last } = at(100)
+
+    duck.setClipVolume(40)
+    expect(last()).toBe(40)
+
+    duck.note({ id: 'veto-seal', delayMs: 0 })
+    vi.advanceTimersByTime(DUCK_DOWN_MS + DUCK_STEP_MS)
+    expect(last()).toBe(20)
+    duck.setClipVolume(80)
+    expect(last()).toBe(40)
+
+    vi.advanceTimersByTime(settleMs('veto-seal'))
+    expect(last()).toBe(80)
+  })
+
+  it('gives the same level once only', () => {
+    const { duck, volumes } = at(50)
+    duck.setClipVolume(50)
+    expect(volumes).toEqual([50])
+  })
+
+  it('is silent at 0, under a duck too', () => {
+    const { duck, volumes } = at(0)
+    duck.note({ id: 'veto-seal', delayMs: 0 })
+    vi.advanceTimersByTime(2000)
+    expect(volumes.every(volume => volume === 0)).toBe(true)
+  })
+
+  it('is today\'s numbers at 100: 100 at rest, 50 under a duck', () => {
+    const { duck, last } = at(100)
+    expect(last()).toBe(100)
+    duck.note({ id: 'veto-seal', delayMs: 0 })
+    vi.advanceTimersByTime(DUCK_DOWN_MS + DUCK_STEP_MS)
+    expect(last()).toBe(50)
   })
 })

@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import AppSheet from '~/components/AppSheet.vue'
+import AppSheet from '~/components/common/AppSheet.vue'
 import { motion } from './motion'
 
 // The Sheet's slide (#348, 04-motion § UI enters, 02-components § Sheet): the numbers of the enter and the exit, that the exit

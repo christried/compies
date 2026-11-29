@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import GameBrowser from '~/components/GameBrowser.vue'
+import GameBrowser from '~/components/library/GameBrowser.vue'
 import { NO_FILTERS, type GameView } from '~~/shared/game'
 import { signInAs } from './auth'
 import { game, host, settle } from './helpers/library'

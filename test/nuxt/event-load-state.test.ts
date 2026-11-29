@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
-import EventLoadState from '~/components/EventLoadState.vue'
+import EventLoadState from '~/components/event/EventLoadState.vue'
 
 // The Event page's load states (#257): a removed User gets their own (#897), which wins over what their reads answer.
 type Mounted = Awaited<ReturnType<typeof mountSuspended>>

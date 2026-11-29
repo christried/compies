@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import PollMatrix from '~/components/PollMatrix.vue'
+import PollMatrix from '~/components/poll/PollMatrix.vue'
 import { kitty, signInAs } from './auth'
 
 // "Wer kann wann?" with its CSV export (#84): the button sits with the matrix, shows only to the Host

@@ -2,8 +2,8 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AppSheet from '~/components/AppSheet.vue'
-import { refreshEvent } from '~/composables/useEventView'
+import AppSheet from '~/components/common/AppSheet.vue'
+import { refreshEvent } from '~/composables/event/useEventView'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import { defaultSettings } from '~~/shared/settings'
 import { TOUR_CALM_MS, TOUR_VERSION } from '~~/shared/tour'
@@ -19,7 +19,7 @@ import { members, team } from './event-page-states'
 // GSAP is requested through `loadGsap` (its own chunk): the request is what the page is pinned to, not what the rig does with it.
 const gsapRequests = vi.hoisted(() => ({ asked: vi.fn() }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     gsapRequests.asked()
     return real()
@@ -360,7 +360,7 @@ describe('the stations of the run (#648)', () => {
     expect(texts[3]).toContain('Dein Team wählst du')
     expect(texts[4]).not.toMatch(/\d/)
     expect(texts[5]).toBe('Hier steht, was im Event passiert: wer beigetreten ist, welche Spiele drankommen und wie sie ausgehen.')
-    expect(texts[6]).toBe('Hier schaltest du den Ton an oder aus.')
+    expect(texts[6]).toBe('Hier machst du den Ton an oder aus und stellst ein, wie laut Rad, Emotes und Clip sind.')
     expect(count()).toBe('8 von 8')
   })
 

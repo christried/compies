@@ -1,6 +1,6 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshEvent } from '~/composables/useEventView'
+import { refreshEvent } from '~/composables/event/useEventView'
 import type { RoundGame } from '~~/shared/game'
 import type { RoundView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'
@@ -63,7 +63,7 @@ describe('the stage of an Event page that plays', () => {
   })
 
   // The blocks glide when one above them leaves or arrives (#276, F4 of the s5 check): the page's group moves them with Vue's FLIP. This proves what the group
-  // asks for, not that it glides: the browser check (scripts/browser/standings.mjs) does.
+  // asks for, not that it glides.
   describe('when a block above moves them', () => {
     /** The page's group of blocks: the group with the width of the page. */
     const blocks = () => mountedPage()!.findAllComponents({ name: 'TransitionGroup' }).find((group: VueWrapper) => group.classes().includes('max-w-[1100px]'))!
@@ -286,7 +286,7 @@ describe('the session-needed notice on the Event page', () => {
 // navigation, is not (#340, 13-countdown § Accessibility; #332 F8). The stage remembers it rendered the Event without one.
 describe('the arrival of the Countdown on the Event page', () => {
   const RUNNING_ONE = SESSION(1, FIRST, { startedAt: STARTED })
-  const READY = { durationMs: 300_000, remainingMs: 300_000, startedAt: null, lastStartedAt: null }
+  const READY = { durationMs: 300_000, remainingMs: 300_000, startedAt: null, lastStartedAt: null, title: null }
   const countdownStatus = (page: Awaited<ReturnType<typeof mount>>) =>
     page.get('[data-testid="countdown-tile"]').element.closest('section')!.querySelector('[role="status"]')!.textContent
 

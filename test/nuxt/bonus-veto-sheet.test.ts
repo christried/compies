@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import BonusVetoSheet from '~/components/BonusVetoSheet.vue'
+import BonusVetoSheet from '~/components/rounds/BonusVetoSheet.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import type { BoardTeam } from '~~/shared/event'
 import { defaultSettings } from '~~/shared/settings'

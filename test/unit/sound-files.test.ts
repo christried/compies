@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CUE_LENGTHS } from '../../app/utils/cue-lengths'
-import { CUE_CREDITS_URL, parseCredits } from '../../app/utils/sound-credits'
-import { CUE_FILE_EXTENSION, CUE_FILE_FOLDER, CUE_IDS, cueFileUrl, type CueId } from '../../app/utils/sound-cues'
+import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
+import { CUE_CREDITS_URL, parseCredits } from './sound-credits'
+import { CUE_FILE_EXTENSION, CUE_FILE_FOLDER, CUE_IDS, cueFileUrl, type CueId } from '../../app/utils/sound/sound-cues'
 
 // The cue files of 0.13.3 (#531, #536): the sounds the app ships, each at most the length of `CUE_LENGTHS` (which test/unit/cue-lengths.test.ts holds against `compibert-sound.md`), and the credits file
 // that says where each is from. The hub-pages criterion of the ticket („the files are not requested on the hub pages“) is pinned
@@ -52,9 +52,6 @@ describe('the cue files', () => {
 
 describe('the credits file', () => {
   const folder = join(root, 'public', CUE_FILE_FOLDER)
-  const manifest = JSON.parse(readFileSync(join(root, 'sound-candidates/manifest.json'), 'utf8')) as {
-    cues: Record<string, { name: string, file: string, source: string, author: string | null, licence: string }[]>
-  }
   const creditsFile = join(root, 'public', CUE_CREDITS_URL)
   // A missing file is a problem line, not a crash of the whole test file.
   const { credits, problems } = parseCredits(existsSync(creditsFile) ? JSON.parse(readFileSync(creditsFile, 'utf8')) : null)
@@ -68,17 +65,6 @@ describe('the credits file', () => {
     expect(Object.keys(credits)).toEqual([...CUE_IDS])
     for (const id of CUE_IDS) expect(['CC0', 'generated'], id).toContain(credits[id]!.licence)
   })
-
-  // A candidate that left the manifest (#593 removes the unchosen ones) or is no .wav (it has to be converted, so the file is no byte copy)
-  // cannot be compared: those two checks are skipped for it, and the entry alone stands.
-  it.each(CUE_IDS)('%s ships the bytes of its credited candidate, with the source, author and licence of its manifest entry', (id) => {
-    const credit = credits[id]!
-    const candidate = manifest.cues[id]?.find(entry => entry.name === credit.candidate)
-    if (!candidate || !candidate.file.endsWith('.wav') || !existsSync(join(root, 'sound-candidates', candidate.file))) return
-
-    expect(readFileSync(fileOf(id)).equals(readFileSync(join(root, 'sound-candidates', candidate.file))), `${id}: ${credit.candidate}`).toBe(true)
-    expect({ source: credit.source, author: credit.author, licence: credit.licence }).toEqual({ source: candidate.source, author: candidate.author ?? null, licence: candidate.licence })
-  })
 })
 
 describe('where the files are named and the player is mounted', () => {
@@ -86,12 +72,12 @@ describe('where the files are named and the player is mounted', () => {
     .filter(file => /\.(ts|vue)$/.test(file))
     .map(file => ({ file: file.replaceAll('\\', '/'), text: readFileSync(join(root, 'app', file), 'utf8') }))
 
-  it('names the sound folder in app/utils/sound-cues.ts only', () => {
-    expect(files.filter(({ text }) => text.includes('/sounds/')).map(({ file }) => file)).toEqual(['utils/sound-cues.ts'])
+  it('names the sound folder in app/utils/sound/sound-cues.ts only', () => {
+    expect(files.filter(({ text }) => text.includes('/sounds/')).map(({ file }) => file)).toEqual(['utils/sound/sound-cues.ts'])
   })
 
   it('calls useCuePlayer( in the Event page only, so no hub page requests a file', () => {
-    const callers = files.filter(({ file, text }) => file !== 'composables/useCuePlayer.ts' && text.includes('useCuePlayer(')).map(({ file }) => file)
-    expect(callers).toEqual(['components/EventPage.vue'])
+    const callers = files.filter(({ file, text }) => file !== 'composables/sound/useCuePlayer.ts' && text.includes('useCuePlayer(')).map(({ file }) => file)
+    expect(callers).toEqual(['components/event/EventPage.vue'])
   })
 })

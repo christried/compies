@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import StageSmoke from '~/components/StageSmoke.vue'
+import StageSmoke from '~/components/event/StageSmoke.vue'
 import type { EventView } from '~~/shared/event'
 import { motion } from './motion'
 

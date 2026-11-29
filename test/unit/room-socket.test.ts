@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createRoomSocket } from '../../app/utils/room-socket'
+import { createRoomSocket } from '../../app/utils/event/room-socket'
 import { HEARTBEAT_MS, HEARTBEAT_PING } from '../../shared/realtime'
 
 // The browser's socket to the room (#156, #162): it sends the heartbeat `ping` while it is open and lets the caller

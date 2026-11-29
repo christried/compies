@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TAG_MAX, TAGS_PER_GAME_MAX } from '../../shared/game'
-import { fitTags } from '../../app/utils/tag-fit'
+import { fitTags } from '../../app/utils/library/tag-fit'
 
 // How many of a card's Tag chips show (#711): a greedy line fill over the chips' measured widths, with „+X“ part of the flow after the
 // last chip. The numbers are px: a 146 px row, a 4 px gap and a 28 px „+X“.

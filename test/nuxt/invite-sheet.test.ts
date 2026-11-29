@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import de from '~~/i18n/locales/de.json'
-import InviteSheet from '~/components/InviteSheet.vue'
+import InviteSheet from '~/components/event/InviteSheet.vue'
 
 // Each test gets its own slug: registerEndpoint keeps the first handler for a path.
 let testNumber = 0

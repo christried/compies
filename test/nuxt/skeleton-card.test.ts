@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import SkeletonCard from '~/components/SkeletonCard.vue'
+import SkeletonCard from '~/components/common/SkeletonCard.vue'
 
 // SkeletonCard (#884, spec #683): Home's shape stays the default and unchanged. The Archive shape (artboard „App Ende & Archiv“, screen 21,
 // state „Lädt“) has the real Archive card's box (ArchiveCard: radius 16, padding p-3.5, gap-2.5): a block for the Winner strip, a line for

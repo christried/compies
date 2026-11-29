@@ -1,10 +1,10 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import LuckyWheel from '~/components/LuckyWheel.vue'
-import LuckyWheelMascot from '~/components/LuckyWheelMascot.vue'
-import { loadGsap } from '~/utils/gsap'
-import { mascotBox } from '~/utils/wheel-mascot'
+import LuckyWheel from '~/components/rounds/LuckyWheel.vue'
+import LuckyWheelMascot from '~/components/rounds/LuckyWheelMascot.vue'
+import { loadGsap } from '~/utils/common/gsap'
+import { mascotBox } from '~/utils/rounds/wheel-mascot'
 import type { RoundGame } from '~~/shared/game'
 import type { SpinView, WheelView } from '~~/shared/stage'
 import { stubInView } from './in-view'
@@ -16,7 +16,7 @@ import { stubInView } from './in-view'
 // A test can hold the GSAP chunk back, to see him before the travel is built (the memoised import resolves at once after the first test).
 const chunk = vi.hoisted(() => ({ held: null as Promise<void> | null }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     await chunk.held
     return real()

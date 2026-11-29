@@ -2,16 +2,16 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import { useCuePlayer } from '~/composables/useCuePlayer'
+import { useCuePlayer } from '~/composables/sound/useCuePlayer'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import { reducedMotion } from '~/utils/motion'
-import { CUE_GROUPS, CUE_IDS, vetoCuePlan } from '~/utils/sound-cues'
+import { reducedMotion } from '~/utils/common/motion'
+import { CUE_GROUPS, CUE_IDS, vetoCuePlan } from '~/utils/sound/sound-cues'
 import type { EventView } from '~~/shared/event'
 import type { RoundGame } from '~~/shared/game'
 import type { ClipView, SpinView, VetoDrawView, VetoView, WheelView } from '~~/shared/stage'
 import { defaultSettings } from '~~/shared/settings'
 import { FakeAudioContext } from '../fake-audio'
-import { refreshEvent } from '~/composables/useEventView'
+import { refreshEvent } from '~/composables/event/useEventView'
 import { context, cueLog, iso, requested, requestedOf, requests, serveCueFiles, setUpCuePage, tearDownCuePage, wheelPlanOf } from './cue-harness'
 import { serve, viewWithSessions } from './event-page'
 import { FIRST, STARTED } from './event-page-states'
@@ -404,8 +404,8 @@ describe('the Countdown on the Event page', () => {
     const read = (slug: string, running: boolean) => viewWithSessions(slug, [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
       event: { isHost: false, phase: 'running' }, settings: defaultSettings(), runningSessionId: `session-${slug}-0`,
       countdown: running
-        ? { durationMs: 60_000, remainingMs: 60_000, startedAt: iso(Date.now() + endsIn - 60_000), lastStartedAt: iso(Date.now() + endsIn - 60_000) }
-        : { durationMs: 60_000, remainingMs: endsIn, startedAt: null, lastStartedAt: iso(Date.now() - 60_000) },
+        ? { durationMs: 60_000, remainingMs: 60_000, startedAt: iso(Date.now() + endsIn - 60_000), lastStartedAt: iso(Date.now() + endsIn - 60_000), title: null }
+        : { durationMs: 60_000, remainingMs: endsIn, startedAt: null, lastStartedAt: iso(Date.now() - 60_000), title: null },
     })
     const served = serve(slug => read(slug, true))
     return { slug: served.slug, set: (running: boolean) => served.set(read(served.slug, running)) }

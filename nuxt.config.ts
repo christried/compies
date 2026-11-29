@@ -2,8 +2,8 @@ import { copyFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
-import { addPlugin, addServerHandler, createResolver, defineNuxtModule } from 'nuxt/kit'
-import { carriesDevSignIn, carriesKeyTags, carriesListeningPage, isStagingBuild, stageBranding } from './stage'
+import { addServerHandler, createResolver, defineNuxtModule } from 'nuxt/kit'
+import { carriesDevSignIn, isStagingBuild, stageBranding } from './stage'
 
 // Staging names itself and wears tinted icons (#178). Production and local builds keep the defaults.
 const staging = isStagingBuild()
@@ -24,31 +24,6 @@ export default defineNuxtConfig({
         addServerHandler({ route: '/api/dev/sign-in', method: 'get', handler: createResolver(import.meta.url).resolve('./server/dev/sign-in') })
       },
     }),
-    // The listening page for the cue sounds (#534, the session of #535): the page /dev/ton and the handler that serves the candidate files,
-    // on the dev server only (carriesListeningPage, stage.ts). The page sits in app/dev/, a folder Nuxt does not scan, so nothing imports it
-    // unless this module registers it and no production build bundles it; test/build/listening-page.test.ts checks the build output.
-    defineNuxtModule({
-      meta: { name: 'listening-page' },
-      setup(_options, nuxt) {
-        if (!carriesListeningPage(nuxt.options.dev)) return
-        const { resolve } = createResolver(import.meta.url)
-        nuxt.hook('pages:extend', (pages) => {
-          pages.push({ name: 'dev-listening', path: '/dev/ton', file: resolve('./app/dev/listening-page.vue') })
-        })
-        addServerHandler({ route: '/_dev/cue-candidates/**', method: 'get', handler: resolve('./server/dev/cue-candidates') })
-      },
-    }),
-    // The key tags (#627, spec #620): every text `t()` returns carries its message key in invisible characters, so a script can read a
-    // dev-server page back. The plugin sits in app/dev/, a folder Nuxt does not scan, so nothing imports it unless this module registers it,
-    // on the dev server and only when COMPIES_WORDING=1 asks for it (carriesKeyTags, stage.ts); no production build bundles it.
-    // test/build/key-tags.test.ts checks the build output.
-    defineNuxtModule({
-      meta: { name: 'key-tags' },
-      setup(_options, nuxt) {
-        if (!carriesKeyTags(nuxt.options.dev)) return
-        addPlugin({ src: createResolver(import.meta.url).resolve('./app/dev/key-tags-plugin'), mode: 'all' })
-      },
-    }),
     // GSAP loads through `loadGsap()` on the lead before a run only (ADR 0015), and the notes editor through a lazy component where a note is edited
     // (#454). Vite's manifest marks the chunk of every dynamic import `prefetch`, and vue-bundle-renderer then writes `<link rel="prefetch">` for it on
     // every page that reaches the `import()`: the Event page does for both (ceremony layer; the stepper's create sheet holds the game form), so a
@@ -58,8 +33,8 @@ export default defineNuxtConfig({
     defineNuxtModule({
       meta: { name: 'lazy-chunks-no-prefetch' },
       setup(_options, nuxt) {
-        // `src` is relative to the app folder for the app's own files (`components/RichNotesEditor.vue`) and to the project for a package.
-        const lazy = /(?:^|[\\/])(?:node_modules[\\/](?:gsap|@tiptap|prosemirror-[^\\/]+|linkifyjs|orderedmap|rope-sequence|w3c-keyname|crelt)[\\/]|components[\\/](?:RichNotes(?:Editor|Toolbar|LinkControl)|BootSplash)\.vue$|utils[\\/]notes-extensions\.ts$|RichNotesEditor\.[^.\\/]+\.css$)/
+        // `src` is relative to the app folder for the app's own files (`components/notes/RichNotesEditor.vue`) and to the project for a package.
+        const lazy = /(?:^|[\\/])(?:node_modules[\\/](?:gsap|@tiptap|prosemirror-[^\\/]+|linkifyjs|orderedmap|rope-sequence|w3c-keyname|crelt)[\\/]|components[\\/](?:notes[\\/]RichNotes(?:Editor|Toolbar|LinkControl)|shell[\\/]BootSplash)\.vue$|utils[\\/]notes[\\/]notes-extensions\.ts$|RichNotesEditor\.[^.\\/]+\.css$)/
         nuxt.hook('build:manifest', (manifest) => {
           for (const chunk of Object.values(manifest)) {
             // The editor's stylesheet is an entry of its own, with no `src`: it is named by its file.
@@ -85,6 +60,10 @@ export default defineNuxtConfig({
       },
     }),
   ],
+  // The three folders are sorted into areas (#459, CODING_STANDARDS.md § Folders): a component keeps its file name as its
+  // name, with no prefix of its area's folder, and the composables and utils of every area are auto-imported as before.
+  components: [{ path: '~/components', pathPrefix: false }],
+  imports: { dirs: ['composables/**', 'utils/**'] },
   devtools: { enabled: true },
 
   app: {
@@ -117,7 +96,7 @@ export default defineNuxtConfig({
     },
   },
   // The cue ids' leaf is imported explicitly and re-exported by sound-cues.ts, so the auto-import scan would see CUE_IDS twice (#828).
-  ignore: ['app/utils/cue-ids.ts'],
+  ignore: ['app/utils/sound/cue-ids.ts'],
 
   compatibilityDate: '2026-10-22',
   vite: { plugins: [tailwindcss()] },

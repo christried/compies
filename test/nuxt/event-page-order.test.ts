@@ -1,10 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { effectScope, nextTick, ref, shallowRef, TransitionGroup } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshEvent } from '~/composables/useEventView'
-import { useStageOrder } from '~/composables/useStageOrder'
-import { RISE_DELAY_MS, stageBlocks, type StageInput } from '~/utils/event-stage'
-import { REFLOW_CLASS, riseSettleMs } from '~/utils/motion'
+import { refreshEvent } from '~/composables/event/useEventView'
+import { useStageOrder } from '~/composables/event/useStageOrder'
+import { RISE_DELAY_MS, stageBlocks, type StageInput } from '~/utils/event/event-stage'
+import { REFLOW_CLASS, riseSettleMs } from '~/utils/common/motion'
 import { defaultSettings } from '~~/shared/settings'
 import type { CoinView, CountdownView, ResultView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'
@@ -21,7 +21,7 @@ const iso = (epoch: number) => new Date(epoch).toISOString()
 const RUNNING_ONE = SESSION(1, FIRST, { startedAt: STARTED })
 
 const countdownAt = (startedAt: number | null, lastStartedAt: number | null = startedAt): CountdownView => ({
-  durationMs: 600_000, remainingMs: 600_000, startedAt: startedAt === null ? null : iso(startedAt), lastStartedAt: lastStartedAt === null ? null : iso(lastStartedAt),
+  durationMs: 600_000, remainingMs: 600_000, startedAt: startedAt === null ? null : iso(startedAt), lastStartedAt: lastStartedAt === null ? null : iso(lastStartedAt), title: null,
 })
 /** A Result entered at `at`, the second one of the Event. */
 const resultAt = (at: number): ResultView => ({ ...afterResult.results![0]!, roundId: 'r9', number: 2, resultAt: iso(at) })

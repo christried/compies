@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import TourLayer from '~/components/TourLayer.vue'
+import TourLayer from '~/components/tour/TourLayer.vue'
 import { MEMBER_TOUR, type TourStep } from '~~/shared/tour'
 import { motion } from './motion'
 

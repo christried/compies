@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bulbsLit, nextBulbChange } from '../../app/utils/wheel-bulbs'
-import { BULB_COUNT } from '../../app/utils/wheel-look'
+import { bulbsLit, nextBulbChange } from '../../app/utils/rounds/wheel-bulbs'
+import { BULB_COUNT } from '../../app/utils/rounds/wheel-look'
 
 // Which of the 24 bulbs are lit at a server time (#521, spec #503 § The motion): the rest blink, the chase while the wheel turns, the
 // stop's flash. A pure function of the spin's two instants and the server's time: the numbers here are the ticket's (0.6 s at rest, every
