@@ -127,7 +127,7 @@ function onKeydown(event: KeyboardEvent) {
           :key="button.key"
           ref="buttons"
           type="button"
-          class="cp-note-tb relative grid size-11 flex-none place-items-center p-0"
+          class="cp-note-tb grid size-11 flex-none place-items-center p-0"
           :class="unavailable(button.key) ? 'text-ink-3' : 'text-ink'"
           :aria-label="button.label"
           :aria-pressed="button.key === 'link' ? undefined : active[button.key]"
@@ -147,11 +147,7 @@ function onKeydown(event: KeyboardEvent) {
               :size="20"
             />
           </span>
-          <span
-            aria-hidden="true"
-            class="cp-note-tip"
-            :class="{ 'cp-note-tip--end': button.key === 'link' }"
-          >
+          <AppTooltip>
             {{ button.label }}
             <span
               v-if="button.shortcut"
@@ -161,7 +157,7 @@ function onKeydown(event: KeyboardEvent) {
               v-if="button.key === 'bold' && active.heading"
               class="font-medium opacity-85"
             >· {{ t('notesEditor.boldInHeading') }}</span>
-          </span>
+          </AppTooltip>
         </button>
       </div>
     </div>
@@ -190,51 +186,4 @@ function onKeydown(event: KeyboardEvent) {
     background: var(--cp-paper-2);
   }
 }
-
-/* The tooltip is CSS only: 500 ms after the pointer arrives, at once on keyboard focus, never on touch. Opacity and 4 px; reduced motion keeps the opacity. */
-.cp-note-tip {
-  position: absolute;
-  top: 44px;
-  left: 50%;
-  --tip-x: -50%;
-  z-index: var(--cp-z-popover);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--cp-ink);
-  color: var(--cp-paper);
-  box-shadow: var(--cp-shadow-soft);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(var(--tip-x), 4px);
-  transition: opacity var(--cp-dur-instant) var(--cp-ease-in), transform var(--cp-dur-instant) var(--cp-ease-in);
-}
-/* The last button's tooltip ends at its right edge: centred it would reach past the field and could widen the page on a phone. */
-.cp-note-tip--end {
-  left: auto;
-  right: 0;
-  --tip-x: 0px;
-}
-.cp-note-tb:focus-visible .cp-note-tip {
-  opacity: 1;
-  transform: translate(var(--tip-x), 0);
-  transition: opacity var(--cp-dur-fast) var(--cp-ease-out), transform var(--cp-dur-fast) var(--cp-ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .cp-note-tb:hover .cp-note-tip {
-    opacity: 1;
-    transform: translate(var(--tip-x), 0);
-    transition: opacity var(--cp-dur-fast) var(--cp-ease-out) 500ms, transform var(--cp-dur-fast) var(--cp-ease-out) 500ms;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cp-note-tip { transform: translate(var(--tip-x), 0); }
-}
-[data-motion=reduced] .cp-note-tip { transform: translate(var(--tip-x), 0); }
 </style>
