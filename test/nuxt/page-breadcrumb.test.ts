@@ -2,22 +2,33 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PageBreadcrumb from '~/components/common/PageBreadcrumb.vue'
+import { EVENT_NAME_MAX } from '~~/shared/event'
+import { GAME_NAME_MAX } from '~~/shared/game'
+import { tooltipOf } from './tooltip'
 
 // The breadcrumb (#815, 22-breadcrumbs § PageBreadcrumb): the page gives the trail, its parents' labels and addresses and its own label. From md up
 // it is the trail in a navigation „Du bist hier“; below md one link back to the parent in a navigation „Zurück“. Only the name crumb may be cut,
 // and a cut name shows in full in the app's tooltip (AppTooltip `cut`, #873), never in a native `title`.
 
-interface Crumb { label: string, to?: string, name?: boolean }
+interface Crumb { label: string, to?: string, cuttable?: boolean }
 
 const EDIT: Crumb[] = [
   { label: 'Bibliothek', to: '/bibliothek' },
-  { label: 'Mario Kart', to: '/bibliothek/g1', name: true },
+  { label: 'Mario Kart', to: '/bibliothek/g1', cuttable: true },
   { label: 'Bearbeiten' },
 ]
 
 const mount = (crumbs: Crumb[]) => mountSuspended(PageBreadcrumb, { props: { crumbs }, attachTo: document.body })
 const trail = () => document.querySelector<HTMLElement>('nav[aria-label="Du bist hier"]')!
 const back = () => document.querySelector<HTMLElement>('nav[aria-label="Zurück"]')!
+
+/** What the tooltip says when a keyboard focuses a crumb link whose label is cut (or whole): the label is measured, the link is focused. */
+async function tooltipOfLink(link: HTMLElement, cut: boolean) {
+  const label = link.querySelector<HTMLElement>('.truncate')!
+  Object.defineProperty(label, 'scrollWidth', { value: cut ? 500 : 200, configurable: true })
+  Object.defineProperty(label, 'clientWidth', { value: 200, configurable: true })
+  return tooltipOf(link)
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -117,7 +128,7 @@ describe('the back link (below md)', () => {
 
 describe('a cut name', () => {
   const LONG = 'Ein sehr langer Spielname, der niemals in die Brotkrumen passt'
-  const crumbs = [{ label: 'Bibliothek', to: '/bibliothek' }, { label: LONG, name: true }]
+  const crumbs = [{ label: 'Bibliothek', to: '/bibliothek' }, { label: LONG, cuttable: true }]
   const tooltip = () => document.querySelector<HTMLElement>('[data-tooltip]')
   const hover = async (target: Element) => {
     target.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
@@ -160,19 +171,66 @@ describe('a cut name', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     measure(500, 100)
 
-    await hover(trail().querySelector('a .truncate')!)
+    await hover(trail().querySelector('a')!)
 
     expect(tooltip()).toBeNull()
   })
 
-  it('cuts the back link\'s name the same way, with its tooltip', async () => {
-    await mount([{ label: 'Bibliothek', to: '/bibliothek' }, { label: LONG, to: '/bibliothek/g1', name: true }, { label: 'Bearbeiten' }])
+  it('cuts the back link\'s name the same way, with its tooltip on the link\'s hover', async () => {
+    await mount([{ label: 'Bibliothek', to: '/bibliothek' }, { label: LONG, to: '/bibliothek/g1', cuttable: true }, { label: 'Bearbeiten' }])
     await flushPromises()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     measure(500, 320)
 
-    await hover(back().querySelector('a .truncate')!)
+    await hover(back().querySelector('a')!)
 
     expect(tooltip()?.textContent?.trim()).toBe(LONG)
+  })
+})
+
+// #873: the tooltip „shows at once on keyboard focus“ (spec #1037 story 23). The crumb a keyboard reaches is the link; what is cut is its label.
+describe('a cut name crumb under the keyboard', () => {
+  const LONG = 'Ein sehr langer Spielname, der niemals in die Brotkrumen passt'
+  const linked = [{ label: 'Bibliothek', to: '/bibliothek' }, { label: LONG, to: '/bibliothek/g1', cuttable: true }, { label: 'Bearbeiten' }]
+
+  it.each([['trail', trail], ['back link', back]])('shows the name in the tooltip when the %s\'s link is focused and the name is cut', async (_, nav) => {
+    await mount(linked)
+    await flushPromises()
+    const link = [...nav().querySelectorAll('a')].find(a => a.textContent?.trim() === LONG)!
+
+    expect(await tooltipOfLink(link, true)).toBe(LONG)
+  })
+
+  it.each([['trail', trail], ['back link', back]])('shows no tooltip when the %s\'s link is focused and the name fits', async (_, nav) => {
+    await mount(linked)
+    await flushPromises()
+    const link = [...nav().querySelectorAll('a')].find(a => a.textContent?.trim() === LONG)!
+
+    expect(await tooltipOfLink(link, false)).toBeNull()
+  })
+})
+
+// § Tests: a name crumb with the longest name allowed.
+describe('the longest names', () => {
+  it('carries a game name of GAME_NAME_MAX characters whole in its crumb, cut by CSS only, with its tooltip on focus', async () => {
+    const longest = 'M'.repeat(GAME_NAME_MAX)
+    await mount([{ label: 'Bibliothek', to: '/bibliothek' }, { label: longest, to: '/bibliothek/g1', cuttable: true }, { label: 'Bearbeiten' }])
+    await flushPromises()
+
+    const link = trail().querySelectorAll('a')[1]!
+    expect(link.textContent?.trim()).toBe(longest)
+    expect(link.className).toContain('max-w-[320px]')
+    expect(link.querySelector('.truncate')).not.toBeNull()
+    expect(await tooltipOfLink(link, true)).toBe(longest)
+  })
+
+  it('carries an Event name of EVENT_NAME_MAX characters whole in its crumb and in the back link', async () => {
+    const longest = 'W'.repeat(EVENT_NAME_MAX)
+    await mount([{ label: longest, to: '/e/freitag', cuttable: true }, { label: 'Einstellungen' }])
+    await flushPromises()
+
+    expect(trail().querySelector('a')!.textContent?.trim()).toBe(longest)
+    expect(back().querySelector('a')!.textContent?.trim()).toBe(longest)
+    expect(await tooltipOfLink(back().querySelector('a')!, true)).toBe(longest)
   })
 })

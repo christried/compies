@@ -123,6 +123,27 @@ describe('AppTooltip: when it shows (#873)', () => {
     await tabTo()
     expect(tooltip()?.textContent).toBe(LABEL)
   })
+
+  // A cut label inside a link (the breadcrumb's name crumb, #815): the link is what a keyboard and a mouse reach, the label is what is cut.
+  it.each([[true, LABEL], [false, null]])('with `anchor`, shows on the focus of that ancestor, measured on the element it sits in (cut: %s)', async (cut, shown) => {
+    const Host = defineComponent({
+      setup: () => () => h('a', { href: '/x', class: 'link' }, [h('span', { class: 'label' }, [LABEL, h(AppTooltip, { cut: true, anchor: 'a' }, () => LABEL)])]),
+    })
+    await mountSuspended(Host, { attachTo: document.body })
+    await flushPromises()
+    const label = document.querySelector<HTMLElement>('.label')!
+    Object.defineProperty(label, 'scrollWidth', { value: cut ? 160 : 100, configurable: true })
+    Object.defineProperty(label, 'clientWidth', { value: 100, configurable: true })
+    const link = document.querySelector<HTMLElement>('.link')!
+    Object.defineProperty(link, 'scrollWidth', { value: 100, configurable: true })
+    Object.defineProperty(link, 'clientWidth', { value: 100, configurable: true })
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    link.focus()
+    await flushPromises()
+
+    expect(tooltip()?.textContent ?? null).toBe(shown)
+  })
 })
 
 describe('AppTooltip: where it sits (#873)', () => {

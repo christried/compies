@@ -210,12 +210,13 @@ const look = computed(() => LAYOUT[props.layout])
         </span>
         <span v-if="suitabilities">{{ suitabilities }}</span>
       </div>
-      <span
+      <CutText
         v-if="showMeta && priceText"
+        :text="priceText"
         data-price
         class="text-[12px] font-bold text-ink-2"
         :class="layout === 'card' ? 'line-clamp-2 min-h-[2lh]' : layout === 'row' ? 'truncate' : 'truncate sm:line-clamp-2 sm:min-h-[2lh] sm:whitespace-normal'"
-      >{{ priceText }}<AppTooltip cut>{{ priceText }}</AppTooltip></span>
+      />
       <!-- The two neutral pills (#733, #900): one wrapper, so they sit beside each other when they fit and wrap when they do not; `min-w-0` lets each pill's truncation work. -->
       <div
         v-if="showMeta && (inEvents > 0 || lastPlayedText)"
