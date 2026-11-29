@@ -9,6 +9,7 @@ import {
   bonusVetoCounts,
   bonusVetoRejection,
   gamesLeft,
+  gamesTakenFromPool,
   isBeingDrawn,
   roundsStarted,
   setRejection,
@@ -73,7 +74,7 @@ interface PartFacts {
   vetoes: { vetoes: VetoRow[] }
   /** The team of every Bonus Veto the Host granted, one entry per Bonus Veto. */
   bonus: { bonusTeams: number[] }
-  /** The ids of the games in the Game pool, in the order of their names. */
+  /** The ids of the games in the Game pool, in the order of their names; a finished Event's is its pool at the Finish, so it keeps a game Archived after it (readPool). */
   pool: { pool: string[] }
   /** The toss the Event read shows: the latest one made in the Running Session, null without one. */
   toss: { toss: CoinRow | null }
@@ -177,7 +178,7 @@ async function readRows<P extends StatePart>(db: Db, eventRow: EventRow, parts: 
   if (wanted.has('rounds')) reads.rounds = run(readRounds(db, eventRow.id))
   if (wanted.has('vetoes')) reads.vetoes = run(readVetoes(db, eventRow.id))
   if (wanted.has('bonus')) reads.bonus = run(readBonusTeams(db, eventRow.id))
-  if (wanted.has('pool')) reads.pool = run(readPool(db, eventRow.id, eventRow.hostId))
+  if (wanted.has('pool')) reads.pool = run(readPool(db, eventRow))
   if (wanted.has('toss')) reads.toss = (reads.sessions ?? Promise.resolve(known!)).then(sessions => readToss(db, sessions))
   const found: Partial<PartRows> = {}
   await Promise.all([
@@ -255,10 +256,13 @@ async function readBonusTeams(db: Db, eventId: string): Promise<number[]> {
  * The ids of the games in the Game pool, in the order of their names (the order the pools show them in). Only games of the Event's Host's library
  * count (#722, ADR 0018): a foreign pool row is on no wheel, in no count and in no draw. An Archived game is the same (#725, spec #717 § B):
  * on no wheel, in no count and in no draw, whatever reads the games left (the spin, the pool warning, the picker). The pool rows are not touched, so a
- * restore needs no write. A Round or a Draw that already holds the game keeps it: they do not read the pool.
+ * restore needs no write. A Round or a Draw that already holds the game keeps it: they do not read the pool. A finished Event draws nothing any more,
+ * and its pool is the pool as the Event ended (#1028, #1031, spec #1029 § The uncover after the Finish): a game the Host archives after the Finish
+ * stays in it and on that wheel (wheelAtFinishOf), one archived before the Finish stays out, as it was off the wheel then. Decided by the game's
+ * `archived_at` against the Event's `finished_at`; an Event finished before that column (null) keeps every Archived game.
  */
-async function readPool(db: Db, eventId: string, hostId: string): Promise<string[]> {
-  const found = await poolGames(db, eventId, hostId, 'no')
+async function readPool(db: Db, eventRow: Pick<EventRow, 'id' | 'hostId' | 'phase' | 'finishedAt'>): Promise<string[]> {
+  const found = await poolGames(db, eventRow.id, eventRow.hostId, beforeFinish(eventRow.phase) ? 'no' : (eventRow.finishedAt ?? 'any'))
   return found.map(row => row.id)
 }
 
@@ -402,10 +406,11 @@ export function lastGameReason(state: EventState<'rounds'>, isHost: boolean): La
 }
 
 /**
- * Why the Host cannot uncover the Hidden wheel now, or null (shared/uncover.ts uncoverRejection, #957): a Running Session, a Hidden wheel not yet
- * uncovered, and every Round up to the Game count with its Result. An Event that is not set up has no wheel to uncover. Parts: sessions, rounds.
+ * Why the Host cannot uncover the Hidden wheel now, or null (shared/uncover.ts uncoverRejection, #957, #1028): in a running Event a Running Session,
+ * a Hidden wheel not yet uncovered, and every Round up to the Game count with its Result; in a finished Event a Hidden wheel not yet uncovered with a
+ * game left on it at the Finish (wheelAtFinishOf). An Event that is not set up has no wheel to uncover. Parts: sessions, rounds, pool.
  */
-export function uncoverReason(state: EventState<'sessions' | 'rounds'>, isHost: boolean): UncoverRejection | null {
+export function uncoverReason(state: EventState<'sessions' | 'rounds' | 'pool'>, isHost: boolean): UncoverRejection | null {
   const { eventRow, settings, standing } = state
   return uncoverRejection({
     isHost,
@@ -414,7 +419,22 @@ export function uncoverReason(state: EventState<'sessions' | 'rounds'>, isHost: 
     hiddenWheel: settings?.hiddenWheel ?? false,
     uncovered: wheelUncoveredOf(eventRow),
     complete: standing?.end.complete ?? false,
+    onWheelAtFinish: wheelAtFinishOf(state).length,
   })
+}
+
+/**
+ * The games on a finished Event's wheel (#1028, spec #1029 § The uncover after the Finish): the games of its Game pool that no Draw took off the
+ * wheel, in the pool's order. A game Archived after the Finish stays (readPool keeps it in a finished Event's pool, one Archived before leaves it), vetoed games left the wheel with
+ * their Draw, and nothing is stored at the Finish. Empty before the Finish: a running Event's wheel is gamesLeftOf. Parts: rounds, pool.
+ */
+export function wheelAtFinishOf(state: EventState<'rounds' | 'pool'>): string[] {
+  return state.eventRow.phase === 'finished' ? gamesLeftOf(state) : []
+}
+
+/** How many games the Draws took off a finished Event's wheel (#1031): from the draws (gamesTakenFromPool), whatever the library did with them later. Parts: rounds. */
+export function wheelDrawnOf(state: EventState<'rounds'>): number {
+  return gamesTakenFromPool(state.draws, roundRowsOf(state)).length
 }
 
 /**

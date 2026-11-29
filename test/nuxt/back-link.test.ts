@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
-import BackLink from '~/components/BackLink.vue'
+import BackLink from '~/components/common/BackLink.vue'
 import { kitty, signInAs } from './auth'
 
 // BackLink with a destination (N2): the page chrome of the setup, library and settings pages. Without `to` it goes back

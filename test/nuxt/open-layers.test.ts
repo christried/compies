@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
-import AppShell from '~/components/AppShell.vue'
-import AppSheet from '~/components/AppSheet.vue'
+import AppShell from '~/components/shell/AppShell.vue'
+import AppSheet from '~/components/common/AppSheet.vue'
 import { kitty, signInAs } from './auth'
 
 // The registry of open layers (#647): the open state of sheets, dialogs and menus is private to each component, so the Tour reads whether

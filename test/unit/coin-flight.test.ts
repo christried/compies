@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coinFinalPose, coinStandPose, flightKeyframes, HEAD_FACE_TRANSFORM, TAIL_FACE_TRANSFORM } from '../../app/utils/coin-flight'
+import { coinFinalPose, coinStandPose, flightKeyframes, HEAD_FACE_TRANSFORM, TAIL_FACE_TRANSFORM } from '../../app/utils/rounds/coin-flight'
 
 // The coin's end frame (#235, review 0.7 F3): „Kopf!“ shows the Compibert head, „Schwanz!“ the curly tail. A test of the timing alone
 // let the faces be swapped, so this one pins the meaning: it composes the landed camera, the coin's spin and each face's own transform

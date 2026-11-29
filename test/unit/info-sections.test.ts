@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INFO_SECTIONS, INFO_TOPICS } from '../../app/utils/info-sections'
+import { INFO_SECTIONS, INFO_TOPICS } from '../../app/utils/setup/info-sections'
 import de from '~~/i18n/locales/de.json'
 
 // InfoSheet shows what the table lists, so a typo in de.json must fail here instead of silently dropping a section (D6).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeGame } from '../../app/utils/describe-game'
+import { describeGame } from '../../app/utils/library/describe-game'
 import type { Suitability } from '../../shared/game'
 import de from '~~/i18n/locales/de.json'
 

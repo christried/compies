@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import AppButton from '~/components/AppButton.vue'
+import AppButton from '~/components/common/AppButton.vue'
 
 // AppButton's `aura` option (#471): the one button in a page's head that starts something new carries the
 // glow (`.aura`, the comet ring of compies-theme.css); every other button has none. The option is a declared

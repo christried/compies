@@ -1,0 +1,229 @@
+import { CalendarCheck, CalendarClock, CircleCheckBig, CirclePlus, Coins, Dices, Eye, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, Timer, Trash2, Trophy } from '@lucide/vue'
+import type { DockAction } from '~/components/event/HostDock.vue'
+import { reasonKey, type ReasonScreen } from '~/utils/common/api-error'
+import { ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockKey } from '~/utils/event/host-dock'
+import type { ApiErrorCode } from '~~/shared/errors'
+import type { EventView } from '~~/shared/event'
+import { settingsPath } from '~~/shared/links'
+import { leadersOf } from '~~/shared/finish'
+
+// The Host's dock actions (11-event-seite § HostDock, #155, #164): hostDockState says which primary the Event offers (Event
+// einrichten, Termin fixieren, Session starten, Nächstes Spiel setzen, Rad drehen, Event abschließen, Siegerehrung starten, or none after the last Session) and
+// dockLayout which actions sit where (named parts: primary, secondary, more; review 1.4 A4). Each action is one entry below.
+// „Session starten“, „Nächstes Spiel setzen“ and „Rad drehen“ look disabled with the rule's reason when they cannot run; „Session beenden“ is
+// a secondary hold. At a Tie (#278) „Unentschieden“ takes the primary's place as a hold, and „Letztes Spiel“ is a plain
+// button beside it; the finish holds send the Parties on Place 1 they showed (review 0.8 S2). „Termin für Session m“ stays while another
+// Session still polls, and „Termine bearbeiten“ while the Date poll is open. „Event löschen“ (#333) is in Mehr in every state; it opens the
+// delete sheet, whose hold deletes, and it is disabled with its reason while a Session runs.
+// Every Phase before the Event finishes has Einstellungen and Einladen (#147). „Termin fixieren“ looks disabled with its reason
+// when no open future Slot can become a Date (#52). What each action does is the stage's change or a dialog the page owns (#283): the page passes `actions` and `dialogs`.
+
+/** What the dock opens of the Host's dialogs (EventHostDialogs exposes them; the page passes its template ref). */
+export interface HostDialogs {
+  openSlotEditor: () => void
+  openConfirm: () => void
+  openStart: () => void
+  openSetGame: () => void
+  openCountdown: () => void
+  openBonusVeto: () => void
+  /** Opens the delete sheet (#333); its hold deletes the Event. */
+  openDelete: () => void
+  /** Opens the early Finish sheet (#953); its hold finishes the Event with the sole leader. */
+  openFinishEarly: () => void
+}
+
+export function useHostActions(
+  view: MaybeRefOrGetter<EventView | null | undefined>,
+  slug: MaybeRefOrGetter<string>,
+  { pollOpen, setBlocked, serverNow }: { pollOpen: MaybeRefOrGetter<boolean>, setBlocked: MaybeRefOrGetter<string | null>, serverNow: () => number },
+  { actions, dialogs, invite }: { actions: ReturnType<typeof useStageActions>, dialogs: MaybeRefOrGetter<HostDialogs | null | undefined>, invite: () => void },
+) {
+  const { t } = useI18n()
+  const { toast } = useToast()
+
+  const handlers = {
+    invite,
+    editSlots: () => toValue(dialogs)?.openSlotEditor(),
+    setDate: () => toValue(dialogs)?.openConfirm(),
+    start: () => toValue(dialogs)?.openStart(),
+    /** Ends the Running Session; the dock's hold calls it after the hold and learns whether the server took it. */
+    end: actions.endSession,
+    // The label the Host held is the outcome, and the Parties on Place 1 the Host saw are the winners, that the server compares with the Standings (#277, #278,
+    // review 0.8 S2): a Correction during the hold is refused, not finished as something else. The hold learns whether the server took it.
+    finish: (winners: number[]) => actions.finish({ outcome: 'winner', winners }),
+    finishTie: (winners: number[]) => actions.finish({ outcome: 'tie', winners }),
+    /** Adds the last game while the Standings are a Tie (#278); the button learns whether the server took it. */
+    lastGame: actions.lastGame,
+    setGame: () => toValue(dialogs)?.openSetGame(),
+    spin: () => void actions.spin(),
+    countdown: () => toValue(dialogs)?.openCountdown(),
+    /** Tosses the Coin flip (#235): no dialog; the send refetches the Event read. */
+    coin: () => void actions.toss(),
+    bonusVeto: () => toValue(dialogs)?.openBonusVeto(),
+    /** Starts the Award ceremony of the finished Event (#309): a tap, no dialog; the send refetches the Event read. */
+    ceremony: () => void actions.startCeremony(),
+    /** Opens the delete sheet (#333): no send here, the sheet's hold sends it. */
+    delete: () => toValue(dialogs)?.openDelete(),
+    /** Opens the early Finish sheet (#953): no send here, the sheet's hold sends the finish. */
+    finishEarly: () => toValue(dialogs)?.openFinishEarly(),
+    /** Uncovers the Hidden wheel (#957): a tap, no confirm; the send refetches the Event read, and the room's event.changed tells every device. */
+    uncover: () => void actions.uncover(),
+  }
+
+  return computed((): DockAction[] => {
+    const current = toValue(view)
+    if (!current) return []
+    const state = hostDockState(current)
+    // The Bonus Veto is in the dock while the Event's read allows one (#233): a Lucky Wheel, and no Event-level reason refuses it.
+    const layout = dockLayout(state, { pollOpen: toValue(pollOpen), bonusVetoOpen: current.bonusVetoes?.rejection === null })
+    /** Runs `run`, or answers the click with the reason as a toast while the rule refuses. */
+    const guarded = (reason: string | undefined, run: () => void) => () => (reason ? toast({ tone: 'info', text: reason }) : run())
+
+    /** The words of a rule's reason as a disabled action says them, or undefined while nothing refuses (reasonKey: app/utils/common/api-error.ts). */
+    const reasonText = (rejection: ApiErrorCode | null, screen?: ReasonScreen) => (rejection === null ? undefined : t(reasonKey(rejection, screen)))
+    const startReason = reasonText(state.startRejection)
+    const setReason = reasonText(state.setRejection)
+    const spinReason = reasonText(state.spinRejection)
+    const lastGameReason = reasonText(state.lastGameRejection, 'lastGame')
+    // The coin's reason is the rule's, with the server clock (#235): it stays while the toss flies, and the Event read's landing refetch clears it.
+    const coinReason = reasonText(coinRejectionAt(current, serverNow()))
+    // The ceremony's reason is the rule's, with the server clock (#309): it stays while a run plays, and the read at the run's end (stageInstants) clears it.
+    const ceremonyReason = reasonText(ceremonyRejectionAt(current, serverNow()))
+    // „Event löschen“ (#333) is refused while a Session runs: the same rule the route applies (runningOf), so the reason shows at once.
+    const deleteReason = current.runningSessionId === null ? undefined : reasonText('session_running', 'deleteEvent')
+    // The Parties on Place 1 of the Standings this dock shows: what the finish tells the server the Host saw (review 0.8 S2).
+    const winners = leadersOf(current.standings ?? [])
+
+    const entries: Record<DockKey, DockAction> = {
+      invite: { key: 'invite', label: t('common.invite'), icon: LinkIcon, group: t('dock.group.people'), run: handlers.invite },
+      settings: {
+        key: 'settings',
+        label: t(state.kind === 'setup' ? 'dock.setup' : 'dock.settings'),
+        icon: Settings2,
+        group: t('dock.group.event'),
+        run: () => navigateTo(settingsPath(toValue(slug))),
+      },
+      slots: { key: 'slots', label: t('mvp.slots.title'), icon: CalendarClock, group: t('dock.group.dates'), run: handlers.editSlots },
+      setDate: {
+        key: 'setDate',
+        // Named by its Session once another Session is dated or started; before that it is simply „Termin fixieren“.
+        label: t(state.pollNumber !== null && ['teams', 'running', 'between'].includes(state.kind) ? 'dock.setDateN' : 'dock.setDate', { n: state.pollNumber }),
+        icon: CalendarCheck,
+        group: t('dock.group.dates'),
+        disabledReason: toValue(setBlocked) ?? undefined,
+        run: handlers.setDate,
+      },
+      start: {
+        key: 'start',
+        label: t(state.number === null ? 'dock.start' : 'dock.startN', { n: state.number }),
+        icon: Play,
+        group: t('dock.group.event'),
+        disabledReason: startReason,
+        run: guarded(startReason, handlers.start),
+      },
+      end: {
+        key: 'end',
+        label: t(state.number === null ? 'dock.endSession' : 'dock.endN', { n: state.number }),
+        icon: Flag,
+        group: t('dock.group.event'),
+        hold: true,
+        run: handlers.end,
+      },
+      // The medal of the feed's `event_finished` (#277); a hold like „Session beenden“, since it cannot be undone.
+      finish: {
+        key: 'finish',
+        label: t('dock.finish'),
+        icon: Medal,
+        group: t('dock.group.event'),
+        hold: true,
+        run: () => handlers.finish(winners),
+      },
+      // With a Tie the Host decides (#278): the same hold, for „Unentschieden“. The server compares the outcome with the Standings, so a stale hold is refused.
+      finishTie: {
+        key: 'finishTie',
+        label: t('dock.finishTie'),
+        icon: Handshake,
+        group: t('dock.group.event'),
+        hold: true,
+        run: () => handlers.finishTie(winners),
+      },
+      // The early Finish (#953): a plain Mehr item (a hold there would run at once), which opens the sheet whose hold finishes. Only while the rule passes.
+      finishEarly: { key: 'finishEarly', label: t('dock.finishEarly'), icon: CircleCheckBig, group: t('dock.group.event'), run: handlers.finishEarly },
+      // „Rad aufdecken“ (#957, #1028): a plain button without a confirm or a hold, since it ends nothing; it shows only while the uncover is open (dockLayout).
+      // `dockOnly`, as „Letztes Spiel“: in the pill it is not repeated in „Mehr“; in the Tie layout it sits in Mehr alone, and the phone sheet lists it always.
+      uncover: { key: 'uncover', label: t('dock.uncover'), icon: Eye, group: t('dock.group.game'), dockOnly: true, run: handlers.uncover },
+      // A plain button: only the primary is held, and the server makes a double press harmless. At the maximum it stays, dashed, with its reason.
+      // `dockOnly` (#278): in the pill it is not repeated in „Mehr“ (the Tie's pill holds it beside the two holds).
+      lastGame: {
+        key: 'lastGame',
+        label: t('dock.lastGame'),
+        icon: CirclePlus,
+        group: t('dock.group.event'),
+        disabledReason: lastGameReason,
+        dockOnly: true,
+        run: guarded(lastGameReason, () => void handlers.lastGame()),
+      },
+      // The finished Event's primary (#309): a tap, not a hold, since it loses nothing. It stays after the first start, disabled while a run plays.
+      ceremony: {
+        key: 'ceremony',
+        label: t('dock.ceremony'),
+        icon: Trophy,
+        group: t('dock.group.event'),
+        disabledReason: ceremonyReason,
+        run: guarded(ceremonyReason, handlers.ceremony),
+      },
+      setGame: {
+        key: 'setGame',
+        label: t('dock.setGame'),
+        icon: Gamepad2,
+        group: t('dock.group.game'),
+        disabledReason: setReason,
+        run: guarded(setReason, handlers.setGame),
+      },
+      spin: {
+        key: 'spin',
+        // A Round whose draws were all vetoed waits for a respin (#231): the same action, named for it.
+        label: t(current.setGame?.respin ? 'dock.respin' : 'dock.spin'),
+        icon: Dices,
+        group: t('dock.group.game'),
+        disabledReason: spinReason,
+        run: guarded(spinReason, handlers.spin),
+      },
+      // One toss at a time: the action is disabled with the reason while the coin flies (#235), and otherwise tosses at once.
+      coin: {
+        key: 'coin',
+        label: t('coin.title'),
+        icon: Coins,
+        group: t('dock.group.game'),
+        disabledReason: coinReason,
+        run: guarded(coinReason, handlers.coin),
+      },
+      // The sheet itself says when a Countdown runs (CountdownSheet); the action always opens it (#236).
+      countdown: {
+        key: 'countdown',
+        label: t('countdown.title'),
+        icon: Timer,
+        group: t('dock.group.game'),
+        run: handlers.countdown,
+      },
+      // The sheet lists the Parties and holds each grant to confirm (#233); the action only opens it.
+      bonusVeto: {
+        key: 'bonusVeto',
+        label: t('dock.bonusVeto'),
+        icon: ShieldPlus,
+        group: t('dock.group.game'),
+        run: handlers.bonusVeto,
+      },
+      // „Event löschen“ (#333): in Mehr in every state; it opens the delete sheet, whose hold deletes. While a Session runs it is disabled with the reason.
+      delete: { key: 'delete', label: t('dock.delete'), icon: Trash2, group: t('dock.group.event'), disabledReason: deleteReason, run: guarded(deleteReason, handlers.delete) },
+    }
+
+    // The dock lists the parts in this order; `more` waits behind „Mehr“, the others sit in the pill.
+    const part = (keys: DockKey[], fields: Pick<DockAction, 'primary' | 'place'>): DockAction[] => keys.map(key => ({ ...entries[key], ...fields }))
+    return [
+      ...part(layout.primary, { primary: true, place: 'dock' }),
+      ...part(layout.secondary, { place: 'dock' }),
+      ...part(layout.more, { place: 'more' }),
+    ]
+  })
+}

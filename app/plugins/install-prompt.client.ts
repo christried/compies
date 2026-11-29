@@ -1,5 +1,5 @@
 import { computed, shallowRef } from 'vue'
-import type { InstallOutcome, InstallPrompt } from '~/composables/useInstallPrompt'
+import type { InstallOutcome, InstallPrompt } from '~/composables/hub/useInstallPrompt'
 
 // The browser's install prompt (#676, spec #927 § The install hint). Chrome on Android fires `beforeinstallprompt` early, on any page, once the app
 // qualifies, so the listener is here at app start and not on Home: it keeps the browser's own mini-bar away (`preventDefault`) and holds the event

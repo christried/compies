@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { eventPageState } from '~/utils/event-page'
-import { gamesToStart, RISE_DELAY_MS, risen, scrollsToTop, stageArrival, stageArrivals, stageBlocks, stageCounted, stageInstants, stageMoments, stageRises, stageUnsettled, type Block, type PageKind, type StageCounted, type StageInput, type StageShown } from '~/utils/event-stage'
+import { eventPageState } from '~/utils/event/event-page'
+import { gamesToStart, RISE_DELAY_MS, risen, scrollsToTop, stageArrival, stageArrivals, stageBlocks, stageCounted, stageInstants, stageMoments, stageRises, stageUnsettled, type Block, type PageKind, type StageCounted, type StageInput, type StageShown } from '~/utils/event/event-stage'
 import type { EventView } from '~~/shared/event'
 import type { ResultView, RoundView, SpinView, VetoView } from '~~/shared/stage'
 import { defaultSettings } from '~~/shared/settings'
@@ -19,7 +19,7 @@ type SessionSpec = Parameters<typeof viewWithSessions>[1][number]
 const dated = (number: number | null, startsAt: string, times: { startedAt?: string, endedAt?: string } = {}): SessionSpec => ({ startsAt, number, ...times })
 const undated = (): SessionSpec => ({ startsAt: null, number: null })
 
-type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
+type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'finishedWheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
 
 /** The Event read of a page in this state, as the module takes it: the fixture types `phase` as a string. */
 function viewOf(sessions: SessionSpec[], { phase = 'poll', isHost = false, ceremonyHeld: _held, ...fields }: Fields = {}): StageInput {
@@ -34,7 +34,7 @@ const blocks = (sessions: SessionSpec[], fields: Fields = {}) => eventPageState(
 const ONE_RUNNING = [dated(1, SAT, { startedAt: SAT }), undated()]
 const RUNNING: Fields = { phase: 'running' }
 const WHEEL: Fields = { wheel: { count: 2, slices: null, spin: null, vetoes: { left: [2, 2], own: null, revealed: null, draw: null } } }
-const COUNTDOWN: Fields = { countdown: { durationMs: 60_000, remainingMs: 60_000, startedAt: null, lastStartedAt: null } }
+const COUNTDOWN: Fields = { countdown: { durationMs: 60_000, remainingMs: 60_000, startedAt: null, lastStartedAt: null, title: null } }
 const TOSS: Fields = { coin: { id: 'toss-1', side: 'heads', startedAt: SAT, landsAt: SUN } }
 const POOL_WARNING: Fields = { setGame: { rejection: null, spinRejection: null, respin: false, left: [], poolWarning: { needed: 10, have: 2 } } }
 const endOf = (played: number, gameCount: number, tie: number[] | null = null): Fields => ({ end: { played, gameCount, complete: played >= gameCount, tie, decided: false, finish: null, lastGame: null } })
@@ -185,6 +185,32 @@ describe('the blocks of the stage', () => {
       expect(blocks(ONE_RUNNING, { ...RUNNING, ...STANDINGS, ceremonyHeld: true })).toEqual(running)
       expect(running).toContain('standings')
       expect(running).not.toContain('pending')
+    })
+  })
+
+  // The uncovered wheel of a finished Event (#1031, 21-spieleabend § HostDock and Stage): after the Spielverlauf, before the cards, while the read has it
+  // and the viewer does not wait for the Award ceremony (#445, like the Standings and the Spielverlauf).
+  describe('the finished wheel (#1031)', () => {
+    const UNCOVERED: Fields = { ...FINISHED_END, finishedWheel: { slices: [{ id: 'g1', name: 'Halo' }], drawn: 3 } }
+
+    it('lists the wheel between the Spielverlauf and the cards, for a Member and for the Host', () => {
+      const order = ['head', 'reopen', 'actions', 'standings', 'history', 'finishedWheel', 'cards']
+      expect(blocks([dated(1, SAT, ENDED)], UNCOVERED)).toEqual(order)
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, isHost: true })).toEqual(order)
+    })
+
+    it('lists an empty wheel too: every game was drawn', () => {
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, finishedWheel: { slices: [], drawn: 4 } })).toContain('finishedWheel')
+    })
+
+    it('holds the wheel back while the viewer waits for the Award ceremony', () => {
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, ceremonyShown: false })).toEqual(['head', 'reopen', 'pending', 'cards'])
+      expect(blocks([dated(1, SAT, ENDED)], { ...UNCOVERED, ceremonyShown: true, ceremonyHeld: true })).not.toContain('finishedWheel')
+    })
+
+    it('lists no wheel on a finished Event the Host never uncovered, and none outside the finished stage', () => {
+      expect(blocks([dated(1, SAT, ENDED)], FINISHED_END)).not.toContain('finishedWheel')
+      expect(blocks(ONE_RUNNING, { ...RUNNING, ...STANDINGS, finishedWheel: UNCOVERED.finishedWheel })).not.toContain('finishedWheel')
     })
   })
 
@@ -487,7 +513,7 @@ const resultAt = (resultAtMs: number, correctedAt: number | null = null): Result
   roundId: 'r1', number: 1, game: round('r1').game, places: [], corrected: correctedAt !== null, correctedAt: correctedAt === null ? null : at(correctedAt), resultAt: at(resultAtMs),
 })
 const countdownAt = (startedAt: number | null, lastStartedAt: number | null = null): NonNullable<EventView['countdown']> => ({
-  durationMs: 60_000, remainingMs: 60_000, startedAt: startedAt === null ? null : at(startedAt), lastStartedAt: lastStartedAt === null ? null : at(lastStartedAt),
+  durationMs: 60_000, remainingMs: 60_000, startedAt: startedAt === null ? null : at(startedAt), lastStartedAt: lastStartedAt === null ? null : at(lastStartedAt), title: null,
 })
 const tossAt = (commit: number): NonNullable<EventView['coin']> => ({ id: 'toss-2', side: 'heads', startedAt: at(commit + 1500), landsAt: at(commit + 5100) })
 

@@ -2,8 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import { NOTICE_RETURN_MS, NOTICE_SETTLE_MS } from '~/composables/useSoundUnlock'
-import { STAGE_COLUMN_CLASS } from '~/utils/event-stage'
+import { NOTICE_RETURN_MS, NOTICE_SETTLE_MS } from '~/composables/sound/useSoundUnlock'
+import { STAGE_COLUMN_CLASS } from '~/utils/event/event-stage'
 import { defaultSettings } from '~~/shared/settings'
 import { FakeAudioContext } from '../fake-audio'
 import { kitty, signInAs } from './auth'
@@ -307,7 +307,11 @@ describe('the listener', () => {
     await settle()
     expect(FakeAudioContext.instances).toHaveLength(0)
 
-    ;(document.querySelector('header button[aria-label="Ton"]') as HTMLButtonElement).click()
+    // The header's Sound button opens the Sound panel (#1032); Ton is its switch.
+    ;(document.querySelector('header button[aria-haspopup="dialog"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(FakeAudioContext.instances).toHaveLength(0)
+    ;(document.querySelector('[role="dialog"] [role="switch"]') as HTMLButtonElement).click()
 
     expect(context()).toBeDefined()
     expect(context()!.resumeCalls).toBe(1)

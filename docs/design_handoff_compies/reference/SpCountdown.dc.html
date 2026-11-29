@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<section aria-label="{{ aria }}" style="position:relative;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:14px;border-radius:16px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);padding:{{ pad }};box-shadow:{{ shadow }};font-family:var(--cp-font-sans)">
+  <div style="display:flex;align-items:center;gap:10px;min-height:32px">
+    <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="timer" size="{{ 17 }}" hint-size="17px,17px"></dc-import></span>
+    <h2 title="{{ fullTitle }}" style="margin:0;min-width:0;flex:1;font-family:var(--cp-font-display);font-weight:400;font-size:{{ hs }}px;line-height:{{ hl }};display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ lines }};overflow:hidden;overflow-wrap:anywhere;text-wrap:balance">{{ head }}</h2>
+  </div>
+  <div style="display:{{ bodyDisp }};flex-direction:column;align-items:center;gap:{{ bodyGap }};grid-template-columns:300px minmax(0,1fr)">
+    <div style="position:relative;display:grid;place-items:center;align-self:stretch;height:{{ tileH }}px;box-sizing:border-box;border-radius:12px;border:var(--cp-bw) {{ tileBs }} var(--cp-line);background:{{ tileBg }};color:{{ tileFg }}">
+      <span style="display:inline-flex;transform:scale({{ scale }})"><span style="font-family:var(--cp-font-timer);font-size:{{ dsz }}px;line-height:.9;white-space:nowrap;font-variant-numeric:tabular-nums">{{ digits }}</span></span>
+      <sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:8px;right:8px;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink)"><dc-import name="Icon" icon="pause" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span></sc-if>
+      <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);border-radius:8px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);padding:{{ stampPad }};font-family:var(--cp-font-num);font-size:{{ stampSz }}px;line-height:1;white-space:nowrap;box-shadow:var(--cp-shadow-sm)">Zeit ist um</span></sc-if>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:12px;align-self:stretch;min-width:0">
+      <sc-if value="{{ hasBar }}" hint-placeholder-val="{{ true }}"><div style="height:16px;box-sizing:border-box;overflow:hidden;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-paper-2)"><span style="display:block;height:100%;width:{{ fillW }};background-color:var(--cp-primary);background-image:{{ fillImg }};border-right:{{ fillEdge }}"></span></div></sc-if>
+      <sc-if value="{{ hasPips }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;height:16px"><sc-for list="{{ pips }}" as="p" hint-placeholder-count="10"><span style="border-radius:5px;box-sizing:border-box;border:2px {{ p.bs }} {{ p.bc }};background:{{ p.bg }}"></span></sc-for></div></sc-if>
+      <sc-if value="{{ hasRow }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+        <sc-if value="{{ hasMeta }}" hint-placeholder-val="{{ true }}"><span style="flex:1 1 200px;min-width:0;font-size:14px;font-weight:700;color:var(--cp-ink-2);text-wrap:pretty">{{ meta }}</span></sc-if>
+        <sc-if value="{{ host }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:10px;flex-basis:{{ actBasis }}">
+          <sc-for list="{{ actions }}" as="a" hint-placeholder-count="1"><button type="button" style="flex:{{ a.flex }};display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap"><dc-import name="Icon" icon="{{ a.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ a.n }}</button></sc-for>
+        </div></sc-if>
+      </div></sc-if>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:760,&quot;height&quot;:300},&quot;st&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ready&quot;,&quot;run&quot;,&quot;final&quot;,&quot;paused&quot;,&quot;done&quot;],&quot;default&quot;:&quot;run&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;host&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;vp&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desk&quot;,&quot;mob&quot;],&quot;default&quot;:&quot;desk&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Pause&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;s&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:7,&quot;tsType&quot;:&quot;number&quot;},&quot;hostName&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Kaktus&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  componentDidMount(){ document.fonts&&document.fonts.load('24px "Lilita One"').then(()=>this.forceUpdate()); }
+  w(t,s){ const c=(window.__cdc||(window.__cdc=document.createElement('canvas').getContext('2d'))); c.font=`${s}px "Lilita One", sans-serif`; return c.measureText(t).width; }
+  renderVals(){
+    const p=this.props, st=p.st||'ready', host=p.host!==false, mob=p.vp==='mob', title=(p.title||'').trim(), hn=p.hostName||'Kaktus';
+    const s=p.s??7;
+    // head: the title takes the heading's place; phone: ≤ 18 characters one line at 24, longer two lines at 16 (the row stays 32 high)
+    let head='Countdown', hs=mob?24:28, hl=1, lines=1;
+    // phone: the first size that fits the row (≈ 286 px) on one line: 24, then 18; else two lines at 16 / 16 px
+    if(title){ head=title; if(mob){ const room=p.room??286; if(this.w(title,24)>room){ if(this.w(title,18)<=room) hs=18; else { hs=16; hl='16px'; lines=2; } } } }
+    const V={
+      ready:{bg:'var(--cp-paper-2)',fg:'var(--cp-ink)',d:'5:00',fill:1,meta:host?'':`Gestellt auf 5:00. ${hn} startet ihn.`,act:[['Starten','play']]},
+      run:{bg:'var(--cp-primary)',fg:'var(--cp-on-primary)',d:'3:45',fill:.75,meta:'Gestellt auf 5:00',act:[['Pausieren','pause']]},
+      final:{bg:s>5?'var(--cp-warning)':'var(--cp-error)',fg:s>5?'var(--cp-on-warning)':'var(--cp-on-error)',d:String(s),pips:s,meta:'Gestellt auf 5:00',act:[['Pausieren','pause']]},
+      paused:{bg:'var(--cp-paper-2)',fg:'var(--cp-ink)',d:'2:10',fill:.43,meta:'',act:[['Fortsetzen','play'],['Zurücksetzen','rotate-ccw']],paused:true},
+      done:{bg:'var(--cp-error)',fg:'var(--cp-on-error)',d:'0:00',pips:0,meta:host?'Bleibt stehen, bis du zurücksetzt.':`Bleibt stehen, bis ${hn} zurücksetzt.`,act:[['Zurücksetzen','rotate-ccw']],done:true}
+    }[st];
+    const pipsOn=V.pips!==undefined, pipBg=st==='final'?(s>5?'var(--cp-warning)':'var(--cp-error)'):'transparent';
+    const pips=Array.from({length:10},(_,i)=>{const lit=i<(V.pips||0);return {bs:lit?'solid':'dashed',bc:lit?'var(--cp-line)':'var(--cp-ink-3)',bg:lit?pipBg:'transparent'};});
+    const scale=st==='final'?(1+(10-s)*.035).toFixed(3):'1';
+    return {aria:title?`Countdown: ${title}`:'Countdown',head,fullTitle:title||'Countdown',hs,hl,lines,
+      pad:mob?'14px':'16px 18px 18px',shadow:V.done?'6px 6px 0 var(--cp-error)':'var(--cp-shadow-card)',
+      bodyDisp:mob?'flex':'grid',bodyGap:mob?'12px':'22px',tileH:mob?100:132,tileBs:V.paused?'dashed':'solid',tileBg:V.bg,tileFg:V.fg,
+      digits:V.d,dsz:mob?68:96,scale,paused:!!V.paused,done:!!V.done,stampPad:mob?'7px 11px':'9px 14px',stampSz:mob?19:24,
+      hasBar:!pipsOn,hasPips:pipsOn,pips,fillW:`${Math.round((V.fill||0)*100)}%`,fillImg:V.paused?'repeating-linear-gradient(-45deg, transparent 0 6px, var(--cp-line-soft) 6px 12px)':'none',fillEdge:(V.fill>0&&V.fill<1)?'2px solid var(--cp-line)':'0',
+      hasMeta:!!V.meta,meta:V.meta,host,hasRow:!!V.meta||host,actBasis:mob?'100%':'auto',
+      actions:V.act.map(([n,icon])=>({n,icon,flex:mob?'1':'none'}))};
+  }
+}
+</script>
+</body>
+</html>

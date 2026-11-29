@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { OVERHANG_PX, WHEEL_CARD_PADDING_PX, mascotBox, mascotMoments, mascotPhase, mascotWidthFor } from '../../app/utils/wheel-mascot'
-import { revealStage, removalEnd, removalEase } from '../../app/utils/wheel'
+import { OVERHANG_PX, WHEEL_CARD_PADDING_PX, mascotBox, mascotMoments, mascotPhase, mascotWidthFor } from '../../app/utils/rounds/wheel-mascot'
+import { revealStage, removalEnd, removalEase } from '../../app/utils/rounds/wheel'
 
 // Compibert at the wheel (#526, hand-off note 16 § Lucky Wheel · Compibert): his place in a spin as a pure function of the server's time and the
 // spin's two instants, so every device, a late joiner and a returning tab included, shows him in the same state at the same time (ADR 0013).
@@ -201,7 +201,7 @@ describe('the width from the card', () => {
 
 describe('LuckyWheelMascot.vue', () => {
   it('carries no stylesheet of its own: his left edge and his hiding are utilities on his box, not a global rule (#584)', () => {
-    const source = readFileSync(resolve(import.meta.dirname, '../../app/components/LuckyWheelMascot.vue'), 'utf8')
+    const source = readFileSync(resolve(import.meta.dirname, '../../app/components/rounds/LuckyWheelMascot.vue'), 'utf8')
 
     expect(source).not.toContain('<style')
   })

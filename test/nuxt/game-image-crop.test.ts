@@ -2,14 +2,14 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import GameImageField from '~/components/GameImageField.vue'
-import { ImageConversionError } from '~/utils/image-resize'
+import GameImageField from '~/components/library/GameImageField.vue'
+import { ImageConversionError } from '~/utils/common/image-resize'
 import { CENTRE_CROP, coverCrop } from '~~/shared/image'
 
 // Moving the picture inside the tile (#457): drag with a mouse or a finger, arrow keys, and what the field hands the form.
 // The canvas is mocked (it needs a browser); every WebP the field asks for shows up as a call of toCardWebp with the crop.
 const toCardWebp = vi.hoisted(() => vi.fn())
-vi.mock('~/utils/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
+vi.mock('~/utils/common/image-resize', async importOriginal => ({ ...await importOriginal<object>(), toCardWebp }))
 
 const WIDE = { width: 2000, height: 1000 }
 const TALL = { width: 800, height: 1600 }

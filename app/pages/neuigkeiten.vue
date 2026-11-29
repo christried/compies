@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { RELEASES } from '~/utils/changelog'
-import { reducedMotion } from '~/utils/motion'
+import { RELEASES } from '~/utils/hub/changelog'
+import { reducedMotion } from '~/utils/common/motion'
 
 // Neuigkeiten (#80, 09-neuigkeiten, reference/Neuigkeiten.dc.html): every Release from CHANGELOG.md, newest
 // first. Public like the legal pages, in the bare shell. Opening `/neuigkeiten#1.2.0` scrolls to that

@@ -1,6 +1,6 @@
 import { appendResponseHeader } from 'h3'
 import type { AuthUser, MeView } from '~~/shared/auth'
-import { guardRoute } from '~/utils/auth-guard'
+import { guardRoute } from '~/utils/profile/auth-guard'
 
 // Loads the signed-in User once per page load (server-side on the first request), then guards
 // every navigation. Sign-in, sign-out and profile setup update the state themselves.

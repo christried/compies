@@ -2,11 +2,11 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import EventRounds from '~/components/EventRounds.vue'
+import EventRounds from '~/components/rounds/EventRounds.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import type { BoardTeam, EventView } from '~~/shared/event'
 import type { EndView, RoundView, SetGameView } from '~~/shared/stage'
-import { formatShortDay } from '~/utils/berlin-time'
+import { formatShortDay } from '~/utils/common/berlin-time'
 import { GAME_NAME_MAX, type GameView, type PoolGame } from '~~/shared/game'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { defaultSettings } from '~~/shared/settings'
@@ -275,7 +275,7 @@ describe('the open Rounds on the stage', () => {
 })
 
 // The cards that stay glide to their new cell, and the blocks below glide up, when a card leaves (#276, F4 of the s5 check). jsdom has no layout and no
-// transitions: this proves what the groups ask for, not that they glide: the browser check (scripts/browser/standings.mjs) does.
+// transitions: this proves what the groups ask for, not that they glide.
 describe('when a Round leaves the open Rounds (#276)', () => {
   const noop = () => Promise.resolve(true)
   const props = (rounds: RoundView[]) => ({ rounds, isHost: false, putBack: noop, teams: [], pointsTable: null, enterResult: noop, end: null })

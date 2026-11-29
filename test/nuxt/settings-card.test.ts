@@ -2,7 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import SettingsCard from '~/components/SettingsCard.vue'
+import SettingsCard from '~/components/profile/SettingsCard.vue'
 import { kitty, signInAs } from './auth'
 import { shownToasts } from './event-page'
 

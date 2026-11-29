@@ -1,7 +1,7 @@
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshEvent } from '~/composables/useEventView'
+import { refreshEvent } from '~/composables/event/useEventView'
 import type { ActivityEntry, ActivityPage } from '~~/shared/activity'
 import { CEREMONY_LEAD_MS, ceremonyTimeline } from '~~/shared/ceremony'
 import type { RoundGame } from '~~/shared/game'
