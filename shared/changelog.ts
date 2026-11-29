@@ -24,7 +24,7 @@ export type Inline
 export type ChangeItem = { inline: Inline[], children: Inline[][] }
 export type ChangeGroup = { type: ChangeGroupType, name: ChangeGroupName, items: ChangeItem[] }
 export type Release = { version: string, date: string, name: string, intro: Inline[] | null, groups: ChangeGroup[] }
-export type Changelog = { unreleased: ChangeGroup[], releases: Release[] }
+export type Changelog = { releases: Release[] }
 
 const RELEASE_HEADING = /^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2}) – (.+)$/
 const GROUP_HEADING = /^### (.+)$/
@@ -60,7 +60,7 @@ function inline(line: Line, text: string): Inline[] {
   return nodes
 }
 
-function parseSection(lines: Line[], allowIntro: boolean): { intro: Inline[] | null, groups: ChangeGroup[] } {
+function parseSection(lines: Line[]): { intro: Inline[] | null, groups: ChangeGroup[] } {
   const intro: Line[] = []
   const groups: ChangeGroup[] = []
   let group: ChangeGroup | null = null
@@ -98,7 +98,7 @@ function parseSection(lines: Line[], allowIntro: boolean): { intro: Inline[] | n
       continue
     }
 
-    if (!group && allowIntro) {
+    if (!group) {
       intro.push({ ...line, text: line.text.trim() })
       continue
     }
@@ -152,17 +152,11 @@ export function parseChangelog(source: string): Changelog {
     else if (line.text !== '') fail(line, 'text before the first section')
   }
 
-  const [unreleased, ...releases] = sections
-  if (unreleased?.heading.text !== '## [Unreleased]') {
-    throw new Error('CHANGELOG.md: [Unreleased] must be the first section')
-  }
-
   return {
-    unreleased: parseSection(unreleased.body, false).groups,
-    releases: releases.map(({ heading, body }) => {
+    releases: sections.map(({ heading, body }) => {
       const match = RELEASE_HEADING.exec(heading.text)
       if (!match) fail(heading, 'release heading must be ## [x.y.z] - YYYY-MM-DD – Name')
-      const { intro, groups } = parseSection(body, true)
+      const { intro, groups } = parseSection(body)
       return { version: match[1]!, date: match[2]!, name: match[3]!, intro, groups }
     }),
   }
