@@ -2,7 +2,7 @@ import { defineEventHandler, getRouterParam, readBody } from 'h3'
 import { tagsWithFreeToPlay } from '../../../../shared/game'
 import type { GameShareAdded } from '../../../../shared/game-share'
 import { games } from '../../../db/schema'
-import { copyOfGame, parseGameShareInput } from '../../../domain/game-share'
+import { copyOfGame, gameShareBatches, parseGameShareInput } from '../../../domain/game-share'
 import { useDb } from '../../../utils/db'
 import { apiError } from '../../../utils/errors'
 import { saveTags } from '../../../utils/game-tags'
@@ -32,9 +32,17 @@ export default defineEventHandler(async (event): Promise<GameShareAdded> => {
     const offered = (await offeredGames(tx, share)).filter(row => wanted.has(row.id))
     if (offered.length !== gameIds.length) throw apiError('share_games_gone')
 
-    const copies = await tx.insert(games).values(offered.map(row => copyOfGame(row, viewer.id))).returning()
-    for (const copy of copies) await saveTags(tx, copy.id, tagsWithFreeToPlay([], priceOf(copy)), viewer.id)
-    return copies.length
+    let count = 0
+    for (const batch of gameShareBatches(offered)) {
+      const copies = await tx.insert(games).values(batch.map(row => copyOfGame(row, viewer.id))).returning()
+      // A new game has no Tags to replace: only a copy the Price makes Free-to-play gets one.
+      for (const copy of copies) {
+        const tags = tagsWithFreeToPlay([], priceOf(copy))
+        if (tags.length > 0) await saveTags(tx, copy.id, tags, viewer.id)
+      }
+      count += copies.length
+    }
+    return count
   })
   return { added }
 })

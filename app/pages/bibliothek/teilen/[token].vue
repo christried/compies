@@ -62,7 +62,7 @@ async function take() {
     await navigateTo('/bibliothek')
   }
   catch (failure) {
-    refusal.value = apiErrorKey(failure)
+    refusal.value = apiErrorKey(failure, undefined, 'gameShareTake')
   }
   finally {
     busy.value = false

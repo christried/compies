@@ -1968,6 +1968,8 @@
     "unknownGame": "Ein Spiel aus dem Pool gibt es nicht mehr.",
     "shareGamesInvalid": "Ein Spiel deiner Auswahl ist nicht mehr in der Bibliothek. Lade die Seite neu und wähl noch mal.",
     "shareGamesGone": "Ein Spiel davon wird nicht mehr angeboten. Lade die Seite neu und wähl noch mal.",
+    "shareGamesTooMany": "So viele Spiele auf einmal gehen nicht. Wähl weniger aus.",
+    "shareTakeInvalid": "Deine Auswahl ist nicht richtig angekommen. Lade die Seite neu und wähl noch mal.",
     "ownGameShare": "Das sind schon deine Spiele.",
     "settingLocked": "Das lässt sich nicht mehr ändern, seit die erste Session läuft.",
     "sessionStarted": "Diese Session hat schon begonnen. Sie bleibt, wie sie ist.",

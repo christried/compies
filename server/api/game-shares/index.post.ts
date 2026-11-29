@@ -1,7 +1,7 @@
 import { and, inArray } from 'drizzle-orm'
 import { defineEventHandler, readBody } from 'h3'
 import { gameShareGames, gameShares, games } from '../../db/schema'
-import { parseGameShareInput } from '../../domain/game-share'
+import { gameShareBatches, parseGameShareInput } from '../../domain/game-share'
 import { createGameShareToken } from '../../domain/slug'
 import type { GameShareSummary } from '../../../shared/game-share'
 import { useClock } from '../../utils/clock'
@@ -28,7 +28,7 @@ export default defineEventHandler(async (event): Promise<GameShareSummary> => {
     const offered = await tx.select({ id: games.id }).from(games).where(and(inArray(games.id, gameIds), ownedBy(viewer.id), notArchived))
     if (offered.length !== gameIds.length) throw apiError('invalid_share_games')
     const [made] = await tx.insert(gameShares).values({ ownerId: viewer.id, token: createGameShareToken(), createdAt: now }).returning()
-    await tx.insert(gameShareGames).values(gameIds.map(gameId => ({ shareId: made!.id, gameId })))
+    for (const batch of gameShareBatches(gameIds)) await tx.insert(gameShareGames).values(batch.map(gameId => ({ shareId: made!.id, gameId })))
     return made!
   })
   return { id: share.id, token: share.token, url: gameShareUrl(event, share.token), count: gameIds.length, createdAt: share.createdAt.toISOString() }
