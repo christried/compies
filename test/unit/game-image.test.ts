@@ -97,3 +97,25 @@ describe('ownsImage (#723)', () => {
     expect(ownsImage(null, ['a'])).toBe(false)
   })
 })
+
+describe('canSeeImage on a Game share\'s page (#1044)', () => {
+  const receiver = { id: 'host-2', canHost: true }
+
+  it('lets a viewer with the Host permission see a picture of a running share whose owner has the Host permission', () => {
+    expect(canSeeImage({ viewer: receiver, ownerIds: ['host-1'], gameEvents: [], shareOwners: [{ canHost: true }] })).toBe(true)
+  })
+
+  it('refuses it without the share, as before', () => {
+    expect(canSeeImage({ viewer: receiver, ownerIds: ['host-1'], gameEvents: [], shareOwners: [] })).toBe(false)
+    expect(canSeeImage({ viewer: receiver, ownerIds: ['host-1'], gameEvents: [] })).toBe(false)
+  })
+
+  it('refuses a viewer without the Host permission and a visitor who is not signed in', () => {
+    expect(canSeeImage({ viewer: { id: 'member-1', canHost: false }, ownerIds: ['host-1'], gameEvents: [], shareOwners: [{ canHost: true }] })).toBe(false)
+    expect(canSeeImage({ viewer: null, ownerIds: ['host-1'], gameEvents: [], shareOwners: [{ canHost: true }] })).toBe(false)
+  })
+
+  it('refuses it while the share\'s owner has no Host permission', () => {
+    expect(canSeeImage({ viewer: receiver, ownerIds: ['host-1'], gameEvents: [], shareOwners: [{ canHost: false }] })).toBe(false)
+  })
+})

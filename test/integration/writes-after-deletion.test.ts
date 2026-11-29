@@ -256,6 +256,22 @@ describe('writes after the deletion of an account (#991)', () => {
       expect(await countOf(gameShares)).toBe(0)
     })
 
+    it('POST /api/game-shares/:token/add (no copy for a Deleted User, #1044)', async () => {
+      await world()
+      const owner = await hostSignsIn(rig, otherHostP)
+      const made = await send('POST', '/api/games', owner.cookie, { name: 'Geteilt' })
+      const { id } = await made.json() as { id: string }
+      const shared = await send('POST', '/api/game-shares', owner.cookie, { gameIds: [id] })
+      expect(shared.status).toBe(200)
+      const { token } = await shared.json() as { token: string }
+      const doomedHost = await hostSignsIn(rig, doomedHostP)
+      const before = await countOf(games)
+      stale.user = await deleted(doomedHost)
+      const response = await send('POST', `/api/game-shares/${token}/add`, doomedHost.cookie, { gameIds: [id] })
+      expect(response.status).toBe(401)
+      expect(await countOf(games)).toBe(before)
+    })
+
     it('the 401 comes before the 404: a Deleted User, no Member any more, is told to sign in', async () => {
       const event = await world()
       stale.user = await deleted(event.players.doomed)
