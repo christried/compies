@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.27.0] - 2026-11-29 – Bibliothek teilen
+
+### Neu
+
+- Ein Spiel kann einen Link zu dem Shop tragen, in dem man es kauft oder herunterlädt: Du trägst ihn im Formular beim Preis ein, mit oder ohne Preis, und auf der Seite des Spiels bringt dich „Zum Shop“ in einem neuen Tab hin ([#1025](https://github.com/christried/compies/issues/1025))
+
 ## [0.26.0] - 2026-11-29 – Feinschliff
 
 ### Neu
