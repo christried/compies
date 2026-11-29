@@ -78,7 +78,10 @@ const datesLine = computed(() => (poll.value
               {{ settingsSentence(settings, t) }}
               {{ poll ? t('mvp.create.doneText') : sessionCount > 1 ? t('mvp.create.doneDirectTextPlural') : t('mvp.create.doneDirectText') }}
             </p>
-            <InviteLinkCard :url="created.inviteUrl" />
+            <CopyLinkCard
+              :url="created.inviteUrl"
+              :label="t('invite.linkLabel')"
+            />
             <NuxtLink
               :to="eventPath(created.slug)"
               class="inline-flex items-center gap-1 self-start font-extrabold text-on-primary no-underline"
