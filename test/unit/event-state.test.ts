@@ -290,10 +290,10 @@ describe('vetoesLeftOf and vetoReason', () => {
 })
 
 describe('bonusVetoReason and bonusCountsOf', () => {
-  it('asks the Host, a set-up Event with a wheel, and a Phase before the finish', () => {
+  it('asks the Host, a set-up Event, and a Phase before the finish: Host pick too (#816)', () => {
     expect(bonusVetoReason(state({ bonus: [] }), false, null)).toBe('not_host')
     expect(bonusVetoReason(state({ bonus: [] }, eventRow(noSettings)), true, null)).toBe('not_set_up')
-    expect(bonusVetoReason(state({ bonus: [] }, eventRow({ selectionMode: 'admin_pick', vetoAllowance: null })), true, null)).toBe('no_wheel')
+    expect(bonusVetoReason(state({ bonus: [] }, eventRow({ selectionMode: 'admin_pick', vetoAllowance: null })), true, null)).toBeNull()
     expect(bonusVetoReason(state({ bonus: [] }, eventRow({ phase: 'finished' })), true, null)).toBe('wrong_phase')
     expect(bonusVetoReason(state({ bonus: [] }), true, null)).toBeNull()
   })
