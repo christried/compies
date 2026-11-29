@@ -6,7 +6,7 @@ import { copyOfGame, gameShareBatches, parseGameShareInput } from '../../../doma
 import { useDb } from '../../../utils/db'
 import { apiError } from '../../../utils/errors'
 import { saveTags } from '../../../utils/game-tags'
-import { offeredGames, runningGameShare } from '../../../utils/game-shares'
+import { isOwnGameShare, offeredGames, runningGameShare } from '../../../utils/game-shares'
 import { libraryNotFound, priceOf, requireLibraryViewer } from '../../../utils/library'
 import { assertLiveUser } from '../../../utils/user'
 
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event): Promise<GameShareAdded> => {
     await assertLiveUser(tx, viewer.id)
     const share = await runningGameShare(tx, token, { lock: true })
     if (!share) throw libraryNotFound()
-    if (share.ownerId === viewer.id) throw apiError('own_game_share')
+    if (isOwnGameShare(share, viewer.id)) throw apiError('own_game_share')
     const wanted = new Set(gameIds)
     const offered = (await offeredGames(tx, share)).filter(row => wanted.has(row.id))
     if (offered.length !== gameIds.length) throw apiError('share_games_gone')

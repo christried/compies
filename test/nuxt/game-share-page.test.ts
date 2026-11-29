@@ -23,7 +23,7 @@ const tetris = face('00000000-0000-4000-8000-0000000000b2', 'Tetris')
 const long = face('00000000-0000-4000-8000-0000000000b3', LONG)
 
 const OWNER = { name: 'Hostess', image: 'https://example.com/Hostess.png' }
-let shareView: GameShareView = { owner: OWNER, games: [], own: false }
+let shareView: GameShareView = { kind: 'receiver', owner: OWNER, games: [] }
 let readStatus: number | null = null
 let library: GameView[] = []
 /** The add's refusal, its status and code; null adds. */
@@ -50,7 +50,7 @@ registerEndpoint(`/api/game-shares/${TOKEN}/add`, {
 })
 
 async function mount(games: PoolGameFace[], own: GameView[] = []) {
-  shareView = { owner: OWNER, games, own: false }
+  shareView = { kind: 'receiver', owner: OWNER, games }
   library = own
   const page = await mountSuspended(SharePage, { route: ROUTE })
   await vi.waitFor(() => expect(page.findAll('li')).toHaveLength(games.length))
@@ -158,7 +158,7 @@ describe('the Game share\'s page in its other states (#1045)', () => {
 
   it('tells a User without the Host permission that it is needed, and shows no game and no owner', async () => {
     signInAs(kitty)
-    shareView = { owner: null, games: null }
+    shareView = { kind: 'no_host', owner: null, games: null }
 
     const page = await mountSuspended(SharePage, { route: ROUTE })
 
@@ -170,7 +170,7 @@ describe('the Game share\'s page in its other states (#1045)', () => {
 
   it('shows the owner their own link as the receiver sees it, with a line that it is theirs and nothing to tick or add', async () => {
     signInAs(host)
-    shareView = { owner: OWNER, games: [marioKart, tetris], own: true }
+    shareView = { kind: 'owner', owner: OWNER, games: [marioKart, tetris] }
     library = [game({ id: marioKart.id, name: 'Mario Kart' }), game({ id: tetris.id, name: 'Tetris' })]
 
     const page = await mountSuspended(SharePage, { route: ROUTE })
@@ -181,6 +181,19 @@ describe('the Game share\'s page in its other states (#1045)', () => {
     expect(page.findAll('li button')).toHaveLength(0)
     expect(page.text()).not.toContain('Hast du schon')
     expect(page.text()).not.toContain('Zu meiner Bibliothek hinzufügen')
+  })
+
+  it.each([['receiver', host], ['owner', host]] as const)('shows the %s a short line for a share that offers no game now, and no list or button', async (kind, user) => {
+    signInAs(user)
+    shareView = { kind, owner: OWNER, games: [] }
+
+    const page = await mountSuspended(SharePage, { route: ROUTE })
+
+    await vi.waitFor(() => expect(page.text()).toContain('Über diesen Link gibt es gerade keine Spiele.'))
+    expect(page.get('h1').text()).toBe('Spiele von Hostess')
+    expect(page.find('ul').exists()).toBe(false)
+    expect(page.text()).not.toContain('Zu meiner Bibliothek hinzufügen')
+    expect(page.text()).not.toContain('Du bekommst Kopien')
   })
 
   it('shows an ended or unknown link as an invalid Invite link does', async () => {
@@ -203,7 +216,7 @@ describe('the Game share\'s page in its other states (#1045)', () => {
     expect(page.text()).not.toContain('Link ungültig')
 
     readStatus = null
-    shareView = { owner: OWNER, games: [marioKart], own: false }
+    shareView = { kind: 'receiver', owner: OWNER, games: [marioKart] }
     await page.findAll('button').find(button => button.text() === 'Nochmal versuchen')!.trigger('click')
 
     await vi.waitFor(() => expect(page.findAll('li')).toHaveLength(1))

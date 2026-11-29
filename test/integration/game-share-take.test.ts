@@ -157,6 +157,15 @@ describe('taking from a Game share (#1044)', () => {
       expect((await read(other, made.token)).games!.map(each => each.id)).toEqual([a.id, b.id])
     })
 
+    it('offers no game while all its games are Archived, and still runs', async () => {
+      const owner = await cookieOf(host)
+      const a = await game(owner, 'Mario Kart')
+      const made = await share(owner, [a.id])
+      await archive(owner, a.id)
+
+      expect(await read(await cookieOf(receiver), made.token)).toMatchObject({ kind: 'receiver', owner: { name: 'Hostess' }, games: [] })
+    })
+
     it('gives a User without the Host permission neither the games nor the owner\'s name and picture', async () => {
       const owner = await cookieOf(host)
       const a = await game(owner, 'Mario Kart', FULL)
@@ -167,7 +176,7 @@ describe('taking from a Game share (#1044)', () => {
       const body = await response.text()
 
       expect(response.status).toBe(200)
-      expect(JSON.parse(body)).toEqual({ owner: null, games: null })
+      expect(JSON.parse(body)).toEqual({ kind: 'no_host', owner: null, games: null })
       for (const trace of ['Hostess', 'avatars', 'Mario Kart', a.id, key]) expect(body).not.toContain(trace)
     })
 
@@ -202,8 +211,8 @@ describe('taking from a Game share (#1044)', () => {
       const own = await read(owner, made.token)
       const other = await read(await cookieOf(receiver), made.token)
 
-      expect(own).toMatchObject({ own: true, owner: { name: 'Hostess' } })
-      expect(other).toMatchObject({ own: false, owner: { name: 'Hostess' } })
+      expect(own).toMatchObject({ kind: 'owner', owner: { name: 'Hostess' } })
+      expect(other).toMatchObject({ kind: 'receiver', owner: { name: 'Hostess' } })
       expect(own.games).toEqual(other.games)
     })
 
