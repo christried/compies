@@ -20,6 +20,8 @@ const LONG_NAME = 'W'.repeat(GAME_NAME_MAX)
 let list: GameView[] = []
 let page: VueWrapper | undefined
 
+// The library page lists the Host's Game shares (#715); none here.
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => [] })
 registerEndpoint('/api/games', {
   method: 'GET',
   handler: () => ({ games: list, tagsInUse: [] }),

@@ -16,6 +16,8 @@ const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 let list: GameView[] = []
 // `undefined` is the answer of the previous deployment, which has no `lastPlayed` (#900).
 let lastPlayed: Record<string, string> | undefined = {}
+// The library page lists the Host's Game shares (#715); none here.
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => [] })
 registerEndpoint('/api/games', {
   method: 'GET',
   handler: () => (lastPlayed === undefined
