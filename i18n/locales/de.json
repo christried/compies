@@ -1943,7 +1943,7 @@
     "selected": "{name} ist ausgewählt",
     "choose": "Such dir ein Spiel aus.",
     "chosen": "Alle sehen es sofort.",
-    "vetoAllowed": "Vetos erlauben",
+    "vetoAllowed": "Veto erlauben",
     "vetoAllowedHelp": "Die Parteien können das Spiel dann im Veto-Fenster ablehnen.",
     "confirm": "Setzen"
   },
