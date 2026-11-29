@@ -15,7 +15,7 @@ export interface MoveTarget {
   reason: string | null
   /** An entry that is held for a second instead of clicked (#74); it resolves to whether it worked, and never has a reason. */
   hold?: () => Promise<boolean>
-  /** A destructive entry (#896, „Aus dem Event entfernen“): set apart from the rows above by a rule and in the red text of a surface. */
+  /** A destructive entry (#896, „Aus dem Event entfernen“): set apart from the rows above by a rule (none when it is the first) and in the red text of a surface. */
   danger?: boolean
 }
 
@@ -54,7 +54,7 @@ defineExpose({ focusFirst: () => list.value?.querySelector<HTMLElement>('[role="
       v-for="target in targets"
       :key="target.key"
       role="none"
-      :class="target.danger && 'mt-1.5 border-t-(length:--cp-bw) border-line-soft pt-2'"
+      :class="target.danger && 'mt-1.5 border-t-(length:--cp-bw) border-line-soft pt-2 first:mt-0 first:border-t-0 first:pt-0'"
     >
       <HoldToConfirmButton
         v-if="target.hold"

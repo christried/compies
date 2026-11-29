@@ -106,8 +106,9 @@ describe('setting the Date', () => {
     const memberPage = await mountSuspended(EventPage, { route: `/e/${member.slug}` })
     // The control is about the Date, so it is labelled as a calendar entry, not as a file download. It opens the
     // calendar sheet (#81, event-calendar.test.ts).
-    const memberMenu = await openSessionMenu(memberPage.element)
-    expect([...memberMenu.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual(['Session in den Kalender'])
+    // The Member's menu would hold only this entry, so it is the entry's own button (#872).
+    expect(memberPage.find('button[aria-label="Session in den Kalender"]').exists()).toBe(true)
+    expect(memberPage.find('button[aria-haspopup="menu"][aria-label^="Mehr:"]').exists()).toBe(false)
     expect(memberPage.text()).not.toContain('Verschieben')
 
     const hostStore = serve(s => view(s, [], {
