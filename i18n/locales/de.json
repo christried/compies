@@ -1013,8 +1013,15 @@
     "offer": "{amount} € bei {source}",
     "line": "{offer} · Stand {day}"
   },
+  "breadcrumb": {
+    "label": "Du bist hier",
+    "edit": "Bearbeiten",
+    "newGame": "Neues Spiel",
+    "settings": "Einstellungen"
+  },
   "library": {
     "title": "Bibliothek",
+    "editTitle": "Spiel bearbeiten",
     "search": "Spiele suchen",
     "filterPlayers": "Spielerzahl",
     "filterSuitability": "Passt zu",
@@ -1295,7 +1302,6 @@
     "setupHeading": "Event einrichten",
     "save": "Speichern",
     "saved": "Gespeichert.",
-    "back": "Zurück zum Event",
     "locked": "Gesperrt, seit die erste Session läuft: Schon gespielte Spiele behalten ihre Regeln.",
     "lockedDrawing": "Gesperrt, solange ein Spiel gezogen wird: Pseudo-Games und Vetos lassen sich wieder ändern, sobald das Spiel feststeht.",
     "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern."
@@ -1310,25 +1316,6 @@
   },
   "post10": {
     "_scope": "[Post-1.0]",
-    "crews": {
-      "title": "Crews",
-      "subtitle": "Deine Freundeskreise",
-      "create": "Crew gründen",
-      "name": "Name der Crew",
-      "colorAndInitials": "Kürzel und Farbe",
-      "ownerNote": "Du wirst Crew-Owner: du verwaltest Mitglieder, vergibst Host-Rechte und erneuerst den Einladungslink.",
-      "noRight": "Crews gründen darf gerade nur, wer das Recht von der Plattform-Admin bekommen hat. Später wird das für alle geöffnet.",
-      "members": "Mitglieder",
-      "sessions": "Events",
-      "invite": "Einladen",
-      "canHost": "Darf hosten",
-      "owner": "Owner",
-      "inviteTitle": "Leute in die Crew holen",
-      "inviteText": "Wer über diesen Link kommt, wird Mitglied und sieht alle Events und das Archiv der Crew. Event-Einladungen bleiben davon getrennt.",
-      "rotate": "Erneuern (halten)",
-      "rotateText": "Alter Link wird sofort ungültig. Mitglieder bleiben Mitglieder.",
-      "archive": "Crew-Archiv: {crew}"
-    },
     "bracket": {
       "title": "Turnierbaum",
       "quarter": "Viertelfinale",

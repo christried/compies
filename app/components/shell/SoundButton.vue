@@ -54,7 +54,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
       aria-haspopup="dialog"
       :aria-expanded="open"
       :aria-label="sound.enabled.value ? t('common.soundOn') : t('common.soundOff')"
-      :title="t('common.sound')"
       class="hit-44 grid size-10 flex-none place-items-center rounded-pill border-2 border-line lift"
       :class="open ? 'bg-primary text-on-primary' : silent ? 'bg-paper-2 text-error-fg' : 'bg-surface text-ink shadow-sm'"
       @click="toggle"
@@ -63,6 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
         :icon="silent ? VolumeX : Volume2"
         :size="18"
       />
+      <AppTooltip>{{ t('common.sound') }}</AppTooltip>
     </button>
 
     <div

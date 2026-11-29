@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import ArchiveCard from '~/components/hub/ArchiveCard.vue'
 import type { ArchiveEntry } from '~~/shared/archive'
 import { TEAM_SYMBOLS } from '~~/shared/team-marks'
+import { tooltipOf } from './tooltip'
 
 // The Winner strip, the rank pill and the closed card of an Archive card (#883, spec #683): what a Member sees of the result, and what
 // a card holds back until the Award ceremony has run. The card is mounted with an entry; the page and its states are archive-page.test.ts's.
@@ -76,7 +77,8 @@ describe('the Winner strip', () => {
   it('puts the Team name on a solid chip of the Team colour, never on the pattern, with the ink of that colour', async () => {
     const card = await mountCard()
 
-    const chip = strips(card)[0]!.get('[title="Wilde Gurken"]')
+    const chip = strips(card)[0]!.get('[data-part="winner-name"]')
+    expect(chip.text()).toBe('Wilde Gurken')
     expect(chip.attributes('style')).toContain('background-color: var(--cp-team-3)')
     expect(chip.attributes('style')).toContain('color: var(--cp-team-3-ink)')
     expect(chip.attributes('style')).not.toContain('pattern')
@@ -116,16 +118,18 @@ describe('the Winner strip', () => {
     expect(pills(card)).toEqual([])
   })
 
-  it('ends the longest Team name in an ellipsis on one line and keeps the whole name in its title and the trophy in the strip', async () => {
+  it('ends the longest Team name in an ellipsis on one line and shows the whole name in the tooltip only while it is cut, and the trophy in the strip', async () => {
     // TEAM_SIZE_MAX words of TEAM_WORD_MAX characters, joined by spaces: 6 × 12 + 5 = 77 characters.
     const longest = Array.from({ length: 6 }, () => 'Zwölfzeichen').join(' ')
     const card = await mountCard({ winners: [{ position: 7, name: longest }] })
 
     expect(longest).toHaveLength(77)
-    const chip = strips(card)[0]!.get(`[title="${longest}"]`)
+    const chip = strips(card)[0]!.get('[data-part="winner-name"]')
     expect(chip.classes()).toContain('truncate')
     expect(chip.classes()).toContain('min-w-0')
     expect(chip.text()).toBe(longest)
+    expect(await tooltipOf(chip, { cut: true })).toBe(longest)
+    expect(await tooltipOf(chip)).toBeNull()
     // The trophy is a sibling after the chip, pushed to the end, and does not shrink.
     expect(strips(card)[0]!.get('[data-part="trophy"]').classes()).toEqual(expect.arrayContaining(['ml-auto', 'flex-none']))
   })

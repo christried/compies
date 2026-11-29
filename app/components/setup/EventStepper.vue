@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<{
   reached: number
   /** The title of the current step („Wer gegen wen?“). */
   title: string
+  /** The step title's heading level: the page's h1 (/neu), or an h2 under a page h1 of its own (the settings editor's „Einstellungen“, #815). */
+  titleLevel?: 1 | 2
   /** The step list's heading; `stepper.heading` by default. */
   navTitle?: string
   /** Replaces „Schritt n von m“ above the title (the settings editor, #147); `null` leaves the kicker out (#807). */
@@ -30,7 +32,7 @@ const props = withDefaults(defineProps<{
   reasonShown?: boolean
   /** The last step is being sent: Weiter waits, without a reason. */
   busy?: boolean
-}>(), { navTitle: undefined, kicker: undefined, infoTitle: undefined, reasonShown: true, busy: false })
+}>(), { titleLevel: 1, navTitle: undefined, kicker: undefined, infoTitle: undefined, reasonShown: true, busy: false })
 
 const emit = defineEmits<{ go: [index: number], next: [], back: [], blockedPress: [] }>()
 const reason = computed(() => (props.reasonShown ? props.nextBlocked : null))
@@ -131,14 +133,21 @@ function next() {
         </div>
 
         <div class="flex items-start gap-2">
-          <h1
+          <component
+            :is="`h${titleLevel}`"
             ref="heading"
             tabindex="-1"
             class="m-0 flex flex-1 flex-col gap-0.5 text-[14px] font-normal outline-none"
           >
-            <span v-if="kicker !== null" class="text-[13px] font-bold text-ink-2">{{ kicker ?? t('stepper.kicker', { n: current + 1, total: steps.length }) }}</span>
-            <span class="font-display text-[34px] leading-none md:text-[44px]">{{ title }}</span>
-          </h1>
+            <span
+              v-if="kicker !== null"
+              class="text-[13px] font-bold text-ink-2"
+            >{{ kicker ?? t('stepper.kicker', { n: current + 1, total: steps.length }) }}</span>
+            <span
+              class="font-display leading-none"
+              :class="titleLevel === 1 ? 'text-[34px] md:text-[44px]' : 'text-[26px] md:text-[30px]'"
+            >{{ title }}</span>
+          </component>
           <IconButton
             v-if="$slots.info"
             :icon="QuestionMark"

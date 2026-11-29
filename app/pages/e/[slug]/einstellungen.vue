@@ -45,6 +45,12 @@ useInstantRefresh(() => (view.value ? stageInstants(view.value) : []), Date.now,
 const heading = computed(() => t(notSetUp.value ? 'eventSettings.setupHeading' : 'eventSettings.heading'))
 useHead({ title: () => `${heading.value} · ${data.value?.event.name ?? ''}` })
 
+// The breadcrumb (#815): „{Event} › Einstellungen“; the h1 is „Einstellungen“ too (22-breadcrumbs § Page heads), the step's title the heading below it.
+const crumbs = computed(() => [
+  ...(view.value ? [{ label: view.value.event.name, to: eventPath(slug.value), cuttable: true }] : []),
+  { label: t('breadcrumb.settings') },
+])
+
 async function save(sent: EventDraft) {
   await $fetch(`/api/e/${slug.value}/settings`, { method: 'PATCH', body: settingsBody(sent) })
   // The Event page reads the same key: refresh it now, so it shows the saved settings at once, not after the next poll (#174).
@@ -72,10 +78,10 @@ async function save(sent: EventDraft) {
     </template>
 
     <div class="mx-auto flex w-full flex-col gap-[18px] px-1">
-      <BackLink
-        :to="eventPath(slug)"
-        :label="t('eventSettings.back')"
-      />
+      <PageBreadcrumb :crumbs="crumbs" />
+      <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
+        {{ t('breadcrumb.settings') }}
+      </h1>
 
       <NoticeBanner
         v-if="!editable"
@@ -92,6 +98,7 @@ async function save(sent: EventDraft) {
         reach-all
         :nav-title="heading"
         :kicker="null"
+        :title-level="2"
         :last-label="t('eventSettings.save')"
         :saving-label="t('common.saving')"
         error-screen="eventSettings"

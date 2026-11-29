@@ -7,6 +7,7 @@ import { build, parse, themeBlock } from '../unit/css-tokens'
 import { GAME_NAME_MAX, TAG_MAX, TAGS_PER_GAME_MAX, type GameView } from '~~/shared/game'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { BLANK_NOTES } from './helpers/formatted-notes'
+import { tooltipOf } from './tooltip'
 
 // The card's structure (#351): the actions sit in the card's last child, and the body grows, so in a stretched grid row the
 // buttons of every card share one bottom edge, whatever the length of the name, the player count, Suitabilities, Price and Tags.
@@ -161,6 +162,15 @@ const FIVE = [{ key: 'retro', label: 'Retro' }, { key: 'co-op', label: 'Co-op' }
 // Widths 66, 66, 56, 76, 66 at 10 px a character and 16 of padding; the „+N“ probe of five Tags is 36.
 const tagBlock = () => root().querySelector('[role="group"]')!.parentElement as HTMLElement
 const chips = () => [...root().querySelectorAll<HTMLElement>('[role="group"] > span')]
+/** The tooltip of each chip that has one: only a chip the fit cuts carries its full word (#1039). */
+async function chipTooltips() {
+  const tips: string[] = []
+  for (const chip of chips()) {
+    const tip = await tooltipOf(chip)
+    if (tip !== null) tips.push(tip)
+  }
+  return tips
+}
 const moreButton = () => root().querySelector<HTMLButtonElement>('[role="group"] > button')
 const chipTexts = () => chips().map(chip => chip.textContent!.trim())
 
@@ -246,7 +256,7 @@ describe('the Tags of a card fill the row by width (#711)', () => {
       await mount({ name: 'Mario Kart', tags: FIVE }, 'card')
       await flushPromises()
 
-      expect(chips().filter(chip => chip.hasAttribute('title'))).toEqual([])
+      expect(await chipTooltips()).toEqual([])
     })
 
     it('shows the chips in the game’s order for 0, 1 and 2 Tags', async () => {
@@ -340,10 +350,9 @@ describe('the Tags of a card fill the row by width (#711)', () => {
       await flushPromises()
 
       expect(chips()).toHaveLength(2)
-      expect(chips().filter(chip => chip.hasAttribute('title')).map(chip => chip.getAttribute('title'))).toEqual([long])
-      expect(chips()[1]!.getAttribute('title')).toBe(long)
       expect(chips()[1]!.className).toContain('truncate')
-      expect(chips()[0]!.hasAttribute('title')).toBe(false)
+      expect(await tooltipOf(chips()[1]!)).toBe(long)
+      expect(await tooltipOf(chips()[0]!)).toBeNull()
     })
 
     it('gives a first chip as wide as the row its word as a tooltip when „+N“ takes room from it in a single line', async () => {
@@ -352,7 +361,7 @@ describe('the Tags of a card fill the row by width (#711)', () => {
       await flushPromises()
 
       expect(chipTexts()).toEqual([long])
-      expect(chips()[0]!.getAttribute('title')).toBe(long)
+      expect(await tooltipOf(chips()[0]!)).toBe(long)
       expect(moreButton()!.textContent).toBe('+1')
     })
   })
@@ -400,7 +409,7 @@ describe('the Tags of a card fill the row by width (#711)', () => {
 
       expect(chipTexts()).toEqual(['Retro', 'Co-op', 'Koop', 'Horror', 'Indie'])
       expect(moreButton()).toBeNull()
-      expect(chips().filter(chip => chip.hasAttribute('title'))).toEqual([])
+      expect(await chipTooltips()).toEqual([])
     })
   })
 
@@ -1027,11 +1036,12 @@ describe('the price line wraps to two lines (#804)', () => {
     expect(classes.some(token => token.includes('line-clamp') || token.includes('min-h'))).toBe(false)
   })
 
-  it.each(['card', 'responsive', 'row'] as const)('has the whole line in the DOM and in the title in the %s layout, so a cut line stays readable', async (layout) => {
+  it.each(['card', 'responsive', 'row'] as const)('has the whole line in the DOM and, while it is cut, in the tooltip in the %s layout, so a cut line stays readable', async (layout) => {
     await mount({ name: 'Pong', price: LONG }, layout, false)
 
     expect(priceSpan().textContent).toBe(LONG_TEXT)
-    expect(priceSpan().getAttribute('title')).toBe(LONG_TEXT)
+    expect(await tooltipOf(priceSpan(), { cut: true })).toBe(LONG_TEXT)
+    expect(await tooltipOf(priceSpan())).toBeNull()
   })
 
   it('reserves nothing on a card without a Price', async () => {
