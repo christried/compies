@@ -275,6 +275,30 @@ export const gameTags = pgTable('game_tags', {
   index('game_tags_key_idx').on(table.key),
 ])
 
+// A Game share (#715, spec #1042, GLOSSARY: Game share): games a Host offers from their library through a link with `token`, until they end it, which
+// deletes the row. The token is stored plain, as the Invite token is, so the owner's list shows the link again. Nothing about the share's use is stored.
+// `owner_id` has no cascade: users rows are never deleted (ADR 0020), and the deletion of a User removes their shares with their library.
+export const gameShares = pgTable('game_shares', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  ownerId: uuid('owner_id').notNull().references(() => users.id),
+  token: text('token').notNull().unique(),
+  createdAt: createdAt(),
+}, table => [
+  // The owner's list filters on it. The unique constraint serves the lookups by token.
+  index('game_shares_owner_id_idx').on(table.ownerId),
+])
+
+// The games of a Game share (#715): the ids picked when it was made, so a game added to the library later is not in it. An Archived game stays in the row and
+// is left out at read time, so restoring it brings it back. Rows go with their share and with their game (a deletion of the library deletes its games).
+export const gameShareGames = pgTable('game_share_games', {
+  shareId: uuid('share_id').notNull().references(() => gameShares.id, { onDelete: 'cascade' }),
+  gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+}, table => [
+  primaryKey({ columns: [table.shareId, table.gameId] }),
+  // Lookups by game. The primary key serves the lookups by share.
+  index('game_share_games_game_id_idx').on(table.gameId),
+])
+
 // The Host's Event notes (#731, GLOSSARY: Event notes): one document per Event and game, in the editor's document format (ADR 0019). It belongs to the Event
 // and the game, not to the Game pool row, so it stays when the game leaves the pool and exists for a game the Host set directly. A cleared note has no row.
 // The game is in the Event's Host's library (the route checks, ADR 0018); games are never deleted, so the key has no cascade. Rows go with their Event.

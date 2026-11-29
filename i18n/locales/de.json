@@ -1930,6 +1930,7 @@
     "poolsInvalid": "Die Spieleauswahl stimmt nicht.",
     "poolPreviewHiddenWheel": "Mit Pseudo-Games sieht niemand den Pool.",
     "unknownGame": "Ein Spiel aus dem Pool gibt es nicht mehr.",
+    "shareGamesInvalid": "Ein Spiel deiner Auswahl ist nicht mehr in der Bibliothek. Lade die Seite neu und wähl noch mal.",
     "settingLocked": "Das lässt sich nicht mehr ändern, seit die erste Session läuft.",
     "sessionStarted": "Diese Session hat schon begonnen. Sie bleibt, wie sie ist.",
     "noRunningSession": "Es läuft gerade keine Session.",
