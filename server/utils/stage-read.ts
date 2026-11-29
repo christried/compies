@@ -85,10 +85,15 @@ export type StageFields = UnionToIntersection<Awaited<ReturnType<(typeof stageSe
  * (finishedWheelSection, #1031).
  */
 export function stageParts(state: ReadState, viewer: Viewer): StatePart[] {
-  const withVetoes = eventKnowsVetoes(state.settings)
-  const onStage = withVetoes && runningOf(state.sessions) !== undefined
+  const { knows, onStage } = vetoStageOf(state)
   if (!viewer.isHost && !onStage) return finishedWheelShown(state) ? ['pool'] : []
-  return withVetoes ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
+  return knows ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
+}
+
+/** Whether the Event's Selection mode knows Vetoes (#816), and whether they are on the stage: it knows them and a Session runs. */
+function vetoStageOf(state: Pick<ReadState, 'settings' | 'sessions'>): { knows: boolean, onStage: boolean } {
+  const knows = eventKnowsVetoes(state.settings)
+  return { knows, onStage: knows && runningOf(state.sessions) !== undefined }
 }
 
 /** A state that lacks a part the viewer needs: the handler did not read `stageParts` (a bug, not a request's fault). */
@@ -110,20 +115,19 @@ export async function roundsSection({ db, state, viewer, now }: StageContext): P
   const open: RoundView[] = state.rounds.flatMap(({ round, game }) => (isOpen(round) && game
     ? [{ id: round.id, startedAt: round.startedAt.toISOString(), setAt: round.setAt!.toISOString(), game: roundGameView(game), ...(viewer.isHost && game.notes ? { notes: game.notes } : {}) }]
     : []))
-  const { settings } = state
-  const lucky = eventHasWheel(settings)
-  const running = runningOf(state.sessions) !== undefined
-  const onStage = eventKnowsVetoes(settings) && running
+  const lucky = eventHasWheel(state.settings)
+  const { knows, onStage } = vetoStageOf(state)
   if (!viewer.isHost && !onStage) return { rounds: open, setGame: null, wheel: null, vetoes: null, roundBeingDrawn: false, bonusVetoes: null }
   if (!hasParts(state, ['vetoes', 'pool'])) return lacking('the Vetoes and the Game pool')
-  const withBonus = eventKnowsVetoes(settings) ? (hasParts(state, ['bonus']) ? state : lacking('the Bonus Vetoes')) : null
+  const withBonus = knows ? (hasParts(state, ['bonus']) ? state : lacking('the Bonus Vetoes')) : null
   const draws = state.draws
   const left = gamesLeftOf(state)
   // Another Party's cast on a draw whose window still runs does not exist for this viewer (knownVetoRows, shared with the pool warning): the
   // Vetoes left a viewer reads are counted from the casts they may know, never from vetoesLeftOf, which counts the sealed ones (CODING_STANDARDS § Secrecy).
   const vetoesLeft = withBonus ? vetoesLeftCounting(withBonus, knownVetoRows(withBonus.vetoes, draws, partyOf(state, viewer.id), now)) : null
-  const wheel = withBonus && vetoesLeft && lucky && running ? await wheelView(db, withBonus, viewer, now, wheelHiddenOf(state), left, vetoesLeft) : null
-  const vetoes = wheel ? wheel.vetoes : withBonus && vetoesLeft && running ? await stageVetoView(db, withBonus, viewer, now, vetoesLeft) : null
+  // `onStage` is a running Session here, as `withBonus` holds only where the Selection mode knows Vetoes.
+  const wheel = withBonus && vetoesLeft && lucky && onStage ? await wheelView(db, withBonus, viewer, now, wheelHiddenOf(state), left, vetoesLeft) : null
+  const vetoes = wheel ? wheel.vetoes : withBonus && vetoesLeft && onStage ? await stageVetoView(db, withBonus, viewer, now, vetoesLeft) : null
   return {
     rounds: open,
     roundBeingDrawn: viewer.isHost && roundBeingDrawnOf(state),
