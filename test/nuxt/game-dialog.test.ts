@@ -383,6 +383,39 @@ describe('the game dialog for a Member (#443, #444)', () => {
   })
 })
 
+// „Zum Shop“ in the dialog (#1043; GLOSSARY: Store link): beside the Price, for the Host and for a Member.
+describe.each(['host', 'member'] as const)('„Zum Shop“ in the game dialog for the %s (#1043)', (audience) => {
+  const SHOP = 'https://store.steampowered.com/app/1145360/Hades/'
+  const shopLinks = () => [...dialog().querySelectorAll('a')].filter(anchor => anchor.textContent?.trim().startsWith('Zum Shop'))
+  const price = expect.stringMatching(/^19,99 € bei Steam/)
+
+  it('follows the Price and opens the Store link in a new tab without the opener or referrer', async () => {
+    await open({ audience, game: { ...FULL, storeUrl: SHOP } })
+
+    expect(pills()).toEqual(['bis 6', 'Teams, 1v1', price, expect.stringMatching(/^Zum Shop/)])
+    expect(shopLinks()).toHaveLength(1)
+    const shop = shopLinks()[0]!
+    expect(shop.getAttribute('href')).toBe(SHOP)
+    expect(shop.getAttribute('target')).toBe('_blank')
+    expect(shop.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(shop.textContent).toContain('(öffnet in neuem Tab)')
+  })
+
+  it('is there for a game without a Price', async () => {
+    await open({ audience, game: { ...FULL, price: null, storeUrl: SHOP } })
+
+    expect(shopLinks().map(shop => shop.getAttribute('href'))).toEqual([SHOP])
+  })
+
+  it('is absent for a game without a Store link: the facts are what they were', async () => {
+    await open({ audience, game: { ...FULL, storeUrl: null } })
+
+    expect(pills()).toEqual(['bis 6', 'Teams, 1v1', price])
+    expect(shopLinks()).toEqual([])
+    expect(text()).not.toContain('Zum Shop')
+  })
+})
+
 describe('the game tile with its dialog (#443, #444)', () => {
   const mountTile = async (audience: 'host' | 'member', facts: HostGameFacts | null = FACTS) => {
     wrapper = await mountSuspended(GameTile, { props: { game: FULL, audience, facts }, attachTo: document.body })
