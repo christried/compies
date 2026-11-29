@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import type { Component } from 'vue'
 import StepFormat from '~/components/setup/StepFormat.vue'
 import StepMode from '~/components/setup/StepMode.vue'
 import { newDraft, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
@@ -24,7 +25,7 @@ function wheelDraft(over: Partial<EventDraft['settings']> = {}): EventDraft {
 }
 
 /** The step on its own, with its draft as a v-model: `draft()` is the draft as the step last set it. */
-async function mountStep(start: EventDraft, locks?: StepLocks, step: typeof StepMode | typeof StepFormat = StepMode) {
+async function mountStep(start: EventDraft, locks?: StepLocks, step: Component = StepMode) {
   let current = start
   const page: Page = await mountSuspended(step, {
     props: {
