@@ -576,7 +576,7 @@ describe('the settings editor', () => {
     const rowOf = (page: Page, name: string) => list(page).findAll('li').find(item => item.text().includes(name))!
     // The pool's own heading, below the step's (an h2 too in the editor, under its h1 „Einstellungen“).
     const poolHeading = (page: Page) => page.findAll('h2').find(heading => heading.text().startsWith('Im Pool'))!
-    const marked = (page: Page) =>list(page).findAll('li').filter(item => item.text().includes('Archiviert')).map(item => item.get('b').text())
+    const marked = (page: Page) => list(page).findAll('li').filter(item => item.text().includes('Archiviert')).map(item => item.get('b').text())
     const plural = (n: number) => `${n} ${n === 1 ? 'Spiel' : 'Spiele'}`
 
     it.each([0, 1, 2])('marks %i of three games in the list and in no library card', async (count) => {
