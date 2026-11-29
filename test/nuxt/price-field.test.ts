@@ -25,7 +25,7 @@ registerEndpoint(`/api/games/${GAME_ID}`, {
     const body = await readBody(event)
     patchedWith(body)
     if (patchFailWith) throw createError({ statusCode: 400, statusMessage: patchFailWith })
-    const game: GameView = { id: GAME_ID, name: 'Mario Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], updatedAt: '2026-10-28T10:00:00.000Z', notes: null, tags: [], archived: false, price: patchPrice }
+    const game: GameView = { id: GAME_ID, name: 'Mario Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], updatedAt: '2026-10-28T10:00:00.000Z', notes: null, tags: [], archived: false, price: patchPrice, storeUrl: null }
     return game
   },
 })
@@ -75,8 +75,8 @@ const NEEDS_SOURCE = 'Bitte eine Quelle wählen'
 // The field sits in a form that owns the „submit tried“ flag (#797); its button is the blocked submit. The host passes the field's
 // events on, so `page.emitted` reads them as it did on the field itself.
 const Host = defineComponent({
-  props: { modelValue: { type: Object as PropType<PriceDraft>, default: null }, stored: { type: Object as PropType<GamePrice | null>, default: null }, gameId: { type: String, default: undefined } },
-  emits: ['update:modelValue', 'error', 'failure'],
+  props: { modelValue: { type: Object as PropType<PriceDraft>, default: null }, stored: { type: Object as PropType<GamePrice | null>, default: null }, gameId: { type: String, default: undefined }, storeUrl: { type: String, default: '' } },
+  emits: ['update:modelValue', 'update:storeUrl', 'error', 'failure'],
   setup(props, { emit }) {
     const { attempt } = provideFormAttempt()
     return () => h('div', [
@@ -84,6 +84,8 @@ const Host = defineComponent({
         'modelValue': props.modelValue,
         'stored': props.stored,
         'gameId': props.gameId,
+        'storeUrl': props.storeUrl,
+        'onUpdate:storeUrl': (value: string) => emit('update:storeUrl', value),
         'onUpdate:modelValue': (value: PriceDraft) => emit('update:modelValue', value),
         'onError': (message: string | null) => emit('error', message),
         'onFailure': (message: string | null) => emit('failure', message),

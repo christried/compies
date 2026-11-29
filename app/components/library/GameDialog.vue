@@ -8,7 +8,7 @@ import type { NotesDoc } from '~~/shared/notes-doc'
 // The game dialog (#443, 02-components § GameCard, deviation 0.12): a game tile's details in the sheet shell (a sheet below md, a dialog from md up),
 // built from the library entry's parts (GameCover, GameFacts, GameNotes). It plays no Clip. The Host's audience has the picture, the facts (players, Suitabilities, Price
 // with the day it was checked), every Tag, the Notes and „In der Bibliothek öffnen“ (for a viewer who may see the library: a Host whose permission was withdrawn would
-// meet a construction page). A Member's audience (#444) has the picture, the facts (players, Suitabilities) and the Price, and never Tags, Notes or the link,
+// meet a construction page). A Member's audience (#444) has the picture, the facts (players, Suitabilities) and the Price with „Zum Shop“ (GameFacts, #1025), and never Tags, Notes or the link,
 // whatever `facts` it is handed: the guard is this component's, not the caller's.
 // The Host writes the game's notes here (#464, #835, 18-notizen § GameDialog): the pencil on a block, „Notizen für dieses Event hinzufügen“ where a game has Game notes and
 // no Event notes, or „Notizen hinzufügen“ where it has neither, opens the designed editors in place of the cover, the facts and the blocks: the Event notes first, the Game

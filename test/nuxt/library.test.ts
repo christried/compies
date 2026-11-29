@@ -1052,6 +1052,54 @@ describe('Price (#337)', () => {
   })
 })
 
+// „Zum Shop“ on the game's page (#1025): beside the Price, with or without one, opening in a new tab.
+describe('Store link (#1025)', () => {
+  const HADES = 'https://store.steampowered.com/app/1145360/Hades/'
+
+  beforeEach(async () => {
+    signInAs(host)
+    await clearNuxtData(`game-${withClip.id}`)
+  })
+
+  async function detailPage() {
+    const page = await mountSuspended(DetailPage, { route: `/bibliothek/${withClip.id}` })
+    await vi.waitFor(() => expect(page.find('h1').exists()).toBe(true))
+    return page
+  }
+
+  function shopLink(page: VueWrapper) {
+    return page.findAll('a').find(link => link.text().startsWith('Zum Shop'))
+  }
+
+  it('shows „Zum Shop“ after the Price, opening the Store link in a new tab without the opener or referrer', async () => {
+    detail = { ...withClip, price: { cents: 2499, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: HADES }
+    const page = await detailPage()
+
+    const link = shopLink(page)!
+    expect(link.attributes('href')).toBe(HADES)
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+    expect(link.text()).toContain('(öffnet in neuem Tab)')
+    const price = page.findAll('li').find(item => item.text().includes('24,99 € bei Steam'))!
+    expect(price.element.compareDocumentPosition(link.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows „Zum Shop“ for a game without a Price', async () => {
+    detail = { ...withClip, playersMin: null, playersMax: null, suitabilities: [], price: null, storeUrl: HADES }
+    const page = await detailPage()
+
+    expect(shopLink(page)?.attributes('href')).toBe(HADES)
+  })
+
+  it('shows no „Zum Shop“ for a game without a Store link', async () => {
+    detail = { ...withClip, price: { cents: 2499, source: 'steam', checkedAt: '2026-11-03T10:00:00.000Z' }, storeUrl: null }
+    const page = await detailPage()
+
+    expect(shopLink(page)).toBeUndefined()
+    expect(page.text()).not.toContain('Zum Shop')
+  })
+})
+
 describe('the game page for its editors (#142)', () => {
   beforeEach(async () => {
     signInAs(host)

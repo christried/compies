@@ -15,7 +15,7 @@ const STOP = Date.parse('2090-10-30T20:00:10.000Z')
 // A game with the default 30 s clip: its window lasts a minute (#505).
 const END = STOP + windowMsFor(30)
 const iso = (ms: number) => new Date(ms).toISOString()
-const halo = { id: 'g1', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null }
+const halo = { id: 'g1', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 const teams: BoardTeam[] = [{ position: 1, name: null }, { position: 2, name: null }]
 const spin: SpinView = { roundId: 'r1', drawId: 'd1', spinStartAt: iso(STOP - 6000), stopAt: iso(STOP), slices: 4, resultIndex: 0, resultOffset: 0.5, labels: null, game: halo, current: true }
 const windowOf = (fields: Partial<VetoDrawView> = {}): VetoDrawView => ({ drawId: 'd1', kind: 'spin', stopAt: iso(STOP), vetoEndsAt: iso(END), game: halo, ...fields })
