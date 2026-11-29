@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import UserAvatar from '~/components/UserAvatar.vue'
+import UserAvatar from '~/components/common/UserAvatar.vue'
 
 // The avatar of a person (DS People): the picture, or the initial. A Deleted User (#915, ADR 0020) has the neutral picture, an icon, in the same disc:
 // no `<img>` and no letter, and the Team ring and the presence dot stay.

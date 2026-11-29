@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import InfoSheet from '~/components/InfoSheet.vue'
+import InfoSheet from '~/components/setup/InfoSheet.vue'
 
 // InfoSheet (02-components § InfoSheet): what a Format or Selection mode means, from the product brief §17.
 

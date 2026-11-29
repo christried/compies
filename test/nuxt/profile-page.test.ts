@@ -259,13 +259,17 @@ describe('the Profil page', () => {
   describe('the card „Einstellungen“ (#400)', () => {
     type Page = Awaited<ReturnType<typeof mount>>
     const toggleIn = (page: Page) => page.get('main [role="switch"]')
-    const headerSound = (page: Page) => page.get('header button[aria-label="Ton"]')
+    // The header's Sound button opens the Sound panel since #1032; its name carries the state.
+    const headerSound = (page: Page) => page.get('header button[aria-haspopup="dialog"]')
+    const ranges = (root: ParentNode) => [...root.querySelectorAll<HTMLInputElement>('input[type="range"]')]
     const resolve = (page: Page, id: string | undefined) => page.get(`[id="${id}"]`).text()
 
     beforeEach(() => {
       useState('sound-enabled').value = true
+      useState('sound-volumes').value = { general: 100, emotes: 100, clip: 100 }
+      useState('sound-volumes-loaded').value = false
       try {
-        localStorage.removeItem('compies-sound')
+        for (const key of ['compies-sound', 'compies-volume-general', 'compies-volume-emotes', 'compies-volume-clip']) localStorage.removeItem(key)
       }
       catch {
         // Storage blocked: the default (sound on) stands.
@@ -286,9 +290,9 @@ describe('the Profil page', () => {
 
       const sw = toggleIn(page)
       expect(resolve(page, sw.attributes('aria-labelledby'))).toBe('Ton')
-      expect(resolve(page, sw.attributes('aria-describedby'))).toBe('Clips und Geräusche mit Ton')
+      expect(resolve(page, sw.attributes('aria-describedby'))).toBe('Rad, Fanfare, Emotes und Clip auf diesem Gerät.')
       expect(sw.attributes('aria-checked')).toBe('true')
-      expect(headerSound(page).attributes('aria-pressed')).toBe('true')
+      expect(headerSound(page).attributes('aria-label')).toBe('Ton an')
     })
 
     it('changes the header\'s toggle from the row\'s switch', async () => {
@@ -297,19 +301,64 @@ describe('the Profil page', () => {
       await toggleIn(page).trigger('click')
 
       expect(toggleIn(page).attributes('aria-checked')).toBe('false')
-      expect(headerSound(page).attributes('aria-pressed')).toBe('false')
+      expect(headerSound(page).attributes('aria-label')).toBe('Ton aus')
       expect(localStorage.getItem('compies-sound')).toBe('off')
     })
 
-    it('changes the row\'s switch from the header\'s toggle', async () => {
-      const page = await mount()
+    it('changes the row\'s switch from the switch in the header\'s Sound panel', async () => {
+      const page = await mountSuspended(ProfilePage, { route: '/profil', attachTo: document.body })
 
       await headerSound(page).trigger('click')
+      await flushPromises()
+      const panelSwitch = () => document.querySelector<HTMLElement>('[role="dialog"] [role="switch"]')!
+      panelSwitch().click()
+      await flushPromises()
       expect(toggleIn(page).attributes('aria-checked')).toBe('false')
 
-      await headerSound(page).trigger('click')
+      panelSwitch().click()
+      await flushPromises()
       expect(toggleIn(page).attributes('aria-checked')).toBe('true')
       expect(localStorage.getItem('compies-sound')).toBe('on')
+      page.unmount()
+    })
+
+    it('shows the three sliders under „Ton“, and reads back a level moved in the header\'s Sound panel (#1032)', async () => {
+      const page = await mountSuspended(ProfilePage, { route: '/profil', attachTo: document.body })
+      const card = page.get('section[aria-labelledby="settings-card-title"]').element
+      const named = (input: HTMLInputElement) => document.querySelector(`label[for="${input.id}"]`)!.textContent!.trim()
+      expect(ranges(card).map(named)).toEqual(['Allgemein', 'Emotes', 'Clip'])
+      expect(ranges(card).map(input => input.value)).toEqual(['100', '100', '100'])
+      // From md up each slider is one row, indented to the text column (21-spieleabend § SettingsCard, frame C6).
+      for (const input of ranges(card)) expect(input.closest('[data-slider="volume"]')!.classList).toContain('md:grid-cols-[190px_minmax(0,1fr)_52px]')
+      expect(ranges(card)[0]!.closest('[role="group"]')!.parentElement!.classList).toContain('pl-[70px]')
+
+      await headerSound(page).trigger('click')
+      await flushPromises()
+      const clip = ranges(document.querySelector('[role="dialog"]')!)[2]!
+      clip.value = '45'
+      clip.dispatchEvent(new Event('input', { bubbles: true }))
+      await flushPromises()
+
+      expect(ranges(card)[2]!.value).toBe('45')
+      expect(ranges(card)[2]!.getAttribute('aria-valuetext')).toBe('45 %')
+      expect(localStorage.getItem('compies-volume-clip')).toBe('45')
+      page.unmount()
+    })
+
+    it('shows the off note under „Ton“ with Sound off, and keeps the card\'s sliders movable', async () => {
+      const page = await mount()
+
+      await toggleIn(page).trigger('click')
+
+      const card = page.get('section[aria-labelledby="settings-card-title"]')
+      expect(card.text()).toContain('Ton ist aus. Die Regler gelten, sobald du ihn anmachst.')
+      const general = ranges(card.element)[0]!
+      expect(general.disabled).toBe(false)
+      expect(general.getAttribute('aria-disabled')).toBeNull()
+      general.value = '60'
+      general.dispatchEvent(new Event('input', { bubbles: true }))
+      await flushPromises()
+      expect(localStorage.getItem('compies-volume-general')).toBe('60')
     })
 
     it('keeps the choice over a reload through the existing storage', async () => {
@@ -323,7 +372,7 @@ describe('the Profil page', () => {
       await flushPromises()
 
       expect(toggleIn(page).attributes('aria-checked')).toBe('false')
-      expect(headerSound(page).attributes('aria-pressed')).toBe('false')
+      expect(headerSound(page).attributes('aria-label')).toBe('Ton aus')
     })
 
     it('shows the switch off when the device stored „off“ before', async () => {

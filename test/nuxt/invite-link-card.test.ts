@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import InviteLinkCard from '~/components/InviteLinkCard.vue'
-import { useToast } from '~/composables/useToast'
+import InviteLinkCard from '~/components/event/InviteLinkCard.vue'
+import { useToast } from '~/composables/shell/useToast'
 
 const url = 'http://localhost/e/freitags-zocken-k7q2-AbCdEfGhIjKl'
 

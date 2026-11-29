@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { joinNames } from '../../app/utils/list'
+import { joinNames } from '../../app/utils/common/list'
 
 // The German list of names (#274): „A“, „A und B“, „A, B und C“; the one home of the Intl.ListFormat expression.
 describe('joinNames', () => {

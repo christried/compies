@@ -66,6 +66,7 @@ describe('Countdown', () => {
   type Event = Awaited<ReturnType<typeof event>>
 
   const setSeconds = (game: Event, seconds: unknown, cookie = game.hostCookie) => send('PUT', `/api/e/${game.slug}/countdown`, cookie, { seconds })
+  const setTitled = (game: Event, seconds: number, title: unknown, cookie = game.hostCookie) => send('PUT', `/api/e/${game.slug}/countdown`, cookie, { seconds, title })
   const act = (game: Event, action: 'start' | 'pause' | 'reset', cookie = game.hostCookie) => send('POST', `/api/e/${game.slug}/countdown/${action}`, cookie)
   const readCountdown = async (game: Event, cookie = game.hostCookie) => (await readEvent(rig, cookie, game.slug)).countdown
   const countdownRow = async (game: Event) => (await testDb.db.select().from(countdowns).where(eq(countdowns.eventId, game.eventId)))[0]
@@ -85,11 +86,11 @@ describe('Countdown', () => {
 
       const short = await setSeconds(game, 5)
       expect(short.status).toBe(200)
-      expect(await short.json()).toEqual({ durationMs: 5 * SECOND, remainingMs: 5 * SECOND, startedAt: null, lastStartedAt: null })
+      expect(await short.json()).toMatchObject({ durationMs: 5 * SECOND, remainingMs: 5 * SECOND, startedAt: null, lastStartedAt: null })
 
       const long = await setSeconds(game, 5999)
       expect(long.status).toBe(200)
-      expect(await readCountdown(game)).toEqual({ durationMs: 5999 * SECOND, remainingMs: 5999 * SECOND, startedAt: null, lastStartedAt: null })
+      expect(await readCountdown(game)).toMatchObject({ durationMs: 5999 * SECOND, remainingMs: 5999 * SECOND, startedAt: null, lastStartedAt: null })
     })
 
     it('replaces a paused or ended Countdown, but not a running one', async () => {
@@ -101,7 +102,84 @@ describe('Countdown', () => {
       await act(game, 'pause')
       expect((await setSeconds(game, 30)).status).toBe(200)
       // A `set` that replaces a paused Countdown leaves its last start where it was (#441): the stage block does not drop back.
-      expect(await readCountdown(game)).toEqual({ durationMs: 30 * SECOND, remainingMs: 30 * SECOND, startedAt: null, lastStartedAt: new Date(T0).toISOString() })
+      expect(await readCountdown(game)).toMatchObject({ durationMs: 30 * SECOND, remainingMs: 30 * SECOND, startedAt: null, lastStartedAt: new Date(T0).toISOString() })
+    })
+  })
+
+  describe('its Countdown title (spec #1029 § Countdown title)', () => {
+    it('stores the title with the set, and a Member reads it', async () => {
+      const game = await event()
+
+      const response = await setTitled(game, 60, 'Pause')
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ durationMs: 60 * SECOND, title: 'Pause' })
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ durationMs: 60 * SECOND, title: 'Pause' })
+    })
+
+    it('has none when the set sends none, and none for an empty title or whitespace only', async () => {
+      const game = await event()
+
+      await setSeconds(game, 60)
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ title: null })
+
+      await setTitled(game, 60, '')
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ title: null })
+
+      await setTitled(game, 60, '   \t ')
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ title: null })
+      expect((await countdownRow(game))!.title).toBeNull()
+    })
+
+    it('stores it trimmed, with runs of whitespace collapsed', async () => {
+      const game = await event()
+
+      await setTitled(game, 60, '  Challenge:   Wer zuerst  ')
+
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ title: 'Challenge: Wer zuerst' })
+    })
+
+    it('takes 40 characters and refuses 41 with invalid_value, keeping the Countdown it had', async () => {
+      const game = await event()
+      const forty = 'Challenge: Wer zuerst 10 Kills hat gewin'
+
+      expect((await setTitled(game, 60, forty)).status).toBe(200)
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ title: forty })
+
+      expect(await errorOf(await setTitled(game, 30, `${forty}n`))).toEqual({ status: 400, code: 'invalid_value' })
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ durationMs: 60 * SECOND, title: forty })
+    })
+
+    it('refuses a control character and a title that is no text with invalid_value', async () => {
+      const game = await event()
+
+      expect(await errorOf(await setTitled(game, 60, 'Pause\u0000'))).toEqual({ status: 400, code: 'invalid_value' })
+      expect(await errorOf(await setTitled(game, 60, 42))).toEqual({ status: 400, code: 'invalid_value' })
+      expect(await countdownRow(game)).toBeUndefined()
+    })
+
+    it('keeps the title through start, pause and reset', async () => {
+      const game = await event()
+      await setTitled(game, 60, 'Pause')
+      await act(game, 'start')
+      clock.advance(10 * SECOND)
+      expect(await (await act(game, 'pause')).json()).toMatchObject({ title: 'Pause' })
+
+      const reset = await act(game, 'reset')
+
+      expect(await reset.json()).toMatchObject({ remainingMs: 60 * SECOND, title: 'Pause' })
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ title: 'Pause' })
+    })
+
+    it('replaces the title with a new set, and a new set without one takes it away', async () => {
+      const game = await event()
+      await setTitled(game, 60, 'Pause')
+
+      await setTitled(game, 90, 'Einkaufen')
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ durationMs: 90 * SECOND, title: 'Einkaufen' })
+
+      await setSeconds(game, 30)
+      expect(await readCountdown(game, game.cookies.one)).toMatchObject({ durationMs: 30 * SECOND, title: null })
     })
   })
 
@@ -113,7 +191,7 @@ describe('Countdown', () => {
       const response = await act(game, 'start')
 
       expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ durationMs: 60 * SECOND, remainingMs: 60 * SECOND, startedAt: new Date(T0).toISOString(), lastStartedAt: new Date(T0).toISOString() })
+      expect(await response.json()).toMatchObject({ durationMs: 60 * SECOND, remainingMs: 60 * SECOND, startedAt: new Date(T0).toISOString(), lastStartedAt: new Date(T0).toISOString() })
     })
 
     it('pauses with the time that is left at that moment, and resumes from it', async () => {
@@ -122,14 +200,14 @@ describe('Countdown', () => {
       await act(game, 'start')
 
       clock.advance(10 * SECOND)
-      expect(await (await act(game, 'pause')).json()).toEqual({ durationMs: 60 * SECOND, remainingMs: 50 * SECOND, startedAt: null, lastStartedAt: new Date(T0).toISOString() })
+      expect(await (await act(game, 'pause')).json()).toMatchObject({ durationMs: 60 * SECOND, remainingMs: 50 * SECOND, startedAt: null, lastStartedAt: new Date(T0).toISOString() })
 
       const resumed = await act(game, 'start')
       const resumedAt = new Date(new Date(T0).getTime() + 10 * SECOND).toISOString()
-      expect(await resumed.json()).toEqual({ durationMs: 60 * SECOND, remainingMs: 50 * SECOND, startedAt: resumedAt, lastStartedAt: resumedAt })
+      expect(await resumed.json()).toMatchObject({ durationMs: 60 * SECOND, remainingMs: 50 * SECOND, startedAt: resumedAt, lastStartedAt: resumedAt })
 
       clock.advance(20 * SECOND)
-      expect(await (await act(game, 'pause')).json()).toEqual({ durationMs: 60 * SECOND, remainingMs: 30 * SECOND, startedAt: null, lastStartedAt: resumedAt })
+      expect(await (await act(game, 'pause')).json()).toMatchObject({ durationMs: 60 * SECOND, remainingMs: 30 * SECOND, startedAt: null, lastStartedAt: resumedAt })
     })
 
     it('runs out: past its end the read shows it at zero, and start is refused as ended', async () => {
@@ -141,7 +219,7 @@ describe('Countdown', () => {
 
       expect(await errorOf(await act(game, 'start'))).toEqual({ status: 409, code: 'countdown_ended' })
       const countdown = await readCountdown(game)
-      expect(countdown).toMatchObject({ durationMs: 30 * SECOND, startedAt: new Date(T0).toISOString(), lastStartedAt: new Date(T0).toISOString() })
+      expect(countdown).toMatchObject({ durationMs: 30 * SECOND, startedAt: new Date(T0).toISOString(), lastStartedAt: new Date(T0).toISOString(), title: null })
       expect(countdown!.remainingMs).toBe(30 * SECOND)
       expect(new Date(countdown!.startedAt!).getTime() + countdown!.remainingMs).toBe(new Date(T0).getTime() + 30 * SECOND)
     })
@@ -156,7 +234,7 @@ describe('Countdown', () => {
       const response = await act(game, 'reset')
 
       expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ durationMs: 60 * SECOND, remainingMs: 60 * SECOND, startedAt: null, lastStartedAt: new Date(T0).toISOString() })
+      expect(await response.json()).toMatchObject({ durationMs: 60 * SECOND, remainingMs: 60 * SECOND, startedAt: null, lastStartedAt: new Date(T0).toISOString() })
     })
 
     it('refuses pause while it does not run, and start while it runs', async () => {
@@ -212,14 +290,14 @@ describe('Countdown', () => {
       const asMember = await readCountdown(game, game.cookies.two)
 
       expect(asMember).toEqual(asHost)
-      expect(asHost).toEqual({ durationMs: 60 * SECOND, remainingMs: 60 * SECOND, startedAt: new Date(T0).toISOString(), lastStartedAt: new Date(T0).toISOString() })
+      expect(asHost).toMatchObject({ durationMs: 60 * SECOND, remainingMs: 60 * SECOND, startedAt: new Date(T0).toISOString(), lastStartedAt: new Date(T0).toISOString() })
     })
 
     // The stage block of the Countdown rises at its latest start or resume (#441); a pause clears `startedAt`, so the moment needs its own column.
     it('keeps the last start through a pause, a reset and the zero, and takes a resume as the new one', async () => {
       const game = await event()
       await setSeconds(game, 60)
-      expect(await countdownRow(game)).toMatchObject({ startedAt: null, lastStartedAt: null })
+      expect(await countdownRow(game)).toMatchObject({ startedAt: null, lastStartedAt: null, title: null })
 
       await act(game, 'start')
       clock.advance(10 * SECOND)
@@ -229,13 +307,13 @@ describe('Countdown', () => {
       clock.advance(5 * SECOND)
       await act(game, 'start')
       const resumedAt = new Date(new Date(T0).getTime() + 15 * SECOND)
-      expect(await countdownRow(game)).toMatchObject({ startedAt: resumedAt, lastStartedAt: resumedAt })
+      expect(await countdownRow(game)).toMatchObject({ startedAt: resumedAt, lastStartedAt: resumedAt, title: null })
 
       clock.advance(60 * SECOND)
       expect(await readCountdown(game)).toMatchObject({ lastStartedAt: resumedAt.toISOString() })
 
       await act(game, 'reset')
-      expect(await countdownRow(game)).toMatchObject({ startedAt: null, lastStartedAt: resumedAt })
+      expect(await countdownRow(game)).toMatchObject({ startedAt: null, lastStartedAt: resumedAt, title: null })
     })
 
     it('shows none before a Countdown is set', async () => {

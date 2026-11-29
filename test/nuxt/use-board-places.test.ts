@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HEARD_MS } from '~/composables/useBoardPlaces'
+import { HEARD_MS } from '~/composables/board/useBoardPlaces'
 import type { Place } from '~~/shared/board'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { LARSI, memberView } from './event-page'

@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import StickerConfetti from '~/components/StickerConfetti.vue'
+import StickerConfetti from '~/components/common/StickerConfetti.vue'
 
 // The sticker confetti layer (#276, 04-motion § Confetti; built to be reused by the 0.9 award ceremony): a decorative layer over its positioned
 // parent that bursts pieces from a point and does nothing under reduced motion, so no caller has to remember.

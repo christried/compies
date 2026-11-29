@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { teamSurfaceStyle, teamVar } from '../../app/utils/team-style'
+import { teamSurfaceStyle, teamVar } from '../../app/utils/common/team-style'
 
 // The Team colour as CSS (#328): one place spells `--cp-team-N`, its `-pattern` and its `-ink`, so every surface reads the same tokens.
 

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<span aria-hidden="true" style="position:relative;display:inline-block;flex:none;width:{{ s }}px;height:{{ s }}px;opacity:{{ op }};transform:{{ tf }}">
+  <img src="{{ src }}" alt="" width="{{ s }}" height="{{ s }}" draggable="false" style="display:block;width:{{ s }}px;height:{{ s }}px">
+  <span style="position:absolute;right:{{ off }}px;bottom:{{ off }}px;width:{{ a }}px;height:{{ a }}px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ tint }};box-shadow:var(--cp-shadow-sm);display:grid;place-items:center;font-family:var(--cp-font-sans);font-weight:800;font-size:{{ fs }}px;line-height:1;color:#151515">{{ ini }}</span>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:120,&quot;height&quot;:120},&quot;emote&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;clap&quot;,&quot;tears&quot;,&quot;angry&quot;,&quot;roar&quot;],&quot;default&quot;:&quot;clap&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;who&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Kaktus&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;size&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;lg&quot;,&quot;sm&quot;],&quot;default&quot;:&quot;lg&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;px&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:64,&quot;tsType&quot;:&quot;number&quot;},&quot;op&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:1,&quot;tsType&quot;:&quot;number&quot;},&quot;rot&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;},&quot;sc&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:1,&quot;tsType&quot;:&quot;number&quot;}}">
+const PIC={clap:'./assets/emotes/emote-klatschen.svg',tears:'./assets/emotes/emote-freudentraenen.svg',angry:'./assets/emotes/emote-wuetend.svg',roar:'./assets/emotes/emote-bruellen.svg'};
+const T=['#f6d3c4','#e3d8f6','#cfe9da','#f6e3a8','#d2e3f3','#f3d0e1','#e9dcc8','#d6ecec'];
+class Component extends DCLogic {
+  renderVals(){
+    const p=this.props, sm=p.size==='sm', s=p.px??(sm?48:64), a=Math.round(s*(sm?.46:.44)), who=p.who||'?';
+    let h=0; for(const c of who) h=(h*31+c.charCodeAt(0))>>>0;
+    return {s,a,src:PIC[p.emote]||PIC.clap,off:-Math.round(a*.22),tint:T[h%T.length],ini:who.slice(0,1).toUpperCase(),fs:Math.round(a*.46),
+      op:p.op??1,tf:`rotate(${p.rot||0}deg) scale(${p.sc??1})`};
+  }
+}
+</script>
+</body>
+</html>

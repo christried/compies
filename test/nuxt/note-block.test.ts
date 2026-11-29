@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import EventNotes from '~/components/EventNotes.vue'
-import GameNotes from '~/components/GameNotes.vue'
-import NoteBlock from '~/components/NoteBlock.vue'
+import EventNotes from '~/components/notes/EventNotes.vue'
+import GameNotes from '~/components/notes/GameNotes.vue'
+import NoteBlock from '~/components/notes/NoteBlock.vue'
 import { notesFromLines } from '~~/shared/notes-doc'
 import { BLANK_NOTES, FORMATTED_NOTES } from './helpers/formatted-notes'
 

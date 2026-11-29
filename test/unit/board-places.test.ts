@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeFromKey, placeKey, teamName, teamNameAt } from '../../app/utils/board'
+import { placeFromKey, placeKey, teamName, teamNameAt } from '../../app/utils/board/board'
 import { parseTeamPosition } from '../../shared/board'
 import de from '../../i18n/locales/de.json'
 

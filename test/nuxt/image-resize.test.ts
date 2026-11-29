@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ImageConversionError, toCardWebp } from '~/utils/image-resize'
+import { ImageConversionError, toCardWebp } from '~/utils/common/image-resize'
 import { CENTRE_CROP, coverCrop } from '~~/shared/image'
 
 // The canvas call of the Host's crop (#457): the browser's decoder and encoder are stubbed, the rectangle drawn is the point.

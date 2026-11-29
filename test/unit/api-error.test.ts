@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import de from '~~/i18n/locales/de.json'
 import { API_ERROR_STATUS, type ApiErrorCode } from '~~/shared/errors'
-import { apiErrorKey, apiFailure, reasonKey, type ReasonScreen } from '../../app/utils/api-error'
+import { apiErrorKey, apiFailure, reasonKey, type ReasonScreen } from '../../app/utils/common/api-error'
 
 // $fetch errors carry the server's statusMessage in data.statusMessage.
 const refusal = (statusCode: number, code: string) => ({ statusCode, data: { statusMessage: code } })
@@ -21,7 +21,7 @@ describe('apiFailure', () => {
   })
 })
 
-// The ten codes the app deliberately has no words for (each falls back to the caller's line; why: SHARED in app/utils/api-error.ts).
+// The ten codes the app deliberately has no words for (each falls back to the caller's line; why: SHARED in app/utils/common/api-error.ts).
 const UNEXPLAINED: ApiErrorCode[] = ['invalid_name', 'invalid_mode', 'invalid_slots', 'invalid_time', 'invalid_value', 'invalid_settings', 'wheel_options_without_wheel', 'invalid_cursor', 'no_live_connection', 'account_games_held']
 // Exhaustive: a new screen fails typecheck until it is listed here.
 const SCREENS: Record<ReasonScreen, true> = { lastGame: true, deleteEvent: true, slotEditor: true, directDates: true, eventSettings: true }

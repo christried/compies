@@ -96,7 +96,7 @@ describe('notes.css (#729)', () => {
 
 // The motions of the notes CSS (#822, CODING_STANDARDS § Motion): the popover's pop in notes.css and the toolbar tooltip in RichNotesToolbar.vue. A motion's test pins its
 // easing, its duration and that something animates, and the geometry of the reduced fallback.
-const toolbar = normalise(clean(readFileSync(resolve(import.meta.dirname, '../../app/components/RichNotesToolbar.vue'), 'utf8').match(/<style[^>]*>([\s\S]*)<\/style>/)![1]!))
+const toolbar = normalise(clean(readFileSync(resolve(import.meta.dirname, '../../app/components/notes/RichNotesToolbar.vue'), 'utf8').match(/<style[^>]*>([\s\S]*)<\/style>/)![1]!))
 
 describe('the notes popover pop (#822)', () => {
   it('scales from .96 and fades in over --cp-dur-base on --cp-ease-out', () => {

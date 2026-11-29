@@ -496,7 +496,20 @@
       "Counter-Dreck",
       "Wettbacken"
     ],
-    "placeholderQ": "???"
+    "placeholderQ": "???",
+    "finished": {
+      "title": "Das Rad",
+      "meta": "{host} hat das Rad aufgedeckt. Gedreht wird hier nicht mehr.",
+      "metaEmpty": "{host} hat das Rad aufgedeckt. Es ist leer: Jedes Spiel wurde gezogen.",
+      "left": "Noch auf dem Rad · {n}",
+      "drawn": "Ein Spiel wurde gezogen. | {n} Spiele wurden gezogen.",
+      "drawnAll": "Das eine Spiel wurde gezogen. | Alle {n} Spiele wurden gezogen.",
+      "toHistory": "Zum Spielverlauf",
+      "aria": "Das Rad mit {n} Spiel: {games}. | Das Rad mit {n} Spielen: {games}.",
+      "ariaEmpty": "Das Rad ist leer.",
+      "empty": "Leer",
+      "live": "Das Rad ist aufgedeckt."
+    }
   },
   "veto": {
     "hold": "Veto",
@@ -941,7 +954,21 @@
     "enable": "Ton aktivieren",
     "notice": "Dein Browser spielt Ton erst nach einem Tipp oder Tastendruck ab.",
     "blocked": "Dein Browser hat den Ton blockiert. Der Clip läuft trotzdem weiter, damit du nicht hinterherhängst.",
-    "on": "Ton ist an, für den Rest des Abends. Rad, Veto-Aufdecken und Fanfare klingen jetzt auch."
+    "on": "Ton ist an, für den Rest des Abends. Rad, Veto-Aufdecken und Fanfare klingen jetzt auch.",
+    "panel": {
+      "device": "Gilt nur auf diesem Gerät.",
+      "off": "Ton ist aus. Die Regler gelten, sobald du ihn anmachst."
+    },
+    "volume": {
+      "label": "Lautstärke",
+      "general": "Allgemein",
+      "generalHelp": "Alles, was die App abspielt",
+      "emotes": "Emotes",
+      "emotesHelp": "Deine und die der anderen",
+      "clip": "Clip",
+      "clipHelp": "Der Ausschnitt zum Spiel",
+      "value": "{n} %"
+    }
   },
   "errorPage": {
     "notFound": {
@@ -1247,7 +1274,7 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "soundHelp": "Clips und Geräusche mit Ton",
+    "soundHelp": "Rad, Fanfare, Emotes und Clip auf diesem Gerät.",
     "motion": "Weniger Bewegung",
     "motionHelp": "Ruhige Varianten der großen Animationen, nur auf diesem Gerät.",
     "motionSaveFailed": "Das hat nicht geklappt, „Weniger Bewegung“ ist wieder wie vorher. Versuch’s nochmal.",
@@ -1387,7 +1414,7 @@
     },
     "sound": {
       "title": "Ton",
-      "text": "Hier schaltest du den Ton an oder aus."
+      "text": "Hier machst du den Ton an oder aus und stellst ein, wie laut Rad, Emotes und Clip sind."
     },
     "end": {
       "title": "Das war’s",
@@ -1465,7 +1492,7 @@
       },
       "cookies": {
         "heading": "9. Cookies und Speicher im Browser",
-        "text": "Compies setzt ausschließlich technisch notwendige Cookies bzw. speichert Angaben im Browser, die für die von dir ausdrücklich gewünschten Funktionen unbedingt erforderlich sind. Hierfür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Im Einzelnen:\n\nSitzungs-Cookies (Better Auth): halten dich angemeldet und sichern den Anmeldevorgang ab. Sie laufen nach höchstens 7 Tagen ohne Nutzung ab und werden beim Abmelden gelöscht.\n\nCookie (compies-appearance): merkt sich auf diesem Gerät deine Darstellung, damit auch die Seiten ohne Anmeldung, etwa die Anmeldeseite, so aussehen, wie du es gewählt hast. Es enthält nur deine Wahl („dark“ oder „system“), keine Kennung und keine Angaben zu dir. Compies setzt es nur, wenn deine Darstellung Dunkel oder System ist: sobald du sie in deinem Profil so wählst und, auf einem anderen Gerät, sobald du dich dort anmeldest. Wählst du Hell, wird es entfernt. Es läuft nach einem Jahr ab. Für diese Einstellung, die du selbst gewählt hast, ist es technisch notwendig; eine Einwilligung ist dafür nicht nötig, deshalb fragen wir sie nicht ab.\n\nCookie (compies-motion): merkt sich auf diesem Gerät, dass du „Weniger Bewegung“ eingeschaltet hast, damit Compies die ruhigen Animationen schon beim Laden zeigt, auch auf Seiten ohne Anmeldung. Es enthält nur den Wert „reduced“, keine Kennung und keine Angaben zu dir. Compies setzt es, sobald du den Schalter in deinem Profil einschaltest, und entfernt es, wenn du ihn ausschaltest. Es läuft nach einem Jahr ab. Für diese Einstellung, die du selbst gewählt hast, ist es technisch notwendig; eine Einwilligung ist dafür nicht nötig.\n\nCookie (compies-boot): merkt sich auf diesem Gerät, dass die Startanimation der installierten App gelaufen ist, damit sie höchstens einmal in 24 Stunden erscheint. Es enthält nur den Wert „seen“, keine Kennung und keine Angaben zu dir. Compies setzt es, nachdem die Animation gelaufen ist, und es läuft nach 24 Stunden ab.\n\nLokaler Speicher (compies-sound): merkt sich, ob du die Sounds ein- oder ausgeschaltet hast.\n\nLokaler Speicher (compies-reopen-closed): merkt sich pro Session, welchen aufgehobenen Termin du geschlossen hast, damit der Hinweis nach dem Neuladen nicht wieder erscheint. Der Eintrag bleibt, bis du die Browserdaten löschst.\n\nLokaler Speicher (compies.news.seen): merkt sich, solange du nicht angemeldet bist, welche Version von Compies du unter „Was ist neu“ zuletzt gesehen hast, damit der Hinweis nur einmal erscheint.\n\nLokaler Speicher (compies-round-notes): merkt sich auf diesem Gerät, ob du als Host die Notizen an einem Spiel auf- oder zugeklappt hast, damit sie beim nächsten Spiel wieder so erscheinen. Der Eintrag enthält nur diese Wahl, keine Kennung und keine Angaben zu dir, und bleibt, bis du die Browserdaten löschst.\n\nLokaler Speicher (compies-pwa): merkt sich auf diesem Gerät, dass du den Hinweis zum Installieren der App mit „Später“ ausgeblendet hast, mit dem Tag, damit er nach 14 Tagen wiederkommt, oder dass du die Anleitung für iPhone und iPad abgeschlossen hast, damit er nicht wieder erscheint. Der Eintrag enthält nur diese Angabe, keine Kennung und keine Angaben zu dir, und bleibt, bis du die Browserdaten löschst.\n\nService Worker: hält eine Offline-Seite und das App-Symbol auf deinem Gerät vor, damit sich Compies wie eine installierte App verhält; Inhalte deiner Events werden dort nicht zwischengespeichert.\n\nDu kannst Cookies und gespeicherte Website-Daten jederzeit in deinem Browser löschen; danach musst du dich ggf. neu anmelden."
+        "text": "Compies setzt ausschließlich technisch notwendige Cookies bzw. speichert Angaben im Browser, die für die von dir ausdrücklich gewünschten Funktionen unbedingt erforderlich sind. Hierfür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Im Einzelnen:\n\nSitzungs-Cookies (Better Auth): halten dich angemeldet und sichern den Anmeldevorgang ab. Sie laufen nach höchstens 7 Tagen ohne Nutzung ab und werden beim Abmelden gelöscht.\n\nCookie (compies-appearance): merkt sich auf diesem Gerät deine Darstellung, damit auch die Seiten ohne Anmeldung, etwa die Anmeldeseite, so aussehen, wie du es gewählt hast. Es enthält nur deine Wahl („dark“ oder „system“), keine Kennung und keine Angaben zu dir. Compies setzt es nur, wenn deine Darstellung Dunkel oder System ist: sobald du sie in deinem Profil so wählst und, auf einem anderen Gerät, sobald du dich dort anmeldest. Wählst du Hell, wird es entfernt. Es läuft nach einem Jahr ab. Für diese Einstellung, die du selbst gewählt hast, ist es technisch notwendig; eine Einwilligung ist dafür nicht nötig, deshalb fragen wir sie nicht ab.\n\nCookie (compies-motion): merkt sich auf diesem Gerät, dass du „Weniger Bewegung“ eingeschaltet hast, damit Compies die ruhigen Animationen schon beim Laden zeigt, auch auf Seiten ohne Anmeldung. Es enthält nur den Wert „reduced“, keine Kennung und keine Angaben zu dir. Compies setzt es, sobald du den Schalter in deinem Profil einschaltest, und entfernt es, wenn du ihn ausschaltest. Es läuft nach einem Jahr ab. Für diese Einstellung, die du selbst gewählt hast, ist es technisch notwendig; eine Einwilligung ist dafür nicht nötig.\n\nCookie (compies-boot): merkt sich auf diesem Gerät, dass die Startanimation der installierten App gelaufen ist, damit sie höchstens einmal in 24 Stunden erscheint. Es enthält nur den Wert „seen“, keine Kennung und keine Angaben zu dir. Compies setzt es, nachdem die Animation gelaufen ist, und es läuft nach 24 Stunden ab.\n\nLokaler Speicher (compies-sound): merkt sich, ob du die Sounds ein- oder ausgeschaltet hast.\n\nLokaler Speicher (compies-volume-general): merkt sich, wie laut Compies auf diesem Gerät alles spielt, als Zahl von 0 bis 100; der Wert geht nicht an den Server.\n\nLokaler Speicher (compies-volume-emotes): merkt sich, wie laut die Emotes auf diesem Gerät spielen, als Zahl von 0 bis 100; der Wert geht nicht an den Server.\n\nLokaler Speicher (compies-volume-clip): merkt sich, wie laut der Clip auf diesem Gerät spielt, als Zahl von 0 bis 100; der Wert geht nicht an den Server.\n\nLokaler Speicher (compies-reopen-closed): merkt sich pro Session, welchen aufgehobenen Termin du geschlossen hast, damit der Hinweis nach dem Neuladen nicht wieder erscheint. Der Eintrag bleibt, bis du die Browserdaten löschst.\n\nLokaler Speicher (compies.news.seen): merkt sich, solange du nicht angemeldet bist, welche Version von Compies du unter „Was ist neu“ zuletzt gesehen hast, damit der Hinweis nur einmal erscheint.\n\nLokaler Speicher (compies-round-notes): merkt sich auf diesem Gerät, ob du als Host die Notizen an einem Spiel auf- oder zugeklappt hast, damit sie beim nächsten Spiel wieder so erscheinen. Der Eintrag enthält nur diese Wahl, keine Kennung und keine Angaben zu dir, und bleibt, bis du die Browserdaten löschst.\n\nLokaler Speicher (compies-pwa): merkt sich auf diesem Gerät, dass du den Hinweis zum Installieren der App mit „Später“ ausgeblendet hast, mit dem Tag, damit er nach 14 Tagen wiederkommt, oder dass du die Anleitung für iPhone und iPad abgeschlossen hast, damit er nicht wieder erscheint. Der Eintrag enthält nur diese Angabe, keine Kennung und keine Angaben zu dir, und bleibt, bis du die Browserdaten löschst.\n\nService Worker: hält eine Offline-Seite und das App-Symbol auf deinem Gerät vor, damit sich Compies wie eine installierte App verhält; Inhalte deiner Events werden dort nicht zwischengespeichert.\n\nDu kannst Cookies und gespeicherte Website-Daten jederzeit in deinem Browser löschen; danach musst du dich ggf. neu anmelden."
       },
       "security": {
         "heading": "10. Sitzungs- und Sicherheitsdaten",
@@ -1473,7 +1500,7 @@
       },
       "events": {
         "heading": "11. Events, Terminvorschläge und Stimmen",
-        "text": "Ein Host legt ein Event mit Namen an und schlägt Termine vor oder legt direkt einen Termin fest. Zu jedem Event speichern wir, wer es angelegt hat, seinen Namen und seine Terminvorschläge. Ein Event besteht aus einer oder mehreren Sessions, jede mit eigenem Termin: zu jeder Session speichern wir ihren Termin sowie einen früheren, wieder aufgehobenen Termin. Zu deiner Mitgliedschaft speichern wir, wann du beigetreten bist; zu jeder deiner Stimmen (Ja, Meh, Nein), zu welchem Terminvorschlag sie gehört und wann du sie zuletzt geändert hast, sowie eine kurze Anmerkung dazu, wenn du eine schreibst.\n\nZu jedem Event gehört ein Spielbrett. Zu deiner Mitgliedschaft speichern wir deshalb auch, wo du sitzt (Tribüne oder ein Team), seit wann du in deinem Team bist und dein Teamwort, wenn du eins abgibst. Zu jeder Session speichern wir, wann der Host sie gestartet und beendet hat. Zu jeder Runde eines Events speichern wir das gezogene oder gesetzte Spiel und, sobald der Host es einträgt, das Ergebnis: die Platzierung jedes Teams und, wenn angegeben, seinen Score. Zu jedem Veto speichern wir, welches Team es eingelegt hat und wer aus dem Team, zu jedem Bonus-Veto, welches Team es bekam, und zu jedem Münzwurf, wer geworfen hat. Zum Event selbst speichern wir, wann der Host es abgeschlossen hat und wann er zuletzt die Siegerehrung gestartet hat. Außerdem führt Compies zu jedem Event einen Aktivitäts-Feed. Er hält fest, wer wann beigetreten ist, wen der Host aus dem Event entfernt hat, wer den Platz gewechselt hat oder von wem verschoben wurde, wer Termine festgelegt, verschoben oder aufgehoben hat, wer Sessions hinzugefügt, entfernt, gestartet oder beendet hat, wer die Anzahl der Spiele oder die Teamgröße geändert hat und wer einen Teamnamen zurückgesetzt hat, welche Spiele gezogen, gesetzt oder zurückgelegt wurden, welches Team ein Veto eingelegt hat, welches Team ein Bonus-Veto bekam, wie ein Münzwurf ausging, welche Ergebnisse eingetragen oder korrigiert wurden und wie das Event endete. Zu jedem Eintrag, der ein Team nennt, speichert der Feed den Namen, den das Team in diesem Moment hatte, und damit die Teamwörter darin. Dein Teamwort bleibt in diesen Einträgen deshalb stehen, solange das Event besteht, auch wenn du dein Team verlässt oder dein Teamwort änderst.\n\nName, Terminvorschläge und die Termine der Sessions eines Events, das Spielbrett mit Plätzen, Teamwörtern und Teamnamen, die Runden mit ihren Ergebnissen, die Tabelle und der Aktivitäts-Feed sowie Anzeigename, Profilbild, Stimmen und Anmerkungen ihrer Mitglieder sind für alle Mitglieder dieses Events sichtbar. Dass ein Team ein Veto eingelegt hat, sieht bis zum Aufdecken nur dieses Team; welcher Spieler es war, erfährt niemand. Wer den Einladungslink eines Events erhält, kann ihm nach der Anmeldung beitreten; ohne Anmeldung zeigt der Link nur den Namen des Events sowie Anzeigename und Profilbild des Hosts. Teile Einladungslinks daher nur mit Personen, die mitmachen sollen. Der Host kann den Link jederzeit erneuern; der alte Link funktioniert dann nicht mehr. Der Host kann ein Event jederzeit löschen, nur nicht, solange eine Session läuft. Ein gelöschtes Event ist für alle Mitglieder sofort nicht mehr erreichbar: nicht auf der Startseite, nicht über den Link zum Event und nicht über den Einladungslink. Dort steht dann nur, dass das Event gelöscht wurde.\n\nJedes Event hat einen Chat. Jedes Mitglied, auch auf der Tribüne, kann dort Nachrichten mit bis zu 500 Zeichen schreiben, bis das Event abgeschlossen ist; danach bleibt der Chat lesbar. Zu jeder Nachricht speichern wir ihren Text, wer sie geschrieben hat und wann. Gelesen werden die Nachrichten von allen Mitgliedern des Events, mit Anzeigename und Profilbild der Person, die sie geschrieben hat; andere sehen sie nicht. Im Aktivitäts-Feed stehen sie nicht. Die Person, die eine Nachricht geschrieben hat, und der Host des Events können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Eine Internetadresse in einer Nachricht öffnet sich auf Klick in einem neuen Tab; Compies ruft sie nicht selbst ab und zeigt keine Vorschau. Ab dem Öffnen gelten die Datenschutzbestimmungen der fremden Seite. Emotes, die Mitglieder auf dem Spielbrett senden, speichert Compies nicht (Abschnitt 21).\n\nIst ein Event abgeschlossen und die Siegerehrung gestartet, kann jedes Mitglied ein Ergebnisbild herunterladen oder teilen. Es zeigt Namen und Datum des Events, wie viele Leute mitgespielt haben, die Tabelle mit Teamnamen und Punkten und die gespielten Spiele, aber keine Anzeigenamen und keine Profilbilder. Compies erzeugt das Bild bei jedem Abruf neu und speichert es nicht. Teilst du es über die Teilen-Funktion deines Geräts, gibt dein Gerät es an die App weiter, die du wählst; ab dann gelten deren Datenschutzbestimmungen.\n\nJeder Host hat außerdem eine eigene Spielebibliothek. Zu jedem Spiel speichern wir, in wessen Bibliothek es liegt, seine Angaben, ob und seit wann es archiviert ist, und seine Notizen: freien Text, den der Host schreibt, etwa zu Einstellungen, Aufwärmen und Hausregeln, auf Wunsch formatiert und mit Links. Zu einem Spiel in einem Event kann der Host dieses Events außerdem Notizen nur für dieses Event schreiben. Notizen können deshalb auch andere Personen nennen. Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht. Gelöscht wird ein Spiel nicht: Der Host kann es archivieren und jederzeit zurückholen. Öffnest du einen Link aus Notizen, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.\n\nAuf der Admin-Seite (Abschnitt 6) sehen wir eine Liste aller Events, auch der gelöschten: zu jedem Event seinen Namen, den Anzeigenamen des Hosts, seine Phase, die Zahl der Mitglieder und der Sessions und wann es angelegt und wann es abgeschlossen oder gelöscht wurde. Wer Mitglied ist, die Teamnamen, den Chat, die Stimmen, Anmerkungen und Notizen und die Spiele eines Events zeigt sie nicht; öffnen können wir ein Event nur, wenn wir selbst Mitglied sind. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem Überblick über den Betrieb, etwa um gelöschte Events auf Anfrage endgültig zu entfernen)."
+        "text": "Ein Host legt ein Event mit Namen an und schlägt Termine vor oder legt direkt einen Termin fest. Zu jedem Event speichern wir, wer es angelegt hat, seinen Namen und seine Terminvorschläge. Ein Event besteht aus einer oder mehreren Sessions, jede mit eigenem Termin: zu jeder Session speichern wir ihren Termin sowie einen früheren, wieder aufgehobenen Termin. Stellt der Host während einer Session einen Countdown, kann er ihm einen Titel geben; alle Mitglieder des Events sehen ihn, und er wird mit dem Countdown gelöscht, sobald die Session endet. Zu deiner Mitgliedschaft speichern wir, wann du beigetreten bist; zu jeder deiner Stimmen (Ja, Meh, Nein), zu welchem Terminvorschlag sie gehört und wann du sie zuletzt geändert hast, sowie eine kurze Anmerkung dazu, wenn du eine schreibst.\n\nZu jedem Event gehört ein Spielbrett. Zu deiner Mitgliedschaft speichern wir deshalb auch, wo du sitzt (Tribüne oder ein Team), seit wann du in deinem Team bist und dein Teamwort, wenn du eins abgibst. Zu jeder Session speichern wir, wann der Host sie gestartet und beendet hat. Zu jeder Runde eines Events speichern wir das gezogene oder gesetzte Spiel und, sobald der Host es einträgt, das Ergebnis: die Platzierung jedes Teams und, wenn angegeben, seinen Score. Zu jedem Veto speichern wir, welches Team es eingelegt hat und wer aus dem Team, zu jedem Bonus-Veto, welches Team es bekam, und zu jedem Münzwurf, wer geworfen hat. Zum Event selbst speichern wir, wann der Host es abgeschlossen hat und wann er zuletzt die Siegerehrung gestartet hat. Außerdem führt Compies zu jedem Event einen Aktivitäts-Feed. Er hält fest, wer wann beigetreten ist, wen der Host aus dem Event entfernt hat, wer den Platz gewechselt hat oder von wem verschoben wurde, wer Termine festgelegt, verschoben oder aufgehoben hat, wer Sessions hinzugefügt, entfernt, gestartet oder beendet hat, wer die Anzahl der Spiele oder die Teamgröße geändert hat und wer einen Teamnamen zurückgesetzt hat, welche Spiele gezogen, gesetzt oder zurückgelegt wurden, welches Team ein Veto eingelegt hat, welches Team ein Bonus-Veto bekam, wie ein Münzwurf ausging, welche Ergebnisse eingetragen oder korrigiert wurden und wie das Event endete. Zu jedem Eintrag, der ein Team nennt, speichert der Feed den Namen, den das Team in diesem Moment hatte, und damit die Teamwörter darin. Dein Teamwort bleibt in diesen Einträgen deshalb stehen, solange das Event besteht, auch wenn du dein Team verlässt oder dein Teamwort änderst.\n\nName, Terminvorschläge und die Termine der Sessions eines Events, das Spielbrett mit Plätzen, Teamwörtern und Teamnamen, die Runden mit ihren Ergebnissen, die Tabelle und der Aktivitäts-Feed sowie Anzeigename, Profilbild, Stimmen und Anmerkungen ihrer Mitglieder sind für alle Mitglieder dieses Events sichtbar. Dass ein Team ein Veto eingelegt hat, sieht bis zum Aufdecken nur dieses Team; welcher Spieler es war, erfährt niemand. Wer den Einladungslink eines Events erhält, kann ihm nach der Anmeldung beitreten; ohne Anmeldung zeigt der Link nur den Namen des Events sowie Anzeigename und Profilbild des Hosts. Teile Einladungslinks daher nur mit Personen, die mitmachen sollen. Der Host kann den Link jederzeit erneuern; der alte Link funktioniert dann nicht mehr. Der Host kann ein Event jederzeit löschen, nur nicht, solange eine Session läuft. Ein gelöschtes Event ist für alle Mitglieder sofort nicht mehr erreichbar: nicht auf der Startseite, nicht über den Link zum Event und nicht über den Einladungslink. Dort steht dann nur, dass das Event gelöscht wurde.\n\nJedes Event hat einen Chat. Jedes Mitglied, auch auf der Tribüne, kann dort Nachrichten mit bis zu 500 Zeichen schreiben, bis das Event abgeschlossen ist; danach bleibt der Chat lesbar. Zu jeder Nachricht speichern wir ihren Text, wer sie geschrieben hat und wann. Gelesen werden die Nachrichten von allen Mitgliedern des Events, mit Anzeigename und Profilbild der Person, die sie geschrieben hat; andere sehen sie nicht. Im Aktivitäts-Feed stehen sie nicht. Die Person, die eine Nachricht geschrieben hat, und der Host des Events können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Eine Internetadresse in einer Nachricht öffnet sich auf Klick in einem neuen Tab; Compies ruft sie nicht selbst ab und zeigt keine Vorschau. Ab dem Öffnen gelten die Datenschutzbestimmungen der fremden Seite. Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).\n\nIst ein Event abgeschlossen und die Siegerehrung gestartet, kann jedes Mitglied ein Ergebnisbild herunterladen oder teilen. Es zeigt Namen und Datum des Events, wie viele Leute mitgespielt haben, die Tabelle mit Teamnamen und Punkten und die gespielten Spiele, aber keine Anzeigenamen und keine Profilbilder. Compies erzeugt das Bild bei jedem Abruf neu und speichert es nicht. Teilst du es über die Teilen-Funktion deines Geräts, gibt dein Gerät es an die App weiter, die du wählst; ab dann gelten deren Datenschutzbestimmungen.\n\nJeder Host hat außerdem eine eigene Spielebibliothek. Zu jedem Spiel speichern wir, in wessen Bibliothek es liegt, seine Angaben, ob und seit wann es archiviert ist, und seine Notizen: freien Text, den der Host schreibt, etwa zu Einstellungen, Aufwärmen und Hausregeln, auf Wunsch formatiert und mit Links. Zu einem Spiel in einem Event kann der Host dieses Events außerdem Notizen nur für dieses Event schreiben. Notizen können deshalb auch andere Personen nennen. Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht. Gelöscht wird ein Spiel nicht: Der Host kann es archivieren und jederzeit zurückholen. Öffnest du einen Link aus Notizen, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.\n\nAuf der Admin-Seite (Abschnitt 6) sehen wir eine Liste aller Events, auch der gelöschten: zu jedem Event seinen Namen, den Anzeigenamen des Hosts, seine Phase, die Zahl der Mitglieder und der Sessions und wann es angelegt und wann es abgeschlossen oder gelöscht wurde. Wer Mitglied ist, die Teamnamen, den Chat, die Stimmen, Anmerkungen und Notizen und die Spiele eines Events zeigt sie nicht; öffnen können wir ein Event nur, wenn wir selbst Mitglied sind. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem Überblick über den Betrieb, etwa um gelöschte Events auf Anfrage endgültig zu entfernen)."
       },
       "calendar": {
         "heading": "12. Kalenderdatei",
@@ -1517,7 +1544,7 @@
       },
       "changes": {
         "heading": "22. Änderungen und Stand",
-        "text": "Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: 26. November 2026."
+        "text": "Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: 28. November 2026."
       }
     }
   },
@@ -1826,6 +1853,11 @@
     "set": "Stellen",
     "range": "Zwischen 5 Sekunden und 99:59.",
     "running": "Der Countdown läuft schon.",
+    "titleField": "Titel",
+    "titleOptional": "optional",
+    "titlePlaceholder": "z. B. Pause",
+    "titleFull": "Mehr passt nicht.",
+    "titled": "Countdown: {title}",
     "stamp": "Zeit ist um",
     "hostFallback": "Der Host",
     "meta": {
@@ -1837,6 +1869,7 @@
     "sr": {
       "timer": "Noch {duration}",
       "timerReady": "Countdown gestellt auf {duration}",
+      "timerReadyTitled": "{title}: Countdown gestellt auf {duration}",
       "timerPaused": "Pausiert, noch {duration}",
       "timerDone": "Zeit ist um"
     },
@@ -1846,7 +1879,12 @@
       "paused": "Countdown pausiert. Noch {duration}.",
       "final": "Noch 10 Sekunden.",
       "done": "Zeit ist um.",
-      "reset": "Countdown zurückgesetzt: {duration}."
+      "reset": "Countdown zurückgesetzt: {duration}.",
+      "setTitled": "Countdown „{title}“ gestellt: {duration}.",
+      "runningTitled": "Countdown „{title}“ läuft. Noch {duration}.",
+      "pausedTitled": "Countdown „{title}“ pausiert. Noch {duration}.",
+      "doneTitled": "Zeit ist um: {title}.",
+      "resetTitled": "Countdown „{title}“ zurückgesetzt: {duration}."
     },
     "nMinutes": "{n} Minute | {n} Minuten",
     "nSeconds": "{n} Sekunde | {n} Sekunden"
@@ -1932,6 +1970,7 @@
     "noTie": "Gerade steht kein Gleichstand an. Die Seite zeigt den neuen Stand.",
     "wheelNotHidden": "Das Rad ist nicht verdeckt.",
     "wheelUncovered": "Das Rad ist schon aufgedeckt.",
+    "wheelEmpty": "Auf dem Rad ist kein Spiel mehr.",
     "unauthorized": "Bitte melde dich an, um mitzumachen.",
     "forbidden": "Das darf nur der Host.",
     "noHostRight": "Events erstellen dürfen nur Hosts. Frag den Admin nach dem Hostrecht.",

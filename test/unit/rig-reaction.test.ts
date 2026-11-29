@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { admitReaction, reactionSeconds } from '../../app/utils/rig-reaction'
-import type { RigState } from '../../app/utils/compibert-rig'
+import { admitReaction, reactionSeconds } from '../../app/utils/compibert/rig-reaction'
+import type { RigState } from '../../app/utils/compibert/compibert-rig'
 
 // The reaction layer's rules (#928, 04-motion § Transition rules): which reaction may take over from the one that runs, and how long each lasts.
 // Priority: Verwirrt 4 > Jubeln/Traurig 3 > Lachen/Wütend/Klatschen/Brüllen 2 > Winken 1; an equal or higher one replaces, a lower one is dropped.

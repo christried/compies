@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { loadGsap } from '~/utils/gsap'
-import { buildMascotTravel } from '~/utils/wheel-mascot-run'
-import { ENTER_MS, FADE_REDUCED_MS, LEAVE_MS, mascotMoments, type MascotWidth } from '~/utils/wheel-mascot'
+import { loadGsap } from '~/utils/common/gsap'
+import { buildMascotTravel } from '~/utils/rounds/wheel-mascot-run'
+import { ENTER_MS, FADE_REDUCED_MS, LEAVE_MS, mascotMoments, type MascotWidth } from '~/utils/rounds/wheel-mascot'
 
 // Compibert's way in and out at the wheel (#526, 04-motion § Lucky Wheel · Compibert, CODING_STANDARDS § Motion, ADR 0015): the tweens of the
 // built timeline carry the note's eases, durations and places, read off the timeline as `ceremony-run-tweens.test.ts` does, and the timeline

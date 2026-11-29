@@ -1,13 +1,13 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
-import type { RoomSocketOptions } from '~/utils/room-socket'
-import { cueFilesOf } from '~/utils/sound-cues'
+import type { RoomSocketOptions } from '~/utils/event/room-socket'
+import { cueFilesOf } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty } from './auth'
-import { cueLog, filesReady, quiet, requestedOf, requests, resetRequests, serveCueFiles, setUpCuePage, startedOf, tearDownCuePage } from './cue-harness'
+import { context, cueLog, filesReady, quiet, requestedOf, requests, resetRequests, serveCueFiles, setLevel, setUpCuePage, startedOf, tearDownCuePage } from './cue-harness'
 import { LARSI, restoreScreen, stubScreen, viewWithSessions } from './event-page'
 import { ENDED, FIRST, members, SESSION, STARTED, team } from './event-page-states'
 
@@ -89,15 +89,7 @@ async function ready(setup: Setup = {}) {
 }
 
 const emoteLog = () => cueLog().filter(entry => entry.id.startsWith('emo-'))
-const rises = () => [...document.querySelectorAll<HTMLElement>('[data-emote]')]
-
-const AT: Record<string, { left: number, top: number }> = { [kitty.id]: { left: 40, top: 300 }, [LARSI]: { left: 200, top: 120 } }
-function stubRects() {
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const { left, top } = AT[this.getAttribute('data-user-id') ?? ''] ?? { left: 0, top: 0 }
-    return { left, top, width: 44, height: 44, right: left + 44, bottom: top + 44, x: left, y: top, toJSON() {} } as DOMRect
-  })
-}
+const flights = () => [...document.querySelectorAll<HTMLElement>('[data-emote]')]
 
 const realAnimate = Element.prototype.animate
 
@@ -106,8 +98,7 @@ beforeEach(() => {
   stubScreen(true)
   sockets.length = 0
   useRuntimeConfig().public.realtimeUrl = 'https://rt.test'
-  stubRects()
-  // An animation that does not end by itself: the rise stays in the document for the test to look at.
+  // An animation that does not end by itself: the flight stays in the document for the test to look at.
   Element.prototype.animate = vi.fn(() => ({ finished: new Promise<void>(() => {}), cancel() {} })) as unknown as typeof Element.prototype.animate
 })
 
@@ -159,7 +150,7 @@ describe.each([{ host: false }, { host: true }])('the Emotes\' sounds, Host $hos
     expect(emoteLog()).toHaveLength(5)
   })
 
-  it('is silent for an Emote the room marked without a sound, the own one too, and the rise is still drawn', async () => {
+  it('is silent for an Emote the room marked without a sound, the own one too, and it still flies', async () => {
     await ready({ host })
 
     say(LARSI, 'tears', { sound: false })
@@ -170,7 +161,7 @@ describe.each([{ host: false }, { host: true }])('the Emotes\' sounds, Host $hos
     expect(startedOf('emo-haha')).toEqual([])
     expect(startedOf('emo-roar')).toEqual([])
     expect(emoteLog()).toEqual([])
-    expect(rises().map(rise => rise.getAttribute('data-emote')).sort()).toEqual(['roar', 'tears'])
+    expect(flights().map(flight => flight.getAttribute('data-emote')).sort()).toEqual(['roar', 'tears'])
   })
 
   it('plays and logs nothing while Ton is off', async () => {
@@ -185,7 +176,7 @@ describe.each([{ host: false }, { host: true }])('the Emotes\' sounds, Host $hos
 
     expect(startedOf('emo-clap')).toEqual([])
     expect(emoteLog()).toEqual([])
-    expect(rises()).toHaveLength(2)
+    expect(flights()).toHaveLength(2)
   })
 
   it('skips an Emote stamped 2500 ms ago and plays one stamped 1500 ms ago', async () => {
@@ -203,13 +194,13 @@ describe.each([{ host: false }, { host: true }])('the Emotes\' sounds, Host $hos
     expect(emoteLog()).toHaveLength(1)
   })
 
-  it('plays an Emote whose sender has no avatar in the document, which draws nothing: the cue does not wait for the draw (#769)', async () => {
+  it('plays an Emote whose sender the page\'s read does not know, which draws nothing: the cue does not wait for the draw (#769)', async () => {
     await ready({ host })
 
     say('00000000-0000-4000-8000-0000000000ff', 'angry')
     await settle()
 
-    expect(rises()).toEqual([])
+    expect(flights()).toEqual([])
     expect(startedOf('emo-grr')).toHaveLength(1)
     expect(startedOf('emo-grr')[0]!.gain).toBeCloseTo(OTHERS.angry, 6)
     expect(emoteLog()).toHaveLength(1)
@@ -236,5 +227,44 @@ describe.each([{ host: false }, { host: true }])('the Emotes\' sounds, Host $hos
     expect(startedOf('emo-clap')).toEqual([])
     expect(emoteLog().map(entry => entry.outcome)).toEqual(['skipped'])
     expect(page.exists()).toBe(true)
+  })
+})
+
+describe('the Volume (#1024)', () => {
+  it('plays an Emote at its volume × the Emote level, through a bus at the general level', async () => {
+    localStorage.setItem('compies-volume-general', '50')
+    localStorage.setItem('compies-volume-emotes', '50')
+    await ready()
+
+    say(LARSI, 'clap')
+    say(kitty.id, 'roar')
+    await settle()
+
+    expect(startedOf('emo-clap').map(source => source.gain)).toEqual([expect.closeTo(0.135, 6)])
+    expect(startedOf('emo-roar').map(source => source.gain)).toEqual([expect.closeTo(0.275, 6)])
+    expect(context()!.gains[0]!.gain.value).toBe(0.5)
+  })
+
+  it('moves the bus at once when the general level changes', async () => {
+    await ready()
+    expect(context()!.gains[0]!.gain.value).toBe(1)
+
+    await setLevel('general', 0)
+
+    expect(context()!.gains[0]!.gain.value).toBe(0)
+  })
+
+  it('is silent with Ton off whatever the levels are', async () => {
+    localStorage.setItem('compies-sound', 'off')
+    localStorage.setItem('compies-volume-general', '100')
+    localStorage.setItem('compies-volume-emotes', '100')
+    await mountLive()
+    await openRoom()
+
+    say(LARSI, 'clap')
+    await settle()
+    await quiet()
+
+    expect(startedOf('emo-clap')).toEqual([])
   })
 })

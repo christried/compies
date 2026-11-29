@@ -223,3 +223,10 @@ describe('tourMove', () => {
     expect(tourMove(2, 5, 'next')).toEqual({ over: 'finished' })
   })
 })
+
+describe('TOUR_VERSION', () => {
+  // A changed text is no reworked Tour (spec #1029 § Volume): the step `sound` got a new text in 0.25 (#1032), and nobody sees the Tour again for it.
+  it('stays 1', () => {
+    expect(TOUR_VERSION).toBe(1)
+  })
+})

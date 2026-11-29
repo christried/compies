@@ -1,4 +1,4 @@
-import type { GroupInput } from '../../app/utils/sound-cues'
+import type { GroupInput } from '../../app/utils/sound/sound-cues'
 
 /**
  * A `GroupInput` with every flag off and no Veto allowance (#829): a test names only the fields it is about. `GroupInput`'s fields are all

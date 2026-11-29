@@ -2,9 +2,9 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import DateTimeField from '~/components/DateTimeField.vue'
-import HoldToConfirmButton from '~/components/HoldToConfirmButton.vue'
-import SlotEditSheet from '~/components/SlotEditSheet.vue'
+import DateTimeField from '~/components/form/DateTimeField.vue'
+import HoldToConfirmButton from '~/components/common/HoldToConfirmButton.vue'
+import SlotEditSheet from '~/components/poll/SlotEditSheet.vue'
 
 // The sheet is teleported to the body, so the tests query the document for its buttons. Each test
 // gets its own slug: registerEndpoint keeps the first handler for a path.

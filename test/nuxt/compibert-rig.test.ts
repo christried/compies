@@ -2,10 +2,10 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DOMWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import CompibertRig from '~/components/CompibertRig.vue'
-import { RIG_STATES, type RigState, type RigVariant } from '~/utils/compibert-rig'
-import { loadGsap } from '~/utils/gsap'
-import type { Reaction } from '~/utils/rig-reaction'
+import CompibertRig from '~/components/compibert/CompibertRig.vue'
+import { RIG_STATES, type RigState, type RigVariant } from '~/utils/compibert/compibert-rig'
+import { loadGsap } from '~/utils/common/gsap'
+import type { Reaction } from '~/utils/compibert/rig-reaction'
 import { stubInView } from './in-view'
 import { motion } from './motion'
 
@@ -15,7 +15,7 @@ import { motion } from './motion'
 // A test can hold the GSAP chunk back, to unmount a rig before it has arrived (the memoised import resolves at once after the first test).
 const chunk = vi.hoisted(() => ({ held: null as Promise<void> | null }))
 mockNuxtImport('loadGsap', async () => {
-  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/gsap')>('~/utils/gsap')
+  const { loadGsap: real } = await vi.importActual<typeof import('~/utils/common/gsap')>('~/utils/common/gsap')
   return async () => {
     await chunk.held
     return real()
@@ -26,7 +26,7 @@ mockNuxtImport('loadGsap', async () => {
 // and the rig's timer reads its seconds here instead of the table's.
 const brief = (state: RigState, seconds: number) => ({ state, seconds }) as Reaction
 mockNuxtImport('reactionSeconds', async () => {
-  const { reactionSeconds: real } = await vi.importActual<typeof import('~/utils/rig-reaction')>('~/utils/rig-reaction')
+  const { reactionSeconds: real } = await vi.importActual<typeof import('~/utils/compibert/rig-reaction')>('~/utils/compibert/rig-reaction')
   return (reaction: Reaction) => (reaction as Reaction & { seconds?: number }).seconds ?? real(reaction)
 })
 

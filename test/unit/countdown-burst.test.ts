@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { countdownBurst } from '../../app/utils/motion'
+import { countdownBurst } from '../../app/utils/common/motion'
 
 // The zero burst (04-motion § Countdown, #340): seven Web Animations sought to the time since zero. Whether it played is its return value (#363):
 // it is false past its longest track, read from the tokens it just used, for reduced motion, for a time before zero and without a usable part.
