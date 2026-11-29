@@ -20,6 +20,8 @@ let detail: GameView = game({ id: ID(1), name: 'Mario Kart' })
 let putFails = false
 const archivePut = vi.fn<(id: string, body: unknown) => void>()
 
+// The library page lists the Host's Game shares (#715); none here.
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => [] })
 registerEndpoint('/api/games', {
   method: 'GET',
   handler: () => ({ games: list, tagsInUse: [] }),

@@ -25,6 +25,8 @@ const LOADING = '00000000-0000-4000-8000-0000000000b2'
 const FAILING = '00000000-0000-4000-8000-0000000000b3'
 const MISSING = '00000000-0000-4000-8000-0000000000b4'
 
+// The library page lists the Host's Game shares (#715); none here.
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => [] })
 registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: [kart], tagsInUse: [], eventCounts: {}, lastPlayed: {} }) })
 registerEndpoint('/api/games/tags', { method: 'GET', handler: () => [] })
 registerEndpoint(`/api/games/${kart.id}`, { method: 'GET', handler: () => kart })
