@@ -213,7 +213,7 @@ A Veto the Host grants one Party on top of the Veto allowance. The Host never ta
 _Avoid_: Extra veto, refund, penalty veto
 
 **Suitability**:
-What kind of play a game in the Game library works for: Teams, free-for-all or one against one, any number of them (UI: Passt zu). One against one is a Suitability, not a Format: such an Event is Teams with two teams of one.
+What kind of play a game in the Game library works for: Teams, free-for-all or one against one, any number of them (UI: Passt zu). One against one is a Suitability, not a Format: such an Event is Teams with two teams of one, or free-for-all with two Players.
 _Avoid_: Format (an Event has a Format, a game has Suitabilities), game mode
 
 **Game notes**:
