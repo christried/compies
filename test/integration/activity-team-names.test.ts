@@ -191,6 +191,17 @@ describe('The Activity feed names a team as it was called then (#440)', () => {
       expect((await entries(ev, 'team_name_reset')).map(entry => entry.params.teamNames)).toEqual([{ 1: 'Neue Gurken' }])
     })
 
+    it('vetoes_changed: keeps the name of the Party whose number changed, and the next change names it as it is called then (#1051)', async () => {
+      const ev = await party()
+      const save = async (settings: Record<string, unknown>) => expect((await send('PATCH', `/api/e/${ev.slug}/settings`, ev.host.cookie, { settings })).status).toBe(200)
+
+      await save({ handicap: [4, 2] })
+      await word(ev, ev.players.a.cookie, 'Neue')
+      await save({ handicap: [5, 2] })
+
+      expect((await entries(ev, 'vetoes_changed')).map(entry => entry.params.teamNames)).toEqual([{ 1: 'Wilde Gurken' }, { 1: 'Neue Gurken' }])
+    })
+
     it('keeps the word in an old entry when its Player leaves the team or changes it (the Datenschutzerklärung says it stays)', async () => {
       const ev = await party()
       expect((await reset(ev, 1)).status).toBe(200)
