@@ -213,10 +213,9 @@ const look = computed(() => LAYOUT[props.layout])
       <span
         v-if="showMeta && priceText"
         data-price
-        :title="priceText"
         class="text-[12px] font-bold text-ink-2"
         :class="layout === 'card' ? 'line-clamp-2 min-h-[2lh]' : layout === 'row' ? 'truncate' : 'truncate sm:line-clamp-2 sm:min-h-[2lh] sm:whitespace-normal'"
-      >{{ priceText }}</span>
+      >{{ priceText }}<AppTooltip cut>{{ priceText }}</AppTooltip></span>
       <!-- The two neutral pills (#733, #900): one wrapper, so they sit beside each other when they fit and wrap when they do not; `min-w-0` lets each pill's truncation work. -->
       <div
         v-if="showMeta && (inEvents > 0 || lastPlayedText)"
@@ -249,11 +248,13 @@ const look = computed(() => LAYOUT[props.layout])
             :key="tag.key"
             data-tag-chip
             :color="tag.color"
-            :title="cut[index] ? tag.label : undefined"
             class="max-w-full truncate px-2 text-[11px] leading-5"
             :class="[shown === null ? 'invisible' : '', tagLines === 1 && moreTags > 0 && index === shownTags.length - 1 ? 'min-w-0 shrink' : 'shrink-0']"
           >
-            {{ tag.label }}
+            <span>{{ tag.label }}</span>
+            <AppTooltip v-if="cut[index]">
+              {{ tag.label }}
+            </AppTooltip>
           </TagChip>
           <button
             v-if="moreTags > 0"

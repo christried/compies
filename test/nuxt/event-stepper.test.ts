@@ -4,6 +4,7 @@ import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CreatePage from '~/pages/neu.vue'
 import { kitty, signInAs } from './auth'
+import { tooltipOf } from './tooltip'
 
 // The stepper as the Host walks it (#144): steps 1 to 4, the Format and points rules, the info, and the
 // Fertig screen. The Sessions and Dates step has its own cases in create-event.test.ts.
@@ -231,7 +232,7 @@ describe('the stepper', () => {
       const plus = button(page, 'Anzahl Teams: mehr')
       expect(page.findAll('[role="spinbutton"]')[0]!.attributes('aria-valuenow')).toBe('8')
       expect(plus.attributes('aria-disabled')).toBe('true')
-      expect(plus.attributes('title')).toBe('Höchstens 8 Teams.')
+      expect(await tooltipOf(plus)).toBe('Höchstens 8 Teams.')
     })
 
     it('stops the size plus button at 6 per team and says why', async () => {
@@ -243,7 +244,7 @@ describe('the stepper', () => {
       const plus = button(page, 'Spielende pro Team: mehr')
       expect(page.findAll('[role="spinbutton"]')[1]!.attributes('aria-valuenow')).toBe('6')
       expect(plus.attributes('aria-disabled')).toBe('true')
-      expect(plus.attributes('title')).toBe('Höchstens 6 pro Team.')
+      expect(await tooltipOf(plus)).toBe('Höchstens 6 pro Team.')
     })
 
     it('stops the team plus button at 24 Players in teams and says why', async () => {
@@ -255,7 +256,7 @@ describe('the stepper', () => {
 
       expect(page.findAll('[role="spinbutton"]')[0]!.attributes('aria-valuenow')).toBe('4')
       expect(button(page, 'Anzahl Teams: mehr').attributes('aria-disabled')).toBe('true')
-      expect(button(page, 'Anzahl Teams: mehr').attributes('title')).toBe('Höchstens 24 Leute in Teams.')
+      expect(await tooltipOf(button(page, 'Anzahl Teams: mehr'))).toBe('Höchstens 24 Leute in Teams.')
       expect(page.text()).toContain('4 Teams à 6 = 24 Leute in Teams (max. 24)')
     })
 
@@ -266,7 +267,7 @@ describe('the stepper', () => {
 
       expect(page.findAll('[role="spinbutton"]')[0]!.attributes('aria-valuenow')).toBe('8')
       expect(button(page, 'Spielende pro Team: mehr').attributes('aria-disabled')).toBe('true')
-      expect(button(page, 'Spielende pro Team: mehr').attributes('title')).toBe('Höchstens 24 Leute in Teams.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: mehr'))).toBe('Höchstens 24 Leute in Teams.')
       await click(page, 'Spielende pro Team: mehr', 1)
       expect(page.findAll('[role="spinbutton"]')[1]!.attributes('aria-valuenow')).toBe('3')
     })
@@ -276,8 +277,8 @@ describe('the stepper', () => {
       await stepTo(page, 1)
       await click(page, 'Spielende pro Team: weniger', 2)
 
-      expect(button(page, 'Anzahl Teams: weniger').attributes('title')).toBe('Mindestens 2 Teams.')
-      expect(button(page, 'Spielende pro Team: weniger').attributes('title')).toBe('Mindestens 1 pro Team.')
+      expect(await tooltipOf(button(page, 'Anzahl Teams: weniger'))).toBe('Mindestens 2 Teams.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Mindestens 1 pro Team.')
       expect(button(page, 'Spielende pro Team: weniger').attributes('aria-disabled')).toBe('true')
     })
   })
@@ -339,11 +340,11 @@ describe('the stepper', () => {
 
       await click(page, 'Anzahl Spiele: mehr', 20)
       expect(page.get('output').text()).toBe('30')
-      expect(button(page, 'Anzahl Spiele: mehr').attributes('title')).toBe('Höchstens 30 Spiele.')
+      expect(await tooltipOf(button(page, 'Anzahl Spiele: mehr'))).toBe('Höchstens 30 Spiele.')
 
       await click(page, 'Anzahl Spiele: weniger', 29)
       expect(page.get('output').text()).toBe('1')
-      expect(button(page, 'Anzahl Spiele: weniger').attributes('title')).toBe('Mindestens 1 Spiel.')
+      expect(await tooltipOf(button(page, 'Anzahl Spiele: weniger'))).toBe('Mindestens 1 Spiel.')
       expect(page.text()).toContain('Nach 1 Spiel mit Ergebnis kannst du das Event abschließen')
     })
   })

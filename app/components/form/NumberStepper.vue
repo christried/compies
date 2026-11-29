@@ -5,7 +5,7 @@ import { Minus, Plus } from '@lucide/vue'
 // points per place, Veto allowance. The value is the spinbutton (#174, review S8): focusable, moved with the arrow
 // keys (ArrowUp/ArrowRight count up, ArrowDown/ArrowLeft down) and Home/End for the limits, and it announces its
 // value. The buttons sit outside it. At a limit the button stays focusable but is aria-disabled, does nothing and
-// says why: as its title and as a visually hidden description. A parent that has a tighter limit than `max` (24
+// says why: in the app's tooltip and as a visually hidden description. A parent that has a tighter limit than `max` (24
 // Players in teams) just passes the lower `max` with its own reason. `lockedReason` locks both buttons and the
 // value with that reason (#147).
 const props = withDefaults(defineProps<{
@@ -76,7 +76,6 @@ const VALUE = { md: 'min-w-11 text-[28px]', lg: 'min-w-[90px] text-[72px]' }
       :aria-label="t('stepper.number.less', { label })"
       :aria-disabled="atMin ? 'true' : undefined"
       :aria-describedby="atMin && minText ? minId : undefined"
-      :title="atMin ? minText : undefined"
       class="grid flex-none place-items-center rounded-pill border-(length:--cp-bw) border-line bg-surface shadow-sm lift focus-visible:focus-ring aria-disabled:border-dashed aria-disabled:border-ink-3 aria-disabled:bg-paper-2 aria-disabled:text-ink-3 aria-disabled:shadow-none aria-disabled:hover:translate-y-0"
       :class="BUTTON[size]"
       @click="change(-1)"
@@ -85,6 +84,9 @@ const VALUE = { md: 'min-w-11 text-[28px]', lg: 'min-w-[90px] text-[72px]' }
         :icon="Minus"
         :size="size === 'lg' ? 20 : 16"
       />
+      <AppTooltip v-if="atMin && minText">
+        {{ minText }}
+      </AppTooltip>
     </button>
     <span
       v-if="atMin && minText"
@@ -120,7 +122,6 @@ const VALUE = { md: 'min-w-11 text-[28px]', lg: 'min-w-[90px] text-[72px]' }
       :aria-label="t('stepper.number.more', { label })"
       :aria-disabled="atMax ? 'true' : undefined"
       :aria-describedby="atMax && maxText ? maxId : undefined"
-      :title="atMax ? maxText : undefined"
       class="grid flex-none place-items-center rounded-pill border-(length:--cp-bw) border-line bg-surface shadow-sm lift focus-visible:focus-ring aria-disabled:border-dashed aria-disabled:border-ink-3 aria-disabled:bg-paper-2 aria-disabled:text-ink-3 aria-disabled:shadow-none aria-disabled:hover:translate-y-0"
       :class="BUTTON[size]"
       @click="change(1)"
@@ -129,6 +130,9 @@ const VALUE = { md: 'min-w-11 text-[28px]', lg: 'min-w-[90px] text-[72px]' }
         :icon="Plus"
         :size="size === 'lg' ? 20 : 16"
       />
+      <AppTooltip v-if="atMax && maxText">
+        {{ maxText }}
+      </AppTooltip>
     </button>
     <span
       v-if="atMax && maxText"

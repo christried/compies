@@ -53,10 +53,10 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
           :size="28"
         />
         <span
-          :title="teamName(winner, t)"
+          data-part="winner-name"
           class="min-w-0 truncate rounded-[8px] px-2 py-px font-display text-[17px]"
           :style="{ backgroundColor: teamVar(winner.position), color: teamVar(winner.position, 'ink') }"
-        >{{ teamName(winner, t) }}</span>
+        >{{ teamName(winner, t) }}<AppTooltip cut>{{ teamName(winner, t) }}</AppTooltip></span>
         <AppIcon
           :icon="Trophy"
           :size="18"

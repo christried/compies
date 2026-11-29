@@ -149,9 +149,9 @@ const FADE = `transition-opacity dur-fast ease-out ${OFF}`
               >
                 <span
                   :key="context.name"
-                  :title="context.name"
+                  data-context-name
                   class="min-w-0 truncate text-[12px] leading-4 font-semibold text-ink-2"
-                >{{ context.name }}</span>
+                >{{ context.name }}<AppTooltip cut>{{ context.name }}</AppTooltip></span>
               </Transition>
               <span
                 :ref="setPillBox"

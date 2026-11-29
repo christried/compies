@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import NumberStepper from '~/components/form/NumberStepper.vue'
+import { tooltipOf } from './tooltip'
 
 // NumberStepper (02-components § NumberStepper): a spinbutton with a minus and a plus button. At a limit the
 // button stays focusable but is aria-disabled, does nothing and says why.
@@ -48,26 +49,27 @@ describe('NumberStepper', () => {
     expect(page.emitted('update:modelValue')).toEqual([[4], [2]])
   })
 
-  it('at the maximum the plus button is aria-disabled, does nothing and carries the reason', async () => {
+  it('at the maximum the plus button is aria-disabled, does nothing and gives the reason in its tooltip', async () => {
     const page = await mountStepper({ modelValue: 5, maxReason: 'Höchstens 5 Teams.' })
 
     const button = plus(page)
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('disabled')).toBeUndefined()
-    expect(button.attributes('title')).toBe('Höchstens 5 Teams.')
+    expect(await tooltipOf(button)).toBe('Höchstens 5 Teams.')
     expect(page.get(`[id="${button.attributes('aria-describedby')}"]`).text()).toBe('Höchstens 5 Teams.')
 
     await button.trigger('click')
     await page.get('[role="spinbutton"]').trigger('keydown', { key: 'ArrowUp' })
     expect(page.emitted('update:modelValue')).toBeUndefined()
     expect(minus(page).attributes('aria-disabled')).toBeUndefined()
+    expect(await tooltipOf(minus(page))).toBeNull()
   })
 
   it('at the minimum the minus button is aria-disabled with its reason', async () => {
     const page = await mountStepper({ modelValue: 1, minReason: 'Mindestens 1 Team.' })
 
     expect(minus(page).attributes('aria-disabled')).toBe('true')
-    expect(minus(page).attributes('title')).toBe('Mindestens 1 Team.')
+    expect(await tooltipOf(minus(page))).toBe('Mindestens 1 Team.')
     await minus(page).trigger('click')
     expect(page.emitted('update:modelValue')).toBeUndefined()
   })
@@ -76,7 +78,7 @@ describe('NumberStepper', () => {
     const page = await mountStepper({ modelValue: 3, max: 3, maxReason: 'Höchstens 24 Leute in Teams.' })
 
     expect(plus(page).attributes('aria-disabled')).toBe('true')
-    expect(plus(page).attributes('title')).toBe('Höchstens 24 Leute in Teams.')
+    expect(await tooltipOf(plus(page))).toBe('Höchstens 24 Leute in Teams.')
     expect(page.get('[role="spinbutton"]').attributes('aria-valuemax')).toBe('3')
   })
 })
@@ -90,8 +92,8 @@ describe('NumberStepper with a lockedReason', () => {
 
     expect(plus(page).attributes('aria-disabled')).toBe('true')
     expect(minus(page).attributes('aria-disabled')).toBe('true')
-    expect(plus(page).attributes('title')).toBe('Gesperrt, weil es läuft.')
-    expect(minus(page).attributes('title')).toBe('Gesperrt, weil es läuft.')
+    expect(await tooltipOf(plus(page))).toBe('Gesperrt, weil es läuft.')
+    expect(await tooltipOf(minus(page))).toBe('Gesperrt, weil es läuft.')
     expect(page.emitted('update:modelValue')).toBeUndefined()
   })
 })

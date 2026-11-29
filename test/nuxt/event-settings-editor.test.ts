@@ -12,6 +12,7 @@ import { defaultSettings, poolHint, type EventSettings, type SettingsFloors } fr
 import { INSTANT_MARGIN_MS } from '~/composables/event/useInstantRefresh'
 import { kitty, signInAs } from './auth'
 import { LARSI, memberView, SANNE, serve, shownToasts, view } from './event-page'
+import { tooltipOf } from './tooltip'
 import de from '~~/i18n/locales/de.json'
 
 // The settings editor (#147): the stepper's steps 2 to 7 on an Event that exists, prefilled, with the settings
@@ -321,7 +322,7 @@ describe('the settings editor', () => {
 
       const less = button(page, 'Spielende pro Team: weniger')
       expect(less.attributes('aria-disabled')).toBe('true')
-      expect(less.attributes('title')).toBe('Im vollsten Team sind schon 4.')
+      expect(await tooltipOf(less)).toBe('Im vollsten Team sind schon 4.')
       await less.trigger('click')
       expect(spin(page, 'Spielende pro Team').text()).toBe('4')
     })
@@ -334,7 +335,7 @@ describe('the settings editor', () => {
       const less = button(page, 'Vetos pro Partei: weniger')
 
       expect(less.attributes('aria-disabled')).toBe('true')
-      expect(less.attributes('title')).toBe('Eine Partei hat schon 2 Vetos eingesetzt.')
+      expect(await tooltipOf(less)).toBe('Eine Partei hat schon 2 Vetos eingesetzt.')
     })
 
     it('says one spent Veto in the singular (#268)', async () => {
@@ -342,7 +343,7 @@ describe('the settings editor', () => {
       const page = await mountEditor(slug)
       await goTo(page, 'Auswahlmodus')
 
-      expect(button(page, 'Vetos pro Partei: weniger').attributes('title')).toBe('Eine Partei hat schon 1 Veto eingesetzt.')
+      expect(await tooltipOf(button(page, 'Vetos pro Partei: weniger'))).toBe('Eine Partei hat schon 1 Veto eingesetzt.')
     })
 
     it('keeps the Game count from going below the Rounds already started, and says why (#228)', async () => {
@@ -355,14 +356,14 @@ describe('the settings editor', () => {
       await less.trigger('click')
 
       expect(spin(page, 'Anzahl Spiele').text()).toBe('3')
-      expect(button(page, 'Anzahl Spiele: weniger').attributes('title')).toBe('Schon 3 gestartet.')
+      expect(await tooltipOf(button(page, 'Anzahl Spiele: weniger'))).toBe('Schon 3 gestartet.')
       expect(button(page, 'Anzahl Spiele: weniger').attributes('aria-disabled')).toBe('true')
     })
 
     it('has the usual limits when nothing is spent yet', async () => {
       const { slug } = setUp({ settings: { ...wheel, teamSize: 1 }, floors: { teamSize: 1, vetoAllowance: 0, gameCount: 0 } })
       const page = await mountEditor(slug)
-      expect(button(page, 'Spielende pro Team: weniger').attributes('title')).toBe('Mindestens 1 pro Team.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Mindestens 1 pro Team.')
     })
   })
 
@@ -384,7 +385,7 @@ describe('the settings editor', () => {
       await less.trigger('click')
 
       expect(spin(page, 'Spielende pro Team').text()).toBe('2')
-      expect(button(page, 'Spielende pro Team: weniger').attributes('title')).toBe('Im vollsten Team sind schon 2.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Im vollsten Team sind schon 2.')
       expect(button(page, 'Spielende pro Team: weniger').attributes('aria-disabled')).toBe('true')
     })
 
@@ -395,7 +396,7 @@ describe('the settings editor', () => {
         members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 2), seated(SANNE, 'team', 3), seated(FOUR, 'team', 4), seated(FIVE, 'team', 4), seated(SIX, 'team', 4)],
       })
       const page = await mountEditor(slug)
-      expect(button(page, 'Spielende pro Team: weniger').attributes('title')).toBe('Im vollsten Team sind schon 3.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Im vollsten Team sind schon 3.')
 
       await button(page, 'Anzahl Teams: weniger').trigger('click')
       expect(spin(page, 'Anzahl Teams').text()).toBe('3')
@@ -403,13 +404,13 @@ describe('the settings editor', () => {
       await button(page, 'Spielende pro Team: weniger').trigger('click')
 
       expect(spin(page, 'Spielende pro Team').text()).toBe('1')
-      expect(button(page, 'Spielende pro Team: weniger').attributes('title')).toBe('Mindestens 1 pro Team.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Mindestens 1 pro Team.')
       expect(button(page, 'Spielende pro Team: weniger').attributes('aria-disabled')).toBe('true')
 
       await button(page, 'Anzahl Teams: mehr').trigger('click')
       expect(spin(page, 'Anzahl Teams').text()).toBe('4')
       expect(spin(page, 'Spielende pro Team').text()).toBe('3')
-      expect(button(page, 'Spielende pro Team: weniger').attributes('title')).toBe('Im vollsten Team sind schon 3.')
+      expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Im vollsten Team sind schon 3.')
     })
 
     it('tells the Host how many Players go to the Stands when the team count drops, singular and plural', async () => {
