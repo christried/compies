@@ -357,8 +357,12 @@ A short guided look at an Event page for a User who first opens an Event they do
 _Avoid_: Onboarding, tutorial, walkthrough, guide
 
 **Game library**:
-A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included (ADR 0018; UI: Bibliothek).
+A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included, except the games its owner offers in a Game share (ADR 0018; UI: Bibliothek).
 _Avoid_: Game list, catalogue, shared library, global library
+
+**Game share**:
+A set of games a Host offers from their Game library through a link, until they end it. A User with the Host permission who opens the link adds copies of the games to their own Game library; a copy carries what a Member may see of a game and is independent of the original from then on (ADR 0018; UI: „Spiele teilen“).
+_Avoid_: Share link (the Invite link and the Share image avoid it too), export, import, shared library
 
 **Release**:
 A version of COMPIES that reaches Users, numbered by semantic versioning.

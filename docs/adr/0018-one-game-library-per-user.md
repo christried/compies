@@ -8,7 +8,7 @@ Rejected: one shared library with an owner per game (keeps every compromise), an
 
 ## Consequences
 
-- A User who gets the Host permission starts with an empty library. Sharing a game with another Host is a later feature; it will copy too.
+- A User who gets the Host permission starts with an empty library. Since 0.27 a Host passes games on to another Host through a Game share, and that copies too: the receiver gets copies in their own library, independent of the originals.
 - Tags belong to one library. A word keeps its colour everywhere, because the colour comes from its spelling.
 - The Platform admin cannot edit or remove another User's game in the app.
 - Copies share the original's image file; an image is only ever replaced by a new upload, never changed in place.
