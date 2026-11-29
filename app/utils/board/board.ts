@@ -1,6 +1,7 @@
 import type { Place } from '~~/shared/board'
-import type { BoardTeam } from '~~/shared/event'
+import type { BoardTeam, MemberView } from '~~/shared/event'
 import { teamDisplayName } from '~~/shared/team-name'
+import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
 
 // The Game board's pure client parts (#160): the key a zone is known by in the DOM, and the name a team is shown with (#161).
@@ -31,4 +32,13 @@ export function teamName(team: BoardTeam | number, t: Translate): string {
 /** The name of the team at `position`: its Team name when `teams` has it with one, else the Team colour's name (#288). */
 export function teamNameAt(teams: readonly BoardTeam[], position: number, t: Translate): string {
   return teamName(teams.find(team => team.position === position) ?? position, t)
+}
+
+/**
+ * The name of a free-for-all Party at `position` (#1055, spec #1053 story 28): its Player's Display name (`shownPerson`), or the Team colour's
+ * name („Rot“) while its Seat is free. No Team word, no „Team“: a Player is never called a team.
+ */
+export function seatNameAt(members: readonly Pick<MemberView, 'name' | 'deleted' | 'zone' | 'team'>[], position: number, t: Translate): string {
+  const player = members.find(member => member.zone === 'team' && member.team === position)
+  return player ? shownPerson(player, t).name : t(`team.colors.${position}`)
 }

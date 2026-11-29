@@ -1,13 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import PointsTableEditor from '~/components/setup/PointsTableEditor.vue'
-import type { PointsTable } from '~~/shared/settings'
+import type { Format, PointsTable } from '~~/shared/settings'
 
 // PointsTableEditor (02-components § PointsTableEditor): the preset cards, one row per team, and for a custom
 // table a NumberStepper per row with the rising-place error linked to its row.
 
-function mountEditor(modelValue: PointsTable, teamCount: number) {
-  return mountSuspended(PointsTableEditor, { props: { modelValue, teamCount } })
+function mountEditor(modelValue: PointsTable, teamCount: number, format?: Format) {
+  return mountSuspended(PointsTableEditor, { props: { modelValue, teamCount, format } })
 }
 
 const radios = (page: Awaited<ReturnType<typeof mountEditor>>) => page.findAll('[role="radio"]')
@@ -30,6 +30,14 @@ describe('PointsTableEditor', () => {
     const rows = page.findAll('[data-testid="points-row"]')
     expect(rows.map(row => row.text())).toEqual(['11. Platz3', '22. Platz2', '33. Platz1', '44. Platz0'])
     expect(page.find('[role="spinbutton"]').exists()).toBe(false)
+  })
+
+  it('heads the table by the teams in Teams and by the Players in free-for-all (#1055)', async () => {
+    expect((await mountEditor({ preset: 'linear', values: [3, 2, 1, 0] }, 4)).text()).toContain('So sieht’s aus bei 4 Teams')
+
+    const ffa = await mountEditor({ preset: 'linear', values: [3, 2, 1, 0] }, 4, 'ffa')
+    expect(ffa.text()).toContain('So sieht’s aus bei 4 Spielenden')
+    expect(ffa.text()).not.toContain('Team')
   })
 
   it('emits the table of a chosen preset', async () => {

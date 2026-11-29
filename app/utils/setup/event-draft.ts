@@ -1,4 +1,4 @@
-import type { BoardTeam, EventView } from '~~/shared/event'
+import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
 import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
@@ -34,6 +34,8 @@ export interface StepLocks {
   teamPlayers?: number[]
   /** The saved teams with their Team names (the Event read's `teams`): the Handicap's rows name a team by it (#1050). Absent in the setup, where every team is its colour. */
   teams?: readonly BoardTeam[]
+  /** The Members with their Seats (the Event read's `members`): in free-for-all the Handicap's rows name a Party by its Player (#1055). Absent in the setup. */
+  members?: readonly MemberView[]
 }
 
 /** The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them. */
