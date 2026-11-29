@@ -121,6 +121,8 @@ export const EXPECTED_STATUS: Readonly<Record<string, Readonly<Record<string, nu
   '/api/e/:slug/share-image': answers(409, 404, 409),
   // The viewer's own running Game shares (#715): `requireLibraryViewer`, as the library's reads below.
   '/api/game-shares': answers(404, 404, 200),
+  // A Game share's page (#1044): the sweep's world has none, so its made-up token answers the missing route to every viewer, as an ended share's does.
+  '/api/game-shares/:token': answers(404, 404, 404),
   // `requireLibraryViewer`: only Hosts and the Admin, the others get the missing-route answer.
   '/api/games': answers(404, 404, 200),
   '/api/games/:id': answers(404, 404, 200),
@@ -180,6 +182,7 @@ export async function sweepGets(request: TestRequest, { viewers, event, games }:
     if (param === 'invite') return [event.inviteToken]
     if (param === 'id') return games.map(game => game.id)
     if (param === 'key') return games.map(game => game.imageKey)
+    if (param === 'token') return ['AbCdEfGhIjKlMnOp']
     throw new Error(`a new route parameter \`:${param}\`: add a filler to the sweep`)
   }
   const swept: SweptRoute[] = []

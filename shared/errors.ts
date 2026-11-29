@@ -48,6 +48,8 @@ export const API_ERROR_STATUS = {
   unknown_game: 400,
   /** The games of a new Game share are not a list of 1 to GAME_SHARE_GAMES_MAX unique ids of the Host's own games that are not Archived (#715). */
   invalid_share_games: 400,
+  /** A game picked on a Game share's page left the share or was Archived since the page loaded (#1044): nothing is added. */
+  share_games_gone: 409,
   too_few_slots: 400,
   in_past: 400,
   slot_past: 400,
