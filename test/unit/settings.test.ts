@@ -16,12 +16,14 @@ import {
   eventHasWheel,
   eventKnowsVetoes,
   floorsAt,
+  handicapFor,
   knowsVetoes,
   isFlat,
   mergeSettings,
   linearPoints,
   lockedWhenRunning,
   parseSettings,
+  partyVetoAllowances,
   playersPerTeam,
   poolHint,
   poolNeed,
@@ -143,6 +145,7 @@ describe('defaults and helpers', () => {
       selectionMode: 'admin_pick',
       hiddenWheel: false,
       vetoAllowance: null,
+      handicap: null,
       poolPreview: true,
     })
     expect(GAME_COUNT_DEFAULT).toBe(10)
@@ -271,7 +274,7 @@ describe('settingsFromRow', () => {
 
   it('any missing required column means not set up', () => {
     const full = { ...empty, format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false }
-    expect(settingsFromRow(full)).toEqual({ ...full, vetoAllowance: 0, poolPreview: true })
+    expect(settingsFromRow(full)).toEqual({ ...full, vetoAllowance: 0, handicap: null, poolPreview: true })
     expect(settingsFromRow({ ...full, gameCount: null })).toBeNull()
     expect(settingsFromRow({ ...full, pointsTable: null })).toBeNull()
   })
@@ -303,7 +306,7 @@ describe('settingsFromRow', () => {
   })
 
   it('keeps the wheel options of a Glücksrad Event', () => {
-    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, vetoAllowance: 4, poolPreview: false }
+    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, vetoAllowance: 4, handicap: null, poolPreview: false }
     expect(settingsFromRow(row)).toEqual(row)
   })
 })
@@ -314,7 +317,7 @@ describe('parseSettings', () => {
       ok: true,
       settings: {
         format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
-        selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0, poolPreview: true,
+        selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0, handicap: null, poolPreview: true,
       },
     })
   })
@@ -646,19 +649,19 @@ describe('playersPerTeam and floorsAt (#195, #228)', () => {
   })
 
   it('reads all three floors from the facts (the Veto allowance floor is the most Vetoes any Party has cast, #231), at the team count the change parses to', () => {
-    const facts = { playersPerTeam: [1, 3, 2], roundsStarted: 5, vetoesSpent: 2 }
+    const facts = { playersPerTeam: [1, 3, 2], roundsStarted: 5, vetoesCast: [0, 2] }
 
-    expect(floorsAt(facts, 3)).toEqual({ teamSize: 3, vetoAllowance: 2, gameCount: 5 })
-    expect(floorsAt(facts, 1)).toEqual({ teamSize: TEAM_SIZE_MIN, vetoAllowance: 2, gameCount: 5 })
+    expect(floorsAt(facts, 3)).toEqual({ teamSize: 3, vetoAllowance: 2, handicap: [0, 2, 0], gameCount: 5 })
+    expect(floorsAt(facts, 1)).toEqual({ teamSize: TEAM_SIZE_MIN, vetoAllowance: 2, handicap: [0], gameCount: 5 })
   })
 
   it('counts every team when no team count is given: an Event that is not set up', () => {
-    expect(floorsAt({ playersPerTeam: [1, 3, 2], roundsStarted: 0, vetoesSpent: 0 }).teamSize).toBe(3)
+    expect(floorsAt({ playersPerTeam: [1, 3, 2], roundsStarted: 0, vetoesCast: [] }).teamSize).toBe(3)
   })
 })
 
 describe('checkSettingsChange', () => {
-  const floors = { teamSize: 1, vetoAllowance: 0, gameCount: 0 }
+  const floors = { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 0 }
   const wheel = parseSettings(payload({ selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 3 }))
   const current = wheel.ok ? wheel.settings : defaultSettings()
   const admin: EventSettings = { ...defaultSettings(), vetoAllowance: 0 }
@@ -702,8 +705,8 @@ describe('checkSettingsChange', () => {
   })
 
   describe('while a Round is being drawn (#231, review 1.4 A3)', () => {
-    it('names the settings that stay fixed meanwhile: Pseudo-Games and the Veto allowance', () => {
-      expect([...LOCKED_WHILE_DRAWN]).toEqual(['hiddenWheel', 'vetoAllowance'])
+    it('names the settings that stay fixed meanwhile: Pseudo-Games, the Veto allowance and the Handicap (#817)', () => {
+      expect([...LOCKED_WHILE_DRAWN]).toEqual(['hiddenWheel', 'vetoAllowance', 'handicap'])
     })
 
     it('refuses a changed Hidden wheel with locked_while_drawn, in a running Event too', () => {
@@ -802,24 +805,24 @@ describe('checkSettingsChange', () => {
 
   describe('floors', () => {
     it('refuses a Team size below the fullest team and accepts the same size', () => {
-      expect(check({ teamSize: 3 }, { floors: { teamSize: 4, vetoAllowance: 0, gameCount: 0 } })).toEqual({ ok: false, error: 'team_size_below_fullest' })
-      expect(check({ teamSize: 4 }, { floors: { teamSize: 4, vetoAllowance: 0, gameCount: 0 } }).ok).toBe(true)
+      expect(check({ teamSize: 3 }, { floors: { teamSize: 4, vetoAllowance: 0, handicap: [], gameCount: 0 } })).toEqual({ ok: false, error: 'team_size_below_fullest' })
+      expect(check({ teamSize: 4 }, { floors: { teamSize: 4, vetoAllowance: 0, handicap: [], gameCount: 0 } }).ok).toBe(true)
     })
 
     it('refuses a Veto allowance below the most Vetoes a Party has spent and accepts the same number', () => {
-      expect(check({ vetoAllowance: 1 }, { floors: { teamSize: 1, vetoAllowance: 2, gameCount: 0 } })).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
-      expect(check({ vetoAllowance: 2 }, { floors: { teamSize: 1, vetoAllowance: 2, gameCount: 0 } }).ok).toBe(true)
+      expect(check({ vetoAllowance: 1 }, { floors: { teamSize: 1, vetoAllowance: 2, handicap: [], gameCount: 0 } })).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
+      expect(check({ vetoAllowance: 2 }, { floors: { teamSize: 1, vetoAllowance: 2, handicap: [], gameCount: 0 } }).ok).toBe(true)
     })
 
     it('refuses a Game count below the Rounds started and accepts the same number (#228)', () => {
-      const started = { teamSize: 1, vetoAllowance: 0, gameCount: 4 }
+      const started = { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 4 }
 
       expect(check({ gameCount: 3 }, { floors: started })).toEqual({ ok: false, error: 'game_count_below_started' })
       expect(check({ gameCount: 4 }, { floors: started }).ok).toBe(true)
     })
 
     it('refuses a Veto allowance below the most Vetoes a Party has spent under Host pick too (#816)', () => {
-      const spent = { teamSize: 1, vetoAllowance: 2, gameCount: 0 }
+      const spent = { teamSize: 1, vetoAllowance: 2, handicap: [], gameCount: 0 }
 
       expect(check({ vetoAllowance: 1 }, { floors: spent, phase: 'running' }, { ...admin, vetoAllowance: 3 })).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
       expect(check({ vetoAllowance: 2 }, { floors: spent, phase: 'running' }, { ...admin, vetoAllowance: 3 }).ok).toBe(true)
@@ -827,7 +830,7 @@ describe('checkSettingsChange', () => {
 
     it('measures the Team size against the team count the change parses to (#197)', () => {
       const fourTeams = withTeams(defaultSettings(), 4, 3)
-      const floorsByCount = (count: number) => ({ teamSize: count >= 3 ? 3 : 1, vetoAllowance: 0, gameCount: 0 })
+      const floorsByCount = (count: number) => ({ teamSize: count >= 3 ? 3 : 1, vetoAllowance: 0, handicap: [], gameCount: 0 })
       const lowered = { teamCount: 2, teamSize: 1, pointsTable: { preset: 'linear', values: [1, 0] } }
       expect(checkSettingsChange(fourTeams, lowered, { phase: 'poll', floors: floorsByCount, roundBeingDrawn: false }).ok).toBe(true)
       expect(checkSettingsChange(fourTeams, { teamSize: 1 }, { phase: 'poll', floors: floorsByCount, roundBeingDrawn: false }))
@@ -846,7 +849,7 @@ describe('checkSettingsChange', () => {
     })
 
     it('checks the floors of a full payload too', () => {
-      expect(checkSettingsChange(null, payload({ teamSize: 2 }), { phase: 'poll', floors: () => ({ teamSize: 3, vetoAllowance: 0, gameCount: 0 }), roundBeingDrawn: false }))
+      expect(checkSettingsChange(null, payload({ teamSize: 2 }), { phase: 'poll', floors: () => ({ teamSize: 3, vetoAllowance: 0, handicap: [], gameCount: 0 }), roundBeingDrawn: false }))
         .toEqual({ ok: false, error: 'team_size_below_fullest' })
     })
 
@@ -875,5 +878,203 @@ describe('changedKeys (#183)', () => {
 
   it('names every setting for an Event that was not set up', () => {
     expect(changedKeys(null, before).sort()).toEqual(Object.keys(before).sort())
+  })
+})
+
+describe('Handicap (#817)', () => {
+  const PHASES: Phase[] = ['draft', 'poll', 'date_set', 'running', 'finished']
+  const floors: SettingsFloors = { teamSize: 1, vetoAllowance: 0, handicap: [0, 0], gameCount: 0 }
+  const common: EventSettings = { ...defaultSettings(), vetoAllowance: 2 }
+  const uneven: EventSettings = { ...common, handicap: [1, 4] }
+
+  function check(change: unknown, context: { phase?: Phase, floors?: SettingsFloors, drawing?: boolean } = {}, from: EventSettings = common) {
+    return checkSettingsChange(from, change, { phase: context.phase ?? 'running', floors: () => context.floors ?? floors, roundBeingDrawn: context.drawing ?? false })
+  }
+
+  describe('the setting', () => {
+    it('is off by default: no value, and every Party has the common number', () => {
+      expect(defaultSettings().handicap).toBeNull()
+      expect(parseSettings(payload({ vetoAllowance: 2 }))).toMatchObject({ ok: true, settings: { vetoAllowance: 2, handicap: null } })
+      expect(parseSettings(payload({ vetoAllowance: 2, handicap: null }))).toMatchObject({ ok: true, settings: { handicap: null } })
+      expect(partyVetoAllowances(common)).toEqual([2, 2])
+    })
+
+    it('takes one number per team under Host pick and the Lucky Wheel alike, and keeps the common number beside them', () => {
+      expect(parseSettings(payload({ vetoAllowance: 2, handicap: [0, 9] }))).toMatchObject({ ok: true, settings: { selectionMode: 'admin_pick', vetoAllowance: 2, handicap: [0, 9] } })
+      expect(parseSettings(payload({ selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [5, 1] }))).toMatchObject({ ok: true, settings: { selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [5, 1] } })
+      expect(partyVetoAllowances(uneven)).toEqual([1, 4])
+    })
+
+    it('refuses a number outside 0 to 9', () => {
+      expect(errorOf(payload({ handicap: [10, 1] }))).toBe('veto_allowance_range')
+      expect(errorOf(payload({ handicap: [1, -1] }))).toBe('veto_allowance_range')
+    })
+
+    it('refuses the wrong number of entries, and anything that is no list of whole numbers', () => {
+      expect(errorOf(payload({ handicap: [1] }))).toBe('invalid_settings')
+      expect(errorOf(payload({ handicap: [1, 2, 3] }))).toBe('invalid_settings')
+      expect(errorOf(payload({ handicap: [] }))).toBe('invalid_settings')
+      expect(errorOf(payload({ handicap: [1, 1.5] }))).toBe('invalid_settings')
+      expect(errorOf(payload({ handicap: [1, '2'] }))).toBe('invalid_settings')
+      expect(errorOf(payload({ handicap: true }))).toBe('invalid_settings')
+      expect(errorOf(payload({ handicap: 2 }))).toBe('invalid_settings')
+    })
+  })
+
+  describe('turning it on and off', () => {
+    it('starts every team at the common number when it is turned on', () => {
+      expect(handicapFor(3, 2)).toEqual([2, 2, 2])
+      expect(check({ handicap: handicapFor(common.teamCount, 2) })).toEqual({ ok: true, settings: { ...common, handicap: [2, 2] } })
+    })
+
+    it('returns every team to the common number when it is turned off', () => {
+      const off = check({ handicap: null }, {}, uneven)
+      expect(off).toEqual({ ok: true, settings: common })
+      expect(partyVetoAllowances(off.ok ? off.settings : uneven)).toEqual([2, 2])
+    })
+
+    it('keeps the numbers while another setting changes, and lets one team\'s number change while the Event runs', () => {
+      expect(check({ gameCount: 7 }, {}, uneven)).toEqual({ ok: true, settings: { ...uneven, gameCount: 7 } })
+      expect(check({ handicap: [1, 5] }, {}, uneven)).toEqual({ ok: true, settings: { ...uneven, handicap: [1, 5] } })
+      expect(lockedWhenRunning(['handicap'])).toBe(false)
+    })
+
+    it('lets the common number change beside the Handicap: the teams keep their own', () => {
+      const changed = check({ vetoAllowance: 5 }, {}, uneven)
+      expect(changed).toEqual({ ok: true, settings: { ...uneven, vetoAllowance: 5 } })
+    })
+
+    it('drops the numbers with the Selection mode they were set under, unless the change sends its own', () => {
+      expect(check({ selectionMode: 'lucky_wheel' }, { phase: 'poll' }, uneven)).toMatchObject({ ok: true, settings: { vetoAllowance: 3, handicap: null } })
+      expect(check({ selectionMode: 'lucky_wheel', handicap: [2, 6] }, { phase: 'poll' }, uneven)).toMatchObject({ ok: true, settings: { handicap: [2, 6] } })
+    })
+  })
+
+  describe('the Vetoes cast', () => {
+    const cast: SettingsFloors = { teamSize: 1, vetoAllowance: 3, handicap: [1, 3], gameCount: 0 }
+
+    it('refuses a team\'s number below the Vetoes that Party has cast, and accepts the same number', () => {
+      expect(check({ handicap: [0, 3] }, { floors: cast }, uneven)).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
+      expect(check({ handicap: [1, 2] }, { floors: cast }, uneven)).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
+      expect(check({ handicap: [1, 3] }, { floors: cast }, uneven).ok).toBe(true)
+    })
+
+    it('measures each team against its own casts, not against the most any Party has cast', () => {
+      expect(check({ handicap: [1, 9] }, { floors: cast }, uneven).ok).toBe(true)
+    })
+
+    it('lets the common number stand below the casts while the Handicap is on', () => {
+      expect(check({ vetoAllowance: 0 }, { floors: cast }, uneven).ok).toBe(true)
+    })
+
+    it('refuses turning the Handicap off onto a common number below the highest cast count', () => {
+      expect(check({ handicap: null }, { floors: cast }, uneven)).toEqual({ ok: false, error: 'veto_allowance_below_spent' })
+      expect(check({ handicap: null, vetoAllowance: 3 }, { floors: cast }, uneven)).toEqual({ ok: true, settings: { ...common, vetoAllowance: 3 } })
+    })
+
+    it('reads each team\'s floor and the highest one from the Vetoes each Party has cast', () => {
+      const facts = { playersPerTeam: [1, 1, 1], roundsStarted: 2, vetoesCast: [1, 3] }
+      expect(floorsAt(facts, 3)).toEqual({ teamSize: 1, vetoAllowance: 3, handicap: [1, 3, 0], gameCount: 2 })
+      expect(floorsAt({ ...facts, vetoesCast: [] }, 2)).toMatchObject({ vetoAllowance: 0, handicap: [0, 0] })
+    })
+  })
+
+  describe('while a game is being drawn', () => {
+    it('is locked like the common number', () => {
+      expect([...LOCKED_WHILE_DRAWN]).toContain('handicap')
+      expect(check({ handicap: [1, 5] }, { drawing: true }, uneven)).toEqual({ ok: false, error: 'locked_while_drawn' })
+      expect(check({ handicap: null }, { drawing: true }, uneven)).toEqual({ ok: false, error: 'locked_while_drawn' })
+      expect(check({ handicap: [2, 2] }, { drawing: true })).toEqual({ ok: false, error: 'locked_while_drawn' })
+    })
+
+    it('accepts the numbers as they are', () => {
+      expect(check({ handicap: [1, 4], gameCount: 4 }, { drawing: true }, uneven).ok).toBe(true)
+      expect(check({ handicap: null }, { drawing: true }).ok).toBe(true)
+    })
+  })
+
+  describe('a changed team count', () => {
+    const three = { teamCount: 3, pointsTable: { preset: 'linear', values: [2, 1, 0] } }
+    const threeTeams: EventSettings = { ...withTeams(common, 3, 3), handicap: [1, 4, 6] }
+
+    it('starts a team added by a raised team count at the common number', () => {
+      expect(check(three, { phase: 'poll' }, uneven)).toMatchObject({ ok: true, settings: { teamCount: 3, vetoAllowance: 2, handicap: [1, 4, 2] } })
+      expect(withTeams(uneven, 4, 3).handicap).toEqual([1, 4, 2, 2])
+    })
+
+    it('starts it at the common number the change sends', () => {
+      expect(check({ ...three, vetoAllowance: 5 }, { phase: 'poll' }, uneven)).toMatchObject({ ok: true, settings: { vetoAllowance: 5, handicap: [1, 4, 5] } })
+    })
+
+    it('drops the numbers of the teams a lowered team count removes', () => {
+      expect(check({ teamCount: 2, pointsTable: { preset: 'linear', values: [1, 0] } }, { phase: 'poll' }, threeTeams)).toMatchObject({ ok: true, settings: { teamCount: 2, handicap: [1, 4] } })
+      expect(withTeams(threeTeams, 2, 3).handicap).toEqual([1, 4])
+    })
+
+    it('leaves an Event without a Handicap without one', () => {
+      expect(check(three, { phase: 'poll' })).toMatchObject({ ok: true, settings: { teamCount: 3, handicap: null } })
+      expect(withTeams(common, 4, 3).handicap).toBeNull()
+    })
+
+    it('refuses numbers the change sends for another team count', () => {
+      expect(check({ ...three, handicap: [1, 4] }, { phase: 'poll' }, uneven)).toEqual({ ok: false, error: 'invalid_settings' })
+    })
+
+    it('pads with the number a stepper passes, whose common number sits beside its settings', () => {
+      const { vetoAllowance: _, ...draft } = uneven
+      expect(withTeams(draft, 3, 3, 7).handicap).toEqual([1, 4, 7])
+    })
+  })
+
+  describe('a stored row', () => {
+    const row = { format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false, vetoAllowance: 2, poolPreview: true }
+
+    it('reads no stored Handicap as off: every Event from before 0.28', () => {
+      expect(settingsFromRow({ ...row, handicap: null })?.handicap).toBeNull()
+      expect(settingsFromRow(row)?.handicap).toBeNull()
+    })
+
+    it('reads the stored numbers', () => {
+      expect(settingsFromRow({ ...row, handicap: [0, 5] })?.handicap).toEqual([0, 5])
+    })
+
+    it('fits stored numbers to the team count: the code before 0.28 changes a team count without them (ADR 0007)', () => {
+      expect(settingsFromRow({ ...row, teamCount: 3, pointsTable: { preset: 'linear', values: [2, 1, 0] }, handicap: [0, 5] })?.handicap).toEqual([0, 5, 2])
+    })
+  })
+
+  describe('the pool hint', () => {
+    it('adds up the teams\' numbers', () => {
+      expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2, handicap: [0, 1, 4] })).toEqual({ games: 10, vetoes: 5, extra: 1 })
+      expect(recommendedPoolSize({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [1, 6] })).toBe(16)
+      expect(poolHint({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [1, 6] }, 12)).toEqual({ games: 9, vetoes: 7, extra: 0, needed: 16, have: 12 })
+    })
+
+    it('counts the common number for every team without a Handicap, as before', () => {
+      expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2, handicap: null }).vetoes).toBe(6)
+    })
+  })
+
+  describe('what a Member reads', () => {
+    it('hides every team\'s number with the common one until the first Session starts', () => {
+      expect(PHASES.map(phase => settingsForViewer(uneven, { isHost: false, phase }).vetoAllowanceHidden)).toEqual([true, true, true, false, false])
+      for (const phase of PHASES.slice(0, 3)) expect(settingsForViewer(uneven, { isHost: false, phase }).settings).toEqual({ ...uneven, vetoAllowance: null, handicap: null })
+      for (const phase of PHASES.slice(3)) expect(settingsForViewer(uneven, { isHost: false, phase }).settings).toEqual(uneven)
+    })
+
+    it('reads the same before the first start with and without a Handicap', () => {
+      expect(settingsForViewer(uneven, { isHost: false, phase: 'poll' })).toEqual(settingsForViewer(common, { isHost: false, phase: 'poll' }))
+    })
+
+    it('shows the Host the numbers in every Phase', () => {
+      for (const phase of PHASES) expect(settingsForViewer(uneven, { isHost: true, phase }).settings).toEqual(uneven)
+    })
+  })
+
+  it('names the Handicap as changed when a team\'s number differs, and when it is turned on or off', () => {
+    expect(changedKeys(uneven, { ...uneven, handicap: [1, 4] })).toEqual([])
+    expect(changedKeys(uneven, { ...uneven, handicap: [1, 5] })).toEqual(['handicap'])
+    expect(changedKeys(common, uneven)).toEqual(['handicap'])
+    expect(changedKeys(uneven, common)).toEqual(['handicap'])
   })
 })

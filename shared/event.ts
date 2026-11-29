@@ -176,12 +176,12 @@ export interface EventView {
     phase: Phase
     isHost: boolean
   }
-  /** The Event's settings (#144); null for an Event from before 1.3 that was never set up. Members get them too, but the Veto allowance is the Host's until the first Session starts (#453): then it is null here. */
+  /** The Event's settings (#144); null for an Event from before 1.3 that was never set up. Members get them too, but the Veto allowance is the Host's until the first Session starts (#453): then it is null here, and so is the Handicap, on or off (#817). */
   settings: EventSettings | null
   /** Whether the Veto allowance is kept from this viewer (#453): true for every Member but the Host until the Event's first Session starts,
-   *  under the Lucky Wheel and Host pick alike (#816). Then `settings.vetoAllowance` is null and no other field carries the number. */
+   *  under the Lucky Wheel and Host pick alike (#816). Then `settings.vetoAllowance` and `settings.handicap` are null and no other field carries a number (#817). */
   vetoAllowanceHidden: boolean
-  /** The lowest Team size and Veto allowance the settings editor offers (#147). Only the Host gets them; null for every other Member. */
+  /** The lowest Team size, Veto allowance and, per team, Handicap number the settings editor offers (#147, #817). Only the Host gets them; null for every other Member. */
   settingsFloors: SettingsFloors | null
   /**
    * The Event's Game pool (#146, #286): the games whole for the Host, the face only for every other Member (#224). The Host always

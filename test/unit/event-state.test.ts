@@ -45,8 +45,9 @@ const wheelColumns = {
   hiddenWheel: false,
   poolPreview: true,
   vetoAllowance: 2,
+  handicap: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, poolPreview: null, vetoAllowance: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, poolPreview: null, vetoAllowance: null, handicap: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -254,6 +255,15 @@ describe('vetoesLeftOf and vetoReason', () => {
     expect(left).toEqual([3, 0])
   })
 
+  it('counts each Party from its own number under a Handicap (#817)', () => {
+    const handicap = eventRow({ handicap: [0, 4] })
+
+    expect(vetoesLeftOf(state({ bonus: [1], vetoes: [vetoRow('dx', 2, at(-5))] }, handicap))).toEqual([1, 3])
+    const window = state({ rounds: [joined(drawn('rw'), { draw: windowDraw })] }, handicap)
+    expect(vetoReason(window, 'a', windowDraw)).toBe('no_vetoes_left')
+    expect(vetoReason(window, 'c', windowDraw)).toBeNull()
+  })
+
   it('has no Parties for an Event that is not set up', () => {
     expect(vetoesLeftOf(state({}, eventRow(noSettings)))).toEqual([])
   })
@@ -452,9 +462,9 @@ describe('floorsOf', () => {
   it('counts a Veto only when its draw window has ended: a cast in a window that runs does not move the floor', () => {
     const floors = floorsOf(state({ vetoes: [vetoRow('d1', 1, at(5)), vetoRow('d2', 2, at(-5)), vetoRow('d3', 2, at(-4))] }))
 
-    expect(floors.vetoesSpent).toBe(2)
-    expect(floorsOf(state({ vetoes: [vetoRow('d1', 1, at(5))] })).vetoesSpent).toBe(0)
-    expect(floorsOf(state({ vetoes: [vetoRow('d1', 1, null)] })).vetoesSpent).toBe(0)
+    expect(floors.vetoesCast).toEqual([0, 2])
+    expect(floorsOf(state({ vetoes: [vetoRow('d1', 1, at(5))] })).vetoesCast).toEqual([])
+    expect(floorsOf(state({ vetoes: [vetoRow('d1', 1, null)] })).vetoesCast).toEqual([])
   })
 })
 

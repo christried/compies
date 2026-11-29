@@ -314,7 +314,7 @@ describe('the settings editor', () => {
     it('keeps the Team size from going below the fullest team, and says why', async () => {
       const { slug } = setUp({
         settings: { ...defaultSettings(), teamSize: 4 },
-        floors: { teamSize: 4, vetoAllowance: 0, gameCount: 0 },
+        floors: { teamSize: 4, vetoAllowance: 0, handicap: [], gameCount: 0 },
         teams: [{ position: 1, name: null }, { position: 2, name: null }],
         members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 1), seated(SANNE, 'team', 1), seated(FOUR, 'team', 1)],
       })
@@ -329,7 +329,7 @@ describe('the settings editor', () => {
     })
 
     it('keeps the Veto allowance from going below the most Vetoes a Party has spent, and says why', async () => {
-      const { slug } = setUp({ settings: wheel, floors: { teamSize: 1, vetoAllowance: 2, gameCount: 0 } })
+      const { slug } = setUp({ settings: wheel, floors: { teamSize: 1, vetoAllowance: 2, handicap: [], gameCount: 0 } })
       const page = await mountEditor(slug)
       await goTo(page, 'Auswahlmodus')
 
@@ -340,7 +340,7 @@ describe('the settings editor', () => {
     })
 
     it('says one spent Veto in the singular (#268)', async () => {
-      const { slug } = setUp({ settings: { ...wheel, vetoAllowance: 1 }, floors: { teamSize: 1, vetoAllowance: 1, gameCount: 0 } })
+      const { slug } = setUp({ settings: { ...wheel, vetoAllowance: 1 }, floors: { teamSize: 1, vetoAllowance: 1, handicap: [], gameCount: 0 } })
       const page = await mountEditor(slug)
       await goTo(page, 'Auswahlmodus')
 
@@ -348,7 +348,7 @@ describe('the settings editor', () => {
     })
 
     it('keeps the Game count from going below the Rounds already started, and says why (#228)', async () => {
-      const { slug } = setUp({ settings: { ...defaultSettings(), gameCount: 4 }, floors: { teamSize: 1, vetoAllowance: 0, gameCount: 3 } })
+      const { slug } = setUp({ settings: { ...defaultSettings(), gameCount: 4 }, floors: { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 3 } })
       const page = await mountEditor(slug)
       await goTo(page, 'Anzahl Spiele')
 
@@ -362,7 +362,7 @@ describe('the settings editor', () => {
     })
 
     it('has the usual limits when nothing is spent yet', async () => {
-      const { slug } = setUp({ settings: { ...wheel, teamSize: 1 }, floors: { teamSize: 1, vetoAllowance: 0, gameCount: 0 } })
+      const { slug } = setUp({ settings: { ...wheel, teamSize: 1 }, floors: { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 0 } })
       const page = await mountEditor(slug)
       expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Mindestens 1 pro Team.')
     })
@@ -375,7 +375,7 @@ describe('the settings editor', () => {
     it('shows the Team size floor the Event read gives, the fullest team, and says why', async () => {
       const { slug } = setUp({
         settings: four,
-        floors: { teamSize: 2, vetoAllowance: 0, gameCount: 0 },
+        floors: { teamSize: 2, vetoAllowance: 0, handicap: [], gameCount: 0 },
         teams: teamsOf4,
         members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 3), seated(SANNE, 'team', 3), seated(FOUR, 'stands')],
       })

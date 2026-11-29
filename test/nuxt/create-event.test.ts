@@ -11,6 +11,7 @@ const created = { slug: 'freitags-zocken-k7q2', inviteUrl: 'http://localhost/e/f
 /** What the stepper sends for settings when the Host leaves every default: a 3v3, linear, 10 Games, Host pick. */
 const DEFAULT_SETTINGS = {
   format: 'teams',
+  handicap: null,
   teamCount: 2,
   teamSize: 3,
   gameCount: 10,
