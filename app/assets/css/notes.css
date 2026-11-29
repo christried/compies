@@ -68,7 +68,8 @@
     font-style: italic;
     font-synthesis: style;
   }
-  .cp-note a {
+  /* A link: in a note, the editor's too, and `.cp-link`, the one external link (ExternalLink.vue) that „Zum Shop“ wears outside a note (#1025). */
+  .cp-note a, .cp-link {
     color: var(--cp-info-fg);
     font-weight: 650;
     text-decoration: underline;
@@ -76,15 +77,15 @@
     text-underline-offset: 3px;
     overflow-wrap: anywhere;
   }
-  .cp-note a:hover {
+  .cp-note a:hover, .cp-link:hover {
     color: var(--cp-ink);
     text-decoration-thickness: 3px;
   }
-  /* The ↗ follows the text after a word joiner, so it never wraps alone. */
+  /* The ↗ follows the text after a word joiner, so it never wraps alone; outside a note it is 12 px. */
   .cp-note-arrow {
     display: inline-block;
-    width: var(--note-ic);
-    height: var(--note-ic);
+    width: var(--note-ic, 12px);
+    height: var(--note-ic, 12px);
     margin-left: 2px;
     vertical-align: -0.08em;
     stroke-width: 2.75;
