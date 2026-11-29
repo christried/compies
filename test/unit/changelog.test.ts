@@ -15,12 +15,12 @@ Die erste Version.
 `
 
 describe('parseChangelog', () => {
-  it('returns an empty [Unreleased] and no Releases for a file with only the headings', () => {
-    expect(parseChangelog('# Changelog\n\n## [Unreleased]\n')).toEqual({ unreleased: [], releases: [] })
+  it('returns no Releases for a file with only the title', () => {
+    expect(parseChangelog('# Changelog\n')).toEqual({ releases: [] })
   })
 
   it('parses a Release heading into version, date, name and an inline intro', () => {
-    const { releases } = parseChangelog(`# Changelog\n\n## [Unreleased]\n\n${release}`)
+    const { releases } = parseChangelog(`# Changelog\n\n${release}`)
     expect(releases).toHaveLength(1)
     expect(releases[0]).toMatchObject({
       version: '1.0.0',
@@ -31,7 +31,7 @@ describe('parseChangelog', () => {
   })
 
   it('reads groups with their type slug and name, items, and one nested level', () => {
-    const { releases } = parseChangelog(`# Changelog\n\n## [Unreleased]\n\n${release}`)
+    const { releases } = parseChangelog(`# Changelog\n\n${release}`)
     expect(releases[0]!.groups).toEqual([
       {
         type: 'neu',
@@ -51,8 +51,8 @@ describe('parseChangelog', () => {
   })
 
   it('splits bold and code out of item text as inline nodes', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n### Behoben\n\n- **Fett** und `Code` hier.\n'
-    expect(parseChangelog(source).unreleased[0]!.items[0]!.inline).toEqual([
+    const source = '# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Behoben\n\n- **Fett** und `Code` hier.\n'
+    expect(parseChangelog(source).releases[0]!.groups[0]!.items[0]!.inline).toEqual([
       { type: 'bold', text: 'Fett' },
       { type: 'text', text: ' und ' },
       { type: 'code', text: 'Code' },
@@ -61,60 +61,50 @@ describe('parseChangelog', () => {
   })
 
   it('rejects a link that is not http(s)', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n### Behoben\n\n- [Klick](javascript:alert(1))\n'
+    const source = '# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Behoben\n\n- [Klick](javascript:alert(1))\n'
     expect(() => parseChangelog(source)).toThrow()
   })
 
   it('gives a Release without an intro a null intro', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Behoben\n\n- Ein Fehler.\n'
+    const source = '# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Behoben\n\n- Ein Fehler.\n'
     expect(parseChangelog(source).releases[0]!.intro).toBeNull()
   })
 
-  it('returns [Unreleased] groups separately from the Releases', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n### Neu\n\n- Noch nicht live.\n\n' + release
-    const parsed = parseChangelog(source)
-    expect(parsed.unreleased).toEqual([
-      { type: 'neu', name: 'Neu', items: [{ inline: [{ type: 'text', text: 'Noch nicht live.' }], children: [] }] },
-    ])
-    expect(parsed.releases.map(r => r.version)).toEqual(['1.0.0'])
-  })
-
   it('keeps the Releases in the order the file gives them', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n## [1.1.0] - 2026-10-24 – Feinschliff\n\n## [1.0.0] - 2026-10-22 – Terminfindung\n'
+    const source = '# Changelog\n\n## [1.1.0] - 2026-10-24 – Feinschliff\n\n## [1.0.0] - 2026-10-22 – Terminfindung\n'
     expect(parseChangelog(source).releases.map(r => r.version)).toEqual(['1.1.0', '1.0.0'])
   })
 
   it('rejects a file without the „# Changelog“ title', () => {
-    expect(() => parseChangelog('## [Unreleased]\n')).toThrow()
+    expect(() => parseChangelog(release)).toThrow()
   })
 
-  it('rejects a file where [Unreleased] is not the first section', () => {
-    expect(() => parseChangelog(`# Changelog\n\n${release}`)).toThrow()
+  it('rejects an [Unreleased] section: every section is a Release', () => {
+    expect(() => parseChangelog(`# Changelog\n\n## [Unreleased]\n\n${release}`)).toThrow()
   })
 
   it('rejects a Release heading outside the form [x.y.z] - YYYY-MM-DD – Name', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n## [1.0] - 2026-10-22 – Terminfindung\n'
+    const source = '# Changelog\n\n## [1.0] - 2026-10-22 – Terminfindung\n'
     expect(() => parseChangelog(source)).toThrow()
   })
 
   it('rejects a group name outside the five', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n### Verbessert\n\n- Etwas.\n'
+    const source = '# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Verbessert\n\n- Etwas.\n'
     expect(() => parseChangelog(source)).toThrow()
   })
 
   it('rejects groups out of the fixed order', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n### Behoben\n\n- Ein Fehler.\n\n### Neu\n\n- Etwas Neues.\n'
+    const source = '# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Behoben\n\n- Ein Fehler.\n\n### Neu\n\n- Etwas Neues.\n'
     expect(() => parseChangelog(source)).toThrow()
   })
 
   it('rejects a nested item below the first level', () => {
-    const source = '# Changelog\n\n## [Unreleased]\n\n### Neu\n\n- Eins.\n  - Zwei.\n    - Drei.\n'
+    const source = '# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Neu\n\n- Eins.\n  - Zwei.\n    - Drei.\n'
     expect(() => parseChangelog(source)).toThrow()
   })
 
-  it('rejects an intro text in [Unreleased] and text between groups and items', () => {
-    expect(() => parseChangelog('# Changelog\n\n## [Unreleased]\n\nText ohne Gruppe.\n')).toThrow()
-    expect(() => parseChangelog('# Changelog\n\n## [Unreleased]\n\n### Neu\n\nText nach Gruppe.\n')).toThrow()
+  it('rejects text between groups and items', () => {
+    expect(() => parseChangelog('# Changelog\n\n## [1.0.1] - 2026-10-23 – Name\n\n### Neu\n\nText nach Gruppe.\n')).toThrow()
   })
 })
 

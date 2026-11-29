@@ -2,7 +2,7 @@ import source from '~~/CHANGELOG.md?raw'
 import { parseChangelog } from '~~/shared/changelog'
 
 // The Releases for Neuigkeiten (#80, 09-neuigkeiten). CHANGELOG.md is bundled in at build time, so
-// the page has no loading or not-found state. [Unreleased] stays out: only `RELEASES` is exported.
+// the page has no loading or not-found state.
 export const RELEASES = parseChangelog(source).releases
 
 // Duden abbreviations (09 § ReleaseCard), fixed here so server and browser format alike.

@@ -8,8 +8,6 @@ import { RETIRED } from '../support/retired-words.mjs'
 // named, and the calendar is about the Date, not the file (no „.ics“ outside the legal texts and the
 // calendar sheet's „Apple & andere (.ics)“, where the Member picks between Google, Outlook and the file, #81).
 const offlinePage = readFileSync(resolve(import.meta.dirname, '../../public/offline.html'), 'utf8')
-const changelog = readFileSync(resolve(import.meta.dirname, '../../CHANGELOG.md'), 'utf8')
-const unreleased = changelog.split(/^## /m).find(section => section.startsWith('[Unreleased]')) ?? ''
 
 type Entry = { key: string, value: string }
 
@@ -37,11 +35,10 @@ describe('copy rules', () => {
     expect(offlinePage).not.toMatch(/compibert/i)
   })
 
-  it('writes the app name as „Compies“, not „COMPIES“, in the locale file, the offline page and the Unreleased lines', () => {
+  it('writes the app name as „Compies“, not „COMPIES“, in the locale file and the offline page', () => {
     const hits = entries.filter(e => e.value.includes('COMPIES')).map(e => e.key)
     expect(hits).toEqual([])
     expect(offlinePage).not.toContain('COMPIES')
-    expect(unreleased).not.toContain('COMPIES')
   })
 
   it('keeps „.ics“ out of UI copy, except the legal texts and the calendar sheet’s file button', () => {
@@ -161,23 +158,12 @@ describe('counted copy', () => {
   })
 })
 
-// The changelog lines that announce a removal name the removed feature by its old word, so they are the one place a retired word may stay: the
-// lines of the issues that removed it, found by the link they end with (#279 took out the Tiebreaker pool, #280 its mention in the privacy text,
-// #437 the Bench).
-const REMOVAL_ISSUES: Record<string, string[]> = {
-  Tiebreaker: ['279', '280'],
-  Bench: ['437'],
-}
-
 describe('glossary words in the copy', () => {
   const byKey = new Map(entries.map(e => [e.key, e.value]))
 
-  it.each(Object.entries(RETIRED))('never shows „%s“ (now „%s“) in the copy or the Unreleased lines', (retired) => {
+  it.each(Object.entries(RETIRED))('never shows „%s“ (now „%s“) in the copy', (retired) => {
     const hits = entries.filter(e => e.value.includes(retired)).map(e => e.key)
     expect(hits).toEqual([])
-    const removals = REMOVAL_ISSUES[retired] ?? []
-    const lines = unreleased.split('\n').filter(line => line.includes(retired) && !removals.some(issue => line.endsWith(`/issues/${issue}))`)))
-    expect(lines).toEqual([])
   })
 
   it('calls the whole Event an Event in the stepper, the name step and the Fertig screen, never a Session', () => {
@@ -202,9 +188,5 @@ describe('glossary words in the copy', () => {
   it('keeps the emote namespace to the bar’s seven keys, with „Kurz warten“ as the wait', () => {
     expect(Object.keys(de.emote).sort()).toEqual(['angry', 'clap', 'label', 'roar', 'send', 'tears', 'wait'])
     expect(byKey.get('emote.wait')).toBe('Kurz warten')
-  })
-
-  it('finds the Unreleased section it checks', () => {
-    expect(unreleased).not.toBe('')
   })
 })
