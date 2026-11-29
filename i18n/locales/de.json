@@ -1094,6 +1094,7 @@
     "pageTitle": "Spiele von {name}",
     "pageText": "Du bekommst Kopien in deine eigene Bibliothek, ohne Notizen und Tags. Was du schon hast, ist nicht ausgewählt.",
     "offered": "Angebotene Spiele",
+    "empty": "Über diesen Link gibt es gerade keine Spiele.",
     "have": "Hast du schon",
     "take": "Zu meiner Bibliothek hinzufügen ({n})",
     "sharedTitle": "Geteilte Spiele",

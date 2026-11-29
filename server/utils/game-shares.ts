@@ -52,6 +52,11 @@ export async function runningGameShare(db: Db, token: string, { lock = false } =
   return row ?? null
 }
 
+/** Whether the viewer is the share's owner (#1045): their page offers nothing to take, and the add refuses them. */
+export function isOwnGameShare(share: { ownerId: string }, viewerId: string): boolean {
+  return share.ownerId === viewerId
+}
+
 /** The games a Game share offers now (#1044): its games that are the owner's and not Archived, by name. Whole rows: the caller decides what of them goes out. */
 export async function offeredGames(db: Db, share: { id: string, ownerId: string }): Promise<(typeof games.$inferSelect)[]> {
   const rows = await db

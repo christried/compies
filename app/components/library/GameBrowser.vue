@@ -36,7 +36,8 @@ const sort = defineModel<GameSort>('sort', { default: 'name' })
 
 defineSlots<{
   'card-actions'?: (props: { game: GameView }) => unknown
-  'toolbar'?: () => unknown
+  /** On the search row; it gets the list the browser shows now, filtered (#715: „Alle auswählen“ ticks exactly these). */
+  'toolbar'?: (props: { games: GameView[] }) => unknown
   /** Between the filter row and the states: a line about the list (#690); it gets the browser's own list, `null` while it loads. */
   'notice'?: (props: { games: GameView[] | null }) => unknown
   /** Beside the empty library and the no-match notice: the way to a new game. */
@@ -165,7 +166,10 @@ function set(changes: Partial<GameFilters>) {
         @update:model-value="set({ q: $event })"
       />
 
-      <slot name="toolbar" />
+      <slot
+        name="toolbar"
+        :games="shown"
+      />
 
       <div
         v-if="state !== 'empty'"

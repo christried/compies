@@ -31,13 +31,13 @@ export interface GameShareOwner {
 }
 
 /**
- * The read of a Game share's page (#1044, spec #1042 § Game share): for a User with the Host permission the owner and the offered games that are not
- * Archived, each as a Member may see it (no Game notes, no Tags), by name, and whether the share is the viewer's own (#1045: they see what the receiver
- * will, and take nothing). A User without the Host permission gets neither, not even the owner (#1046).
+ * The read of a Game share's page (#1044, spec #1042 § Game share), by `kind`: for a User with the Host permission the owner and the offered games that
+ * are not Archived, each as a Member may see it (no Game notes, no Tags), by name; `receiver` takes from it, `owner` is the viewer whose share it is
+ * (#1045: they see what the receiver will, and take nothing). `no_host`, a User without the Host permission, gets neither, not even the owner (#1046).
  */
 export type GameShareView
-  = | { owner: GameShareOwner, games: PoolGameFace[], own: boolean }
-    | { owner: null, games: null }
+  = | { kind: 'receiver' | 'owner', owner: GameShareOwner, games: PoolGameFace[] }
+    | { kind: 'no_host', owner: null, games: null }
 
 /** The answer of an add from a Game share (#1044): how many copies the receiver's library got. */
 export interface GameShareAdded {
