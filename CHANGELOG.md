@@ -6,6 +6,11 @@
 
 - Ein Spiel kann einen Link zu dem Shop tragen, in dem man es kauft oder herunterlädt: Du trägst ihn im Formular beim Preis ein, mit oder ohne Preis, und auf der Seite des Spiels bringt dich „Zum Shop“ in einem neuen Tab hin ([#1025](https://github.com/christried/compies/issues/1025))
 - Du gibst Spiele deiner Bibliothek an einen anderen Host weiter: Unter „Spiele teilen“ wählst du sie aus, einzeln oder alle auf einmal, und bekommst einen Link. Wer ihn hat und selbst Host ist, holt sich Kopien davon in die eigene Bibliothek. Deine geteilten Spiele stehen in der Bibliothek, und du beendest einen Link, wann du willst ([#715](https://github.com/christried/compies/issues/715), [#1044](https://github.com/christried/compies/issues/1044))
+- Auch im Event bringt dich „Zum Shop“ dahin, wo es ein Spiel gibt: Du findest den Link im Spiel-Dialog beim Preis und bei „Läuft aktuell“ unter dem Spiel, das gerade gespielt wird. Er öffnet in einem neuen Tab, deine Eventseite bleibt offen ([#1043](https://github.com/christried/compies/issues/1043))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt, was ein Link mit geteilten Spielen zeigt und wem, dass niemand festhält, wer ihn öffnet, und was mit den Kopien geschieht, und sie nennt den Link zum Shop ([#1046](https://github.com/christried/compies/issues/1046))
 
 ## [0.26.0] - 2026-11-29 – Feinschliff
 
