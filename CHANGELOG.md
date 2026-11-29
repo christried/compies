@@ -2,6 +2,10 @@
 
 ## [0.26.0] - 2026-11-29 – Feinschliff
 
+### Behoben
+
+- Die Host-Steuerung am unteren Rand springt nicht mehr ein Stück nach links, wenn ein Clip startet, und nicht zurück, wenn er endet ([#975](https://github.com/christried/compies/issues/975))
+
 ## [0.25.0] - 2026-11-29 – Spieleabend
 
 ### Neu
