@@ -189,7 +189,7 @@ describe('the Handicap in free-for-all', () => {
     const { page } = await mountStep(ffaDraft([1, 1, 1]))
 
     expect(teamRows(page)).toEqual([['Rot', '1'], ['Orange', '1'], ['Gelb', '1']])
-    expect(page.get('ul[aria-label="Vetos pro Person"]').exists()).toBe(true)
+    expect(page.find('ul[aria-label="Vetos pro Person"]').exists()).toBe(true)
     expect(page.text()).not.toContain('Team')
   })
 
