@@ -9,6 +9,8 @@ import { stubInView } from './in-view'
 
 // The library list drawn 40 cards a page (#369): the search and the filters run over every game.
 let list: { games: GameView[], tagsInUse?: { key: string, label: string }[] } = { games: [] }
+// The library page lists the Host's Game shares (#715); none here.
+registerEndpoint('/api/game-shares', { method: 'GET', handler: () => [] })
 registerEndpoint('/api/games', {
   method: 'GET',
   handler: () => ({ games: list.games, tagsInUse: list.tagsInUse ?? [] }),
