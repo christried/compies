@@ -1,9 +1,8 @@
 name: Realtime deploy
 
 # Deploys the realtime Worker (#157, ADR 0012, spec #153 § Deploys). Staging deploys on a push to `staging`, production
-# on a push to `main`, and only when the push touches the Worker or a shared file it imports. A production deploy drops
-# every open socket, so it first asks the app whether a Session is dated today (the game-day guard).
-# It needs the repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and ROOM_INTERNAL_SECRET_PRODUCTION (README, Deploying the Worker).
+# on a push to `main`, and only when the push touches the Worker or a shared file it imports.
+# It needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (README, Deploying the Worker).
 
 on:
   push:
@@ -28,10 +27,6 @@ on:
         type: choice
         options: [staging, production]
         default: staging
-      override:
-        description: Skip the game-day guard (deploys even on a day with a Session; this drops every open socket)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -101,12 +96,5 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: realtime/pnpm-lock.yaml
-      # The guard needs Node only, so it runs before anything is installed. `override` skips it.
-      - name: Game-day guard
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.override) }}
-        env:
-          # Signs the guard's call to the app. It is the key the production app (Vercel) has as ROOM_INTERNAL_SECRET.
-          ROOM_INTERNAL_SECRET: ${{ secrets.ROOM_INTERNAL_SECRET_PRODUCTION }}
-        run: node realtime/scripts/deploy-check.mjs
       - run: pnpm --dir realtime install --frozen-lockfile
       - run: pnpm --dir realtime run deploy:production

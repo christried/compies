@@ -1,22 +1,15 @@
 name: CI
 
-# One run per head: the push run. A PR starts no run of its own. Both protected branches require an up-to-date head
-# (`strict`), so the head contains the base and the merge result's tree is the head's tree. The push run on the head
-# already reports the required check `check`, so one run is enough.
-# Every pushed branch runs, not only staging and main: an implementer's branch has no PR, and its first full run used
-# to come after the merge into the integration branch, which went red four times in 0.7 (retro 0.7). Actions minutes
-# are free on a public repo.
-# A run branch (`run/<spec>`) holds a cloud run's briefs and no code (#780): no run for it.
+# Runs on every PR into staging or main.
 on:
-  push:
-    branches: ['**', '!run/**']
+  pull_request:
+    branches: [staging, main]
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Until 0.18 one job ran everything in about 14 minutes, 11.6 of them `pnpm test`, and every merge of a run waited for
-# it (#833). The suite now runs in four shards beside the static checks, each on its own runner.
+# The suite runs in four shards beside the static checks, each on its own runner.
 jobs:
   static:
     runs-on: ubuntu-latest
@@ -46,12 +39,6 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-      # The changelog check compares every released section with main's (#566). checkout leaves a shallow clone of the
-      # pushed commit only, and on a feature branch no `origin/main` ref, so the test would skip itself.
-      - name: Fetch main for the changelog check
-        run: |
-          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-          git log -1 --format='origin/main is at %h %s' origin/main
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

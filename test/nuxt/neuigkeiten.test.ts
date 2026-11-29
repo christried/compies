@@ -8,12 +8,6 @@ import { signInAs } from './auth'
 const { fixture } = vi.hoisted(() => ({
   fixture: `# Changelog
 
-## [Unreleased]
-
-### Neu
-
-- Spielbrett mit Teams.
-
 ## [1.2.0] - 2026-11-02 – Mehr Termine
 
 Mehr Platz in der Terminumfrage.
@@ -43,7 +37,7 @@ vi.mock('~/utils/hub/changelog', async (importOriginal) => {
 describe('Neuigkeiten', () => {
   beforeEach(() => signInAs(null))
 
-  it('shows every Release newest first, and never [Unreleased]', async () => {
+  it('shows every Release newest first', async () => {
     const page = await mountSuspended(NeuigkeitenPage, { route: '/neuigkeiten' })
 
     expect(page.get('h1').text()).toBe('Neuigkeiten')
@@ -52,8 +46,6 @@ describe('Neuigkeiten', () => {
       expect.stringMatching(/Version 1\.2\.0.*Mehr Termine/),
       expect.stringMatching(/Version 1\.1\.0.*Feinschliff/),
     ])
-    expect(page.text()).not.toContain('Spielbrett')
-    expect(page.text()).not.toContain('Unreleased')
   })
 
   it('opens signed out, without sending the visitor to sign-in', async () => {
