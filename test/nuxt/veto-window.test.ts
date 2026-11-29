@@ -30,7 +30,7 @@ const serverNow = vi.fn(() => serverMs)
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 
 async function mount(wheel: WheelView, teamsProp: readonly BoardTeam[] = teams) {
-  page = await mountSuspended(VetoWindow, { props: { wheel, teams: teamsProp, serverNow } })
+  page = await mountSuspended(VetoWindow, { props: { vetoes: wheel.vetoes, teams: teamsProp, serverNow } })
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
   return page
@@ -235,7 +235,7 @@ describe('the Veto window', () => {
     expect(page!.get('[role="timer"]').text()).toBe('Noch 2:20')
     expect(page!.get('.origin-left.bg-hot').attributes('style')).toContain('scaleX(0.93')
 
-    await page!.setProps({ wheel: wheelOf({ left: [2, 1], own: null, revealed: null }, { vetoEndsAt: iso(STOP + 40_000) }) })
+    await page!.setProps({ vetoes: wheelOf({ left: [2, 1], own: null, revealed: null }, { vetoEndsAt: iso(STOP + 40_000) }).vetoes })
     await vi.advanceTimersByTimeAsync(16)
     expect(page!.get('[role="timer"]').text()).toBe('Noch 0:30')
     expect(page!.get('.origin-left.bg-hot').attributes('style')).toContain('scaleX(0.75)')
@@ -253,7 +253,7 @@ describe('the Veto window', () => {
     await mount(wheelOf({ left: [2, 1], own: null, revealed: null }, { vetoEndsAt: iso(STOP + 150_000) }))
     expect(page!.get('[role="timer"]').text()).toBe('Noch 1:40')
 
-    await page!.setProps({ wheel: wheelOf({ left: [2, 1], own: null, revealed: null }, { vetoEndsAt: iso(STOP + 40_000) }) })
+    await page!.setProps({ vetoes: wheelOf({ left: [2, 1], own: null, revealed: null }, { vetoEndsAt: iso(STOP + 40_000) }).vetoes })
     await vi.advanceTimersByTimeAsync(16)
 
     expect(page!.get('[role="timer"]').text()).toBe('Aufdecken …')

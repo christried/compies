@@ -24,8 +24,9 @@ function groupInputOf(view: EventView | null | undefined, storedTourVersion: num
   const sessionRunning = view != null && view.runningSessionId !== null
   return {
     wheel: view?.wheel != null,
+    vetoes: view?.vetoes != null,
     vetoAllowance: view?.settings?.vetoAllowance ?? 0,
-    vetoWindow: view?.wheel?.vetoes.draw != null,
+    vetoWindow: view?.vetoes?.draw != null,
     // Both are the same for every viewer's read; `view.coin` is only tested for null, its side is never read (#669).
     sessionRunning,
     toss: view?.coin != null,
@@ -50,7 +51,7 @@ function groupInputOf(view: EventView | null | undefined, storedTourVersion: num
  */
 function planOf(view: EventView): Cue[] {
   const spin = view.wheel?.spin
-  const draw = view.wheel?.vetoes.draw
+  const draw = view.vetoes?.draw
   // An uncovered Hidden wheel spins as a visible one (#957): no morph, the visible removal and cheer.
   const hiddenWheel = viewWheelHidden(view)
   const reduced = reducedMotion()
