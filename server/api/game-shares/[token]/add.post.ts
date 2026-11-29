@@ -13,7 +13,7 @@ import { assertLiveUser } from '../../../utils/user'
 // Adds copies of a Game share's games to the receiver's own library (#1044, spec #1042 stories 29 to 33): `{ gameIds }`, the ticked games, in one
 // transaction, all or none. Each copy is a new game of the receiver made from the game as it is now (`copyOfGame`), with no Tags but the automatic
 // Free-to-play one the Price gives on every save; it keeps no reference to its original. A game that left the share or was Archived since the page loaded
-// refuses the whole write (`share_games_gone`); an ended share answers as the read does, a missing route. Nothing records who added.
+// refuses the whole write (`share_games_gone`); an ended share answers as the read does, a missing route. The owner takes nothing from their own share (#1045: `own_game_share`). Nothing records who added.
 export default defineEventHandler(async (event): Promise<GameShareAdded> => {
   const viewer = await requireLibraryViewer(event)
 
@@ -27,6 +27,7 @@ export default defineEventHandler(async (event): Promise<GameShareAdded> => {
     await assertLiveUser(tx, viewer.id)
     const share = await runningGameShare(tx, token, { lock: true })
     if (!share) throw libraryNotFound()
+    if (share.ownerId === viewer.id) throw apiError('own_game_share')
     const wanted = new Set(gameIds)
     const offered = (await offeredGames(tx, share)).filter(row => wanted.has(row.id))
     if (offered.length !== gameIds.length) throw apiError('share_games_gone')

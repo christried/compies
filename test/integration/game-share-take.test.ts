@@ -192,6 +192,35 @@ describe('taking from a Game share (#1044)', () => {
       expect(await ended.text()).toEqual(await unknown.text())
       expect(malformed.status).toBe(404)
     })
+
+    // #1045: the owner opens their own link and sees what the receiver will, marked as their own; another Host's read is not.
+    it('marks the owner\'s own link as theirs, with the games the receiver sees, and nobody else\'s', async () => {
+      const owner = await cookieOf(host)
+      const a = await game(owner, 'Mario Kart', FULL)
+      const made = await share(owner, [a.id])
+
+      const own = await read(owner, made.token)
+      const other = await read(await cookieOf(receiver), made.token)
+
+      expect(own).toMatchObject({ own: true, owner: { name: 'Hostess' } })
+      expect(other).toMatchObject({ own: false, owner: { name: 'Hostess' } })
+      expect(own.games).toEqual(other.games)
+    })
+
+    it('answers as an ended share while the owner has no Host permission, and works again when it returns', async () => {
+      const owner = await cookieOf(host)
+      const made = await share(owner, [(await game(owner, 'Mario Kart')).id])
+      const other = await cookieOf(receiver)
+      const unknown = await send('GET', `/api/game-shares/${UNKNOWN_TOKEN}`, other)
+
+      await testDb.db.update(users).set({ canHost: false }).where(eq(users.name, 'Hostess'))
+      const hidden = await send('GET', `/api/game-shares/${made.token}`, other)
+      expect(hidden.status).toBe(404)
+      expect(await hidden.text()).toEqual(await unknown.text())
+
+      await testDb.db.update(users).set({ canHost: true }).where(eq(users.name, 'Hostess'))
+      expect((await read(other, made.token)).games!.map(each => each.name)).toEqual(['Mario Kart'])
+    })
   })
 
   describe('adding', () => {
@@ -300,6 +329,30 @@ describe('taking from a Game share (#1044)', () => {
 
       expect(response.status).toBe(404)
       expect(await gameCount()).toBe(count)
+    })
+
+    it('refuses the owner on their own share and adds nothing (#1045)', async () => {
+      const owner = await cookieOf(host)
+      const a = await game(owner, 'Mario Kart')
+      const made = await share(owner, [a.id])
+      const count = await gameCount()
+
+      expect(await errorOf(await add(owner, made.token, [a.id]))).toEqual({ status: 403, code: 'own_game_share' })
+      expect(await gameCount()).toBe(count)
+    })
+
+    it('refuses while the owner has no Host permission, as an ended share, and adds again when it returns (#1045)', async () => {
+      const owner = await cookieOf(host)
+      const a = await game(owner, 'Mario Kart')
+      const made = await share(owner, [a.id])
+      const other = await cookieOf(receiver)
+
+      await testDb.db.update(users).set({ canHost: false }).where(eq(users.name, 'Hostess'))
+      expect((await add(other, made.token, [a.id])).status).toBe(404)
+      expect(await libraryOf(other)).toEqual([])
+
+      await testDb.db.update(users).set({ canHost: true }).where(eq(users.name, 'Hostess'))
+      expect((await add(other, made.token, [a.id])).status).toBe(200)
     })
 
     it('refuses a request that is no list of game ids', async () => {
