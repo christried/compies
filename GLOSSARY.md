@@ -224,6 +224,10 @@ _Avoid_: Label, category, keyword, genre (a genre is one kind of Tag)
 What a game costs as its owner last noted it: an amount in euros, where it is bought and the day that was checked; a Member sees it wherever they may see the game (UI: Preis).
 _Avoid_: Cost, fee
 
+**Store link**:
+The address where a game can be bought or downloaded, as its owner entered it; a Member sees it wherever they may see the game (UI: „Zum Shop“).
+_Avoid_: Shop link, download link, game link, URL
+
 **Event notes**:
 The free text a Host adds to one game for one Event, beside the Game notes and with the same formatting. Only the Host writes and reads it, and it is read-only once the Event is finished (UI: „Notizen für dieses Event“).
 _Avoid_: Note (a Note belongs to a Vote), pool notes, session notes
@@ -353,8 +357,12 @@ A short guided look at an Event page for a User who first opens an Event they do
 _Avoid_: Onboarding, tutorial, walkthrough, guide
 
 **Game library**:
-A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included (ADR 0018; UI: Bibliothek).
+A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included, except the games its owner offers in a Game share (ADR 0018; UI: Bibliothek).
 _Avoid_: Game list, catalogue, shared library, global library
+
+**Game share**:
+A set of games a Host offers from their Game library through a link, until they end it. A User with the Host permission who opens the link adds copies of the games to their own Game library; a copy carries what a Member may see of a game and is independent of the original from then on (ADR 0018; UI: „Spiele teilen“).
+_Avoid_: Share link (the Invite link and the Share image avoid it too), export, import, shared library
 
 **Release**:
 A version of COMPIES that reaches Users, numbered by semantic versioning.

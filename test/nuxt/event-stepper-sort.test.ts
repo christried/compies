@@ -26,6 +26,7 @@ function game(n: number, name: string, overrides: Partial<GameView> = {}): GameV
     tags: [],
     archived: false,
     price: null,
+    storeUrl: null,
     ...overrides,
   }
 }

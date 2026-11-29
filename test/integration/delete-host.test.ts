@@ -233,6 +233,22 @@ describe('deleting a Host\'s account', () => {
       expect(tags.map(tag => tag.key)).toEqual(['koop'])
     })
 
+    it('removes their Game shares with their games, and the other Host\'s share stays (#715)', async () => {
+      const w = await world()
+      const make = async (cookie: string, gameIds: string[]) => expect((await send('POST', '/api/game-shares', cookie, { gameIds })).status).toBe(200)
+      await make(w.cookie, [w.a.games.halo.id, w.a.games.kart.id])
+      await make(w.cookie, [w.plain.id])
+      await make(w.e.host.cookie, [w.e.games.copy.id, w.e.games.own.id])
+      const theirs = await testDb.client.query(`SELECT s.id, g.game_id FROM game_shares s JOIN game_share_games g ON g.share_id = s.id WHERE s.owner_id = '${w.gId}' ORDER BY g.game_id`)
+
+      expect((await deleteMe(w.cookie)).status).toBe(200)
+
+      expect((await testDb.client.query(`SELECT 1 FROM game_shares WHERE owner_id = '${w.hId}'`)).rows).toEqual([])
+      expect((await testDb.client.query(`SELECT 1 FROM game_share_games WHERE share_id NOT IN (SELECT id FROM game_shares WHERE owner_id = '${w.gId}')`)).rows).toEqual([])
+      expect((await testDb.client.query(`SELECT s.id, g.game_id FROM game_shares s JOIN game_share_games g ON g.share_id = s.id WHERE s.owner_id = '${w.gId}' ORDER BY g.game_id`)).rows).toEqual(theirs.rows)
+      expect(theirs.rows).toHaveLength(2)
+    })
+
     it('takes the Events off Home and out of the Archive of their Members, and keeps what the other Host hosts', async () => {
       const w = await world()
       expect(await home(w.a.players.m1)).toEqual(expect.arrayContaining([w.a.slug, w.b.slug, w.e.slug]))

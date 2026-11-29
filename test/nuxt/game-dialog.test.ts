@@ -28,6 +28,7 @@ const FULL: PoolGameFace = {
   playersMax: 6,
   suitabilities: ['teams', 'one_v_one'],
   price: PRICE,
+  storeUrl: null,
 }
 const longTag = (n: number) => `${String.fromCharCode(65 + n)}`.repeat(TAG_MAX)
 const EIGHT_TAGS = Array.from({ length: TAGS_PER_GAME_MAX }, (_, n) => ({ key: longTag(n).toLowerCase(), label: longTag(n) }))
@@ -228,7 +229,7 @@ describe('the game dialog for the Host (#443)', () => {
   })
 
   it('shows only the picture and the name, and the link, for a game with no player count, Suitabilities, Price, Tags or Notes', async () => {
-    await open({ game: { id: FULL.id, name: 'Pong', imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] }, facts: { tags: [], notes: null } })
+    await open({ game: { id: FULL.id, name: 'Pong', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] }, facts: { tags: [], notes: null } })
 
     expect(dialog().querySelector('h2')?.textContent).toBe('Pong')
     expect(dialog().querySelector('[data-cover="placeholder"]')).not.toBeNull()
@@ -340,7 +341,7 @@ describe('the game dialog for a Member (#443, #444)', () => {
   })
 
   it('shows picture and name only, with no empty pill row, for a game with no players, no Suitabilities and no Price', async () => {
-    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: [], price: null } })
+    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: [], price: null, storeUrl: null } })
 
     expect(dialog().querySelector('h2')?.textContent).toBe('Mario Kart')
     expect(dialog().querySelector('img')).not.toBeNull()
@@ -349,13 +350,13 @@ describe('the game dialog for a Member (#443, #444)', () => {
   })
 
   it('shows a game with only a Suitability as that one pill', async () => {
-    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: ['ffa'], price: null } })
+    await open({ audience: 'member', game: { ...FULL, playersMin: null, playersMax: null, suitabilities: ['ffa'], price: null, storeUrl: null } })
 
     expect(pills()).toEqual(['FFA'])
   })
 
   it('shows a game with one player count as one pill', async () => {
-    await open({ audience: 'member', game: { ...FULL, playersMin: 1, playersMax: 1, suitabilities: [], price: null } })
+    await open({ audience: 'member', game: { ...FULL, playersMin: 1, playersMax: 1, suitabilities: [], price: null, storeUrl: null } })
 
     expect(pills()).toEqual(['1 Spielende'])
   })
@@ -379,6 +380,39 @@ describe('the game dialog for a Member (#443, #444)', () => {
     await open({ audience: 'member', game: { ...FULL, imageUrl: null, youtubeId: null } })
     expect(dialog().querySelector('img')).toBeNull()
     expect(dialog().querySelector('[data-cover="placeholder"]')).not.toBeNull()
+  })
+})
+
+// „Zum Shop“ in the dialog (#1043; GLOSSARY: Store link): beside the Price, for the Host and for a Member.
+describe.each(['host', 'member'] as const)('„Zum Shop“ in the game dialog for the %s (#1043)', (audience) => {
+  const SHOP = 'https://store.steampowered.com/app/1145360/Hades/'
+  const shopLinks = () => [...dialog().querySelectorAll('a')].filter(anchor => anchor.textContent?.trim().startsWith('Zum Shop'))
+  const price = expect.stringMatching(/^19,99 € bei Steam/)
+
+  it('follows the Price and opens the Store link in a new tab without the opener or referrer', async () => {
+    await open({ audience, game: { ...FULL, storeUrl: SHOP } })
+
+    expect(pills()).toEqual(['bis 6', 'Teams, 1v1', price, expect.stringMatching(/^Zum Shop/)])
+    expect(shopLinks()).toHaveLength(1)
+    const shop = shopLinks()[0]!
+    expect(shop.getAttribute('href')).toBe(SHOP)
+    expect(shop.getAttribute('target')).toBe('_blank')
+    expect(shop.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(shop.textContent).toContain('(öffnet in neuem Tab)')
+  })
+
+  it('is there for a game without a Price', async () => {
+    await open({ audience, game: { ...FULL, price: null, storeUrl: SHOP } })
+
+    expect(shopLinks().map(shop => shop.getAttribute('href'))).toEqual([SHOP])
+  })
+
+  it('is absent for a game without a Store link: the facts are what they were', async () => {
+    await open({ audience, game: { ...FULL, storeUrl: null } })
+
+    expect(pills()).toEqual(['bis 6', 'Teams, 1v1', price])
+    expect(shopLinks()).toEqual([])
+    expect(text()).not.toContain('Zum Shop')
   })
 })
 

@@ -21,7 +21,7 @@ async function mount(game: Props, layout: Layout, withActions = true, attachTo?:
   const { name, inEvents, lastPlayed, archived, tagsRoom, ...rest } = game
   page = await mountSuspended(GameCard, {
     props: {
-      game: { id: 'g-1', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null, ...rest, name },
+      game: { id: 'g-1', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null, storeUrl: null, ...rest, name },
       layout,
       inEvents,
       lastPlayed,
@@ -40,7 +40,7 @@ const body = () => root().querySelector('b')!.parentElement as HTMLElement
 const lastChild = () => root().lastElementChild as HTMLElement
 
 const LONG_NAME = 'x'.repeat(GAME_NAME_MAX)
-const FULL = { playersMin: 2, playersMax: 6, suitabilities: ['teams', 'one_v_one'] as GameView['suitabilities'], tags: [{ key: 'a', label: 'Retro' }, { key: 'b', label: 'Koop' }, { key: 'c', label: 'Party' }], price: { cents: 1999, source: 'steam' as const, checkedAt: '2026-11-01T10:00:00.000Z' } }
+const FULL = { playersMin: 2, playersMax: 6, suitabilities: ['teams', 'one_v_one'] as GameView['suitabilities'], tags: [{ key: 'a', label: 'Retro' }, { key: 'b', label: 'Koop' }, { key: 'c', label: 'Party' }], price: { cents: 1999, source: 'steam' as const, checkedAt: '2026-11-01T10:00:00.000Z' }, storeUrl: null }
 
 afterEach(() => {
   page?.unmount()
@@ -386,13 +386,13 @@ describe('the Tags of a card fill the row by width (#711)', () => {
 
     it('measures again when the Tags change', async () => {
       page = await mountSuspended(GameCard, {
-        props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE.slice(0, 2), price: null }, layout: 'card' },
+        props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE.slice(0, 2), price: null, storeUrl: null }, layout: 'card' },
       })
       await flushPromises()
       expect(chips()).toHaveLength(2)
 
       await refit(150)
-      await page.setProps({ game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE, price: null } })
+      await page.setProps({ game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE, price: null, storeUrl: null } })
       await flushPromises()
 
       expect(chipTexts()).toEqual(['Retro', 'Co-op', 'Koop'])
@@ -560,7 +560,7 @@ describe('the „+N“ button and its popover (#614)', () => {
 
   it('does not follow the card’s link: a click on „+N“ leaves the link and the router alone', async () => {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE, price: null }, layout: 'card', to: '/bibliothek/g-1' },
+      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE, price: null, storeUrl: null }, layout: 'card', to: '/bibliothek/g-1' },
     })
     await flushPromises()
     const link = root().querySelector('a')!
@@ -580,7 +580,7 @@ describe('the „+N“ button and its popover (#614)', () => {
   it('does not press the picker’s own button: a click on „+N“ on a row without a link leaves the actions alone', async () => {
     const onPick = vi.fn()
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE, price: null }, layout: 'row' },
+      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE, price: null, storeUrl: null }, layout: 'row' },
       slots: { actions: () => h('button', { type: 'button', onClick: onPick }, 'Wählen') },
     })
     await flushPromises()
@@ -830,7 +830,7 @@ describe('the „Archiviert“ mark (#726)', () => {
 
   it('is no button, link or tab stop: a tile that opens still has one button, named by the game', async () => {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'tile', opens: true, archived: true },
+      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'tile', opens: true, archived: true },
     })
 
     expect(mark()!.querySelector('li, a, button')).toBeNull()
@@ -964,7 +964,7 @@ describe('the two reserved title lines (#612)', () => {
 
   it('reserves the lines on the button that opens a tile, and shows the whole title', async () => {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: LONG_NAME, imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'tile', opens: true },
+      props: { game: { id: 'g-1', name: LONG_NAME, imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'tile', opens: true },
     })
 
     const button = root().querySelector('button')!
@@ -974,7 +974,7 @@ describe('the two reserved title lines (#612)', () => {
 
   it('reserves the lines on the link of a responsive card from 600 px (sm), and shows the whole title', async () => {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: LONG_NAME, imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'responsive', to: '/bibliothek/g-1' },
+      props: { game: { id: 'g-1', name: LONG_NAME, imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'responsive', to: '/bibliothek/g-1' },
     })
 
     const link = root().querySelector('a')!
@@ -1061,7 +1061,7 @@ describe('the price line wraps to two lines (#804)', () => {
 describe('the tile that opens (#443)', () => {
   async function mountOpening(props: { opens?: boolean, to?: string }) {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'tile', ...props },
+      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] }, layout: 'tile', ...props },
     })
     return page
   }
@@ -1101,7 +1101,7 @@ describe('the tile that opens (#443)', () => {
 describe('the lift on a card that can be clicked (#608)', () => {
   async function mountClickable(layout: Layout, props: { opens?: boolean, to?: string }, withActions = false) {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [], tags: [] }, layout, ...props },
+      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [], tags: [] }, layout, ...props },
       slots: withActions ? { actions: () => h('button', { type: 'button' }, 'Hinzufügen') } : {},
     })
     return page
@@ -1150,7 +1150,7 @@ describe('the lift on a card that can be clicked (#608)', () => {
 
     async function mountCard(props: { to?: string, opens?: boolean }, layout: Layout = 'card') {
       page = await mountSuspended(GameCard, {
-        props: { game: { id: 'g-1', name: NAME, imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE }, layout, ...props },
+        props: { game: { id: 'g-1', name: NAME, imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [], tags: FIVE }, layout, ...props },
         slots: { actions: () => [h('button', { type: 'button' }, 'Wählen'), h('a', { href: '/x' }, 'Notizen')] },
       })
     }
@@ -1221,7 +1221,7 @@ describe('the Notes button on the card (#837)', () => {
   async function mountNotes(props: { layout: Layout, notes?: NotesDoc | null, eventNotes?: NotesDoc | null, notesEditTo?: string, notesEditable?: boolean, opens?: boolean, onOpen?: () => void, onEditNotes?: () => void, to?: string, name?: string, archived?: boolean }, withActions = true) {
     const { layout, name = 'Mario Kart', ...rest } = props
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name, imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null }, layout, ...rest },
+      props: { game: { id: 'g-1', name, imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null, storeUrl: null }, layout, ...rest },
       slots: withActions ? { actions: () => h('button', { type: 'button' }, 'Hinzufügen') } : {},
       attachTo: document.body,
     })
@@ -1403,7 +1403,7 @@ describe('the Notes button on the card (#837)', () => {
 
   it('stands before the „Wiederherstellen“ button of an Archived card, in the row form, and both are there', async () => {
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Alt Halo', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null }, layout: 'row', notes: NOTES, archived: true },
+      props: { game: { id: 'g-1', name: 'Alt Halo', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null, storeUrl: null }, layout: 'row', notes: NOTES, archived: true },
       slots: { actions: () => h('button', { type: 'button' }, 'Wiederherstellen') },
     })
 
@@ -1472,7 +1472,7 @@ describe('the Event notes on the card (#859)', () => {
   async function mountWith(props: { layout: Layout, notes?: NotesDoc | null, eventNotes?: NotesDoc | null }) {
     const { layout, ...rest } = props
     page = await mountSuspended(GameCard, {
-      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null }, layout, ...rest },
+      props: { game: { id: 'g-1', name: 'Mario Kart', imageUrl: null, youtubeId: null, playersMin: null, playersMax: null, suitabilities: [], tags: [], price: null, storeUrl: null }, layout, ...rest },
       slots: { actions: () => h('button', { type: 'button' }, 'Hinzufügen') },
       attachTo: document.body,
     })

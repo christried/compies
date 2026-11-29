@@ -201,9 +201,9 @@ describe('the pool of an Event (#146, #286)', () => {
       const view = await read(hostCookie, slug)
 
       expect(view.pool).toEqual([
-        { id: alpha.id, name: 'alpha Quest', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: ['teams'], notes: null, price: null, archived: false },
-        { id: beta.id, name: 'Beta Bowl', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], notes: null, price: null, archived: false },
-        { id: zebra.id, name: 'Zebra Rennen', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], notes: null, price: null, archived: false },
+        { id: alpha.id, name: 'alpha Quest', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: ['teams'], notes: null, price: null, storeUrl: null, archived: false },
+        { id: beta.id, name: 'Beta Bowl', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], notes: null, price: null, storeUrl: null, archived: false },
+        { id: zebra.id, name: 'Zebra Rennen', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: null, playersMax: null, suitabilities: [], notes: null, price: null, storeUrl: null, archived: false },
       ])
     })
 
@@ -224,7 +224,7 @@ describe('the pool of an Event (#146, #286)', () => {
         expect(hostPool.find(item => item.id === game.id)).toMatchObject({ price: game.price })
         expect(memberPool.find(item => item.id === game.id)).toMatchObject({ price: game.price })
       }
-      for (const face of memberPool) expect(Object.keys(face).sort()).toEqual(['id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'suitabilities', 'youtubeId'])
+      for (const face of memberPool) expect(Object.keys(face).sort()).toEqual(['id', 'imageUrl', 'name', 'playersMax', 'playersMin', 'price', 'storeUrl', 'suitabilities', 'youtubeId'])
     })
 
     it('gives a Member who may see the pool only the picture, name, players, Suitabilities and Price of each game, even when it has notes (#224, #444)', async () => {
@@ -238,8 +238,8 @@ describe('the pool of an Event (#146, #286)', () => {
       const pool = (await read(cookie, slug)).pool!
 
       expect(pool).toEqual([
-        { id: kart.id, name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, playersMin: 2, playersMax: 4, suitabilities: ['teams'] },
-        { id: pong.id, name: 'Pong', imageUrl: null, youtubeId: null, price: null, playersMin: null, playersMax: null, suitabilities: [] },
+        { id: kart.id, name: 'Mario Kart', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: 2, playersMax: 4, suitabilities: ['teams'] },
+        { id: pong.id, name: 'Pong', imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: null, playersMax: null, suitabilities: [] },
       ])
     })
 
@@ -248,7 +248,7 @@ describe('the pool of an Event (#146, #286)', () => {
       const { slug } = await createdEvent({ pool: [kart.id] })
 
       expect((await read(hostCookie, slug)).pool!).toEqual([
-        { id: kart.id, name: 'Mario Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: notesFromLines(['Settings: 3 Runden']), price: null, archived: false },
+        { id: kart.id, name: 'Mario Kart', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: notesFromLines(['Settings: 3 Runden']), price: null, storeUrl: null, archived: false },
       ])
     })
 

@@ -34,6 +34,8 @@ export const API_ERROR_STATUS = {
   invalid_tags: 400,
   /** A game's Price is not a source with a whole amount (or none), or „Preis stimmt noch“ is no flag or has no Price to confirm (#337). */
   invalid_price: 400,
+  /** A game's Store link is no https address of at most STORE_URL_MAX characters (#1025). */
+  invalid_store_url: 400,
   /** A game image is larger than GAME_IMAGE_MAX_BYTES (#143). */
   image_too_large: 413,
   /** A game image is not a WebP file (#143). */
@@ -44,6 +46,17 @@ export const API_ERROR_STATUS = {
   invalid_pools: 400,
   /** A game in a pool is not in the library (#146). */
   unknown_game: 400,
+  /**
+   * The games of a Game share's request are not a list of unique uuids (#715, #1044), or the games of a new share are not all the Host's own and not
+   * Archived (#715). The owner's picker and the receiver's page word it each for their own screen.
+   */
+  invalid_share_games: 400,
+  /** A Game share's request names more than GAME_SHARE_GAMES_MAX games (server/domain/game-share.ts), far more than any library holds (spec #1042). */
+  share_games_too_many: 400,
+  /** A game picked on a Game share's page left the share or was Archived since the page loaded (#1044): nothing is added. */
+  share_games_gone: 409,
+  /** The owner adds from their own Game share (#1045): their page offers nothing to add, and the server refuses it too. */
+  own_game_share: 403,
   too_few_slots: 400,
   in_past: 400,
   slot_past: 400,

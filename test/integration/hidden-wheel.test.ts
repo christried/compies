@@ -102,7 +102,7 @@ describe('Hidden wheel secrecy (#148)', () => {
     const open = await rawRead(playerCookie, slug)
     expect((JSON.parse(open) as EventView).pool).toMatchObject([{ name: 'Alpha Arena' }, { name: 'Beta Bowling' }])
     expect((JSON.parse(open) as EventView).hostGames).toBeNull()
-    // A Player gets picture, name, players, Suitabilities and Price (#224, #444): everything but the notes.
+    // A Player gets picture, name, players, Suitabilities, Price and Store link (#224, #444, #1043): everything but the notes.
     for (const trace of secrets.slice(0, 2).flatMap(traces).filter(trace => !secrets.some(secret => secret.notes === trace))) expect(open).toContain(trace)
     expect((JSON.parse(open) as EventView).pool).toMatchObject([
       { name: 'Alpha Arena', playersMin: secrets[0]!.playersMin, playersMax: secrets[0]!.playersMax, suitabilities: ['teams'] },
@@ -132,7 +132,7 @@ describe('Hidden wheel secrecy (#148)', () => {
   it.each([
     ['a Hidden wheel', HIDDEN_WHEEL, false],
     ['a visible Lucky wheel', { ...HIDDEN_WHEEL, hiddenWheel: false }, true],
-  ])('carries the Tags only in the Host\'s hostGames and none in a Player\'s Event read under %s, and the Price only where the pool shows it (#335, #338, #443)', async (_rule, settings, playerSeesPool) => {
+  ])('carries the Tags only in the Host\'s hostGames and none in a Player\'s Event read under %s, and the Price and the Store link only where the pool shows it (#335, #338, #443, #1043)', async (_rule, settings, playerSeesPool) => {
     const { slug, secrets } = await setUp(settings)
     const [alpha, beta, gamma] = secrets as [Secret, Secret, Secret]
 
@@ -150,6 +150,8 @@ describe('Hidden wheel secrecy (#148)', () => {
     expect(hostRaw).toContain(priceTrace(alpha))
     expect(hostRaw).toContain(priceTrace(beta))
     expect(hostRaw).not.toContain(priceTrace(gamma))
+    for (const secret of [alpha, beta]) expect(hostRaw).toContain(secret.storeUrl)
+    expect(hostRaw).not.toContain(gamma.storeUrl)
 
     const playerRaw = await rawRead(playerCookie, slug)
     expect((JSON.parse(playerRaw) as EventView).hostGames).toBeNull()
@@ -160,6 +162,7 @@ describe('Hidden wheel secrecy (#148)', () => {
       expect(playerRaw).toContain('"checkedAt"')
       expect(playerRaw).toContain(priceTrace(alpha))
       expect(playerRaw).toContain(priceTrace(beta))
+      for (const secret of [alpha, beta]) expect(playerRaw).toContain(secret.storeUrl)
       // The player count and the Suitabilities travel with the face, where the pool shows it (#444).
       expect(playerRaw).toContain('"suitabilities"')
       for (const secret of [alpha, beta]) for (const trace of playersTraces(secret)) expect(playerRaw).toContain(trace)
@@ -168,10 +171,13 @@ describe('Hidden wheel secrecy (#148)', () => {
       expect(playerRaw).not.toContain('"price"')
       expect(playerRaw).not.toContain('"checkedAt"')
       for (const secret of secrets) expect(playerRaw).not.toContain(priceTrace(secret))
+      expect(playerRaw).not.toContain('"storeUrl"')
+      for (const secret of secrets) expect(playerRaw).not.toContain(secret.storeUrl)
       expectNoGameFacts(playerRaw)
     }
     for (const trace of playersTraces(gamma)) expect(playerRaw).not.toContain(trace)
     expect(playerRaw).not.toContain(priceTrace(gamma))
+    expect(playerRaw).not.toContain(gamma.storeUrl)
     // The control: the library does carry them.
     const library = await request('/api/games', { headers: { cookie: hostCookie } })
     expect(await library.text()).toContain(secrets[0]!.tag)
