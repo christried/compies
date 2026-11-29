@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue'
 import HubNav from '~/components/shell/HubNav.vue'
 import type { EventContext } from '~/utils/event/event-page'
 import { kitty, signInAs } from './auth'
+import { tooltipOf } from './tooltip'
 
 function link(nav: VueWrapper, label: string) {
   const found = nav.findAll('a').find(a => a.text() === label)
@@ -41,7 +42,7 @@ describe('HubNav', () => {
 
     for (const label of ['Events', 'Archiv', 'Bibliothek', 'Profil', 'Admin']) {
       expect(link(nav, label).attributes('aria-description')).toBeUndefined()
-      expect(link(nav, label).find('[title="Baustelle"]').exists()).toBe(false)
+      expect(link(nav, label).find('.tape-chip').exists()).toBe(false)
     }
   })
 
@@ -281,24 +282,30 @@ describe('HubNav on an Event page', () => {
     expectArchivHoldsTheContext(nav)
   })
 
-  it('cuts a 60-character name on Archiv the same way, with the full name as its title and the pill whole (#886)', async () => {
+  it('cuts a 60-character name on Archiv the same way, with the full name in the tooltip while it is cut and the pill whole (#886)', async () => {
     const name = 'Großer Herbst-Spieleabend bei Sanne mit Pizza, Quiz und Co.!'
     const nav = await mountSuspended(HubNav, { props: { layout: 'header', context: context({ name, phase: 'finished' }) }, route: EVENT })
     const archiv = tab(nav, 'Archiv')
 
-    expect(archiv.get(`[title="${name}"]`).classes()).toEqual(expect.arrayContaining(['truncate', 'min-w-0']))
+    const shown = archiv.get('[data-context-name]')
+    expect(shown.text()).toBe(name)
+    expect(shown.classes()).toEqual(expect.arrayContaining(['truncate', 'min-w-0']))
+    expect(await tooltipOf(shown, { cut: true })).toBe(name)
     const pill = secondLine(archiv)!.findAll('span').filter(span => span.text() === 'Beendet').at(-1)!
     expect(pill.classes()).toContain('flex-none')
   })
 
-  it('cuts a 60-character name to one line with the full name as its title, and never shortens the pill', async () => {
+  it('cuts a 60-character name to one line with the full name in the tooltip while it is cut, and never shortens the pill', async () => {
     const name = 'Großer Herbst-Spieleabend bei Sanne mit Pizza, Quiz und Co.!'
     expect(name).toHaveLength(60)
     const nav = await mountSuspended(HubNav, { props: { layout: 'header', context: context({ name }) }, route: EVENT })
     const events = nav.findAll('a')[0]!
 
-    const title = events.get(`[title="${name}"]`)
+    const title = events.get('[data-context-name]')
+    expect(title.text()).toBe(name)
     expect(title.classes()).toEqual(expect.arrayContaining(['truncate', 'min-w-0']))
+    expect(await tooltipOf(title, { cut: true })).toBe(name)
+    expect(await tooltipOf(title)).toBeNull()
     const pill = pillOf(events)
     expect(pill.classes()).toContain('flex-none')
     expect(pill.classes()).not.toContain('truncate')
@@ -379,7 +386,8 @@ describe('HubNav on an Event page', () => {
   // 15-header-eventseite § HubNav Motion: jsdom computes no transition, so the test reads the classes and the tokens they stand for.
   it('lets the second line in with dur-base and ease-out from 4 px below, and cross-fades a change of name and Phase with dur-fast', async () => {
     const nav = await mountSuspended(HubNav, { props: { layout: 'header', context: context() }, route: EVENT })
-    const [enter, ...fades] = nav.findAllComponents({ name: 'Transition' })
+    // The tooltip's own motion (cp-tip) is AppTooltip's, not the line's.
+    const [enter, ...fades] = nav.findAllComponents({ name: 'Transition' }).filter(transition => transition.props('name') !== 'cp-tip')
 
     expect(enter!.props('appear')).toBe(true)
     expect(enter!.props('enterActiveClass')).toEqual(expect.stringContaining('dur-base'))

@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import RichNotes from '~/components/notes/RichNotes.vue'
 import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
+import { tooltipOf } from './tooltip'
 
 // The renderer of the notes document (#728, ADR 0019): the document's nodes become the app's own elements, never HTML. What the page shows is
 // pinned here; the places that use it (library page, dialog, pickers, Round) pin their own wiring in their tests.
@@ -34,11 +35,11 @@ describe('RichNotes (#728)', () => {
     }
   })
 
-  it('closes a link with an arrow and the new-tab text for assistive technology, and titles it with the address (#729)', async () => {
+  it('closes a link with an arrow and the new-tab text for assistive technology, and shows the address in the tooltip (#729, #1039)', async () => {
     const page = await render(doc(link('Regeln', 'https://example.com/regeln')))
 
     const anchor = page.get('a')
-    expect(anchor.attributes('title')).toBe('https://example.com/regeln')
+    expect(await tooltipOf(anchor)).toBe('https://example.com/regeln')
     expect(anchor.get('svg').classes()).toContain('cp-note-arrow')
     expect(anchor.get('svg').attributes('aria-hidden')).toBe('true')
     expect(anchor.get('.sr-only').text()).toBe('(öffnet in neuem Tab)')
