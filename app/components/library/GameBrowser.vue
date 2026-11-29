@@ -4,6 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { NotesDoc } from '~~/shared/notes-doc'
 import { NO_FILTERS, SUITABILITIES, filterGames, parseGameSort, parsePlayerCount, sortGames, sortTagsByLabel, type GameFilters, type GameSort, type GameView } from '~~/shared/game'
 import { CHIP_BUTTON, CHIP_OFF, CHIP_ON } from '~/utils/form/chip-look'
+import { GAME_CARD_GRID } from '~/utils/library/game-grid'
 
 // The one game browser (#173, review B4): the library page and both pool pickers show the Game library through it.
 // It owns the single fetch (`useGameLibrary`), the search field with the magnifying glass, the filters, the five
@@ -151,9 +152,6 @@ onBeforeUnmount(() => observer?.disconnect())
 function set(changes: Partial<GameFilters>) {
   filters.value = { ...filters.value, ...changes }
 }
-
-// The grid wraps as many cards as fit from 600 px up (sm, #707); below it the cards are rows.
-const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:items-stretch sm:gap-3'
 </script>
 
 <template>
@@ -288,7 +286,7 @@ const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:item
       v-else-if="state === 'results'"
       :aria-label="t('library.title')"
       class="m-0 flex list-none flex-col gap-2 p-0"
-      :class="GRID"
+      :class="GAME_CARD_GRID"
     >
       <li
         v-for="game in visible"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, ChevronRight, Plus } from '@lucide/vue'
 import { apiErrorKey } from '~/utils/common/api-error'
+import { GAME_CARD_GRID } from '~/utils/library/game-grid'
 import { sameNameGame } from '~~/shared/game'
 import type { GameShareAdded, GameShareView } from '~~/shared/game-share'
 
@@ -68,9 +69,6 @@ async function take() {
     busy.value = false
   }
 }
-
-// The grid wraps as many cards as fit from 600 px up, as the library's does; below it the cards are rows.
-const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:items-stretch sm:gap-3'
 </script>
 
 <template>
@@ -157,7 +155,7 @@ const GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:item
         <ul
           :aria-label="t('gameShare.offered')"
           class="m-0 flex list-none flex-col gap-2 p-0"
-          :class="GRID"
+          :class="GAME_CARD_GRID"
         >
           <li
             v-for="game in offered"
