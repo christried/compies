@@ -9,15 +9,15 @@ import { notesFromLines, type NotesDoc } from '~~/shared/notes-doc'
 import { eventNotesContext } from './helpers/event-notes-context'
 import { FORMATTED_NOTES, readFormatted } from './helpers/formatted-notes'
 
-// The switch „Veto erlauben“ in the picker for the next game (#232, spec #218 § „Nächstes Spiel setzen“, stories 50 and 53): off every
-// time the sheet opens, there only in a Selection mode with a wheel, and its value goes out with the game that is picked.
+// The switch „Veto erlauben“ in the picker for the next game (#232, spec #218 § „Nächstes Spiel setzen“, stories 50 and 53): as the mode has
+// it by default every time the sheet opens (#1049), there only while some Party has a Veto left, and its value goes out with the game that is picked.
 
 const halo: PoolGame = { id: 'g-halo', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], notes: null, price: null, storeUrl: null, archived: false }
 
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 
 // `eventNotes` and `eventName` are the Event page's context (#821): the picker reads them from it, not from props.
-async function mount({ eventNotes, eventName, ...props }: { open?: boolean, vetoSwitch?: boolean, pool?: PoolGame[], eventNotes?: Record<string, NotesDoc> | null, eventName?: string } = {}) {
+async function mount({ eventNotes, eventName, ...props }: { open?: boolean, vetoSwitch?: boolean, vetoByDefault?: boolean, pool?: PoolGame[], eventNotes?: Record<string, NotesDoc> | null, eventName?: string } = {}) {
   const { global } = eventNotesContext({ notes: eventNotes ?? null, ...(eventName === undefined ? {} : { eventName }) })
   page = await mountSuspended(NextGamePicker, { props: { open: true, pool: [halo], busy: false, ...props }, global })
   await flushPromises()
@@ -41,20 +41,26 @@ afterEach(() => {
 })
 
 describe('the Veto switch of the picker', () => {
-  it('is off by default, named „Vetos erlauben“ with the 60 seconds as its help', async () => {
+  it('is off by default, named „Veto erlauben“ with the 60 seconds as its help', async () => {
     await mount({ vetoSwitch: true })
 
     const toggle = vetoSwitch()!
     expect(toggle.getAttribute('aria-checked')).toBe('false')
-    expect(toggle.textContent).toContain('Vetos erlauben')
+    expect(toggle.textContent).toContain('Veto erlauben')
     expect(toggle.textContent).toContain('Die Parteien können das Spiel dann im Veto-Fenster ablehnen.')
   })
 
-  it('is absent without the switch prop, as under Host pick', async () => {
+  it('is absent without the switch prop, as when no Party has a Veto left', async () => {
     await mount()
 
     expect(vetoSwitch()).toBeNull()
-    expect(dialog()!.textContent).not.toContain('Vetos erlauben')
+    expect(dialog()!.textContent).not.toContain('Veto erlauben')
+  })
+
+  it('is on when the sheet opens with the Veto by default, as under Host pick (#1049)', async () => {
+    await mount({ vetoSwitch: true, vetoByDefault: true })
+
+    expect(vetoSwitch()!.getAttribute('aria-checked')).toBe('true')
   })
 
   it('shows "Setzen" as disabled (dashed, flat) until a game is chosen (F22)', async () => {

@@ -5,7 +5,7 @@ import { clockTick, revealTile, vetoStamp } from '~/utils/common/motion'
 import { clockText } from '~/utils/rounds/veto-bar'
 import { teamVar } from '~/utils/common/team-style'
 import type { BoardTeam } from '~~/shared/event'
-import type { WheelView } from '~~/shared/stage'
+import type { VetoView } from '~~/shared/stage'
 
 // The Veto window on the stage (#231, 02-components § VetoWindow, 04-motion § Veto window, reference App Spielrunde „Clip + Veto-Fenster“,
 // „Eigenes Veto versiegelt“, „Aufdecken“). It opens at the wheel's stop and runs until `vetoEndsAt`: the game it is about (for a game
@@ -15,7 +15,8 @@ import type { WheelView } from '~~/shared/stage'
 // viewer. At the end the page reads again (useInstantRefresh), and the tiles turn over, with a „VETO“ stamp on every Party that
 // vetoed (the Party, never the Player: nobody learns who cast it, #355), then the outcome says what happens to the game. A Party's tile after a reload shows the same, without the turning.
 const props = defineProps<{
-  wheel: WheelView
+  /** The Vetoes of the read (#816): the wheel's own, or under Host pick their own (#1049). */
+  vetoes: VetoView
   teams: readonly BoardTeam[]
   /** The server's time in epoch ms (useServerClock). */
   serverNow: () => number
@@ -23,7 +24,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-const vetoes = computed(() => props.wheel.vetoes)
+const vetoes = computed(() => props.vetoes)
 // The draw the window belongs to: the latest one of any kind (#232), a spin or a game the Host set; a set draw's window opens at once.
 const draw = computed(() => vetoes.value.draw)
 const { open, ended, secondsLeft, fraction } = useVetoClock(() => draw.value, props.serverNow)

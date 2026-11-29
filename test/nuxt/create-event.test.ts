@@ -11,13 +11,15 @@ const created = { slug: 'freitags-zocken-k7q2', inviteUrl: 'http://localhost/e/f
 /** What the stepper sends for settings when the Host leaves every default: a 3v3, linear, 10 Games, Host pick. */
 const DEFAULT_SETTINGS = {
   format: 'teams',
+  handicap: null,
   teamCount: 2,
   teamSize: 3,
   gameCount: 10,
   pointsTable: { preset: 'linear', values: [1, 0] },
   selectionMode: 'admin_pick',
   hiddenWheel: false,
-  vetoAllowance: null,
+  // Host pick sends its Veto allowance, 0 until the Host sets one (#1049).
+  vetoAllowance: 0,
   poolPreview: true,
 }
 

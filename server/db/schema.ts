@@ -99,7 +99,8 @@ export const events = pgTable('events', {
   name: text('name').notNull(),
   phase: eventPhase('phase').notNull(),
   // Event settings (#138, 1.3), set in the stepper. All null = not set up: only Events created before 1.3.
-  // `hiddenWheel` and `vetoAllowance` belong to the Lucky Wheel; with another Selection mode they are false and null.
+  // `hiddenWheel` belongs to the Lucky Wheel; with another Selection mode it is false. `vetoAllowance` belongs to both built modes (#816); a Host pick
+  // Event from before 0.28 has null, which settingsFromRow reads as 0.
   format: eventFormat('format'),
   teamCount: integer('team_count'),
   teamSize: integer('team_size'),
@@ -110,6 +111,9 @@ export const events = pgTable('events', {
   // Pool preview (#225): null only for Events not set up and rows the code before 0.6 wrote (storedPoolPreview reads it as on unless the wheel is hidden).
   poolPreview: boolean('pool_preview'),
   vetoAllowance: integer('veto_allowance'),
+  // 0049 (#817): the Handicap, each Party's own Veto allowance (index 0 = team 1), beside the common number in `vetoAllowance`. Null = off: every row from before 0.28,
+  // and what the previous deployment keeps writing (it does not know the column, ADR 0007); settingsFromRow fits a stored list to the team count.
+  handicap: jsonb('handicap').$type<number[]>(),
   // 0041 (#957): the instant the Host uncovered the Hidden wheel (the request's clock, ADR 0013); null while it is not uncovered. From then on the wheel reads as a
   // visible wheel for everyone (`wheelHidden` in shared/uncover.ts); `hiddenWheel` keeps the setting, so the Pool preview stays off.
   wheelUncoveredAt: timestamp('wheel_uncovered_at', { withTimezone: true }),

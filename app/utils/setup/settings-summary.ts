@@ -1,4 +1,4 @@
-import { hasWheel, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
+import { hasWheel, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
 // (verdeckt), 6 Spiele.“) and the key/value list under it (Format, Spiele, Auswahl, Vetos, Punkte, Pool, Termin).
@@ -41,6 +41,11 @@ export function pointsText(table: PointsTable, t: Translate): string {
   return t('stepper.summary.pointsValue', { preset: t(PRESET_NAME[table.preset]), values: table.values.join(' / ') })
 }
 
+/** „2 pro Partei“, or „Keine“ without Vetoes (#1049). */
+function vetoText(allowance: number, t: Translate): string {
+  return allowance === 0 ? t('stepper.summary.vetoNone') : t('stepper.summary.vetoValue', { n: allowance })
+}
+
 /** „4 Teams à 2, Glücksrad (verdeckt), 6 Spiele.“ */
 export function settingsSentence(settings: EventSettings, t: Translate): string {
   return t('stepper.summary.sentence', {
@@ -55,7 +60,7 @@ export interface SummaryRow { key: string, label: string, value: string, setting
 
 /**
  * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos
- * with the Lucky Wheel, Punkte, then Pool and Termin when the caller has them (Fertig only).
+ * in a Selection mode that knows them (#1049), Punkte, then Pool and Termin when the caller has them (Fertig only).
  */
 export function summaryRows(
   settings: EventSettings,
@@ -67,9 +72,12 @@ export function summaryRows(
     { key: 'games', label: t('stepper.summary.gamesLabel'), value: t('stepper.summary.games', { n: settings.gameCount }, settings.gameCount), settings: ['gameCount'] },
     { key: 'mode', label: t('stepper.summary.mode'), value: modeText(settings, t), settings: ['selectionMode', 'hiddenWheel', 'poolPreview'] },
   ]
-  // Only the Lucky Wheel has vetoes (#145). A viewer who may not know the number yet reads that it comes at the start (#453).
-  if (hasWheel(settings.selectionMode)) {
-    const value = extra.vetoHidden ? t('stepper.summary.vetoHidden') : t('stepper.summary.vetoValue', { n: settings.vetoAllowance })
+  // The Lucky Wheel and Host pick have Vetoes (#145, #1049), „Keine“ at 0. A viewer who may not know the number yet reads that it comes at the start (#453).
+  // Under a Handicap the row says that the Parties have different numbers and gives none (#1050); a viewer who may not know the numbers has no Handicap in the read.
+  if (knowsVetoes(settings.selectionMode)) {
+    const value = extra.vetoHidden
+      ? t('stepper.summary.vetoHidden')
+      : settings.handicap !== null ? t('stepper.summary.vetoHandicap') : vetoText(settings.vetoAllowance ?? 0, t)
     rows.push({ key: 'vetoes', label: t('stepper.summary.vetoes'), value, settings: ['vetoAllowance'] })
   }
   rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })

@@ -24,7 +24,7 @@ import {
 } from '../../shared/rounds'
 import { beforeFinish } from '../../shared/phase'
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
-import { playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
+import { partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
 import type { CoinRow } from './coin'
 import type { Db } from './db'
@@ -345,13 +345,13 @@ export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' |
 }
 
 /**
- * Each Party's Vetoes left (index 0 = team 1) counting these casts: the allowance and the Bonus Vetoes of the Event, less the casts given.
+ * Each Party's Vetoes left (index 0 = team 1) counting these casts: the Party's allowance (its own number under a Handicap, #817) and its Bonus Vetoes, less the casts given.
  * The Event read passes the casts a viewer may know (knownVetoRows), so no number gives a sealed Veto away; a writer asks `vetoesLeftOf`.
  * An Event that is not set up has no Parties. Parts: bonus.
  */
 export function vetoesLeftCounting(state: EventState<'bonus'>, casts: readonly Pick<VetoRow, 'team'>[]): number[] {
   const { settings } = state
-  return vetoesLeftByParty({ allowance: settings?.vetoAllowance ?? null, teamCount: settings?.teamCount ?? 0, bonusTeams: state.bonusTeams, castTeams: casts.map(cast => cast.team) })
+  return vetoesLeftByParty({ allowances: settings ? partyVetoAllowances(settings) : [], bonusTeams: state.bonusTeams, castTeams: casts.map(cast => cast.team) })
 }
 
 /** Each Party's Vetoes left from ALL casts, sealed ones too: the writer's truth. It is for writers; a read section never calls it (CODING_STANDARDS § Secrecy). Parts: vetoes, bonus. */
@@ -456,10 +456,11 @@ export function coinReason(state: EventState<'sessions' | 'toss'>, isHost: boole
 
 /**
  * What the floors of the Event's settings are read from (#147, #163, #197, #228, #231): the Players seated in each team, the Rounds started and the
- * most Vetoes any Party has cast. The floors themselves are `floorsAt` (shared/settings.ts), measured at the team count the caller has parsed. The
+ * Vetoes each Party has cast. The floors themselves are `floorsAt` (shared/settings.ts), measured at the team count the caller has parsed. The
  * Team size floor is the fullest team that remains (no Team size may push a Player out of their team), the Game count floor is the Rounds started, the
- * Veto allowance floor is the most Vetoes one Party has cast, counted from the casts on draws whose window has ended (windowEnded at `now`): a floor
- * that moved for a cast in a window still running would give a sealed Veto away to the Host (#231). Parts: members, rounds, vetoes.
+ * Veto allowance floor is the most Vetoes one Party has cast and a Handicap's floor for a team the Vetoes that Party has cast (#817), both counted from
+ * the casts on draws whose window has ended (windowEnded at `now`): a floor that moved for a cast in a window still running would give a sealed Veto
+ * away to the Host (#231). Parts: members, rounds, vetoes.
  */
 export function floorsOf(state: EventState<'members' | 'rounds' | 'vetoes'>): FloorFacts {
   const seats = seatsOf(state)
@@ -469,7 +470,7 @@ export function floorsOf(state: EventState<'members' | 'rounds' | 'vetoes'>): Fl
   return {
     playersPerTeam: playersPerTeam(seats, highest),
     roundsStarted: roundsStarted(roundRowsOf(state)),
-    vetoesSpent: Math.max(0, ...castPerTeam.values()),
+    vetoesCast: Array.from({ length: Math.max(0, ...castPerTeam.keys()) }, (_, index) => castPerTeam.get(index + 1) ?? 0),
   }
 }
 

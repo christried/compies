@@ -4,7 +4,7 @@ import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
 import { gameTaken, opensWindow, roundState, waitsForRespin } from '../../shared/rounds'
-import { hasWheel } from '../../shared/settings'
+import { knowsVetoes } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
@@ -57,16 +57,16 @@ async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeo
  * The Host sets the next game (#228): a Round with one `set` draw. A game that is in the Game pool and still left comes from the
  * pool and leaves it; any other library game comes from the library and never joins a pool. The Round is set at once, unless the
  * Host allowed a Veto (#232, „Veto erlauben“) and some Party has one left (opensWindow): then the draw carries a Veto window from
- * now, the Round gets no game until it settles (settleDue), and everyone sees the game from now on. A Veto allowed in a Selection
- * mode without a wheel is `no_wheel`. A Round that waits for a respin takes the game itself (#231). Refused with the reason of
- * setReason, `no_wheel`, or `unknown_game`; an Archived game answers as an absent one (#725).
+ * now, the Round gets no game until it settles (settleDue), and everyone sees the game from now on. Both the Lucky Wheel and Host pick
+ * take „Veto erlauben“ (#816); a Veto allowed in a Selection mode that knows no Vetoes is `no_vetoes`. A Round that waits for a respin takes
+ * the game itself (#231). Refused with the reason of setReason, `no_vetoes`, or `unknown_game`; an Archived game answers as an absent one (#725).
  */
 export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCore, gameId: string, vetoAllowed: boolean): Promise<{ roundId: string }> {
   const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
   const rejection = setReason(state, eventRow.hostId === user.id)
   if (rejection) throw apiError(rejection)
-  // The rules above refused an Event without settings. Host pick has no Vetoes (spec #218 § Vetoes).
-  if (vetoAllowed && !hasWheel(state.settings!.selectionMode)) throw apiError('no_wheel')
+  // The rules above refused an Event without settings.
+  if (vetoAllowed && !knowsVetoes(state.settings!.selectionMode)) throw apiError('no_vetoes')
   const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
   if (!game) throw apiError('unknown_game')
   const roundRows = roundRowsOf(state)

@@ -36,6 +36,7 @@ export default defineEventHandler(async (event): Promise<ArchiveView> => {
       selectionMode: events.selectionMode,
       hiddenWheel: events.hiddenWheel,
       vetoAllowance: events.vetoAllowance,
+      handicap: events.handicap,
       poolPreview: events.poolPreview,
       ceremonyShown: events.ceremonyShown,
       ceremonyStartsAt: events.ceremonyStartsAt,

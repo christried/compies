@@ -6,12 +6,15 @@ import { SMOKE_SHAPES, smokeNextEdge, smokeRate, smokeWindows } from '../../app/
 
 // The stage smoke's plan (#675, note 19-rauch-auf-der-buehne): which windows slow it down, the rate in them and the five shapes. A pure
 // function of the viewer's own Event read, as the sound cues are: no clock in it, so every device, a late joiner included, holds the same plan.
-type SmokeView = Pick<EventView, 'wheel' | 'coin' | 'ceremony'>
+type SmokeView = Pick<EventView, 'wheel' | 'vetoes' | 'coin' | 'ceremony'>
 
 const iso = (ms: number) => new Date(ms).toISOString()
 const T = Date.parse('2026-11-26T20:00:00.000Z')
 
-const none: SmokeView = { wheel: null, coin: null, ceremony: null }
+const none: SmokeView = { wheel: null, vetoes: null, coin: null, ceremony: null }
+
+/** The read of a Lucky Wheel Event: its Vetoes are the wheel's own, in `vetoes` too (#816). */
+const withWheel = (wheel: SmokeView['wheel']): SmokeView => ({ ...none, wheel, vetoes: wheel?.vetoes ?? null })
 
 function wheelView(spin: { spinStartAt: number, stopAt: number } | null, vetoEndsAt: number | null | 'no-draw'): SmokeView['wheel'] {
   return {
@@ -44,21 +47,21 @@ describe('smokeWindows', () => {
   })
 
   it('the Lucky Wheel slows the smoke from the spin start to 2.2 s after the stop', () => {
-    const view = { ...none, wheel: wheelView({ spinStartAt: T, stopAt: T + 5000 }, 'no-draw') }
+    const view = withWheel(wheelView({ spinStartAt: T, stopAt: T + 5000 }, 'no-draw'))
     expect(smokeWindows(view)).toEqual([{ from: T, to: T + 5000 + 2200 }])
   })
 
   it('a wheel without a spin has no window', () => {
-    expect(smokeWindows({ ...none, wheel: wheelView(null, 'no-draw') })).toEqual([])
+    expect(smokeWindows(withWheel(wheelView(null, 'no-draw')))).toEqual([])
   })
 
   it('the Veto reveal slows it from the end of the Veto window for 1.2 s', () => {
-    const view = { ...none, wheel: wheelView(null, T + 30_000) }
+    const view = withWheel(wheelView(null, T + 30_000))
     expect(smokeWindows(view)).toEqual([{ from: T + 30_000, to: T + 31_200 }])
   })
 
   it('a Veto window whose end is not known yet (a Member before the stop) has no window', () => {
-    expect(smokeWindows({ ...none, wheel: wheelView(null, null) })).toEqual([])
+    expect(smokeWindows(withWheel(wheelView(null, null)))).toEqual([])
   })
 
   it('the coin flip slows it from the toss to the landing', () => {
@@ -71,8 +74,13 @@ describe('smokeWindows', () => {
     expect(smokeWindows(view)).toEqual([{ from: T, to: T + 60_000 }])
   })
 
+  it('the Veto reveal of a set game under Host pick slows it too, without a wheel (#1049)', () => {
+    const vetoes = wheelView(null, T + 30_000)!.vetoes
+    expect(smokeWindows({ ...none, vetoes })).toEqual([{ from: T + 30_000, to: T + 31_200 }])
+  })
+
   it('a spin and its Veto reveal give two windows', () => {
-    const view = { ...none, wheel: wheelView({ spinStartAt: T, stopAt: T + 5000 }, T + 30_000) }
+    const view = withWheel(wheelView({ spinStartAt: T, stopAt: T + 5000 }, T + 30_000))
     expect(smokeWindows(view)).toEqual([{ from: T, to: T + 7200 }, { from: T + 30_000, to: T + 31_200 }])
   })
 })

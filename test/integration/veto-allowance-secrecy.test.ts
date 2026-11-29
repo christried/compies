@@ -76,7 +76,7 @@ describe('the Veto allowance is hidden until the Event starts (#453)', () => {
       seats: confirmed === 0 ? [] : [['one', 1], ['two', 2]],
       sessions,
       confirmed,
-      settings: { teamSize: 1, selectionMode: mode, vetoAllowance: mode === 'lucky_wheel' ? ALLOWANCE : null },
+      settings: { teamSize: 1, selectionMode: mode, vetoAllowance: ALLOWANCE },
     })
     return { ...made, hostCookie: made.host.cookie, one: made.players.one.cookie, fan: made.players.fan.cookie }
   }
@@ -148,11 +148,75 @@ describe('the Veto allowance is hidden until the Event starts (#453)', () => {
     await expectKnown(party, party.hostCookie)
   })
 
-  it('has no allowance to hide under Host pick, before and after the start', async () => {
+  it('hides the allowance under Host pick too, until the first Session starts (#816)', async () => {
     const party = await event({ mode: 'admin_pick' })
-    await expectKnown(party, party.one, null)
+    await expectHidden(party, party.one)
+    await expectKnown(party, party.hostCookie)
     await hostStartsSession(rig, party)
-    await expectKnown(party, party.one, null)
+    await expectKnown(party, party.one)
+  })
+
+  describe('with a Handicap (#817)', () => {
+    const hostSaves = (party: Party, settings: Record<string, unknown>) => send('PATCH', `/api/e/${party.slug}/settings`, party.hostCookie, { settings })
+
+    it('a Member gets no number before the first start: no team\'s number, and not that there is a Handicap', async () => {
+      const party = await event()
+      const without = await readEventText(rig, party.one, party.slug)
+
+      // Both teams at the number the sweep looks for, so a leak of either shows.
+      expect((await hostSaves(party, { vetoAllowance: 0, handicap: [ALLOWANCE, ALLOWANCE] })).status).toBe(200)
+
+      expect((await readEvent(rig, party.hostCookie, party.slug)).settings, 'the save landed').toMatchObject({ vetoAllowance: 0, handicap: [ALLOWANCE, ALLOWANCE] })
+      for (const cookie of [party.one, party.fan]) {
+        await expectHidden(party, cookie)
+        const text = await readEventText(rig, cookie, party.slug)
+        expect(text).not.toMatch(/"handicap":\s*\[/)
+        expect((asJson(text) as { settings: { handicap: unknown } }).settings.handicap).toBeNull()
+      }
+      expect(await readEventText(rig, party.one, party.slug), 'the same read as without a Handicap').toBe(without)
+    })
+
+    it('answers the Player the same whatever the teams\' numbers are', async () => {
+      const party = await event()
+      const first = await readEventText(rig, party.one, party.slug)
+      for (const handicap of [[0, 9], [9, 0], [1, 1], null]) {
+        expect((await hostSaves(party, { handicap })).status).toBe(200)
+        expect(await readEventText(rig, party.one, party.slug)).toBe(first)
+      }
+    })
+
+    it('shows every Member the teams\' numbers from the first start on', async () => {
+      const party = await event({ sessions: 2 })
+      expect((await hostSaves(party, { handicap: [2, 5] })).status).toBe(200)
+
+      await hostStartsSession(rig, party)
+
+      for (const cookie of [party.one, party.fan, party.hostCookie]) {
+        const view = await readEvent(rig, cookie, party.slug)
+        expect(view.settings).toMatchObject({ vetoAllowance: ALLOWANCE, handicap: [2, 5] })
+        expect(view.vetoAllowanceHidden).toBe(false)
+      }
+      expect((await readEvent(rig, party.one, party.slug)).wheel!.vetoes.left).toEqual([2, 5])
+    })
+
+    it('has no team\'s number in the feed, the room or a GET route a Player can read before the start', async () => {
+      const party = await event()
+      expect((await hostSaves(party, { vetoAllowance: 0, handicap: [ALLOWANCE, ALLOWANCE] })).status).toBe(200)
+
+      const feed = await readFeedText(rig, party.one, party.slug, 'limit=100')
+      expect(numbersIn(asJson(feed))).not.toContain(ALLOWANCE)
+      expect(feed).not.toContain('handicap')
+      const room = JSON.stringify(notifier.messages(party.eventId))
+      expect(numbersIn(asJson(room))).not.toContain(ALLOWANCE)
+      expect(room).not.toContain('handicap')
+      const sweep = await sweepGets(request, { viewers: [{ who: PLAYER, cookie: party.one }], event: { slug: party.slug, inviteToken: party.inviteToken }, games: [] })
+      expect(sweep.length).toBeGreaterThan(5)
+      for (const entry of sweep) {
+        if (entry.body === null) continue
+        expect(entry.body, `${entry.label} as ${entry.who}`).not.toMatch(/"handicap":\s*\[/)
+        if (entry.contentType?.includes('json')) expect(numbersIn(asJson(entry.body)), `${entry.label} as ${entry.who}`).not.toContain(ALLOWANCE)
+      }
+    })
   })
 
   it('has nothing to hide in an Event that is not set up', async () => {

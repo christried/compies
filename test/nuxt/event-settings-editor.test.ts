@@ -253,6 +253,24 @@ describe('the settings editor', () => {
     expect(shownToasts().map(toast => toast.text)).toContain('Gespeichert.')
   })
 
+  // The Handicap (#1050): in the settings each team shows its Team name, and the save sends each team's number.
+  it('names each team of the Handicap by its Team name and saves each team\'s number', async () => {
+    const teams: BoardTeam[] = [{ position: 1, name: 'Die Kekse' }, { position: 2, name: null }]
+    const { slug, patched } = setUp({ settings: { ...wheel, teamCount: 2 }, teams, pool: [kart] })
+    const page = await mountEditor(slug)
+    await goTo(page, 'Auswahlmodus')
+
+    await page.findAll('[role="switch"]').find(sw => sw.text().includes('Handicap'))!.trigger('click')
+    expect(page.findAll('[data-team-vetoes] [data-team-name]').map(name => name.text())).toEqual(['Die Kekse', 'Team Orange'])
+    await button(page, 'Vetos für Die Kekse: mehr').trigger('click')
+    await goTo(page, 'Spielepool')
+    await settle(page)
+    await cta(page).trigger('click')
+
+    await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
+    expect(patched).toHaveBeenCalledWith({ settings: { ...wheel, teamCount: 2, handicap: [3, 2] }, pool: [kart.id] })
+  })
+
   // The Event page shows the saved settings at once: the save refreshes the Event's read by its shared key, so the
   // page does not wait for its next 15 s poll (#174). The page's own summary is checked, not the editor's step.
   it('shows the saved settings on the Event page at once, without waiting for the poll', async () => {
@@ -314,7 +332,7 @@ describe('the settings editor', () => {
     it('keeps the Team size from going below the fullest team, and says why', async () => {
       const { slug } = setUp({
         settings: { ...defaultSettings(), teamSize: 4 },
-        floors: { teamSize: 4, vetoAllowance: 0, gameCount: 0 },
+        floors: { teamSize: 4, vetoAllowance: 0, handicap: [], gameCount: 0 },
         teams: [{ position: 1, name: null }, { position: 2, name: null }],
         members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 1), seated(SANNE, 'team', 1), seated(FOUR, 'team', 1)],
       })
@@ -329,7 +347,7 @@ describe('the settings editor', () => {
     })
 
     it('keeps the Veto allowance from going below the most Vetoes a Party has spent, and says why', async () => {
-      const { slug } = setUp({ settings: wheel, floors: { teamSize: 1, vetoAllowance: 2, gameCount: 0 } })
+      const { slug } = setUp({ settings: wheel, floors: { teamSize: 1, vetoAllowance: 2, handicap: [], gameCount: 0 } })
       const page = await mountEditor(slug)
       await goTo(page, 'Auswahlmodus')
 
@@ -340,7 +358,7 @@ describe('the settings editor', () => {
     })
 
     it('says one spent Veto in the singular (#268)', async () => {
-      const { slug } = setUp({ settings: { ...wheel, vetoAllowance: 1 }, floors: { teamSize: 1, vetoAllowance: 1, gameCount: 0 } })
+      const { slug } = setUp({ settings: { ...wheel, vetoAllowance: 1 }, floors: { teamSize: 1, vetoAllowance: 1, handicap: [], gameCount: 0 } })
       const page = await mountEditor(slug)
       await goTo(page, 'Auswahlmodus')
 
@@ -348,7 +366,7 @@ describe('the settings editor', () => {
     })
 
     it('keeps the Game count from going below the Rounds already started, and says why (#228)', async () => {
-      const { slug } = setUp({ settings: { ...defaultSettings(), gameCount: 4 }, floors: { teamSize: 1, vetoAllowance: 0, gameCount: 3 } })
+      const { slug } = setUp({ settings: { ...defaultSettings(), gameCount: 4 }, floors: { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 3 } })
       const page = await mountEditor(slug)
       await goTo(page, 'Anzahl Spiele')
 
@@ -362,7 +380,7 @@ describe('the settings editor', () => {
     })
 
     it('has the usual limits when nothing is spent yet', async () => {
-      const { slug } = setUp({ settings: { ...wheel, teamSize: 1 }, floors: { teamSize: 1, vetoAllowance: 0, gameCount: 0 } })
+      const { slug } = setUp({ settings: { ...wheel, teamSize: 1 }, floors: { teamSize: 1, vetoAllowance: 0, handicap: [], gameCount: 0 } })
       const page = await mountEditor(slug)
       expect(await tooltipOf(button(page, 'Spielende pro Team: weniger'))).toBe('Mindestens 1 pro Team.')
     })
@@ -375,7 +393,7 @@ describe('the settings editor', () => {
     it('shows the Team size floor the Event read gives, the fullest team, and says why', async () => {
       const { slug } = setUp({
         settings: four,
-        floors: { teamSize: 2, vetoAllowance: 0, gameCount: 0 },
+        floors: { teamSize: 2, vetoAllowance: 0, handicap: [], gameCount: 0 },
         teams: teamsOf4,
         members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 3), seated(SANNE, 'team', 3), seated(FOUR, 'stands')],
       })
@@ -517,7 +535,7 @@ describe('the settings editor', () => {
       await cta(page).trigger('click')
 
       await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
-      expect(patched.mock.calls[0]![0].settings).toEqual({ ...defaultSettings(), poolPreview: false })
+      expect(patched.mock.calls[0]![0].settings).toEqual({ ...defaultSettings(), vetoAllowance: 0, poolPreview: false })
     })
 
     it('lets the Game count change and shows no lock on that step', async () => {

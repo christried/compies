@@ -338,14 +338,12 @@ describe('Rounds', () => {
       expect(await errorOf(await putBackRound(game, drawn!.id))).toEqual({ status: 409, code: 'round_being_drawn' })
     })
 
-    it('refuses a Veto allowed under Host pick with 409 no_wheel (#232): Host pick has no Vetoes, the same set without it works', async () => {
+    it('takes a Veto allowed under Host pick (#816): without a Veto left the game is set at once, as without the switch', async () => {
       const game = await running()
-      const withVeto = (vetoAllowed: boolean) => send('POST', `/api/e/${game.slug}/rounds`, game.hostCookie, { gameId: game.halo.id, vetoAllowed })
+      const withVeto = send('POST', `/api/e/${game.slug}/rounds`, game.hostCookie, { gameId: game.halo.id, vetoAllowed: true })
 
-      expect(await errorOf(await withVeto(true))).toEqual({ status: 409, code: 'no_wheel' })
-      expect(await roundRows(game)).toEqual([])
-      expect(await drawRows()).toEqual([])
-      expect((await withVeto(false)).status).toBe(200)
+      expect((await withVeto).status).toBe(200)
+      expect(await drawRows()).toMatchObject([{ kind: 'set', vetoEndsAt: null, outcome: 'set' }])
     })
 
     it('writes and tells nothing when it refuses', async () => {
@@ -846,14 +844,17 @@ describe('Rounds', () => {
   // The stage sections (#256): each section returns all its fields in every case, so a section left out of the array
   // would show here as a missing key. The shape is asserted per field, not with toEqual, since the stage grows.
   describe('the stage sections of the Event read (#256)', () => {
-    const STAGE_KEYS = ['rounds', 'setGame', 'wheel', 'roundBeingDrawn', 'clip', 'countdown', 'coin', 'ceremony', 'ceremonyShown', 'bonusVetoes', 'results', 'standings', 'end'] as const
+    const STAGE_KEYS = ['rounds', 'setGame', 'wheel', 'vetoes', 'roundBeingDrawn', 'clip', 'countdown', 'coin', 'ceremony', 'ceremonyShown', 'bonusVetoes', 'results', 'standings', 'end'] as const
 
     it('gives every stage field to the Host of a Host pick Event, the null ones as null', async () => {
       const game = await running()
       const view = await read(game)
 
       for (const key of STAGE_KEYS) expect(view).toHaveProperty(key)
-      expect(view).toMatchObject({ wheel: null, clip: null, countdown: null, coin: null, ceremony: null, ceremonyShown: false, bonusVetoes: null })
+      expect(view).toMatchObject({ wheel: null, clip: null, countdown: null, coin: null, ceremony: null, ceremonyShown: false })
+      // Host pick knows Vetoes (#816): the Vetoes of the stage and the Bonus Vetoes, with an allowance of 0 here.
+      expect(view.vetoes).toMatchObject({ left: [0, 0], own: null, revealed: null, draw: null })
+      expect(view.bonusVetoes).toEqual({ granted: [0, 0], rejection: null })
     })
 
     it('gives the Host of a Lucky Wheel Event its wheel and the Bonus Vetoes', async () => {
