@@ -10,4 +10,5 @@ export const TEST_SETTINGS: Omit<EventSettings, 'poolPreview' | 'handicap' | 'lo
   selectionMode: 'admin_pick',
   hiddenWheel: false,
   vetoAllowance: null,
+  turnSeconds: null,
 }

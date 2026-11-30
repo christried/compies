@@ -53,8 +53,9 @@ const wheelColumns = {
   poolPreview: true,
   vetoAllowance: 2,
   handicap: null,
+  turnSeconds: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -364,6 +365,13 @@ describe('vetoesLeftOf and vetoReason', () => {
 
   it('has no Parties for an Event that is not set up', () => {
     expect(vetoesLeftOf(state({}, eventRow(noSettings)))).toEqual([])
+  })
+
+  it('counts none under Pick & Ban, not even a Bonus Veto granted before the mode changed to it (#664)', () => {
+    const pickBan = eventRow({ selectionMode: 'pick_ban', vetoAllowance: null })
+
+    expect(vetoesLeftOf(state({ bonus: [1, 2, 2] }, pickBan))).toEqual([0, 0])
+    expect(vetoReason(state({ bonus: [1, 2], rounds: [joined(drawn('rw'), { draw: windowDraw })] }, pickBan), 'a', windowDraw)).toBe('no_vetoes_left')
   })
 
   it('refuses a Host outside the teams and a Member on the Stands: not_a_player', () => {

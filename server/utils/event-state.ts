@@ -23,7 +23,7 @@ import {
 } from '../../shared/rounds'
 import { beforeFinish } from '../../shared/phase'
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
-import { partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
+import { eventKnowsVetoes, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
 import type { CoinRow } from './coin'
 import type { Db } from './db'
@@ -403,11 +403,13 @@ export function pickReason(state: EventState<'sessions' | 'members' | 'rounds' |
 /**
  * Each Party's Vetoes left (index 0 = team 1) counting these casts: the Party's allowance (its own number under a Handicap, #817) and its Bonus Vetoes, less the casts given.
  * The Event read passes the casts a viewer may know (knownVetoRows), so no number gives a sealed Veto away; a writer asks `vetoesLeftOf`.
- * An Event that is not set up has no Parties. Parts: bonus.
+ * An Event that is not set up has no Parties. In a Selection mode without Vetoes (Pick & Ban, #664) every Party has none: a Bonus Veto granted before
+ * the mode changed to it counts nothing, so no Veto window opens. Parts: bonus.
  */
 export function vetoesLeftCounting(state: EventState<'bonus'>, casts: readonly Pick<VetoRow, 'team'>[]): number[] {
   const { settings } = state
-  return vetoesLeftByParty({ allowances: settings ? partyVetoAllowances(settings) : [], bonusTeams: state.bonusTeams, castTeams: casts.map(cast => cast.team) })
+  const bonusTeams = eventKnowsVetoes(settings) ? state.bonusTeams : []
+  return vetoesLeftByParty({ allowances: settings ? partyVetoAllowances(settings) : [], bonusTeams, castTeams: casts.map(cast => cast.team) })
 }
 
 /** Each Party's Vetoes left from ALL casts, sealed ones too: the writer's truth. It is for writers; a read section never calls it (CODING_STANDARDS § Secrecy). Parts: vetoes, bonus. */

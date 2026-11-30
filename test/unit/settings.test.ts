@@ -23,7 +23,10 @@ import {
   knowsVetoes,
   isFlat,
   isLosersPick,
+  isPickBan,
   mergeSettings,
+  poolAlwaysShown,
+  TURN_SECONDS_DEFAULT,
   linearPoints,
   lockedWhenRunning,
   parseSettings,
@@ -158,6 +161,7 @@ describe('defaults and helpers', () => {
       vetoAllowance: null,
       handicap: null,
       poolPreview: true,
+      turnSeconds: null,
     })
     expect(GAME_COUNT_DEFAULT).toBe(10)
   })
@@ -285,7 +289,7 @@ describe('settingsFromRow', () => {
 
   it('any missing required column means not set up', () => {
     const full = { ...empty, format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false }
-    expect(settingsFromRow(full)).toEqual({ ...full, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true })
+    expect(settingsFromRow(full)).toEqual({ ...full, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, turnSeconds: null })
     expect(settingsFromRow({ ...full, gameCount: null })).toBeNull()
     expect(settingsFromRow({ ...full, pointsTable: null })).toBeNull()
   })
@@ -317,7 +321,7 @@ describe('settingsFromRow', () => {
   })
 
   it('keeps the wheel options of a Glücksrad Event', () => {
-    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, loserAdvantage: false, vetoAllowance: 4, handicap: null, poolPreview: false }
+    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, loserAdvantage: false, vetoAllowance: 4, handicap: null, poolPreview: false, turnSeconds: null }
     expect(settingsFromRow(row)).toEqual(row)
   })
 })
@@ -328,7 +332,7 @@ describe('parseSettings', () => {
       ok: true,
       settings: {
         format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
-        selectionMode: 'admin_pick', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true,
+        selectionMode: 'admin_pick', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, turnSeconds: null,
       },
     })
   })
@@ -403,7 +407,7 @@ describe('parseSettings', () => {
     })
 
     it('reads from a stored row as it was stored', () => {
-      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 1, handicap: null, poolPreview: true }
+      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 1, handicap: null, poolPreview: true, turnSeconds: null }
 
       expect(settingsFromRow(row)).toEqual(row)
     })
@@ -504,10 +508,6 @@ describe('parseSettings', () => {
     it('refuses a missing or unknown mode', () => {
       expect(errorOf(payload({ selectionMode: undefined }))).toBe('invalid_settings')
       expect(errorOf(payload({ selectionMode: 'bogus' }))).toBe('invalid_settings')
-    })
-
-    it.each(['pick_ban'])('refuses %s as not available yet', (selectionMode) => {
-      expect(errorOf(payload({ selectionMode }))).toBe('mode_unavailable')
     })
 
     it('Glücksrad defaults the veto allowance to max(3, Team size) and the wheel to visible', () => {
@@ -1438,6 +1438,175 @@ describe('Loser\'s Pick (#665)', () => {
 
     it('keeps the Selection mode fixed once the first Session has started, as every mode', () => {
       expect(checkSettingsChange(parsed(pick()), { selectionMode: 'lucky_wheel' }, { phase: 'running', floors: () => floors, roundBeingDrawn: false })).toEqual({ ok: false, error: 'setting_locked' })
+    })
+  })
+})
+
+describe('Pick & Ban (#664)', () => {
+  const floors: SettingsFloors = { teamSize: 1, vetoAllowance: 0, handicap: [0, 0], gameCount: 0 }
+  const pickBan = (overrides: Record<string, unknown> = {}) => payload({ selectionMode: 'pick_ban', ...overrides })
+  const parsed = (input: unknown) => {
+    const result = parseSettings(input)
+    if (!result.ok) throw new Error(result.error)
+    return result.settings
+  }
+  const check = (change: unknown, from: EventSettings, phase: Phase = 'poll') => checkSettingsChange(from, change, { phase, floors: () => floors, roundBeingDrawn: false })
+  const ffa = (teamCount: number) => ({ format: 'ffa', teamCount, teamSize: 1, pointsTable: { preset: 'linear', values: linearPoints(teamCount) } })
+
+  describe('the mode', () => {
+    it('is a Selection mode the rules accept, with no Vetoes, no wheel options and the Pool preview on', () => {
+      expect(parsed(pickBan())).toEqual({
+        format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
+        selectionMode: 'pick_ban', hiddenWheel: false, loserAdvantage: false, vetoAllowance: null, handicap: null, poolPreview: true, turnSeconds: 60,
+      })
+    })
+
+    it('works with 2 and with 8 Parties, in Teams and in free-for-all', () => {
+      expect(parsed(pickBan({ teamCount: 2, teamSize: 6, pointsTable: { preset: 'linear', values: [1, 0] } }))).toMatchObject({ format: 'teams', teamCount: 2, selectionMode: 'pick_ban' })
+      expect(parsed(pickBan({ teamCount: 8, teamSize: 3, pointsTable: { preset: 'linear', values: linearPoints(8) } }))).toMatchObject({ format: 'teams', teamCount: 8, selectionMode: 'pick_ban' })
+      expect(parsed(pickBan(ffa(2)))).toMatchObject({ format: 'ffa', teamCount: 2, selectionMode: 'pick_ban', vetoAllowance: null })
+      expect(parsed(pickBan(ffa(8)))).toMatchObject({ format: 'ffa', teamCount: 8, selectionMode: 'pick_ban', vetoAllowance: null })
+    })
+
+    it('stays „Bald verfügbar“ in the setup until its screens come (#1071)', () => {
+      expect(AVAILABLE_SELECTION_MODES).not.toContain('pick_ban')
+    })
+
+    it('spins no wheel and knows no Vetoes', () => {
+      expect(hasWheel('pick_ban')).toBe(false)
+      expect(hasWheelOptions('pick_ban')).toBe(false)
+      expect(knowsVetoes('pick_ban')).toBe(false)
+      expect(eventKnowsVetoes({ selectionMode: 'pick_ban' })).toBe(false)
+    })
+
+    it('is told by isPickBan, and no other mode is', () => {
+      expect(isPickBan({ selectionMode: 'pick_ban' })).toBe(true)
+      expect(isPickBan({ selectionMode: 'losers_pick' })).toBe(false)
+      expect(isPickBan({ selectionMode: 'admin_pick' })).toBe(false)
+      expect(isPickBan(null)).toBe(false)
+      expect(isPickBan(undefined)).toBe(false)
+    })
+  })
+
+  describe('the turn time', () => {
+    it('starts at 60 seconds when none is sent', () => {
+      expect(TURN_SECONDS_DEFAULT).toBe(60)
+      expect(parsed(pickBan()).turnSeconds).toBe(60)
+      expect(parsed(pickBan({ turnSeconds: null })).turnSeconds).toBe(60)
+    })
+
+    it('takes whole seconds from 15 to 180 in steps of 15', () => {
+      for (const turnSeconds of [15, 30, 45, 90, 165, 180]) expect(parsed(pickBan({ turnSeconds })).turnSeconds).toBe(turnSeconds)
+    })
+
+    it('refuses a time below 15, above 180 or off the step', () => {
+      for (const turnSeconds of [0, 14, 195, 20, 61, -15]) expect(errorOf(pickBan({ turnSeconds }))).toBe('turn_time_range')
+    })
+
+    it.each([7.5, '60', true])('refuses %j as its value', (turnSeconds) => {
+      expect(errorOf(pickBan({ turnSeconds }))).toBe('invalid_settings')
+    })
+
+    it('belongs to Pick & Ban alone: another mode has none, and a sent one is refused', () => {
+      for (const selectionMode of ['lucky_wheel', 'admin_pick', 'losers_pick']) {
+        expect(parsed(payload({ selectionMode })).turnSeconds).toBeNull()
+        expect(parsed(payload({ selectionMode, turnSeconds: null })).turnSeconds).toBeNull()
+        expect(errorOf(payload({ selectionMode, turnSeconds: 60 }))).toBe('turn_time_without_turns')
+      }
+      expect(defaultSettings().turnSeconds).toBeNull()
+    })
+
+    it('changes until the Finish, during a Running Session and while a game is being drawn', () => {
+      const current = parsed(pickBan())
+      expect(LOCKED_WHEN_RUNNING).not.toContain('turnSeconds')
+      expect(LOCKED_WHILE_DRAWN).not.toContain('turnSeconds')
+      expect(check({ turnSeconds: 120 }, current, 'running')).toEqual({ ok: true, settings: { ...current, turnSeconds: 120 } })
+      expect(checkSettingsChange(current, { turnSeconds: 15 }, { phase: 'running', floors: () => floors, roundBeingDrawn: true })).toMatchObject({ ok: true, settings: { turnSeconds: 15 } })
+      expect(check({ turnSeconds: 120 }, current, 'finished')).toEqual({ ok: false, error: 'wrong_phase' })
+      expect(changedKeys(current, { ...current, turnSeconds: 120 })).toEqual(['turnSeconds'])
+    })
+
+    it('stays when the Host changes something else', () => {
+      const current = parsed(pickBan({ turnSeconds: 90 }))
+      expect(check({ gameCount: 12 }, current, 'running')).toMatchObject({ ok: true, settings: { gameCount: 12, turnSeconds: 90, vetoAllowance: null } })
+    })
+
+    it('is dropped by a change to another mode, and a sent one is refused there', () => {
+      const current = parsed(pickBan({ turnSeconds: 90 }))
+      expect(check({ selectionMode: 'admin_pick' }, current)).toMatchObject({ ok: true, settings: { selectionMode: 'admin_pick', turnSeconds: null, vetoAllowance: 0 } })
+      expect(check({ selectionMode: 'lucky_wheel', turnSeconds: 90 }, current)).toEqual({ ok: false, error: 'turn_time_without_turns' })
+    })
+
+    it('starts at 60 after a change to the mode', () => {
+      expect(check({ selectionMode: 'pick_ban' }, parsed(payload()))).toMatchObject({ ok: true, settings: { selectionMode: 'pick_ban', turnSeconds: 60 } })
+      expect(check({ selectionMode: 'pick_ban', turnSeconds: 30 }, parsed(payload()))).toMatchObject({ ok: true, settings: { turnSeconds: 30 } })
+    })
+
+    describe('a stored row', () => {
+      const stored = parsed(pickBan({ turnSeconds: 90 }))
+
+      it('reads back as it was stored', () => {
+        expect(settingsFromRow(stored)).toEqual(stored)
+      })
+
+      it('reads a time that is not stored as 60 under Pick & Ban, and none under another mode', () => {
+        expect(settingsFromRow({ ...stored, turnSeconds: null })?.turnSeconds).toBe(60)
+        expect(settingsFromRow({ ...stored, turnSeconds: undefined })?.turnSeconds).toBe(60)
+        expect(settingsFromRow({ ...parsed(payload()), turnSeconds: 90 })?.turnSeconds).toBeNull()
+      })
+    })
+  })
+
+  describe('the Vetoes', () => {
+    it('refuses a sent Veto allowance and a sent Handicap', () => {
+      expect(errorOf(pickBan({ vetoAllowance: 0 }))).toBe('veto_allowance_without_vetoes')
+      expect(errorOf(pickBan({ vetoAllowance: 3 }))).toBe('veto_allowance_without_vetoes')
+      expect(errorOf(pickBan({ handicap: [1, 2] }))).toBe('veto_allowance_without_vetoes')
+      expect(errorOf(pickBan({ vetoAllowance: null, handicap: null }))).toBeNull()
+    })
+
+    it('drops the ones a change of mode carries over', () => {
+      const vetoes = parsed(payload({ selectionMode: 'lucky_wheel', vetoAllowance: 4, handicap: [2, 5] }))
+      expect(check({ selectionMode: 'pick_ban' }, vetoes)).toMatchObject({ ok: true, settings: { selectionMode: 'pick_ban', vetoAllowance: null, handicap: null } })
+      expect(check({ selectionMode: 'pick_ban', vetoAllowance: 2 }, vetoes)).toEqual({ ok: false, error: 'veto_allowance_without_vetoes' })
+    })
+
+    it('refuses one a change of an Event in the mode sends', () => {
+      expect(check({ vetoAllowance: 2 }, parsed(pickBan()), 'running')).toEqual({ ok: false, error: 'veto_allowance_without_vetoes' })
+      expect(check({ handicap: [1, 1] }, parsed(pickBan()), 'running')).toEqual({ ok: false, error: 'veto_allowance_without_vetoes' })
+    })
+
+    it('counts none in the pool hint, and hides nothing from a Member', () => {
+      expect(poolNeed({ gameCount: 10, teamCount: 2, selectionMode: 'pick_ban', vetoAllowance: null })).toEqual({ games: 10, vetoes: 0, bans: 0, extra: 1 })
+      expect(settingsForViewer(parsed(pickBan()), { isHost: false, phase: 'poll' })).toEqual({ settings: parsed(pickBan()), vetoAllowanceHidden: false })
+    })
+
+    it('reads none from a stored row that holds some', () => {
+      expect(settingsFromRow({ ...parsed(pickBan()), vetoAllowance: 3, handicap: [1, 2] })).toMatchObject({ vetoAllowance: null, handicap: null })
+    })
+  })
+
+  describe('the wheel options and the Pool preview', () => {
+    it('refuses a Hidden wheel and Loser\'s Advantage', () => {
+      expect(errorOf(pickBan({ hiddenWheel: true }))).toBe('wheel_options_without_wheel')
+      expect(errorOf(pickBan({ loserAdvantage: true }))).toBe('wheel_options_without_wheel')
+      expect(errorOf(pickBan({ hiddenWheel: false, loserAdvantage: false }))).toBeNull()
+    })
+
+    it('fixes the Pool preview to on', () => {
+      expect(poolAlwaysShown('pick_ban')).toBe(true)
+      expect(parsed(pickBan({ poolPreview: true })).poolPreview).toBe(true)
+      expect(errorOf(pickBan({ poolPreview: false }))).toBe('pool_preview_fixed')
+      expect(check({ poolPreview: false }, parsed(pickBan()))).toEqual({ ok: false, error: 'pool_preview_fixed' })
+    })
+
+    it('drops a Hidden wheel, Loser\'s Advantage and a Pool preview that was off, each carried over from the mode before', () => {
+      const hidden = parsed(payload({ selectionMode: 'lucky_wheel', hiddenWheel: true }))
+      const advantage = parsed(payload({ selectionMode: 'lucky_wheel', loserAdvantage: true }))
+      const quiet = parsed(payload({ poolPreview: false }))
+      expect(check({ selectionMode: 'pick_ban' }, hidden)).toMatchObject({ ok: true, settings: { hiddenWheel: false, poolPreview: true } })
+      expect(check({ selectionMode: 'pick_ban' }, advantage)).toMatchObject({ ok: true, settings: { loserAdvantage: false } })
+      expect(check({ selectionMode: 'pick_ban' }, quiet)).toMatchObject({ ok: true, settings: { poolPreview: true } })
     })
   })
 })

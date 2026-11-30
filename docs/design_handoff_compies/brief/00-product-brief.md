@@ -193,7 +193,7 @@ The **game board** is the heart of the lobby. All participants appear as **avata
 |---|---|---|
 | **Admin pick** | The Host picks every game directly. | – |
 | **Lucky Wheel** | The Host fills the wheel and spins it. The drawn game leaves the wheel, and the clip starts automatically. | ✅ |
-| **Pick & Ban** | First bans, then picks, alternating in a snake pattern, like map veto in Counter-Strike. **No time limit.** | – (bans replace vetoes) |
+| **Pick & Ban** | The Host starts one turn after the other: a ban turn or a pick turn. In a turn every party chooses one game at the same time, unseen, against a clock; the turn's end reveals all choices at once. | – (bans replace vetoes) |
 | **Loser's Pick** | The party in last place picks the next game from the pool. | ✅ |
 | **Lucky Wheel – Loser's Advantage** | Before each spin, the last-placed party bans one game from the wheel (no time limit). Then the Host spins. | ✅ |
 
@@ -238,14 +238,16 @@ The **game board** is the heart of the lobby. All participants appear as **avata
 - After the reveal, the activity feed shows who cast the veto.
 
 ### Pick & Ban in detail
-- **Who starts is decided by an animated coin flip.** One side of the coin shows **Compibert's funny head** ("Kopf"), the other his **tail / rear end** ("Schwanz").
-- **Number of bans per party = number of members.** In free-for-all that's 1 ban per person.
-- **Ban order follows a snake pattern:** party A 1 ban, party B 2 bans, A 2 bans, B 2 bans … until all bans are used. With more than 2 parties, the snake goes back and forth: A, B, C, C, B, A, A, B, C …
-- **Then picks** in the same pattern until the Game count is reached. The party that did **not** start the bans starts the picks.
-- **Pick order = play order.**
-- **No time limit.** The Host is responsible for keeping things moving.
-- In a team, any member can ban or pick for the team (first to confirm wins; hold-to-confirm button).
-- The clip plays at the start of the round in which the game is played.
+(Spec #1066, Release 0.31; it replaces the earlier coin flip and snake order.)
+- Any number of parties, in teams and in free-for-all. **No vetoes, no bonus vetoes, no handicap**, no hidden wheel and no Loser's Advantage. The pool preview is always on: every member sees the Game pool.
+- **The Host starts every turn**, while a session runs: a **ban turn** or a **pick turn**, one at a time, never one by itself. Between the turns people can talk.
+- **Turn time** ("Zeit pro Zug"): 15 to 180 seconds in steps of 15, 60 by default. The Host can change it until the Finish; a running turn keeps its end.
+- **In a turn every party chooses one open game at the same time**, by holding its button. In a team, the first member to finish the hold chooses for the team, for good. Before the reveal only the person who chose sees the choice; their team sees only that it has chosen; nobody else learns anything.
+- The turn ends when every party with a player has chosen or the time is up. **All choices are revealed at once**, each with its party. A game chosen by several parties counts once.
+- **A banned game leaves the Game pool for good. A picked game waits to be played**; the Host chooses which waiting pick is played next. If a pick turn brings more new games than there are places left, a small wheel draws which are taken.
+- A ban turn needs at least one more open game than there are parties with a player. The Host can cancel a running turn; one that the end of a session or the Finish interrupts is discarded.
+- A waiting pick starts with its clip and no veto window. The Host can take a waiting pick out of the Event ("Herausnehmen").
+- After a tie, "Letztes Spiel" is drawn by the Lucky Wheel from the open and the waiting games.
 
 ### Loser's Pick in detail
 - The **first game** is decided by the wheel.
@@ -426,9 +428,9 @@ For every game, this loop runs:
 **Achtung:** Leg genug Spiele aufs Rad. Alles, was ausgelost wird, fliegt runter, auch per Veto abgelehnte Spiele. Wird es knapp, warnt dich die App, die anderen merken nichts davon.
 
 ### Auswahlmodus: Pick & Ban
-**So läuft's:** Wie das Map-Veto in Counter-Strike. Ein Münzwurf (Compibert-Kopf oder Compibert-Schwanz) entscheidet, wer anfängt. Jede Partei bekommt so viele Bans, wie sie Mitglieder hat. Gebannt wird abwechselnd: A bannt 1, B bannt 2, A bannt 2 und so weiter, bis alle Bans weg sind. Danach wird nach demselben Muster gepickt. Mit dem Picken beginnt die Partei, die nicht mit dem Bannen angefangen hat. Die Reihenfolge der Picks ist die Spielreihenfolge.
+**So läuft's:** Ihr bestimmt die Spiele gemeinsam. Du als Host startest Zug für Zug ein Bannen oder ein Picken. In jedem Zug wählt jede Partei gleichzeitig und geheim ein Spiel aus dem Pool, bis die Zeit pro Zug abläuft. Dann wird alles auf einmal aufgedeckt. Gebannte Spiele fliegen aus dem Pool, gepickte warten darauf, gespielt zu werden. Welches als Nächstes drankommt, bestimmst du.
 **Gut für:** Taktische Abende, bei denen jede Partei mitbestimmen will.
-**Achtung:** Es läuft keine Uhr. Du sorgst dafür, dass es vorangeht. Der Pool muss mindestens so groß sein wie alle Bans plus die Anzahl Spiele.
+**Achtung:** Es gibt keine Vetos. Leg genug Spiele in den Pool: Bans nehmen Spiele für immer heraus.
 
 ### Auswahlmodus: Loser's Pick
 **So läuft's:** Das erste Spiel bestimmt das Glücksrad. Danach darf immer die Partei auf dem letzten Platz das nächste Spiel aussuchen. Die anderen können innerhalb von 60 Sekunden ein Veto einlegen, dann muss neu gewählt werden. Teilen sich mehrere den letzten Platz, entscheidet das Glücksrad.

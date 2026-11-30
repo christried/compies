@@ -2185,7 +2185,7 @@
     "notPickingFfa": "Gerade sucht jemand anderes aus.",
     "gameNotInPool": "Dieses Spiel ist nicht mehr im Pool.",
     "ownPick": "Gegen die eigene Wahl gibt es kein Veto.",
-    "poolPreviewFixed": "Bei Loser’s Pick sehen alle den Pool.",
+    "poolPreviewFixed": "In diesem Auswahlmodus sehen alle den Pool.",
     "noLoserAdvantage": "Dieses Event läuft ohne Loser’s Advantage.",
     "respinWaiting": "Vor dem neuen Dreh nach einem Veto gibt es keinen Ban.",
     "resultAwaited": "Erst muss das Ergebnis des laufenden Spiels eingetragen sein.",
@@ -2257,6 +2257,7 @@
     "pointsInvalid": "Die Punktetabelle passt nicht zur Anzahl der Teams.",
     "modeUnavailable": "Diesen Auswahlmodus gibt es noch nicht.",
     "vetoAllowanceRange": "Vetos: zwischen 0 und 9.",
+    "turnTimeRange": "Zeit pro Zug: 15 bis 180 Sekunden, in Schritten von 15.",
     "lastAccount": "Das letzte verknüpfte Konto kannst du nicht trennen.",
     "generic": "Da ist was schiefgelaufen. Fehler-ID: {id}"
   },

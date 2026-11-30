@@ -23,6 +23,8 @@ const DEFAULT_SETTINGS = {
   // Host pick sends its Veto allowance, 0 until the Host sets one (#1049).
   vetoAllowance: 0,
   poolPreview: true,
+  // Only Pick & Ban has a turn time (#664): every other mode sends none.
+  turnSeconds: null,
 }
 
 type Page = VueWrapper
