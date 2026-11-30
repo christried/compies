@@ -22,7 +22,7 @@ const spin = (fields: Partial<SpinView> = {}): SpinView => ({
   roundId: 'r1', drawId: 'd1', spinStartAt: iso(STOP - 6000), stopAt: iso(STOP), slices: 4, resultIndex: 0, resultOffset: 0.5,
   labels: null, game: halo, current: true, ...fields,
 })
-const windowOf = (fields: Partial<VetoDrawView> = {}): VetoDrawView => ({ drawId: 'd1', kind: 'spin', stopAt: iso(STOP), vetoEndsAt: iso(END), game: halo, ...fields })
+const windowOf = (fields: Partial<VetoDrawView> = {}): VetoDrawView => ({ drawId: 'd1', kind: 'spin', team: null, stopAt: iso(STOP), vetoEndsAt: iso(END), game: halo, ...fields })
 /** The wheel with the Veto window of the latest draw (a spin's by default), or none (`null`: the latest draw has no window). */
 const wheelOf = (vetoes: Omit<VetoView, 'draw'>, draw: Partial<VetoDrawView> | null = {}): WheelView => ({ count: 3, slices: null, spin: spin(), vetoes: { ...vetoes, draw: draw && windowOf(draw) } })
 
@@ -199,10 +199,24 @@ describe('the Veto window', () => {
 
   it('says a vetoed pick is chosen anew: nothing was spun, so nothing flies off the wheel (#665)', async () => {
     serverMs = END + 100
-    await mount(wheelOf({ left: [1, 2], own: { team: 1, cast: true, rejection: 'veto_window_closed' }, revealed: [{ team: 1 }] }, { kind: 'pick' }))
+    await mount(wheelOf({ left: [1, 2], own: { team: 1, cast: true, rejection: 'veto_window_closed' }, revealed: [{ team: 1 }] }, { kind: 'pick', team: 2 }))
 
-    expect(text()).toContain('Veto von Team Rot. Halo fliegt raus, es wird neu gewählt.')
+    // The same Party picks again (#1064): the line names it.
+    expect(text()).toContain('Veto von Team Rot. Halo fliegt raus, Team Orange suchen neu aus.')
     expect(text()).not.toContain('neu gedreht')
+  })
+
+  // The line under the game of a pick (#1064, 24-aufholjagd § VetoWindow): the Party that picked, never the Player.
+  it('says which Party picked the game while the window runs', async () => {
+    await mount(wheelOf({ left: [1, 2], own: null, revealed: null }, { kind: 'pick', team: 2 }))
+
+    expect(text()).toContain('Team Orange haben gewählt')
+  })
+
+  it('has no such line for a spin or a set', async () => {
+    await mount(wheelOf({ left: [1, 2], own: null, revealed: null }, { kind: 'set' }))
+
+    expect(text()).not.toContain('gewählt')
   })
 
   it('says a set game is played when nobody vetoed it (#232)', async () => {

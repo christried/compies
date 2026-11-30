@@ -4,7 +4,7 @@ import {
   GAME_COUNT_DEFAULT,
   LOCKED_WHEN_RUNNING,
   LOCKED_WHILE_DRAWN,
-  PLAYABLE_SELECTION_MODES,
+  AVAILABLE_SELECTION_MODES,
   TEAM_COUNT_MAX,
   TEAM_COUNT_MIN,
   changedKeys,
@@ -1366,7 +1366,7 @@ describe('Loser\'s Pick (#665)', () => {
   describe('the mode', () => {
     it('is a Selection mode the rules accept', () => {
       expect(parsed(pick())).toMatchObject({ selectionMode: 'losers_pick', hiddenWheel: false, loserAdvantage: false, poolPreview: true })
-      expect([...PLAYABLE_SELECTION_MODES]).toEqual(['lucky_wheel', 'admin_pick', 'losers_pick'])
+      expect([...AVAILABLE_SELECTION_MODES]).toEqual(['lucky_wheel', 'admin_pick', 'losers_pick'])
     })
 
     it('spins a wheel, without the Lucky Wheel\'s options', () => {

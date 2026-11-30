@@ -98,19 +98,20 @@ describe('the Selection mode step', () => {
     expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
-  it('locks Pick & Ban and Loser’s Pick as „Bald verfügbar“', async () => {
+  // Loser's Pick is open since #1064 (spec #1060 story 22); Pick & Ban stays „Bald verfügbar“.
+  it('locks Pick & Ban alone as „Bald verfügbar“', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
-    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', 'true'])
-    expect(radios(page).slice(2).every(radio => radio.text().includes('Bald verfügbar'))).toBe(true)
+    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', undefined])
+    expect(radios(page)[2]!.text()).toContain('Bald verfügbar')
+    expect(radios(page)[3]!.text()).not.toContain('Bald verfügbar')
 
     await radios(page)[2]!.trigger('click')
-    await radios(page)[3]!.trigger('click')
     expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
-  it('skips the locked modes with the arrow keys', async () => {
+  it('skips the locked mode with the arrow keys', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
@@ -118,7 +119,78 @@ describe('the Selection mode step', () => {
     expect(checked(page)).toEqual(['false', 'true', 'false', 'false'])
 
     await radios(page)[1]!.trigger('keydown', { key: 'ArrowDown' })
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['false', 'false', 'false', 'true'])
+  })
+
+  // Loser's Pick (#1064, spec #1060 stories 22 to 24 and 39): the Game pool is open to every Member, so „Pool vorher zeigen“ is on and locked and
+  // „Pseudo-Games“ is not offered, each with its reason; the Vetoes start as the Glücksrad's.
+  describe('Loser’s Pick', () => {
+    async function toLoserPick(page: Page) {
+      await toModeStep(page)
+      await radios(page)[3]!.trigger('click')
+    }
+
+    it('opens the card and chooses it', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(checked(page)).toEqual(['false', 'false', 'false', 'true'])
+    })
+
+    it('keeps „Pool vorher zeigen“ on and locked, with the reason', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(previewSwitch(page)!.attributes('aria-checked')).toBe('true')
+      expect(previewSwitch(page)!.attributes('aria-disabled')).toBe('true')
+      expect(previewSwitch(page)!.text()).toContain('Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.')
+      await previewSwitch(page)!.trigger('click')
+      expect(previewSwitch(page)!.attributes('aria-checked')).toBe('true')
+    })
+
+    it('offers no „Pseudo-Games“ and no „Loser’s Advantage“, and says why', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(switchOf(page, 'Pseudo-Games')).toBeUndefined()
+      expect(switchOf(page, 'Loser’s Advantage')).toBeUndefined()
+      expect(page.text()).toContain('Pseudo-Games gibt es bei Loser’s Pick nicht: Wer aussucht, muss die echten Spiele sehen.')
+    })
+
+    it('starts the Vetoes as the Glücksrad does', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('3')
+    })
+
+    it('sends the mode with the Pool preview on, even after the Host turned it off for another mode, and without the wheel’s options', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+      await hideSwitch(page).trigger('click')
+      await radios(page)[3]!.trigger('click')
+      await toLastStep(page)
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'losers_pick', poolPreview: true, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 3 }) }))
+      expect(page.text()).toContain('Loser’s Pick')
+    })
+
+    it('explains the mode in the info column, without „letzten Platz“', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      const aside = page.get('aside[aria-label="Erklärung"]').text()
+      expect(aside).toContain('Loser’s Pick')
+      expect(aside).toContain('Das erste Spiel bestimmt das Glücksrad.')
+      expect(aside).toContain('Danach sucht die Partei, die hinten liegt, das nächste Spiel aus dem Spielepool aus')
+      expect(aside).not.toContain('letzten Platz')
+      expect(aside).not.toContain('Pseudo-Games')
+    })
   })
 
   // The locked modes carry „Bald verfügbar“ on their cards; the note that explained them is gone (#174).

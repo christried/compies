@@ -95,10 +95,12 @@ export interface VetoView {
  * as the game is (null for a Member before it; the Host's always).
  * `game` is the drawn or set game's card: the Host's always, everybody else's from `stopAt` on; a set draw reveals only that game
  * (Hidden wheel, story 54).
+ * `team` is the Party that picked a `pick` (Loser's Pick, #1064: its block on the stage says who picked, never the Player, story 37); null for a spin and a set.
  */
 export interface VetoDrawView {
   drawId: string
   kind: DrawKind
+  team: number | null
   stopAt: string
   vetoEndsAt: string | null
   game: RoundGame | null

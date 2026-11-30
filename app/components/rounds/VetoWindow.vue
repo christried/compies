@@ -70,9 +70,12 @@ const outcome = computed(() => {
   const game = draw.value?.game?.name ?? ''
   if (!vetoed.value) return t('veto.outcomeSet', { game })
   const list = joinNames(revealed.value.map(entry => nameOf(entry.team)))
-  // A vetoed spin flies off the wheel and the wheel spins again; a vetoed set game is chosen anew (#232), and so is a vetoed pick (#665).
+  // A vetoed spin flies off the wheel and the wheel spins again; a vetoed set game is chosen anew (#232), and a vetoed pick by the same Party (#665, #1064).
+  if (picker.value !== null) return t(ffa.value ? 'veto.outcomeVetoPickFfa' : 'veto.outcomeVetoPick', { list, game, party: nameOf(picker.value) })
   return t(draw.value && stopsAtCommit(draw.value.kind) ? 'veto.outcomeVetoSet' : 'veto.outcomeVeto', { list, game })
 })
+/** The Party that picked the game under Loser's Pick (#1064): the window's line under the game names it, never the Player (story 37). */
+const picker = computed(() => (draw.value?.kind === 'pick' ? draw.value.team : null))
 
 // The tiles turn over when the reveal arrives while the page is open, not when a reload shows a window that ended long ago.
 const turning = useTemplateRef<HTMLElement[]>('tile')
@@ -109,6 +112,12 @@ watch(revealed, (now, before) => {
       :game="draw.game"
       layout="row"
     />
+    <p
+      v-if="picker !== null"
+      class="m-0 text-[14px] font-bold text-ink-2"
+    >
+      {{ t(ffa ? 'veto.pickedFfa' : 'veto.picked', { party: nameOf(picker) }) }}
+    </p>
 
     <div
       v-if="open || revealing"

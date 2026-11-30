@@ -47,13 +47,8 @@ export const VETO_ALLOWANCE_MAX = 9
 export const POINTS_MAX = 99
 /** Formats the rules accept; the others are „Bald verfügbar“. */
 export const AVAILABLE_FORMATS: readonly Format[] = ['teams', 'ffa']
-/** The Selection modes the rules accept (parseSettings): the built ones. Loser's Pick is one since #665. */
-export const PLAYABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick']
-/**
- * The Selection modes the setup offers; the others show as „Bald verfügbar“ there. Loser's Pick is playable (the rules and the server, #665) and
- * joins this list with its setup (#1064), which then needs one list only: until then the stepper keeps its card locked.
- */
-export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick']
+/** The Selection modes the rules accept (parseSettings) and the setup offers; the others are „Bald verfügbar“. Loser's Pick is one since #665 and #1064. */
+export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick']
 
 /** An Event's settings once set up (all-null columns = not set up → `null` everywhere in code). */
 export interface EventSettings {
@@ -358,7 +353,7 @@ export function parseSettings(input: unknown): Parsed {
   }
 
   if (!oneOf(SELECTION_MODES, selectionMode)) return fail('invalid_settings')
-  if (!oneOf(PLAYABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
+  if (!oneOf(AVAILABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
 
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, loserAdvantage, vetoAllowance, poolPreview } = input

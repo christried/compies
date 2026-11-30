@@ -178,7 +178,7 @@ describe('the backdrop behind the clip (#587)', () => {
         left: [1, 1],
         own: { team: 1, cast: false, rejection: null },
         revealed: null,
-        draw: { drawId: 'd1', kind: 'spin', stopAt: new Date(now - 1000).toISOString(), vetoEndsAt: new Date(now + 60_000).toISOString(), game: halo },
+        draw: { drawId: 'd1', kind: 'spin', team: null, stopAt: new Date(now - 1000).toISOString(), vetoEndsAt: new Date(now + 60_000).toISOString(), game: halo },
       },
     }
   }

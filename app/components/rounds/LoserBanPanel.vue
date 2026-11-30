@@ -190,39 +190,12 @@ async function passTurn() {
         :data-party="party.team"
         class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-line bg-paper-2 p-3"
       >
-        <template v-if="party.state === 'open'">
-          <PartyMark
-            :face="faceOf(party.team)"
-            :size="36"
-            :picture="36"
-          />
-          <div
-            v-if="!ffa"
-            aria-hidden="true"
-            class="flex"
-          >
-            <UserAvatar
-              v-for="player in playersOf(party.team)"
-              :key="player.id"
-              class="-mr-1.5"
-              :name="player.name"
-              :image="player.image"
-              :team="party.team"
-              :size="36"
-            />
-          </div>
-          <span class="flex min-w-[140px] flex-1 items-center gap-2 pl-2 text-[14px] font-extrabold">
-            {{ thinking(party.team) }}
-            <span
-              aria-hidden="true"
-              class="inline-flex gap-1"
-            >
-              <span class="size-[7px] rounded-pill bg-ink" />
-              <span class="size-[7px] rounded-pill bg-ink opacity-60" />
-              <span class="size-[7px] rounded-pill bg-ink opacity-30" />
-            </span>
-          </span>
-        </template>
+        <CatchupThinking
+          v-if="party.state === 'open'"
+          :team="party.team"
+          :members="members"
+          :teams="teams"
+        />
         <template v-else>
           <img
             v-if="party.game && coverOf(party.game.id)"

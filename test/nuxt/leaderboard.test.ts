@@ -19,7 +19,7 @@ const three = named(['Wilde Gurken', 'Die Füchse', null])
 const end = (played: number, gameCount = 6): EndView => ({ played, gameCount, complete: played >= gameCount, tie: null, decided: false, finish: null, lastGame: null })
 const standing = (team: number, rank: number, points: number): StandingView => ({ team, rank, points })
 
-type Props = { standings?: StandingView[], end?: EndView, teams?: BoardTeam[], framed?: boolean, celebrate?: boolean, news?: StandingsNews | null, hold?: boolean, labelledBy?: string, catchup?: Partial<Record<number, 'bans' | 'banned'>> }
+type Props = { standings?: StandingView[], end?: EndView, teams?: BoardTeam[], framed?: boolean, celebrate?: boolean, news?: StandingsNews | null, hold?: boolean, labelledBy?: string, catchup?: Partial<Record<number, 'bans' | 'banned' | 'picks'>> }
 let page: VueWrapper | undefined
 
 async function mount(props: Props = {}) {
@@ -52,6 +52,14 @@ describe('the Standings', () => {
 
       expect(rows()[1]!.get('[data-catchup]').text()).toBe('Hat gebannt')
       expect(rows()[2]!.get('[data-catchup]').text()).toBe('Bannt')
+    })
+
+    // Loser's Pick (#1064, 24-aufholjagd E3): the Party that picks.
+    it('says „Sucht aus“ after the name of the Party that picks', async () => {
+      await mount({ catchup: { 3: 'picks' } })
+
+      expect(page!.findAll('[data-catchup]').map(pill => pill.text())).toEqual(['Sucht aus'])
+      expect(rows()[2]!.get('[data-catchup]').text()).toBe('Sucht aus')
     })
 
     it('has no pill without a turn', async () => {

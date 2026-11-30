@@ -196,7 +196,7 @@ describe('the Veto window on the Event page', () => {
   /** A window whose stop was 2 s ago (so its opening is skipped), ending in 38 s, over a Clip of 10 s: every other cue is 8 s ahead or more. */
   function windowOf(kind: 'spin' | 'set' = 'spin', endsIn = 38_000) {
     const now = Date.now()
-    const draw: VetoDrawView = { drawId: 'd1', kind, stopAt: iso(now - 2000), vetoEndsAt: iso(now + endsIn), game: kart }
+    const draw: VetoDrawView = { drawId: 'd1', kind, team: null, stopAt: iso(now - 2000), vetoEndsAt: iso(now + endsIn), game: kart }
     const clip: ClipView = { drawId: 'd1', startAt: iso(now - 2000), endsAt: iso(now + 8000), game: kart }
     return { draw, clip, plan: vetoCuePlan({ draw, clip, reducedMotion: reducedMotion() }) }
   }

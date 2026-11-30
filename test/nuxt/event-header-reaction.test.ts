@@ -74,7 +74,7 @@ const wheelWith = (vetoes: Partial<VetoView>, spin: WheelView['spin'] = null): W
   vetoes: { left: [2, 2], own: null, revealed: null, draw: null, ...vetoes },
 })
 /** A window that ended `endedAgo` ms ago; `revealed` is what its read carries. */
-const windowEnded = (endedAgo: number): VetoDrawView => ({ drawId: 'd1', kind: 'spin', stopAt: iso(Date.now() - endedAgo - 40_000), vetoEndsAt: iso(Date.now() - endedAgo), game: kart })
+const windowEnded = (endedAgo: number): VetoDrawView => ({ drawId: 'd1', kind: 'spin', team: null, stopAt: iso(Date.now() - endedAgo - 40_000), vetoEndsAt: iso(Date.now() - endedAgo), game: kart })
 
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 let slug = ''

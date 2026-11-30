@@ -1,7 +1,7 @@
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, poolAlwaysShown, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -108,8 +108,10 @@ export function withFormat(draft: EventDraft, format: Format, teamSize: number =
  * The Pool preview is the Host's choice, except under a Hidden wheel, where it is always off (#225).
  */
 export function settingsOf(draft: EventDraft): EventSettings {
-  // Loser's Advantage (#1063) is an option of the Lucky Wheel like the Hidden wheel: kept in the draft while Host-Wahl is chosen, sent off there.
-  if (!hasWheelOptions(draft.settings.selectionMode)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.poolPreview }
+  // Loser's Advantage (#1063) is an option of the Lucky Wheel like the Hidden wheel: kept in the draft while another mode is chosen, sent off there.
+  // Loser's Pick sends the Pool preview on whatever the draft keeps for the other modes (#1064, `poolAlwaysShown`): the server refuses it off.
+  const mode = draft.settings.selectionMode
+  if (!hasWheelOptions(mode)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: poolAlwaysShown(mode) || draft.poolPreview }
   return { ...draft.settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }
 }
 
