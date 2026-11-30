@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, Check, Gamepad2, Hourglass, Info, Lock, Play } from '@lucide/vue'
+import { Archive, Check, Gamepad2, Hourglass, Lock, Play } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { leaveInPlace, CARD_REFLOW_CLASS, unwatched } from '~/utils/common/motion'
@@ -156,19 +156,12 @@ const played = computed(() => [
       </div>
     </div>
 
-    <p
+    <NoticeBanner
       v-if="overNote"
       data-over
-      role="status"
-      class="m-0 flex items-start gap-2.5 rounded-[14px] border-2 border-line bg-paper-2 px-3.5 py-3 text-[14px] font-bold text-pretty"
     >
-      <AppIcon
-        :icon="Info"
-        :size="17"
-        class="mt-px flex-none"
-      />
       {{ overNote }}
-    </p>
+    </NoticeBanner>
 
     <p
       v-if="items.length === 0"

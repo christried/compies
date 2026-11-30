@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, TriangleAlert, X } from '@lucide/vue'
+import { Plus, X } from '@lucide/vue'
 import { suitabilityLabel } from '~/utils/library/suitability'
 import { addPoolGame, settingsOf, togglePoolGame, wheelPoolSize, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { NO_FILTERS, eventPreset, filterGames, suitabilitiesOf, type GameFilters, type GameView, type PoolGame } from '~~/shared/game'
@@ -116,33 +116,30 @@ function onUseExisting(game: GameView) {
       :warning="liveWarning"
     />
     <!-- 25-pick-und-ban § PoolStep (G3): the pool's number against the Game count, a bar and the line that says it does not block. -->
-    <div
+    <NoticeBanner
       v-if="pickBanShort"
-      role="status"
-      class="flex flex-col gap-2.5 rounded-[14px] border-2 border-line bg-warning px-4 py-3.5 text-on-warning"
+      tone="warning"
     >
-      <p class="m-0 flex flex-wrap items-baseline gap-2">
-        <b class="font-num text-[30px] leading-none">{{ onWheel }}</b>
-        <span class="text-[15px] font-extrabold">{{ t('stepper.pool.pickBanCount', { games: gameCount }, onWheel) }}</span>
-      </p>
-      <div
-        aria-hidden="true"
-        class="h-3 overflow-hidden rounded-pill border-2 border-current"
-      >
+      <span class="flex flex-col gap-2.5">
         <span
-          class="block h-full bg-current"
-          :style="{ width: `${(onWheel / gameCount) * 100}%` }"
-        />
-      </div>
-      <p class="m-0 flex items-start gap-2 text-[14px] font-bold text-pretty">
-        <AppIcon
-          :icon="TriangleAlert"
-          :size="15"
-          class="mt-0.5 flex-none"
-        />
-        {{ t('stepper.pool.pickBanShort') }}
-      </p>
-    </div>
+          data-pool-count
+          class="flex flex-wrap items-baseline gap-2"
+        >
+          <b class="font-num text-[30px] leading-none">{{ onWheel }}</b>
+          <span class="text-[15px] font-extrabold">{{ t('stepper.pool.pickBanCount', { games: gameCount }, onWheel) }}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          class="block h-3 overflow-hidden rounded-pill border-2 border-current"
+        >
+          <span
+            class="block h-full bg-current"
+            :style="{ width: `${(onWheel / gameCount) * 100}%` }"
+          />
+        </span>
+        <span class="font-bold">{{ t('stepper.pool.pickBanShort') }}</span>
+      </span>
+    </NoticeBanner>
     <NoticeBanner
       v-if="hint"
       tone="warning"

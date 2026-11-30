@@ -135,18 +135,13 @@ watch(stopped, (now, before) => {
           </li>
         </ul>
       </div>
-      <p
+      <NoticeBanner
         v-if="notice"
         data-notice
-        class="m-0 flex items-start gap-2.5 rounded-[14px] border-2 border-line bg-paper-2 px-3.5 py-3 text-[14px] font-bold text-pretty"
+        :icon="drawn || setGame ? Gamepad2 : Clock"
       >
-        <AppIcon
-          :icon="drawn || setGame ? Gamepad2 : Clock"
-          :size="17"
-          class="mt-px flex-none"
-        />
         {{ notice }}
-      </p>
+      </NoticeBanner>
       <div
         v-if="action"
         class="flex flex-col gap-1.5"

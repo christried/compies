@@ -379,18 +379,13 @@ watch(face, (next, before) => {
 
     <!-- ================= calm ================= -->
     <template v-else-if="face === 'calm'">
-      <p
+      <NoticeBanner
         v-if="calmNotice"
         data-notice
-        class="m-0 flex items-start gap-2.5 rounded-[14px] border-2 border-line bg-paper-2 px-3.5 py-3 text-[14px] font-bold text-pretty"
+        :icon="calmNotice.icon"
       >
-        <AppIcon
-          :icon="calmNotice.icon"
-          :size="17"
-          class="mt-px flex-none"
-        />
         {{ calmNotice.text }}
-      </p>
+      </NoticeBanner>
       <dl class="m-0 grid grid-cols-2 gap-2.5 md:grid-cols-4">
         <div
           v-for="count in counts"
@@ -500,18 +495,13 @@ watch(face, (next, before) => {
 
     <!-- ================= turn ================= -->
     <template v-else-if="face === 'turn' && turn">
-      <p
+      <NoticeBanner
         v-if="turnNotice"
         data-notice
-        class="m-0 flex items-start gap-2.5 rounded-[14px] border-2 border-line bg-paper-2 px-3.5 py-3 text-[14px] font-bold text-pretty"
+        :icon="Eye"
       >
-        <AppIcon
-          :icon="Eye"
-          :size="17"
-          class="mt-px flex-none"
-        />
         {{ turnNotice }}
-      </p>
+      </NoticeBanner>
       <div class="flex flex-col gap-2">
         <div class="flex items-end justify-between gap-3">
           <span class="flex flex-col gap-0.5">
