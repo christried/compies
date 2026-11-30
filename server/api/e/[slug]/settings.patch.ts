@@ -1,6 +1,6 @@
 import { defineEventHandler } from 'h3'
 import { activityTeams } from '../../../../shared/activity'
-import { feedTeamNames, recordActivity } from '../../../utils/activity'
+import { feedParties, recordActivity } from '../../../utils/activity'
 import { changeEvent } from '../../../utils/event-access'
 import { applySettingsChange } from '../../../utils/settings'
 import { changedKeys, changedVetoes, settingsLocked, type EventSettings } from '../../../../shared/settings'
@@ -19,8 +19,8 @@ export default defineEventHandler((event): Promise<{ settings: EventSettings }> 
     const vetoes = settingsLocked(eventRow.phase) ? changedVetoes(before, after) : null
     if (vetoes !== null) {
       // The Team names of the moment (ADR 0016): a save changes no Team word, and once running no team count, so asking after it gives the names before it.
-      const teamNames = await feedTeamNames(tx, eventRow.id, activityTeams('vetoes_changed', vetoes))
-      await recordActivity(tx, publish, eventRow.id, { type: 'vetoes_changed', actorId: user.id, params: { ...vetoes, teamNames }, now })
+      const parties = await feedParties(tx, eventRow.id, activityTeams('vetoes_changed', vetoes))
+      await recordActivity(tx, publish, eventRow.id, { type: 'vetoes_changed', actorId: user.id, params: { ...vetoes, ...parties }, now })
     }
   }
   return { settings: after }

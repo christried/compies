@@ -2,6 +2,7 @@
 // An entry's params hold ids, numbers, instants and places only, never a game's name, image or video, so a Hidden wheel
 // stays hidden in the feed (spec stories 69, 71); ActivityParams checks that at compile time (#226, review 1.4 A6). The one wide
 // string is a Team name under the key `teamNames` (#440, ADR 0016): it is composed from Team words, which every Member sees anyway.
+// Beside it, in free-for-all, `partyPlayers` holds the User id of the Player on each named Seat (#1057): an id, never a name.
 
 import type { Place } from './board'
 
@@ -54,6 +55,14 @@ export type InstantActivityType = (typeof INSTANT_ACTIVITY_TYPES)[number]
 export type TeamNames = Record<string, string | null>
 
 /**
+ * The Players of the free-for-all Parties an entry names (#1057, spec #1053 story 27, ADR 0016), keyed like `TeamNames`: the User id of the Player
+ * who was on the Seat right before the change the entry records, or `null` for a Seat nobody had (the client shows its colour name). Only an
+ * entry of a free-for-all Event has it, so its presence is what tells the client that the entry's Parties are Players. The read resolves each id
+ * to the Display name the User has now (`activityPeople`), as the Display name's rule says.
+ */
+export type PartyPlayers = Record<string, string | null>
+
+/**
  * The entry types whose sentence may name a team, and so store its Team name (#440). `recordActivity` demands `teamNames` for exactly
  * these. `result_corrected` is not one: its params hold no team position and its sentence names none. A test keeps this list in
  * step with `ACTIVITY_NAMES`.
@@ -72,8 +81,9 @@ export function isoInstant(at: Date): IsoInstant {
 // The rule for a param: a number, a boolean, null, an instant, a string literal (`'heads' | 'tails'`), a Place, or an
 // array or object of those. A wide `string` is allowed only under a key that ends in `Id` (`userId`, `sessionId`,
 // `roundId`, `drawId`, `gameId`), so a game's name has no key to sit under, and as a value of the one key `teamNames`, a
-// `Record<string, string | null>` (#440): the Team names an entry names, keyed by position. Functions and everything else are refused.
-type IsTeamNamesKey<K> = [K] extends [never] ? false : K extends 'teamNames' ? true : false
+// `Record<string, string | null>` (#440): the Team names an entry names, keyed by position; the key `partyPlayers` takes the same shape, with a
+// User id per position (#1057). Functions and everything else are refused.
+type IsTeamNamesKey<K> = [K] extends [never] ? false : K extends 'teamNames' | 'partyPlayers' ? true : false
 type SafeParam<V, K>
   = V extends null | number | boolean ? true
     : IsTeamNamesKey<K> extends true ? ([V] extends [Record<string, string | null>] ? true : false)
@@ -108,11 +118,15 @@ export interface VetoChange {
  * the stop instant on. `teamNames` (#440, TEAM_NAMING_TYPES): every entry that names a team stores the Team name that team had
  * right before the change the entry records, so old entries read as they were (ADR 0016). It sits beside the other params, never
  * inside them (`publicParams` rebuilds a Veto's `vetoes`). Optional only because a row written before 0.12, or by the previous
- * deployment during the switch-over, lacks it: the client then resolves the name as the kind did before.
+ * deployment during the switch-over, lacks it: the client then resolves the name as the kind did before. `partyPlayers` (#1057) sits beside it in an
+ * entry of a free-for-all Event, for the same positions (`NamedParties`).
  */
+/** What an entry of a free-for-all Event stores beside its Team names: the Players of the Parties it names. */
+interface NamedParties { partyPlayers?: PartyPlayers }
+
 export type ActivityParams = CheckedParams<{
   member_joined: Record<string, never>
-  member_moved: { userId: string, from: Place, to: Place, teamNames?: TeamNames }
+  member_moved: { userId: string, from: Place, to: Place, teamNames?: TeamNames } & NamedParties
   date_set: { sessionId: string, number: number | null, startsAt: IsoInstant }
   date_rescheduled: { sessionId: string, number: number | null, from: IsoInstant, to: IsoInstant }
   date_reopened: { sessionId: string, number: number | null, previousStartsAt: IsoInstant }
@@ -120,25 +134,25 @@ export type ActivityParams = CheckedParams<{
   session_removed: { sessionId: string, number: number | null, startsAt: IsoInstant | null }
   session_started: { sessionId: string, number: number | null }
   session_ended: { sessionId: string, number: number | null }
-  team_name_reset: { team: number, teamNames?: TeamNames }
+  team_name_reset: { team: number, teamNames?: TeamNames } & NamedParties
   game_count_changed: { from: number, to: number }
   team_size_changed: { from: number, to: number }
   game_drawn: { roundId: string, drawId: string, gameId: string }
-  vetoes_revealed: { roundId: string, drawId: string, gameId: string, vetoes: { team: number }[], teamNames?: TeamNames }
+  vetoes_revealed: { roundId: string, drawId: string, gameId: string, vetoes: { team: number }[], teamNames?: TeamNames } & NamedParties
   game_set: { roundId: string, gameId: string }
   game_put_back: { roundId: string, gameId: string }
-  bonus_veto_granted: { team: number, teamNames?: TeamNames }
+  bonus_veto_granted: { team: number, teamNames?: TeamNames } & NamedParties
   coin_tossed: { side: 'heads' | 'tails' }
   // 0.8 (#273): a Result names its Round's number and game; `first` is the team positions on Place 1, ascending (the sentence's winners).
-  result_entered: { roundId: string, number: number, gameId: string, first: number[], teamNames?: TeamNames }
+  result_entered: { roundId: string, number: number, gameId: string, first: number[], teamNames?: TeamNames } & NamedParties
   result_corrected: { roundId: string, number: number, gameId: string }
-  event_finished: { winners: number[], teamNames?: TeamNames }
+  event_finished: { winners: number[], teamNames?: TeamNames } & NamedParties
   // 0.22 (#697): the Host removed a Member; `userId` is the removed User. No `teamNames`: the sentence names no team.
   member_removed: { userId: string }
   // 0.28 (#1051): the Host changed the Vetoes after the first start. `handicap`: whether a Handicap is on after the save; `parties`: each Party whose
   // number changed, with its number now, ascending by team (empty when only the Handicap's switch changed). The sentence names the Party only when
   // exactly one changed, so `teamNames` holds that one or none.
-  vetoes_changed: VetoChange & { teamNames?: TeamNames }
+  vetoes_changed: VetoChange & { teamNames?: TeamNames } & NamedParties
 }>
 
 /**
@@ -153,7 +167,7 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
   member_moved: { people: params => [params.userId], teams: params => (params.to.zone === 'team' ? [params.to.team] : []) },
   team_name_reset: { teams: params => [params.team] },
   bonus_veto_granted: { teams: params => [params.team] },
-  // A Veto names its Party, never its caster (#355): no `people`.
+  // A Veto names its Party, never its caster (#355): no `people`. In free-for-all the Party's Player is named through `partyPlayers`, as for any Party.
   vetoes_revealed: { games: params => [params.gameId], teams: params => params.vetoes.map(veto => veto.team) },
   game_drawn: { games: params => [params.gameId] },
   game_set: { games: params => [params.gameId] },
@@ -167,9 +181,13 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
   vetoes_changed: { teams: params => (params.parties.length === 1 ? [params.parties[0]!.team] : []) },
 }
 
-/** The User ids an entry's params name (ACTIVITY_NAMES), for one entry of this type. */
+/**
+ * The User ids an entry's params name, for one entry of this type: the ones its type declares (ACTIVITY_NAMES) and, in free-for-all, the Players
+ * of the Parties it names (`partyPlayers`, #1057), each id once.
+ */
 export function activityPeople<T extends ActivityType>(type: T, params: ActivityParams[T]): string[] {
-  return ACTIVITY_NAMES[type]?.people?.(params) ?? []
+  const players = Object.values((params as NamedParties).partyPlayers ?? {}).filter(id => id !== null)
+  return [...new Set([...(ACTIVITY_NAMES[type]?.people?.(params) ?? []), ...players])]
 }
 
 /** The game ids an entry's params name (ACTIVITY_NAMES), for one entry of this type. */

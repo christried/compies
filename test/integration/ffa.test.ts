@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { activity, events } from '../../server/db/schema'
+import { activity, events, users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import type { Place } from '../../shared/board'
@@ -324,6 +324,39 @@ describe('Free-for-all (#663)', () => {
       expect(await errorOf(await patch(ev, { teamSize: 2 }))).toEqual({ status: 400, code: 'invalid_settings' })
       expect((await patch(ev, { gameCount: 5, vetoAllowance: 2 })).status).toBe(200)
       expect(await stored(ev)).toMatchObject({ teamSize: 1, gameCount: 5, vetoAllowance: 2 })
+    })
+  })
+
+  // The Activity feed keeps the Player of an entry's moment (#1057, spec #1053 story 27, ADR 0016).
+  describe('the feed after a Seat changed hands', () => {
+    it('names the earlier Player in an old entry, under their current Display name, and the new Player in a later one', async () => {
+      const ev = await startRunningEvent(rig, { host, players, seats: [['one', 1], ['two', 2], ['three', 3]], settings: { ...ffaOfThree, selectionMode: 'admin_pick', gameCount: 2 }, sessions: 1, games: GAMES })
+      const setGame = async (gameId: string) => (await (await send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId })).json() as { roundId: string }).roundId
+      await hostEntersResult(rig, ev, await setGame(ev.games.kart.id), [{ team: 1, place: 1 }, { team: 2, place: 2 }, { team: 3, place: 3 }])
+
+      // The Host takes Eins off Seat 1 and puts Vier on it; Eins then picks another Display name.
+      expect((await move(ev, ev.host.cookie, ev.players.one!.id, STANDS)).status).toBe(200)
+      expect((await move(ev, ev.host.cookie, ev.players.four!.id, seat(1))).status).toBe(200)
+      await testDb.db.update(users).set({ displayName: 'Erste' }).where(eq(users.id, ev.players.one!.id))
+      await hostEntersResult(rig, ev, await setGame(ev.games.halo.id), [{ team: 1, place: 1 }, { team: 2, place: 2 }, { team: 3, place: 3 }])
+
+      const feed = await readFeed(rig, ev.players.two!.cookie, ev.slug)
+      const [later, earlier] = feed.filter(entry => entry.type === 'result_entered')
+      expect(earlier).toMatchObject({ params: { number: 1, first: [1], teamNames: { 1: null }, partyPlayers: { 1: ev.players.one!.id } }, people: { [ev.players.one!.id]: 'Erste' } })
+      expect(later).toMatchObject({ params: { number: 2, first: [1], partyPlayers: { 1: ev.players.four!.id } }, people: { [ev.players.four!.id]: 'Vier' } })
+      // The move onto the Seat names the Seat nobody had: its colour, on the client.
+      const onto = feed.find(entry => entry.type === 'member_moved' && entry.params.userId === ev.players.four!.id)
+      expect(onto).toMatchObject({ params: { to: seat(1), partyPlayers: { 1: null } } })
+    })
+
+    it('stores no Player in a Teams Event\'s entry', async () => {
+      const ev = await startRunningEvent(rig, { host, players, seats: [['one', 1], ['two', 1], ['three', 2], ['four', 2]], settings: { teamSize: 2, selectionMode: 'admin_pick' }, sessions: 1, games: GAMES })
+      const set = await send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.kart.id })
+      await hostEntersResult(rig, ev, (await set.json() as { roundId: string }).roundId, [{ team: 1, place: 1 }, { team: 2, place: 2 }])
+
+      const [entered] = (await readFeed(rig, ev.players.one!.cookie, ev.slug)).filter(entry => entry.type === 'result_entered')
+      expect(entered!.params).toHaveProperty('teamNames')
+      expect(entered!.params).not.toHaveProperty('partyPlayers')
     })
   })
 
