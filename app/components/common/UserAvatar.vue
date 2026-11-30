@@ -14,8 +14,8 @@ import { teamVar } from '~/utils/common/team-style'
 const props = withDefaults(defineProps<{
   name: string
   image?: string | null
-  /** 22 and 28 for a flying Emote's sender (#1027); 24 for the poll matrix rows (DS People); 80 for the Winners in the Award ceremony (#309); 28, 44 and 56 for a Tie's cards (#315). */
-  size?: 22 | 24 | 28 | 32 | 40 | 44 | 48 | 56 | 64 | 80
+  /** 22 and 28 for a flying Emote's sender (#1027); 24 for the poll matrix rows (DS People); 80 for the Winners in the Award ceremony (#309); 28, 44 and 56 for a Tie's cards (#315); 36 for a free-for-all Party's row (#1057), 72, 96 and 120 for its Winner cards (#1058). */
+  size?: 22 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 56 | 64 | 72 | 80 | 96 | 120
   /** The Team colour index, 1 to 8. */
   team?: number | null
   /** Scaled up with the lift shadow, while it is dragged. */
@@ -29,9 +29,10 @@ const props = withDefaults(defineProps<{
 const failed = ref(false)
 watch(() => props.image, () => failed.value = false)
 
-// Team ring: the Team colour, then the line colour around it (Avatar.dc.html); the lift shadow joins it.
+// Team ring: the Team colour, then the line colour around it (Avatar.dc.html); the lift shadow joins it. From 96 px (a free-for-all Winner's card,
+// #1058) it is wider, as 23-alle-gegen-alle § The Party in this Format has it.
 const shadow = computed(() => {
-  const ring = props.size >= 40 ? [3, 5] : [2, 4]
+  const ring = props.size >= 96 ? [5, 7] : props.size >= 40 ? [3, 5] : [2, 4]
   return [
     ...(props.team ? [`0 0 0 ${ring[0]}px ${teamVar(props.team)}`, `0 0 0 ${ring[1]}px var(--cp-line)`] : []),
     ...(props.lifted ? ['var(--cp-shadow-lift)'] : []),

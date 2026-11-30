@@ -1,9 +1,10 @@
 import { and, desc, eq, inArray, lte, notInArray, or, sql } from 'drizzle-orm'
-import { activity, draws, eventMembers, games, rounds, users } from '../db/schema'
+import { activity, draws, eventMembers, events, games, rounds, users } from '../db/schema'
 import { readPerson } from '../../shared/auth'
-import { INSTANT_ACTIVITY_TYPES, activityGames, activityPeople, type ActivityEntry, type ActivityPage, type ActivityParams, type ActivityType, type InstantActivityType, type TeamNames, type TeamNamingType } from '../../shared/activity'
-import { composeTeamName } from '../../shared/board'
+import { INSTANT_ACTIVITY_TYPES, activityGames, activityPeople, type ActivityEntry, type ActivityPage, type ActivityParams, type ActivityType, type InstantActivityType, type PartyPlayers, type TeamNames, type TeamNamingType } from '../../shared/activity'
+import { composeTeamName, seatedPlayers } from '../../shared/board'
 import type { RoomMessage } from '../../shared/realtime'
+import { isFfa } from '../../shared/settings'
 import type { Db } from './db'
 import { stoppedDraws } from './draw-timeline'
 import { apiError } from './errors'
@@ -41,25 +42,39 @@ function stampOf(eventId: string, now: Date) {
 
 /**
  * What a writer must hand over besides the params' own fields (#440): the Team names of the teams the entry names, for the
- * kinds that name one (TEAM_NAMING_TYPES). A kind that forgets them does not compile.
+ * kinds that name one (TEAM_NAMING_TYPES). A kind that forgets them does not compile. A writer spreads what `feedParties` gives, so a
+ * free-for-all entry carries its `partyPlayers` too (#1057).
  */
-type NamedTeams<T extends ActivityType> = T extends TeamNamingType ? { teamNames: TeamNames } : unknown
+type NamedTeams<T extends ActivityType> = T extends TeamNamingType ? FeedParties : unknown
+
+/** What an entry stores of the Parties it names: their Team names, and in free-for-all the Players on their Seats. */
+export interface FeedParties { teamNames: TeamNames, partyPlayers?: PartyPlayers }
 
 /**
- * The Team names an entry stores for these team positions (#440, ADR 0016): the name each team has right now, which is the name
+ * What an entry stores of the Parties at these positions, to spread into its params. The Team names (#440, ADR 0016): the name each team has right now, which is the name
  * it had right before the change the entry records, as long as the caller asks before that change. `null` is a team without
  * words (the client shows its colour). Composed from the Team words with `composeTeamName`, never from `event_teams.frozen_name`: a
  * finished Event refuses every write, and the Finish itself runs on the pre-finish row. One select, none for no positions (the
  * Stands). It lives here, not in event-state.ts, which settle.ts must not import (its header names the cycle).
+ * In a free-for-all Event (#1057, spec #1053 story 27) it adds `partyPlayers`: the User on each of these Seats right now, `null` for a Seat nobody
+ * has, so the entry keeps the Player of its moment when the Seat changes hands later. The Format comes with the same select (the Event's row,
+ * left-joined to its seated Members), so the statement budget under the lock stays as it was. A Teams Event's entry has no such key.
  */
-export async function feedTeamNames(db: Db, eventId: string, positions: readonly number[]): Promise<TeamNames> {
+export async function feedParties(db: Db, eventId: string, positions: readonly number[]): Promise<FeedParties> {
   const distinct = [...new Set(positions)]
-  if (distinct.length === 0) return {}
-  const members = await db
-    .select({ team: eventMembers.team, teamWord: eventMembers.teamWord, teamJoinedAt: eventMembers.teamJoinedAt })
-    .from(eventMembers)
-    .where(and(eq(eventMembers.eventId, eventId), inArray(eventMembers.team, distinct)))
-  return Object.fromEntries(distinct.map(position => [String(position), composeTeamName(members, position)]))
+  if (distinct.length === 0) return { teamNames: {} }
+  const rows = await db
+    .select({ format: events.format, userId: eventMembers.userId, zone: eventMembers.zone, team: eventMembers.team, teamWord: eventMembers.teamWord, teamJoinedAt: eventMembers.teamJoinedAt })
+    .from(events)
+    .leftJoin(eventMembers, and(eq(eventMembers.eventId, events.id), inArray(eventMembers.team, distinct)))
+    .where(eq(events.id, eventId))
+  // An Event without a seated Member at these positions is one row with the Member's columns null.
+  const members = rows.flatMap(row => (row.userId === null || row.zone === null ? [] : [{ userId: row.userId, zone: row.zone, team: row.team, teamWord: row.teamWord, teamJoinedAt: row.teamJoinedAt }]))
+  const teamNames = Object.fromEntries(distinct.map(position => [String(position), composeTeamName(members, position)]))
+  if (!isFfa(rows[0])) return { teamNames }
+  // The Player on each Seat is `seatedPlayers`' rule, as for the Archive and the Share image; the positions are the Event's, so the highest bounds them.
+  const seated = new Map(seatedPlayers(members, Math.max(...distinct)).map(({ position, member }) => [position, member.userId]))
+  return { teamNames, partyPlayers: Object.fromEntries(distinct.map(position => [String(position), seated.get(position) ?? null])) }
 }
 
 /**

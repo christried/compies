@@ -1,5 +1,8 @@
-/** A Party on rank 1 of a finished Event (#883). `name` is the Team name (BoardTeam's): null = the Team colour's name, which the client shows. */
-export interface ArchiveWinner { position: number, name: string | null }
+/**
+ * A Party on rank 1 of a finished Event (#883). `name` is the Team name (BoardTeam's): null = the Team colour's name, which the client shows. In
+ * free-for-all only (#1058), `player` is the Party's Player, by the name a read shows (`readPerson`: empty with `deleted` for a Deleted User).
+ */
+export interface ArchiveWinner { position: number, name: string | null, player?: { name: string, deleted?: true } }
 
 /** One finished Event in the Archive (`GET /api/archive`, #882). Times are UTC ISO strings. */
 export interface ArchiveEntry {
@@ -7,8 +10,8 @@ export interface ArchiveEntry {
   name: string
   /** When the Host finished the Event; null only for a hand-edited row (it is listed last and shows no date). */
   finishedAt: string | null
-  /** The Event's Format with team count and size; null for an Event from before 1.3 whose settings were never set. */
-  format: { teamCount: number, teamSize: number } | null
+  /** The Event's team count and size, with `format: 'ffa'` for a free-for-all Event (#1058); null for an Event from before 1.3 whose settings were never set. */
+  format: { format?: 'ffa', teamCount: number, teamSize: number } | null
   /** Rounds with a Result (`rounds.resultAt` not null). */
   gameCount: number
   memberCount: number

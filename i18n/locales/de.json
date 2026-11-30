@@ -100,7 +100,8 @@
       "no_dated_session": "Geht erst, wenn eine Session einen Termin hat.",
       "session_running": "Es läuft schon eine Session.",
       "teams_empty": "Jedes Team braucht Spielende.",
-      "teams_uneven": "Geht erst, wenn alle Teams gleich groß sind."
+      "teams_uneven": "Geht erst, wenn alle Teams gleich groß sind.",
+      "teams_emptyFfa": "Geht erst, wenn auf jedem Slot jemand sitzt."
     },
     "setBlocked": {
       "game_count_reached": "Alle Spiele dieses Events sind schon gestartet.",
@@ -113,6 +114,8 @@
       "title": "Kann’s losgehen?",
       "textFirst": "Mit dem Start werden die Teams gesperrt. Nachziehen kannst du als Host weiterhin.",
       "textLater": "Die Teams bleiben, wie sie sind.",
+      "textFirstFfa": "Mit dem Start werden die Slots gesperrt. Umsetzen kannst du als Host weiterhin.",
+      "textLaterFfa": "Die Slots bleiben, wie sie sind.",
       "lock": "{teams} Teams à {size}"
     },
     "more": "Mehr",
@@ -131,7 +134,9 @@
       },
       "teams": {
         "kicker": "Session {n}: {date} · Teamwahl offen",
-        "title": "Rein in die Teams"
+        "title": "Rein in die Teams",
+        "kickerFfa": "Session {n}: {date} · Slotwahl offen",
+        "titleFfa": "Such dir einen Slot"
       },
       "jumpPoll": "Session {n}: Terminumfrage läuft",
       "running": {
@@ -178,6 +183,10 @@
       "teamsStayNext": "Die Teams bleiben fürs ganze Event. Wer bei der nächsten Session fehlt, ersetzt du von der Tribüne.",
       "teamsStayMember": "Die Teams bleiben fürs ganze Event. Wenn du bei Session {n} nicht kannst, setz dich auf die Tribüne.",
       "teamsStayMemberNext": "Die Teams bleiben fürs ganze Event. Wenn du bei der nächsten Session nicht kannst, setz dich auf die Tribüne.",
+      "teamsStayFfa": "Die Slots bleiben fürs ganze Event. Wer bei Session {n} fehlt, ersetzt du von der Tribüne.",
+      "teamsStayNextFfa": "Die Slots bleiben fürs ganze Event. Wer bei der nächsten Session fehlt, ersetzt du von der Tribüne.",
+      "teamsStayMemberFfa": "Die Slots bleiben fürs ganze Event. Wenn du bei Session {n} nicht kannst, setz dich auf die Tribüne.",
+      "teamsStayMemberNextFfa": "Die Slots bleiben fürs ganze Event. Wenn du bei der nächsten Session nicht kannst, setz dich auf die Tribüne.",
       "tie": "Gleichstand auf Platz 1. Der Host entscheidet, wie es weitergeht mit euch.",
       "sessionNeededTitle": "Noch {n} Spiel offen | Noch {n} Spiele offen",
       "sessionNeeded": "Dafür braucht es eine neue Session. Leg sie an und starte sie, wenn ihr so weit seid."
@@ -218,10 +227,19 @@
     "whereTo": "Wohin, {name}?",
     "moveToTeam": "Nach {team}",
     "moveToStands": "Auf die Tribüne",
+    "seats": "Slots",
+    "seatsCount": "{taken} von {n} besetzt",
+    "seatsAria": "Slots, {taken} von {n} besetzt",
+    "seat": "Slot {color}",
+    "seatTaken": "Slot {color}: {name}",
+    "seatFree": "Slot {color}, frei",
+    "moveToSeat": "Auf Slot {color}",
+    "seatOccupied": "Besetzt: {name}",
     "remove": {
       "entry": "Aus dem Event entfernen",
       "title": "{name} aus dem Event entfernen?",
       "text": "Gelöscht werden der Platz im Team, das Teamwort und die Stimmen in der Terminumfrage. Die Nachrichten im Chat bleiben.",
+      "textFfa": "Gelöscht werden der Slot und die Stimmen in der Terminumfrage. Die Nachrichten im Chat bleiben.",
       "rotate": "Einladungslink erneuern",
       "rotateOff": "{name} kann mit dem aktuellen Link wiederkommen.",
       "hold": "Entfernen",
@@ -230,6 +248,7 @@
     },
     "movedTeam": "{name} ist jetzt in {team}.",
     "movedStands": "{name} ist jetzt auf der Tribüne.",
+    "movedSeat": "{name} sitzt jetzt auf Slot {color}.",
     "dragHint": "Ziehen oder Enter zum Verschieben",
     "cancelled": "Abgebrochen.",
     "reason": {
@@ -239,7 +258,11 @@
       "runningLocked": "Teams sind gesperrt, das Event läuft.",
       "full": "Team ist voll.",
       "leaveRunning": "Nur der Host kann dich aus dem Team holen.",
-      "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg."
+      "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg.",
+      "lostSeat": "{name} war schneller. {team} ist weg.",
+      "pollLockedFfa": "Die Slotwahl öffnet, sobald der Termin steht.",
+      "runningLockedFfa": "Die Slots sind gesperrt, das Event läuft.",
+      "fullFfa": "Auf dem Slot sitzt schon jemand."
     },
     "note": {
       "setup": "Teams gibt es, sobald das Event eingerichtet ist. Bis dahin bleibst du auf der Tribüne."
@@ -257,7 +280,13 @@
       "uneven": "{team} hat {small}, die anderen haben {big}. Die Session startet erst, wenn alle Teams gleich groß sind.",
       "running": "Das Event läuft. Die Teams sind gesperrt, nur der Host setzt dich noch in ein Team.",
       "runningHost": "Event läuft: nur du kannst noch tauschen.",
-      "runningPlayer": "Teams sind gesperrt. Dein Teamwort kannst du weiter ändern."
+      "runningPlayer": "Teams sind gesperrt. Dein Teamwort kannst du weiter ändern.",
+      "pollFfa": "Die Slotwahl öffnet, sobald der Termin steht. Bis dahin sitzt du auf der Tribüne.",
+      "runningFfa": "Das Event läuft. Die Slots sind gesperrt, nur der Host setzt dich noch auf einen Slot.",
+      "runningPlayerFfa": "Die Slots stehen seit dem Start und bleiben fürs ganze Event. Nur der Host kann noch umsetzen.",
+      "emptyTitleFfa": "{n} Slot ist frei | {n} Slots sind frei",
+      "emptyFfa": "Die Session startet erst, wenn auf jedem Slot jemand sitzt.",
+      "emptyMemberFfa": "Slot {color} ist noch frei. Für dich vielleicht?"
     },
     "conflict": "{name} war schneller."
   },
@@ -279,6 +308,7 @@
       "label": "Dein Wort für den Teamnamen",
       "noSpaces": "Nur ein Wort, ohne Leerzeichen.",
       "noTeam": "Du bist gerade in keinem Team. Dein Wort zählt, sobald du einem beitrittst.",
+      "noneInFfa": "Bei „Alle gegen alle“ gibt es kein Teamwort.",
       "order": "Reihenfolge:",
       "reset": "Name zurücksetzen",
       "change": "Teamwort ändern",
@@ -363,6 +393,7 @@
       "handicap": "Handicap",
       "handicapHelp": "Jede Partei bekommt ihre eigene Zahl an Vetos.",
       "handicapTeams": "Vetos pro Team",
+      "handicapPlayers": "Vetos pro Person",
       "teamVetoes": "Vetos für {team}",
       "teamVetoesFloor": "{team} hat schon {n} Veto eingesetzt. | {team} hat schon {n} Vetos eingesetzt.",
       "howItWorks": "So läuft's",
@@ -405,9 +436,9 @@
       },
       "ffa": {
         "title": "Alle gegen alle (FFA)",
-        "how": "Jede Person spielt für sich. Nach jedem Spiel bringst du als Host alle in die richtige Reihenfolge, und die Punktetabelle verteilt die Punkte. Wer am Ende die meisten Punkte hat, gewinnt.",
-        "good": "Battle-Royales, Rennspiele, Party- und Brettspiele mit 3 bis 8 Leuten.",
-        "warn": "Bei vielen Spielenden lohnt sich eine Punktetabelle, die gute Plätze stärker belohnt."
+        "how": "Jede Person spielt für sich und hat einen eigenen Slot auf dem Spielbrett. Du legst fest, wie viele mitspielen (2 bis 8). Nach jedem Spiel trägst du die Plätze ein, und die Punktetabelle verteilt die Punkte. Wer am Ende die meisten Punkte hat, gewinnt. Mit dem Start sind die Slots außer für den Host gesperrt.",
+        "good": "Battle-Royales, Rennspiele, Party- und Brettspiele, mit 2 Leuten auch 1v1.",
+        "warn": "Eine Session oder ein Spiel startet nur, wenn jeder Slot besetzt ist. Fehlt jemand, setzt du eine Person von der Tribüne auf den Slot, und sie spielt mit dessen Punkten weiter."
       },
       "teams": {
         "title": "Teams",
@@ -425,6 +456,7 @@
       "wheel": {
         "title": "Glücksrad",
         "how": "Du legst Spiele auf das Glücksrad und drehst es. Das Spiel fliegt vom Rad, der Clip startet. Während des Clips und noch 30 Sekunden danach kann jede Partei ein Veto einlegen. Jede Partei hat ihre Vetos für das ganze Event, die Zahl legst du fest. Im Team darf jedes Mitglied sie einsetzen. Pro Spiel kann eine Partei höchstens 1 Veto einlegen. Welche Partei ein Veto eingelegt hat, siehst du erst, wenn die Zeit abläuft. Dann werden alle gleichzeitig aufgedeckt. Gibt es ein Veto, wird neu gedreht.",
+        "howFfa": "Du legst Spiele auf das Glücksrad und drehst es. Das Spiel fliegt vom Rad, der Clip startet. Während des Clips und noch 30 Sekunden danach kann ein Veto einlegen, wer einen Slot hat. Alle haben ihre Vetos für das ganze Event, die Zahl legst du fest. Pro Spiel kann jede Person höchstens 1 Veto einlegen. Wer ein Veto eingelegt hat, siehst du erst, wenn die Zeit abläuft. Dann werden alle gleichzeitig aufgedeckt. Gibt es ein Veto, wird neu gedreht.",
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "hideWheel": "Die Teilnehmenden sehen statt der echten Spiele nur Platzhalter oder erfundene Namen. Erst wenn das Rad stoppt, zeigt sich, was es wirklich ist.",
         "hostSees": "Du als Host siehst bei Pseudo-Games die echten Spiele trotzdem, auch wenn du mitspielst.",
@@ -529,8 +561,10 @@
     "locked": "Veto ist drin",
     "stamp": "Locked!",
     "byParty": "{team} hat schon ein Veto eingelegt",
+    "byPartyFfa": "Dein Veto ist drin",
     "hint": "Gedrückt halten, um zu bestätigen. Kann nicht zurückgenommen werden.",
     "hintSealed": "Ein Veto pro Team und Spiel. Die anderen sehen es erst beim Aufdecken.",
+    "hintSealedFfa": "Ein Veto pro Spiel. Die anderen sehen es erst beim Aufdecken.",
     "revealing": "Aufdecken …",
     "revealed": "Aufgedeckt",
     "tileVeto": "Veto",
@@ -544,6 +578,7 @@
   "bonusVeto": {
     "title": "Bonus-Veto geben",
     "help": "Die Partei kann es sofort einsetzen – auch in einem laufenden Veto-Fenster. Ein Bonus-Veto lässt sich nicht zurücknehmen.",
+    "helpFfa": "Wer eins bekommt, kann es sofort einsetzen – auch in einem laufenden Veto-Fenster. Ein Bonus-Veto lässt sich nicht zurücknehmen.",
     "count": "Noch kein Bonus-Veto | 1 Bonus-Veto | {n} Bonus-Vetos",
     "grant": "Bonus-Veto geben",
     "done": "Gegeben"
@@ -563,6 +598,7 @@
   },
   "ceremony": {
     "banner": "Siegerehrung!",
+    "won": "Gewonnen!",
     "skip": "Überspringen",
     "watch": "Siegerehrung ansehen",
     "again": "Nochmal ansehen",
@@ -612,6 +648,7 @@
     "down": "Nach unten: {team}",
     "nowPlace": "{team} jetzt Platz {n}.",
     "help": "Ordne die Parteien per Ziehen am Griff oder mit den Pfeil-Buttons. „gleichauf“ gibt zwei Parteien denselben Platz und die Punkte des besseren Platzes. Der Score ist freiwillig und zählt nicht.",
+    "helpFfa": "Sortiere mit den Pfeilen. „=“ setzt zwei gleichauf: Beide bekommen den besseren Platz und seine Punkte. Der Score ist freiwillig und zählt nicht.",
     "handle": "{team} verschieben",
     "place": "Platz {n}",
     "earns": "+{n} Punkt | +{n} Punkte",
@@ -637,7 +674,9 @@
     "points": "{n} Punkt | {n} Punkte",
     "winStamp": "Sieg in Spiel {n}!",
     "wonStamp": "Spiel {n} gewonnen",
-    "takesFirst": "{team} übernimmt Platz 1."
+    "takesFirst": "{team} übernimmt Platz 1.",
+    "lead": "führt",
+    "shared": "Rang {n}, geteilt"
   },
   "history": {
     "title": "Spielverlauf",
@@ -698,8 +737,10 @@
     "join": "{name} ist dem Event beigetreten",
     "memberRemoved": "{name} wurde aus dem Event entfernt",
     "moveTeam": "{name} ist jetzt in {team}",
+    "moveTeamFfa": "{name} sitzt jetzt auf Slot {team}",
     "moveStands": "{name} ist jetzt auf der Tribüne",
     "movedTeam": "{actor} hat {name} nach {team} verschoben",
+    "movedTeamFfa": "{actor} hat {name} auf Slot {team} gesetzt",
     "movedStands": "{actor} hat {name} auf die Tribüne verschoben",
     "date": "Termin steht: {date}",
     "start": "{name} hat die Session gestartet",
@@ -1057,6 +1098,7 @@
       "ffa": "FFA",
       "one_v_one": "1v1"
     },
+    "suitabilityOr": "{list} oder {last}",
     "loading": "Bibliothek lädt",
     "clipFact": "Clip {n} s",
     "updatedAt": "Zuletzt aktualisiert: {month}",
@@ -1257,6 +1299,7 @@
       "winner": "Sieger",
       "standings": "Endstand",
       "parties": "{n} Parteien",
+      "people": "{n} Leute",
       "points": "Punkt | Punkten",
       "pointsLabel": "Punkt | Punkte",
       "games": "{n} Spiel | {n} Spiele",
@@ -1424,15 +1467,18 @@
     },
     "board": {
       "title": "Spielbrett",
-      "text": "Hier sitzt du erst auf der Tribüne. Dein Team wählst du, sobald das Event eingerichtet ist und der Termin steht."
+      "text": "Hier sitzt du erst auf der Tribüne. Dein Team wählst du, sobald das Event eingerichtet ist und der Termin steht.",
+      "textFfa": "Hier sitzt du erst auf der Tribüne. Deinen Slot wählst du, sobald der Termin steht."
     },
     "boardOpen": {
       "title": "Spielbrett",
-      "text": "Such dir jetzt ein Team aus: Zieh dich hinein oder tipp dich an und wähl eins. Dort trägst du dein Teamwort ein, es wird Teil des Teamnamens."
+      "text": "Such dir jetzt ein Team aus: Zieh dich hinein oder tipp dich an und wähl eins. Dort trägst du dein Teamwort ein, es wird Teil des Teamnamens.",
+      "textFfa": "Such dir jetzt einen freien Slot aus: Zieh dich hinein oder tipp dich an und wähl einen. Seine Farbe ist dann deine."
     },
     "boardLocked": {
       "title": "Spielbrett",
-      "text": "Die Teams stehen seit dem Start fest. Wer in einem Team sitzt, kann sein Teamwort weiter ändern."
+      "text": "Die Teams stehen seit dem Start fest. Wer in einem Team sitzt, kann sein Teamwort weiter ändern.",
+      "textFfa": "Die Slots stehen seit dem Start fest. Nur der Host kann noch umsetzen."
     },
     "how": {
       "title": "So wird gespielt",
@@ -1534,7 +1580,7 @@
       },
       "events": {
         "heading": "11. Events, Terminvorschläge und Stimmen",
-        "text": "Ein Host legt ein Event mit Namen an und schlägt Termine vor oder legt direkt einen Termin fest. Zu jedem Event speichern wir, wer es angelegt hat, seinen Namen und seine Terminvorschläge. Ein Event besteht aus einer oder mehreren Sessions, jede mit eigenem Termin: zu jeder Session speichern wir ihren Termin sowie einen früheren, wieder aufgehobenen Termin. Stellt der Host während einer Session einen Countdown, kann er ihm einen Titel geben; alle Mitglieder des Events sehen ihn, und er wird mit dem Countdown gelöscht, sobald die Session endet. Zu deiner Mitgliedschaft speichern wir, wann du beigetreten bist; zu jeder deiner Stimmen (Ja, Meh, Nein), zu welchem Terminvorschlag sie gehört und wann du sie zuletzt geändert hast, sowie eine kurze Anmerkung dazu, wenn du eine schreibst.\n\nZu jedem Event gehört ein Spielbrett. Zu deiner Mitgliedschaft speichern wir deshalb auch, wo du sitzt (Tribüne oder ein Team), seit wann du in deinem Team bist und dein Teamwort, wenn du eins abgibst. Zu jeder Session speichern wir, wann der Host sie gestartet und beendet hat. Zu jeder Runde eines Events speichern wir das gezogene oder gesetzte Spiel und, sobald der Host es einträgt, das Ergebnis: die Platzierung jedes Teams und, wenn angegeben, seinen Score. Zu jedem Veto speichern wir, welches Team es eingelegt hat und wer aus dem Team, zu jedem Bonus-Veto, welches Team es bekam, und zu jedem Münzwurf, wer geworfen hat. Zum Event selbst speichern wir, wann der Host es abgeschlossen hat und wann er zuletzt die Siegerehrung gestartet hat. Außerdem führt Compies zu jedem Event einen Aktivitäts-Feed. Er hält fest, wer wann beigetreten ist, wen der Host aus dem Event entfernt hat, wer den Platz gewechselt hat oder von wem verschoben wurde, wer Termine festgelegt, verschoben oder aufgehoben hat, wer Sessions hinzugefügt, entfernt, gestartet oder beendet hat, wer die Anzahl der Spiele oder die Teamgröße geändert hat und wer einen Teamnamen zurückgesetzt hat, welche Spiele gezogen, gesetzt oder zurückgelegt wurden, welches Team ein Veto eingelegt hat, welches Team ein Bonus-Veto bekam, wie ein Münzwurf ausging, welche Ergebnisse eingetragen oder korrigiert wurden und wie das Event endete. Zu jedem Eintrag, der ein Team nennt, speichert der Feed den Namen, den das Team in diesem Moment hatte, und damit die Teamwörter darin. Dein Teamwort bleibt in diesen Einträgen deshalb stehen, solange das Event besteht, auch wenn du dein Team verlässt oder dein Teamwort änderst.\n\nName, Terminvorschläge und die Termine der Sessions eines Events, das Spielbrett mit Plätzen, Teamwörtern und Teamnamen, die Runden mit ihren Ergebnissen, die Tabelle und der Aktivitäts-Feed sowie Anzeigename, Profilbild, Stimmen und Anmerkungen ihrer Mitglieder sind für alle Mitglieder dieses Events sichtbar. Dass ein Team ein Veto eingelegt hat, sieht bis zum Aufdecken nur dieses Team; welcher Spieler es war, erfährt niemand. Wer den Einladungslink eines Events erhält, kann ihm nach der Anmeldung beitreten; ohne Anmeldung zeigt der Link nur den Namen des Events sowie Anzeigename und Profilbild des Hosts. Teile Einladungslinks daher nur mit Personen, die mitmachen sollen. Der Host kann den Link jederzeit erneuern; der alte Link funktioniert dann nicht mehr. Der Host kann ein Event jederzeit löschen, nur nicht, solange eine Session läuft. Ein gelöschtes Event ist für alle Mitglieder sofort nicht mehr erreichbar: nicht auf der Startseite, nicht über den Link zum Event und nicht über den Einladungslink. Dort steht dann nur, dass das Event gelöscht wurde.\n\nJedes Event hat einen Chat. Jedes Mitglied, auch auf der Tribüne, kann dort Nachrichten mit bis zu 500 Zeichen schreiben, bis das Event abgeschlossen ist; danach bleibt der Chat lesbar. Zu jeder Nachricht speichern wir ihren Text, wer sie geschrieben hat und wann. Gelesen werden die Nachrichten von allen Mitgliedern des Events, mit Anzeigename und Profilbild der Person, die sie geschrieben hat; andere sehen sie nicht. Im Aktivitäts-Feed stehen sie nicht. Die Person, die eine Nachricht geschrieben hat, und der Host des Events können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Eine Internetadresse in einer Nachricht öffnet sich auf Klick in einem neuen Tab; Compies ruft sie nicht selbst ab und zeigt keine Vorschau. Ab dem Öffnen gelten die Datenschutzbestimmungen der fremden Seite. Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).\n\nIst ein Event abgeschlossen und die Siegerehrung gestartet, kann jedes Mitglied ein Ergebnisbild herunterladen oder teilen. Es zeigt Namen und Datum des Events, wie viele Leute mitgespielt haben, die Tabelle mit Teamnamen und Punkten und die gespielten Spiele, aber keine Anzeigenamen und keine Profilbilder. Compies erzeugt das Bild bei jedem Abruf neu und speichert es nicht. Teilst du es über die Teilen-Funktion deines Geräts, gibt dein Gerät es an die App weiter, die du wählst; ab dann gelten deren Datenschutzbestimmungen.\n\nJeder Host hat außerdem eine eigene Spielebibliothek. Zu jedem Spiel speichern wir, in wessen Bibliothek es liegt, seine Angaben, ob und seit wann es archiviert ist, und seine Notizen: freien Text, den der Host schreibt, etwa zu Einstellungen, Aufwärmen und Hausregeln, auf Wunsch formatiert und mit Links. Zu einem Spiel in einem Event kann der Host dieses Events außerdem Notizen nur für dieses Event schreiben. Notizen können deshalb auch andere Personen nennen. Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht. Gelöscht wird ein Spiel nicht: Der Host kann es archivieren und jederzeit zurückholen. Zu den Angaben eines Spiels kann ein Link zum Shop gehören, den der Host einträgt; die Mitglieder eines Events sehen ihn als „Zum Shop“ dort, wo sie auch den Preis des Spiels sehen, und unter dem Spiel einer Runde, solange diese noch kein Ergebnis hat. Öffnest du einen Link aus Notizen oder „Zum Shop“, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.\n\nMit „Spiele teilen“ kann ein Host Spiele seiner Bibliothek anderen Hosts anbieten. Dazu speichern wir, wer teilt und wann, welche Spiele dazugehören und eine Kennung, die sich nicht erraten lässt und im Link steht. Wer den Link öffnet, angemeldet ist und die Host-Berechtigung hat, sieht Anzeigename und Profilbild des Hosts, der teilt, und die angebotenen Spiele mit den Angaben und Bildern, die auch die Mitglieder eines Events sehen, ohne Notizen und ohne Tags; archivierte Spiele zeigt der Link nicht. Wer keine Host-Berechtigung hat, sieht weder Spiele noch Anzeigename und Profilbild. Hat der Host, der teilt, keine Host-Berechtigung mehr, zeigt der Link nichts. Teile den Link daher nur mit Hosts, die die Spiele bekommen sollen. Wer den Link geöffnet oder sich Spiele daraus geholt hat, speichert Compies nicht; auch der Host, der teilt, erfährt es nicht. Solange er die Host-Berechtigung hat, kann er den Link jederzeit beenden; danach führt er ins Leere. Holt sich ein Host Spiele aus dem Link, legt Compies Kopien in seiner eigenen Bibliothek an, ohne Notizen und ohne Tags. Die Kopien gehören von da an ihm: Was einer von beiden später ändert, erreicht den anderen nicht, und die Kopien bleiben, auch wenn der Link endet oder der Host, der geteilt hat, sein Nutzerkonto löscht (Abschnitt 16).\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.\n\nAuf der Admin-Seite (Abschnitt 6) sehen wir eine Liste aller Events, auch der gelöschten: zu jedem Event seinen Namen, den Anzeigenamen des Hosts, seine Phase, die Zahl der Mitglieder und der Sessions und wann es angelegt und wann es abgeschlossen oder gelöscht wurde. Wer Mitglied ist, die Teamnamen, den Chat, die Stimmen, Anmerkungen und Notizen und die Spiele eines Events zeigt sie nicht; öffnen können wir ein Event nur, wenn wir selbst Mitglied sind. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem Überblick über den Betrieb, etwa um gelöschte Events auf Anfrage endgültig zu entfernen)."
+        "text": "Ein Host legt ein Event mit Namen an und schlägt Termine vor oder legt direkt einen Termin fest. Zu jedem Event speichern wir, wer es angelegt hat, seinen Namen und seine Terminvorschläge. Ein Event besteht aus einer oder mehreren Sessions, jede mit eigenem Termin: zu jeder Session speichern wir ihren Termin sowie einen früheren, wieder aufgehobenen Termin. Stellt der Host während einer Session einen Countdown, kann er ihm einen Titel geben; alle Mitglieder des Events sehen ihn, und er wird mit dem Countdown gelöscht, sobald die Session endet. Zu deiner Mitgliedschaft speichern wir, wann du beigetreten bist; zu jeder deiner Stimmen (Ja, Meh, Nein), zu welchem Terminvorschlag sie gehört und wann du sie zuletzt geändert hast, sowie eine kurze Anmerkung dazu, wenn du eine schreibst.\n\nZu jedem Event gehört ein Spielbrett. Zu deiner Mitgliedschaft speichern wir deshalb auch, wo du sitzt (Tribüne oder ein Team), seit wann du in deinem Team bist und dein Teamwort, wenn du eins abgibst. Zu jeder Session speichern wir, wann der Host sie gestartet und beendet hat. Zu jeder Runde eines Events speichern wir das gezogene oder gesetzte Spiel und, sobald der Host es einträgt, das Ergebnis: die Platzierung jedes Teams und, wenn angegeben, seinen Score. Zu jedem Veto speichern wir, welches Team es eingelegt hat und wer aus dem Team, zu jedem Bonus-Veto, welches Team es bekam, und zu jedem Münzwurf, wer geworfen hat. Zum Event selbst speichern wir, wann der Host es abgeschlossen hat und wann er zuletzt die Siegerehrung gestartet hat. Außerdem führt Compies zu jedem Event einen Aktivitäts-Feed. Er hält fest, wer wann beigetreten ist, wen der Host aus dem Event entfernt hat, wer den Platz gewechselt hat oder von wem verschoben wurde, wer Termine festgelegt, verschoben oder aufgehoben hat, wer Sessions hinzugefügt, entfernt, gestartet oder beendet hat, wer die Anzahl der Spiele oder die Teamgröße geändert hat und wer einen Teamnamen zurückgesetzt hat, welche Spiele gezogen, gesetzt oder zurückgelegt wurden, welches Team ein Veto eingelegt hat, welches Team ein Bonus-Veto bekam, wie ein Münzwurf ausging, welche Ergebnisse eingetragen oder korrigiert wurden und wie das Event endete. Zu jedem Eintrag, der ein Team nennt, speichert der Feed den Namen, den das Team in diesem Moment hatte, und damit die Teamwörter darin. Bei „Alle gegen alle“ speichert er stattdessen, welche Person in diesem Moment auf dem Slot saß, und zeigt deren aktuellen Anzeigenamen. Dein Teamwort bleibt in diesen Einträgen deshalb stehen, solange das Event besteht, auch wenn du dein Team verlässt oder dein Teamwort änderst.\n\nName, Terminvorschläge und die Termine der Sessions eines Events, das Spielbrett mit Plätzen, Teamwörtern und Teamnamen, die Runden mit ihren Ergebnissen, die Tabelle und der Aktivitäts-Feed sowie Anzeigename, Profilbild, Stimmen und Anmerkungen ihrer Mitglieder sind für alle Mitglieder dieses Events sichtbar. Dass ein Team ein Veto eingelegt hat, sieht bis zum Aufdecken nur dieses Team; welcher Spieler es war, erfährt niemand. Bei „Alle gegen alle“ ist jede Person ihre eigene Partei: Dass sie ein Veto eingelegt hat, sieht bis zum Aufdecken nur sie, danach alle mit ihrem Namen. Wer den Einladungslink eines Events erhält, kann ihm nach der Anmeldung beitreten; ohne Anmeldung zeigt der Link nur den Namen des Events sowie Anzeigename und Profilbild des Hosts. Teile Einladungslinks daher nur mit Personen, die mitmachen sollen. Der Host kann den Link jederzeit erneuern; der alte Link funktioniert dann nicht mehr. Der Host kann ein Event jederzeit löschen, nur nicht, solange eine Session läuft. Ein gelöschtes Event ist für alle Mitglieder sofort nicht mehr erreichbar: nicht auf der Startseite, nicht über den Link zum Event und nicht über den Einladungslink. Dort steht dann nur, dass das Event gelöscht wurde.\n\nJedes Event hat einen Chat. Jedes Mitglied, auch auf der Tribüne, kann dort Nachrichten mit bis zu 500 Zeichen schreiben, bis das Event abgeschlossen ist; danach bleibt der Chat lesbar. Zu jeder Nachricht speichern wir ihren Text, wer sie geschrieben hat und wann. Gelesen werden die Nachrichten von allen Mitgliedern des Events, mit Anzeigename und Profilbild der Person, die sie geschrieben hat; andere sehen sie nicht. Im Aktivitäts-Feed stehen sie nicht. Die Person, die eine Nachricht geschrieben hat, und der Host des Events können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Eine Internetadresse in einer Nachricht öffnet sich auf Klick in einem neuen Tab; Compies ruft sie nicht selbst ab und zeigt keine Vorschau. Ab dem Öffnen gelten die Datenschutzbestimmungen der fremden Seite. Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).\n\nIst ein Event abgeschlossen und die Siegerehrung gestartet, kann jedes Mitglied ein Ergebnisbild herunterladen oder teilen. Es zeigt Namen und Datum des Events, wie viele Leute mitgespielt haben, die Tabelle mit Teamnamen und Punkten und die gespielten Spiele, aber keine Profilbilder. Anzeigenamen stehen nur bei „Alle gegen alle“ darin: Dort nennt die Tabelle sie anstelle der Teamnamen. Compies erzeugt das Bild bei jedem Abruf neu und speichert es nicht. Teilst du es über die Teilen-Funktion deines Geräts, gibt dein Gerät es an die App weiter, die du wählst; ab dann gelten deren Datenschutzbestimmungen.\n\nJeder Host hat außerdem eine eigene Spielebibliothek. Zu jedem Spiel speichern wir, in wessen Bibliothek es liegt, seine Angaben, ob und seit wann es archiviert ist, und seine Notizen: freien Text, den der Host schreibt, etwa zu Einstellungen, Aufwärmen und Hausregeln, auf Wunsch formatiert und mit Links. Zu einem Spiel in einem Event kann der Host dieses Events außerdem Notizen nur für dieses Event schreiben. Notizen können deshalb auch andere Personen nennen. Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht. Gelöscht wird ein Spiel nicht: Der Host kann es archivieren und jederzeit zurückholen. Zu den Angaben eines Spiels kann ein Link zum Shop gehören, den der Host einträgt; die Mitglieder eines Events sehen ihn als „Zum Shop“ dort, wo sie auch den Preis des Spiels sehen, und unter dem Spiel einer Runde, solange diese noch kein Ergebnis hat. Öffnest du einen Link aus Notizen oder „Zum Shop“, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.\n\nMit „Spiele teilen“ kann ein Host Spiele seiner Bibliothek anderen Hosts anbieten. Dazu speichern wir, wer teilt und wann, welche Spiele dazugehören und eine Kennung, die sich nicht erraten lässt und im Link steht. Wer den Link öffnet, angemeldet ist und die Host-Berechtigung hat, sieht Anzeigename und Profilbild des Hosts, der teilt, und die angebotenen Spiele mit den Angaben und Bildern, die auch die Mitglieder eines Events sehen, ohne Notizen und ohne Tags; archivierte Spiele zeigt der Link nicht. Wer keine Host-Berechtigung hat, sieht weder Spiele noch Anzeigename und Profilbild. Hat der Host, der teilt, keine Host-Berechtigung mehr, zeigt der Link nichts. Teile den Link daher nur mit Hosts, die die Spiele bekommen sollen. Wer den Link geöffnet oder sich Spiele daraus geholt hat, speichert Compies nicht; auch der Host, der teilt, erfährt es nicht. Solange er die Host-Berechtigung hat, kann er den Link jederzeit beenden; danach führt er ins Leere. Holt sich ein Host Spiele aus dem Link, legt Compies Kopien in seiner eigenen Bibliothek an, ohne Notizen und ohne Tags. Die Kopien gehören von da an ihm: Was einer von beiden später ändert, erreicht den anderen nicht, und die Kopien bleiben, auch wenn der Link endet oder der Host, der geteilt hat, sein Nutzerkonto löscht (Abschnitt 16).\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.\n\nAuf der Admin-Seite (Abschnitt 6) sehen wir eine Liste aller Events, auch der gelöschten: zu jedem Event seinen Namen, den Anzeigenamen des Hosts, seine Phase, die Zahl der Mitglieder und der Sessions und wann es angelegt und wann es abgeschlossen oder gelöscht wurde. Wer Mitglied ist, die Teamnamen, den Chat, die Stimmen, Anmerkungen und Notizen und die Spiele eines Events zeigt sie nicht; öffnen können wir ein Event nur, wenn wir selbst Mitglied sind. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem Überblick über den Betrieb, etwa um gelöschte Events auf Anfrage endgültig zu entfernen)."
       },
       "calendar": {
         "heading": "12. Kalenderdatei",
@@ -1781,10 +1827,16 @@
       "teamSizeHelp": "1 bis 6, alle gleich groß",
       "teamCountMin": "Mindestens 2 Teams.",
       "teamCountMax": "Höchstens 8 Teams.",
+      "playerCount": "Anzahl Spielende",
+      "playerCountMin": "Mindestens 2 Spielende.",
+      "playerCountMax": "Höchstens 8 Spielende.",
+      "previewFfa": "So sieht das Spielbrett aus",
       "teamSizeMin": "Mindestens 1 pro Team.",
       "teamSizeFloor": "Im vollsten Team sind schon {n}.",
       "teamSizeMax": "Höchstens 6 pro Team.",
       "toStands": "Beim Speichern geht {n} Person aus den entfernten Teams auf die Tribüne. | Beim Speichern gehen {n} Leute aus den entfernten Teams auf die Tribüne.",
+      "toStandsFfa": "Beim Speichern geht {n} Person von den entfernten Slots auf die Tribüne. | Beim Speichern gehen {n} Leute von den entfernten Slots auf die Tribüne.",
+      "toStandsSwitch": "Mit dem neuen Format geht beim Speichern {n} Person auf die Tribüne. | Mit dem neuen Format gehen beim Speichern alle {n} Leute auf die Tribüne.",
       "playersMax": "Höchstens 24 Leute in Teams.",
       "total": "{teams} Teams à {size} = {players} Leute in Teams (max. 24)"
     },
@@ -1800,6 +1852,7 @@
     "points": {
       "label": "Punktetabelle",
       "head": "So sieht’s aus bei {n} Teams",
+      "headFfa": "So sieht’s aus bei {n} Spielenden",
       "place": "{n}. Platz",
       "stepper": "Punkte für Platz {n}",
       "rising": "Platz {n} kann nicht mehr Punkte bekommen als Platz {above}.",
@@ -1837,6 +1890,7 @@
     "infoAside": "Erklärung",
     "summary": {
       "teams": "{n} Teams à {s}",
+      "ffa": "Alle gegen alle mit {n} Spielenden",
       "games": "{n} Spiel | {n} Spiele",
       "hidden": "{mode} (verdeckt)",
       "previewOffWheel": "{mode}, Spiele erst am Rad",
@@ -1990,6 +2044,7 @@
     "noRunningSession": "Es läuft gerade keine Session.",
     "memberNotFound": "Diese Person ist nicht mehr im Event.",
     "noSuchTeam": "Dieses Team gibt es nicht mehr.",
+    "noSuchSeat": "Diesen Slot gibt es nicht mehr.",
     "teamSizeBelowFullest": "So klein geht nicht: Im vollsten Team sind schon mehr Leute.",
     "vetoAllowanceBelowSpent": "So wenige geht nicht: Eine Partei hat schon mehr Vetos eingesetzt.",
     "gameCountBelowStarted": "So wenige geht nicht: Es sind schon mehr Spiele gestartet.",
@@ -2036,10 +2091,12 @@
     "slotTaken": "{name} war schneller.",
     "unevenTeams": "Alle Teams müssen gleich groß sein.",
     "notAPlayer": "Ein Veto können nur Spielende in einem Team einlegen.",
+    "notAPlayerFfa": "Ein Veto kann nur einlegen, wer einen Slot hat.",
     "noVetoWindow": "Dafür läuft gerade kein Veto-Fenster.",
     "vetoWindowClosed": "Das Veto-Fenster ist zu.",
     "lockedWhileDrawn": "Das lässt sich nicht ändern, solange ein Spiel gezogen wird.",
     "vetoUsed": "Euer Team hat für dieses Spiel schon ein Veto eingelegt.",
+    "vetoUsedFfa": "Dein Veto für dieses Spiel ist schon drin.",
     "noVetosLeft": "Keine Vetos mehr übrig.",
     "bonusVetoLimit": "Diese Partei hat schon 9 Bonus-Vetos.",
     "uploadType": "Nur JPG, PNG oder WebP.",

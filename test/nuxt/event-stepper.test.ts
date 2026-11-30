@@ -187,27 +187,150 @@ describe('the stepper', () => {
       expect(page.text()).not.toContain('schon sichtbar')
     })
 
-    it('offers Teams, with free-for-all, bracket and league locked as „Bald verfügbar“', async () => {
+    it('offers free-for-all and Teams, with bracket and league locked as „Bald verfügbar“ (#1055)', async () => {
       const page = await mountCreate()
       await stepTo(page, 1)
 
       expect(radios(page).map(radio => radio.get('b').text())).toEqual(['Alle gegen alle (FFA)', 'Teams', 'Turnierbaum', 'Liga'])
-      expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual(['true', undefined, 'true', 'true'])
+      expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', 'true'])
       expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
-      expect(radios(page)[0]!.text()).toContain('Bald verfügbar')
+      expect(radios(page)[0]!.text()).not.toContain('Bald verfügbar')
+      expect(radios(page)[2]!.text()).toContain('Bald verfügbar')
     })
 
     it('cannot pick a locked Format by click, and the arrow keys skip them', async () => {
       const page = await mountCreate()
       await stepTo(page, 1)
 
-      await radios(page)[0]!.trigger('click')
       await radios(page)[2]!.trigger('click')
+      await radios(page)[3]!.trigger('click')
       expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
 
       await radios(page)[1]!.trigger('keydown', { key: 'ArrowDown' })
-      await radios(page)[1]!.trigger('keydown', { key: 'ArrowUp' })
-      expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
+      expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
+    })
+
+    // Free-for-all (#1055, spec #1053 stories 1 and 2): the number of Players, 2 to 8, and no Team size.
+    describe('free-for-all', () => {
+      it('asks for the number of Players, 2 at the start, and shows no Team size', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+
+        await radios(page)[0]!.trigger('click')
+
+        expect(radios(page)[0]!.attributes('aria-checked')).toBe('true')
+        expect(page.findAll('[role="spinbutton"]').map(stepper => [stepper.attributes('aria-label'), stepper.attributes('aria-valuenow')])).toEqual([['Anzahl Spielende', '2']])
+        expect(page.text()).not.toContain('Spielende pro Team')
+        expect(page.text()).not.toContain('Leute in Teams')
+        expect(page.text()).not.toContain('Anzahl Teams')
+      })
+
+      it('stops the number at 8 and at 2, and says why', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+
+        expect(await tooltipOf(button(page, 'Anzahl Spielende: weniger'))).toBe('Mindestens 2 Spielende.')
+        await click(page, 'Anzahl Spielende: mehr', 7)
+
+        const plus = button(page, 'Anzahl Spielende: mehr')
+        expect(page.get('[role="spinbutton"]').attributes('aria-valuenow')).toBe('8')
+        expect(plus.attributes('aria-disabled')).toBe('true')
+        expect(await tooltipOf(plus)).toBe('Höchstens 8 Spielende.')
+      })
+
+      // Hand-off 23-alle-gegen-alle § G: what the Game board will look like, in free-for-all alone.
+      const previewHeading = (page: Page) => page.findAll('span').find(el => el.text() === 'So sieht das Spielbrett aus')
+      // The preview's Seats: the list its heading names.
+      const previewSeats = (page: Page) => page.get(`ul[aria-labelledby="${previewHeading(page)!.attributes('id')}"]`).findAll('li')
+      const allColours = ['Rot', 'Orange', 'Gelb', 'Himmel', 'Grün', 'Blau', 'Pink', 'Nacht']
+
+      it('previews one empty Seat per Player in position order, by its colour name, as the number changes', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+        const seats = () => previewSeats(page).map(seat => seat.text())
+
+        expect(seats()).toEqual(allColours.slice(0, 2))
+        await click(page, 'Anzahl Spielende: mehr', 3)
+        expect(seats()).toEqual(allColours.slice(0, 5))
+        await click(page, 'Anzahl Spielende: mehr', 3)
+        expect(seats()).toEqual(allColours)
+        await click(page, 'Anzahl Spielende: weniger', 3)
+        expect(seats()).toEqual(allColours.slice(0, 5))
+      })
+
+      it('draws a previewed Seat dashed, with its Seat colour’s band, pattern and mark, four a row on phones', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+        await click(page, 'Anzahl Spielende: mehr', 1)
+
+        const seat = previewSeats(page)[2]!
+        expect(seat.classes()).toContain('border-dashed')
+        const [band, mark] = [seat.get('[data-testid="seat-band"]'), seat.get('path')]
+        expect(band.classes()).toContain('h-2.5')
+        expect(band.attributes('style')).toContain('background-color: var(--cp-team-3)')
+        expect(band.attributes('style')).toContain('background-image: var(--cp-team-3-pattern)')
+        expect(mark.attributes('fill')).toBe('var(--cp-team-3-ink)')
+        expect(seat.get('[aria-hidden="true"][style*="width"]').attributes('style')).toContain('width: 18px')
+        expect(seat.element.parentElement!.classList).toContain('grid-cols-4')
+        expect(seat.element.parentElement!.classList).toContain('md:grid-cols-[repeat(auto-fill,minmax(96px,1fr))]')
+      })
+
+      it('previews the Game board in free-for-all, and not in Teams', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        expect(previewHeading(page)).toBeUndefined()
+
+        await radios(page)[0]!.trigger('click')
+        expect(previewHeading(page)).toBeDefined()
+
+        await radios(page)[1]!.trigger('click')
+        expect(previewHeading(page)).toBeUndefined()
+      })
+
+      it('describes free-for-all in the info column', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+
+        const aside = page.get('aside[aria-label="Erklärung"]')
+        expect(aside.text()).toContain('Alle gegen alle')
+        expect(aside.text()).toContain('2 bis 8')
+        expect(aside.text()).not.toContain('Bald verfügbar')
+      })
+
+      it('gives Teams its Team size back when the Host switches back', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await click(page, 'Spielende pro Team: mehr', 1)
+
+        await radios(page)[0]!.trigger('click')
+        await click(page, 'Anzahl Spielende: mehr', 2)
+        await radios(page)[1]!.trigger('click')
+
+        expect(page.findAll('[role="spinbutton"]').map(stepper => stepper.attributes('aria-valuenow'))).toEqual(['4', '4'])
+        expect(page.text()).toContain('4 Teams à 4 = 16 Leute in Teams (max. 24)')
+      })
+
+      it('creates a free-for-all Event with one Seat per Party and the Points table of its Players', async () => {
+        const saved = recordPost()
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+        await click(page, 'Anzahl Spielende: mehr', 3)
+        await next(page, 5)
+        await page.get('[role="group"]').findAll('input')[0]!.setValue('30.10.2090')
+        await page.get('[role="group"]').findAll('input')[1]!.setValue('2030')
+
+        await cta(page).trigger('click')
+
+        await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+        expect(saved.mock.calls[0]![0].settings).toMatchObject({ format: 'ffa', teamCount: 5, teamSize: 1, pointsTable: { preset: 'linear', values: [4, 3, 2, 1, 0] }, vetoAllowance: 0 })
+        await vi.waitFor(() => expect(page.text()).toContain('Freitags-Zocken steht!'))
+        expect(page.text()).toContain('Alle gegen alle mit 5 Spielenden, Host-Wahl, 10 Spiele.')
+      })
     })
 
     it('starts at 2 teams of 3 and counts the Players in teams', async () => {

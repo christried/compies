@@ -143,6 +143,22 @@ export function composeTeamNames({ members, teamCount, stored }: {
   })
 }
 
+/**
+ * The Players of a free-for-all Event's Parties (#1058, spec #1053 § A Party's face): for each position up to `teamCount` whose Seat is taken, the
+ * Member on it, in position order. A finished Event's rows are frozen, so at the Finish this is who won (GLOSSARY: Winner, whoever is in the Party
+ * at the Finish). Beside `composeTeamNames`, the Teams rule: the Share image and the Archive's Winners name a free-for-all Party by it. Generic over
+ * the row, so a caller keeps the name fields its read selected; a legacy `bench` row sits on no Seat (`placeOf`).
+ */
+export function seatedPlayers<M extends { zone: Zone, team: number | null }>(members: readonly M[], teamCount: number): { position: number, member: M }[] {
+  return Array.from({ length: teamCount }, (_, index) => index + 1).flatMap((position) => {
+    const member = members.find((row) => {
+      const place = placeOf(row)
+      return place.zone === 'team' && place.team === position
+    })
+    return member ? [{ position, member }] : []
+  })
+}
+
 /** The team position a request names in its path (N5): a whole number from 1, or null. Its range is the Event's team count, checked by the caller. */
 export function parseTeamPosition(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null

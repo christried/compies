@@ -115,15 +115,15 @@ _Avoid_: Un-confirm, cancel date, reset
 ## Lobby
 
 **Party**:
-One competing unit in an Event: a team in a team format, a single player in free-for-all. An Event has at most 8, and a Party lasts for the whole Event.
+One competing unit in an Event: a team in a team format, a single player in free-for-all. An Event has at most 8, and a Party lasts for the whole Event. In free-for-all a Party is shown by its Player's Display name and Profile picture.
 _Avoid_: Side, group
 
 **Team size**:
-The number of Seats per team in the Teams format, changeable while the Event runs but never below the number of Players in the fullest remaining team. A game starts only when all teams have the same number of Players.
+The number of Seats per team in the Teams format, changeable while the Event runs but never below the number of Players in the fullest remaining team. A game starts only when all teams have the same number of Players. Free-for-all has no Team size: every Party has one Seat.
 _Avoid_: Team capacity, players per team
 
 **Seat**:
-One place in a team on the Game board, filled by a Player or free (UI: Slot).
+One place in a team on the Game board, or the one place of a free-for-all Party, filled by a Player or free (UI: Slot).
 _Avoid_: Platz (a Place is inside a Result), spot, position
 
 **Game board**:
@@ -131,19 +131,19 @@ The view of an Event's teams and its Stands, where Members take their place; Pla
 _Avoid_: Lobby, board view, waiting room
 
 **Team choice**:
-The time in which Players may join and leave teams themselves: from when the Event has its settings and a Session has a Date until the first Session starts.
+The time in which Players may join and leave teams themselves, or in free-for-all take and give up a Seat: from when the Event has its settings and a Session has a Date until the first Session starts (UI: Slotwahl in free-for-all).
 _Avoid_: Team selection, draft, lock-in
 
 **Team colour**:
-The colour, symbol and pattern a team has by its position in the Event, never chosen.
+The colour, symbol and pattern a team, or a free-for-all Party, has by its position in the Event, never chosen.
 _Avoid_: Team theme
 
 **Team word**:
-The one word (at most 12 characters, no spaces) a Player adds to their team's name, changeable until the Finish; it leaves the name when the Player leaves the team (UI: Teamwort).
+The one word (at most 12 characters, no spaces) a Player adds to their team's name, changeable until the Finish; it leaves the name when the Player leaves the team (UI: Teamwort). Free-for-all has none.
 _Avoid_: Nickname, tag
 
 **Team name**:
-A team's Team words in the order their Players joined, or its Team colour's name while it has none; it changes with its words until the Finish. The Activity feed keeps the Team name of each entry's moment (ADR 0016); everything else shows the current one.
+A team's Team words in the order their Players joined, or its Team colour's name while it has none; it changes with its words until the Finish. The Activity feed keeps the Team name of each entry's moment (ADR 0016); everything else shows the current one. A free-for-all Party has no Team name: it shows its Player's Display name.
 _Avoid_: Team title, label
 
 **Online**:
@@ -213,7 +213,7 @@ A Veto the Host grants one Party on top of the Veto allowance. The Host never ta
 _Avoid_: Extra veto, refund, penalty veto
 
 **Suitability**:
-What kind of play a game in the Game library works for: Teams, free-for-all or one against one, any number of them (UI: Passt zu). One against one is a Suitability, not a Format: such an Event is Teams with two teams of one.
+What kind of play a game in the Game library works for: Teams, free-for-all or one against one, any number of them (UI: Passt zu). One against one is a Suitability, not a Format: such an Event is Teams with two teams of one, or free-for-all with two Players.
 _Avoid_: Format (an Event has a Format, a game has Suitabilities), game mode
 
 **Game notes**:

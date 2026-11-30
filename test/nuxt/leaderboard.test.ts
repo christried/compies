@@ -7,6 +7,8 @@ import type { StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
 import { standingsOf } from '~~/shared/results'
+import type { Parties } from '~/utils/board/party-face'
+import { EIGHT, LONG_NAME, ffaParties, teamWording, withParties } from './ffa-parties'
 import { tooltipOf } from './tooltip'
 
 // The Standings (#274, GLOSSARY: Standings; 03-screens 17, the calm state): a real table with a visually hidden head, one row per Party in the
@@ -831,5 +833,57 @@ describe('a table that is held until its block has arrived (#442)', () => {
     expect(confettiPieces()).toHaveLength(0)
     expect(animationsOn('[data-stamp]')[0]![1]).toMatchObject({ duration: 200 })
     expect(animationsOn('[data-delta]')[0]![1]).toMatchObject({ duration: 200 })
+  })
+})
+
+// Free-for-all (#1057, spec #1053 story 22; 23-alle-gegen-alle § B): every Party is its Player, by Display name and Profile picture.
+describe('the Standings in free-for-all', () => {
+  const eight = ffaParties(EIGHT, 2)
+  const standingsOfEight = [standing(1, 1, 9), standing(2, 1, 9), standing(3, 3, 7), standing(4, 4, 5), standing(5, 5, 4), standing(6, 6, 3), standing(7, 7, 1), standing(8, 8, 0)]
+
+  async function mountFfa(parties: Parties, standings: StandingView[]) {
+    page = await mountSuspended(Leaderboard, { props: { standings, end: end(3), teams: [...parties.teams] }, global: { stubs: { TransitionGroup: false }, ...withParties(parties) } })
+    return page
+  }
+
+  it('shows each of eight Parties by its Player\'s Display name and Profile picture, the longest name whole in the DOM', async () => {
+    await mountFfa(eight, standingsOfEight)
+
+    expect(rows().map(row => row.get('[data-name]').text())).toEqual(EIGHT)
+    expect(rows().map(row => row.get('img').attributes('src'))).toEqual(EIGHT.map(name => `https://example.com/${name}.png`))
+    expect(rows()[2]!.get('[data-name]').text()).toBe(LONG_NAME)
+  })
+
+  it('marks a shared rank on both rows and says so: the same number, „=“ and „Rang 1, geteilt“', async () => {
+    await mountFfa(eight, standingsOfEight)
+
+    expect(rows().slice(0, 3).map(row => row.get('[data-rank]').text())).toEqual(['1.', '1.', '3.'])
+    expect(rows().slice(0, 3).map(row => row.find('[data-shared]').exists())).toEqual([true, true, false])
+    expect(cells(rows()[0]!)[0]!.text()).toContain('Rang 1, geteilt')
+    expect(cells(rows()[2]!)[0]!.text()).not.toContain('geteilt')
+  })
+
+  it('marks every Leading Party, and the viewer\'s own row with „Du“', async () => {
+    await mountFfa(eight, standingsOfEight)
+
+    expect(rows().map(row => row.find('[data-lead]').exists())).toEqual([true, true, false, false, false, false, false, false])
+    expect(rows()[0]!.get('[data-lead]').text()).toBe('führt')
+    expect(rows().map(row => row.find('[data-you]').exists())).toEqual([false, true, false, false, false, false, false, false])
+  })
+
+  it('shows two Parties, and calls nobody a team', async () => {
+    await mountFfa(ffaParties(['Kiki', 'Bo']), [standing(2, 1, 3), standing(1, 2, 1)])
+
+    expect(rows().map(row => row.get('[data-name]').text())).toEqual(['Bo', 'Kiki'])
+    expect(teamWording(page!.text())).toEqual([])
+  })
+
+  it('stays as it is in Teams: no picture, no „=“, no lead mark, no „Du“', async () => {
+    await mount({ standings: [standing(2, 1, 8), standing(1, 1, 8), standing(3, 3, 1)] })
+
+    expect(page!.find('img').exists()).toBe(false)
+    expect(page!.find('[data-shared]').exists()).toBe(false)
+    expect(page!.find('[data-lead]').exists()).toBe(false)
+    expect(page!.find('[data-you]').exists()).toBe(false)
   })
 })

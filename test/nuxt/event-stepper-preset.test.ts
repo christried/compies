@@ -187,6 +187,58 @@ describe('the „Spiele“ step starts from the Event (#690)', () => {
     expect(chosen(page, 'Passt zu')).toBe('Teams')
   })
 
+  // Free-for-all (#1055, spec #1053 story 11): „Passt zu“ FFA at the number of Players, and at two Players „1v1“ as well, one select value for both.
+  describe('in free-for-all', () => {
+    const party = libraryGame({ id: ID(7), name: 'Party', playersMin: 2, playersMax: 8, suitabilities: ['ffa'] })
+    const small = libraryGame({ id: ID(8), name: 'Kleine Runde', playersMin: 2, playersMax: 4, suitabilities: ['ffa'] })
+    const ffaOf = (players: number): EventSettings => ({ ...defaultSettings(), format: 'ffa', teamCount: players, teamSize: 1 })
+    beforeEach(() => {
+      library = [fits, tooBig, bare, old, duel, party, small]
+    })
+
+    it('reads 2 players and FFA or 1v1 with two Players, lists both kinds and counts what that hides', async () => {
+      const page = await mountSettings(ffaOf(2))
+
+      expect(chosen(page, 'Spielerzahl')).toBe('2 Spielende')
+      expect(chosen(page, 'Passt zu')).toBe('FFA oder 1v1')
+      expect(cards(page)).toEqual(['Duell', 'Party', 'Kleine Runde'])
+      expect(line(page)!.text()).toContain('Auf dein Event eingestellt: passt zu FFA oder 1v1, 2 Spielende.')
+      expect(line(page)!.text()).toContain('3 Spiele ausgeblendet.')
+    })
+
+    it('reads 3 players and FFA alone with three Players', async () => {
+      const page = await mountStep(ffaOf(3))
+
+      expect(chosen(page, 'Spielerzahl')).toBe('3 Spielende')
+      expect(chosen(page, 'Passt zu')).toBe('FFA')
+      expect(select(page, 'Passt zu').findAll('option').map(option => option.text())).not.toContain('FFA oder 1v1')
+      expect(cards(page)).toEqual(['Party', 'Kleine Runde'])
+      expect(line(page)!.text()).toContain('passt zu FFA, 3 Spielende.')
+      expect(line(page)!.text()).toContain('4 Spiele ausgeblendet.')
+    })
+
+    it('reads 8 players and FFA with eight Players', async () => {
+      const page = await mountStep(ffaOf(8))
+
+      expect(chosen(page, 'Spielerzahl')).toBe('8 Spielende')
+      expect(chosen(page, 'Passt zu')).toBe('FFA')
+      expect(cards(page)).toEqual(['Party'])
+      expect(line(page)!.text()).toContain('passt zu FFA, 8 Spielende.')
+      expect(line(page)!.text()).toContain('5 Spiele ausgeblendet.')
+    })
+
+    it('stops following when the Host picks one of the two, and keeps that one', async () => {
+      const page = await mountStep(ffaOf(2))
+
+      await select(page, 'Passt zu').setValue('one_v_one')
+
+      expect(line(page)).toBeUndefined()
+      expect(chosen(page, 'Passt zu')).toBe('1v1')
+      expect(cards(page)).toEqual(['Duell'])
+      expect(select(page, 'Passt zu').findAll('option').map(option => option.text())).not.toContain('FFA oder 1v1')
+    })
+  })
+
   it('keeps the filters equal to the Event while the Host has not touched them', async () => {
     const page = await mountStep()
     expect(chosen(page, 'Spielerzahl')).toBe('6 Spielende')

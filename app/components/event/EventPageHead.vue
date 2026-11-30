@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, Calendar } from '@lucide/vue'
 import { formatSessionWhen, formatSlotTime } from '~/utils/common/berlin-time'
-import { teamNameAt } from '~/utils/board/board'
 import type { EventPageState } from '~/utils/event/event-page'
 import { jumpTo, pollHeadingId } from '~/utils/event/jump'
 import type { BoardTeam } from '~~/shared/event'
@@ -17,9 +16,13 @@ const props = withDefaults(defineProps<{
   isHost: boolean
   winners?: number[]
   teams?: BoardTeam[]
-}>(), { winners: () => [], teams: () => [] })
+  /** A free-for-all Event (#1056): Team choice is the Slotwahl. */
+  ffa?: boolean
+}>(), { winners: () => [], teams: () => [], ffa: false })
 
 const { t } = useI18n()
+// The Winner's name is the Party face's (#1058): a Team name in Teams, the Player's Display name in free-for-all.
+const { nameOf } = useParties(() => props.teams)
 
 const copy = computed<{ kicker: string | null, title: string }>(() => {
   const state = props.state
@@ -34,8 +37,8 @@ const copy = computed<{ kicker: string | null, title: string }>(() => {
     case 'teams': {
       const date = formatSessionWhen(new Date(state.next.startsAt))
       return {
-        kicker: single ? null : t('event.head.teams.kicker', { n: state.next.number, date }),
-        title: t('event.head.teams.title'),
+        kicker: single ? null : t(props.ffa ? 'event.head.teams.kickerFfa' : 'event.head.teams.kicker', { n: state.next.number, date }),
+        title: t(props.ffa ? 'event.head.teams.titleFfa' : 'event.head.teams.title'),
       }
     }
     case 'running': {
@@ -67,7 +70,7 @@ const copy = computed<{ kicker: string | null, title: string }>(() => {
         ? t('event.head.finished.titleDone')
         : others.length > 0
           ? t('event.head.finished.titleTie')
-          : t('event.head.finished.title', { team: teamNameAt(props.teams, winner, t) })
+          : t('event.head.finished.title', { team: nameOf(winner) })
       return { kicker: null, title }
     }
     default:

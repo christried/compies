@@ -1,4 +1,4 @@
-import { teamNameAt } from '~/utils/board/board'
+import { partiesOf, partyFace } from '~/utils/board/party-face'
 import { freshResult, marksOf, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
 import type { EventView } from '~~/shared/event'
 import { winnersOf } from '~~/shared/results'
@@ -39,7 +39,9 @@ export function useStandingsNews(data: Readonly<Ref<EventView | null | undefined
   })
 
   function announce(view: EventView, kind: StandingsNews['kind'], number: number, before: StandingView[]): string {
-    const nameOf = (team: number) => teamNameAt(view.teams, team, t)
+    // The page provides the Parties to what is below it; this runs in the page itself, so it asks the rule directly (#1057).
+    const parties = partiesOf(view)
+    const nameOf = (team: number) => partyFace(team, parties, t).name
     const moves = rankMoves(before, view.standings ?? [])
     return [
       t(kind === 'entered' ? 'table.announceSaved' : 'table.announceCorrected', { n: number }),

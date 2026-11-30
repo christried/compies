@@ -466,6 +466,101 @@ describe('the settings editor', () => {
     })
   })
 
+  // Free-for-all in the editor (#1055, spec #1053 stories 3 to 6): the number of Players with its Stands line, a switched Format with its own, the locks.
+  describe('free-for-all', () => {
+    const ffaOf4: EventSettings = { ...defaultSettings(), format: 'ffa', teamCount: 4, teamSize: 1, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] }, vetoAllowance: 0 }
+    const seats4 = [{ position: 1, name: null }, { position: 2, name: null }, { position: 3, name: null }, { position: 4, name: null }]
+    const radio = (page: Page, name: string) => page.findAll('[role="radio"]').find(card => card.get('b').text() === name)!
+
+    it('starts from the saved number of Players, without a Team size', async () => {
+      const { slug } = setUp({ settings: ffaOf4, teams: seats4 })
+      const page = await mountEditor(slug)
+
+      expect(checked(page)).toEqual(['Alle gegen alle (FFA)'])
+      expect(page.findAll('[role="spinbutton"]').map(stepper => [stepper.attributes('aria-label'), stepper.text()])).toEqual([['Anzahl Spielende', '4']])
+      expect(page.text()).not.toContain('Spielende pro Team')
+    })
+
+    it('tells the Host how many Players go to the Stands when the number drops, singular and plural', async () => {
+      const { slug } = setUp({
+        settings: ffaOf4,
+        teams: seats4,
+        members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 2), seated(SANNE, 'team', 3), seated(FOUR, 'team', 4), seated(FIVE, 'stands')],
+      })
+      const page = await mountEditor(slug)
+      expect(page.text()).not.toContain('Beim Speichern')
+
+      await button(page, 'Anzahl Spielende: weniger').trigger('click')
+      expect(spin(page, 'Anzahl Spielende').text()).toBe('3')
+      expect(page.text()).toContain('Beim Speichern geht 1 Person von den entfernten Slots auf die Tribüne.')
+
+      await button(page, 'Anzahl Spielende: weniger').trigger('click')
+      expect(page.text()).toContain('Beim Speichern gehen 2 Leute von den entfernten Slots auf die Tribüne.')
+    })
+
+    it('says that every Player goes to the Stands when the Format switches, both ways, and nothing when it switches back', async () => {
+      const { slug } = setUp({
+        settings: ffaOf4,
+        teams: seats4,
+        members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 2), seated(SANNE, 'team', 4), seated(FIVE, 'stands')],
+      })
+      const page = await mountEditor(slug)
+
+      await radio(page, 'Teams').trigger('click')
+      expect(page.text()).toContain('Mit dem neuen Format gehen beim Speichern alle 3 Leute auf die Tribüne.')
+      expect(page.text()).not.toContain('aus den entfernten Teams')
+
+      await radio(page, 'Alle gegen alle (FFA)').trigger('click')
+      expect(page.text()).not.toContain('Beim Speichern')
+      expect(page.text()).not.toContain('Mit dem neuen Format')
+    })
+
+    it('says it in the singular for one seated Player, and lets Teams take any Team size, since nobody keeps a Seat', async () => {
+      const { slug } = setUp({
+        settings: { ...defaultSettings(), teamSize: 3 },
+        teams: [{ position: 1, name: null }, { position: 2, name: null }],
+        floors: { teamSize: 3, vetoAllowance: 0, handicap: [], gameCount: 0 },
+        members: [seated(kitty.id, 'team', 1), seated(LARSI, 'team', 1), seated(SANNE, 'team', 1)],
+      })
+      const page = await mountEditor(slug)
+
+      await radio(page, 'Alle gegen alle (FFA)').trigger('click')
+      expect(page.text()).toContain('Mit dem neuen Format gehen beim Speichern alle 3 Leute auf die Tribüne.')
+
+      const { slug: one } = setUp({ settings: ffaOf4, teams: seats4, members: [seated(kitty.id, 'team', 2)] })
+      const single = await mountEditor(one)
+      await radio(single, 'Teams').trigger('click')
+      expect(single.text()).toContain('Mit dem neuen Format geht beim Speichern 1 Person auf die Tribüne.')
+      expect(button(single, 'Spielende pro Team: weniger').attributes('aria-disabled')).toBeUndefined()
+    })
+
+    it('saves the switch to free-for-all with one Seat per Party and a Veto allowance at the Format’s default', async () => {
+      const { slug, patched } = setUp({ settings: { ...wheel, hiddenWheel: false, poolPreview: true, teamSize: 3, vetoAllowance: 3 }, pool: [kart] })
+      const page = await mountEditor(slug)
+
+      await radio(page, 'Alle gegen alle (FFA)').trigger('click')
+      await goTo(page, 'Spielepool')
+      // The step starts filtered to free-for-all and „1v1“, which hides the library's Teams games: no list to wait for.
+      await vi.waitFor(() => expect(page.text()).toContain('2 Spiele ausgeblendet.'))
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
+      expect(patched.mock.calls[0]![0].settings).toMatchObject({ format: 'ffa', teamCount: 2, teamSize: 1, vetoAllowance: 1 })
+    })
+
+    it('shows the Format and the number locked with the reason once the Event runs', async () => {
+      const { slug } = setUp({ settings: ffaOf4, teams: seats4, phase: 'running' })
+      const page = await mountEditor(slug)
+
+      expect(page.text()).toContain(LOCKED)
+      expect(checked(page)).toEqual(['Alle gegen alle (FFA)'])
+      expect(page.findAll('[role="radio"]').every(card => card.attributes('aria-disabled') === 'true')).toBe(true)
+      expect(button(page, 'Anzahl Spielende: mehr').attributes('aria-disabled')).toBe('true')
+      expect(button(page, 'Anzahl Spielende: weniger').attributes('aria-disabled')).toBe('true')
+      expect(await tooltipOf(button(page, 'Anzahl Spielende: mehr'))).toBe(LOCKED)
+    })
+  })
+
   describe('while the Event is running', () => {
     it('shows Format and the team count locked with the reason, but lets the Team size change', async () => {
       const { slug } = setUp({ settings: wheel, phase: 'running' })

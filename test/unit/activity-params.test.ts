@@ -195,3 +195,18 @@ describe('recordActivity and INSTANT_ACTIVITY_TYPES', () => {
     expect([...INSTANT_ACTIVITY_TYPES].sort()).toEqual(['coin_tossed', 'game_drawn', 'vetoes_revealed'])
   })
 })
+
+// Free-for-all (#1057, spec #1053 story 27): an entry that names a Party keeps the Player who was on its Seat then.
+describe('the Players of the Parties an entry names (partyPlayers)', () => {
+  it('names the Player of every Party the entry names, once, beside the people of its params; a free Seat names nobody', () => {
+    expect(activityPeople('result_entered', { roundId: 'r', number: 1, gameId: 'g1', first: [1, 2], teamNames: { 1: null, 2: null }, partyPlayers: { 1: 'u1', 2: null } })).toEqual(['u1'])
+    expect(activityPeople('vetoes_revealed', { roundId: 'r', drawId: 'd', gameId: 'g', vetoes: [{ team: 1 }, { team: 3 }], partyPlayers: { 1: 'u1', 3: 'u3' } })).toEqual(['u1', 'u3'])
+    expect(activityPeople('member_moved', { userId: 'u1', from: { zone: 'stands' }, to: { zone: 'team', team: 2 }, partyPlayers: { 2: 'u1' } })).toEqual(['u1'])
+  })
+
+  it('admits a User id per position under the one key partyPlayers, and no wide string under another key', () => {
+    expectTypeOf<ParamsSafe<{ team: number, partyPlayers?: Record<string, string | null> }>>().toEqualTypeOf<true>()
+    expectTypeOf<ParamsSafe<{ partyNames: Record<string, string | null> }>>().toEqualTypeOf<false>()
+    expectTypeOf<ParamsSafe<{ partyPlayers: Record<string, { name: string }> }>>().toEqualTypeOf<false>()
+  })
+})

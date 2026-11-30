@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Link as LinkIcon } from '@lucide/vue'
+import { formatScreen } from '~/utils/common/api-error'
 import { formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { feedSessions } from '~/utils/chat/activity'
 import { ceremonyAwaitsSound } from '~/utils/ceremony/ceremony'
+import { partiesOf, type Parties } from '~/utils/board/party-face'
 import { createClipDuck } from '~/utils/sound/clip-duck'
 import { stageInstants, stageUnsettled } from '~/utils/event/event-stage'
 import { dateBlockedKey, eventPageState, headerPill, waitsForCeremony, wearsPartyhat } from '~/utils/event/event-page'
@@ -13,6 +15,7 @@ import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
 import type { TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
+import { isFfa } from '~~/shared/settings'
 
 // The Event link (`/e/<slug>`, ADR 0006) in the event shell (screen M3): useEventView loads the Event (live, #156), the stage is the
 // Head and the blocks of `eventPageState(...).blocks` in its order (#166, A4), and the page holds the Host's dialogs and the error
@@ -46,6 +49,9 @@ const cues = useCuePlayer({
   moved: () => serverClock.moves.value,
   ceremony: () => ceremonyCues.value,
 })
+// How a Party is shown (#1057): every component below that names one asks `useParties`, which reads the Format, the Members and the viewer here.
+const parties = computed((): Parties => (data.value ? partiesOf(data.value) : { format: 'teams', teams: [], members: [], viewerId: null }))
+provideParties(() => parties.value)
 // What this device shows is heard through the same player (#741): the Standings' sequence asks for its sounds with the function handed down here.
 provideImmediateCue(cues.playNow)
 // An Emote is heard through the same player (#770): its cue is the rule `emoteCue`'s, at the volume it gives, and the player's own Ton and context gates
@@ -78,7 +84,7 @@ const slots = computed(() => (data.value?.slots ?? []).map((slot) => {
 }))
 
 // The stage's changes go through the one send (#74), held by useStageActions. The dialogs are EventHostDialogs'; the page opens them through `dialogs`.
-const actions = useStageActions(slug, refresh)
+const actions = useStageActions(slug, refresh, () => formatScreen(data.value?.settings))
 // The Host's Event notes reach the tiles, the dialogs and the picker through one context (#821, review 0.16 S6); a Member's page provides none, so nothing of them shows there.
 // It is provided here, not by the stage: the picker is the dialogs', and the stage and the dialogs are siblings.
 provideEventNotes(() => (data.value?.event.isHost
@@ -308,6 +314,7 @@ watch(() => tour.shown.value, (isShown) => {
             :room="room"
             :members="data.members"
             :teams="data.teams"
+            :ffa="isFfa(data.settings)"
             :viewer-id="data.viewerId"
             :active="panelTab === 'chat'"
             :finished="pageState?.kind === 'finished'"
@@ -424,6 +431,7 @@ watch(() => tour.shown.value, (isShown) => {
           :room="room"
           :members="data.members"
           :teams="data.teams"
+          :ffa="isFfa(data.settings)"
           :viewer-id="data.viewerId"
           :finished="pageState?.kind === 'finished'"
         />
@@ -541,6 +549,7 @@ watch(() => tour.shown.value, (isShown) => {
         v-if="data"
         :open="tour.shown.value"
         :steps="tour.run.value"
+        :ffa="isFfa(data.settings)"
         @over="tour.over"
         @show="tourShows"
       />

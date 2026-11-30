@@ -14,6 +14,8 @@ import { tourFace, tourMove, tourThing, type TourStep } from '~~/shared/tour'
 const props = defineProps<{
   open: boolean
   steps: readonly TourStep[]
+  /** A free-for-all Event (#1056): the board's steps speak of Slots. */
+  ffa?: boolean
 }>()
 const emit = defineEmits<{
   over: [how: 'finished' | 'skipped']
@@ -52,9 +54,12 @@ const panel = toRef(() => bubble.value?.root ?? null)
 // Not tracked in the registry of open layers: the Tour must not read itself as a layer that stops it.
 const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => finish('skipped'), { tracked: false })
 
+/** The steps whose text has a free-for-all form (#1056): the Game board's. */
+const SEAT_STEPS = new Set(['board', 'boardOpen', 'boardLocked'])
 const texts = (index: number) => {
   const id = props.steps[index]?.id
-  return id ? { title: t(`tour.${id}.title`), text: t(`tour.${id}.text`) } : { title: '', text: '' }
+  const text = props.ffa && id && SEAT_STEPS.has(id) ? 'textFfa' : 'text'
+  return id ? { title: t(`tour.${id}.title`), text: t(`tour.${id}.${text}`) } : { title: '', text: '' }
 }
 const shown = computed(() => texts(shownAt.value))
 const live = computed(() => t('tour.live', { n: shownAt.value + 1, total: props.steps.length, title: shown.value.title, text: shown.value.text }))

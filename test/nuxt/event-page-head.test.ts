@@ -4,6 +4,7 @@ import EventPageHead from '~/components/event/EventPageHead.vue'
 import { eventPageState, type PageInput } from '~/utils/event/event-page'
 import type { BoardTeam } from '~~/shared/event'
 import de from '~~/i18n/locales/de.json'
+import { ffaParties, LONG_NAME, teamWording, withParties } from './ffa-parties'
 
 // The Head of the Event page (#166, 11-event-seite § EventPageHead): kicker, the one h1 and the jump to a poll that is
 // not on top, per state of the page.
@@ -77,6 +78,15 @@ describe('EventPageHead', () => {
     expect('kickerSingle' in de.event.head.poll).toBe(false)
     expect('kickerSingle' in de.event.head.teams).toBe(false)
     expect('kicker' in de.event.head.finished).toBe(false)
+  })
+
+  // Free-for-all (#1056): the Slotwahl, not the teams.
+  it('opens the Slotwahl in free-for-all, with the Date of the next Session', async () => {
+    const state = eventPageState({ settings: { format: 'ffa', teamCount: 4, teamSize: 1 } as PageInput['settings'], sessions: [dated('a', 1, SAT), undated('b')], missingDates: 1, event: { phase: 'poll', isHost: false }, setGame: null, wheel: null, countdown: null, coin: null, end: null })
+    const head = await mountSuspended(EventPageHead, { props: { state, isHost: false, ffa: true }, attachTo: document.body })
+
+    expect(head.text()).toContain('Session 1: So 25.06., 20:30 · Slotwahl offen')
+    expect(head.get('h1').text()).toBe('Such dir einen Slot')
   })
 
   it('opens the teams with the Date of the next Session, and links to the poll of a Session that still waits for its Date', async () => {
@@ -186,6 +196,15 @@ describe('EventPageHead', () => {
     it('only says the Event is over for none, and without the props', async () => {
       expect((await mountHead([ended], FINISHED, false, { winners: [], teams })).get('h1').text()).toBe('Das Event ist beendet')
       expect((await mountHead([ended], FINISHED)).get('h1').text()).toBe('Das Event ist beendet')
+    })
+
+    it('names a free-for-all Winner by their Display name, never as a team (#1058)', async () => {
+      const parties = ffaParties(['Kiki', LONG_NAME])
+      const state = eventPageState({ settings, sessions: [ended], missingDates: 0, setGame: null, wheel: null, countdown: null, coin: null, end: null, event: { phase: 'finished', isHost: false } })
+      const head = await mountSuspended(EventPageHead, { props: { state, isHost: false, winners: [2], teams: [...parties.teams], ffa: true }, attachTo: document.body, global: withParties(parties) })
+
+      expect(head.get('h1').text()).toBe(`${LONG_NAME} gewinnt das Event`)
+      expect(teamWording(head.text())).toEqual([])
     })
 
     it('has no jump to a poll', async () => {

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { eventPoolGames, events } from '../db/schema'
 import { parsePoolChange } from '../domain/pools'
-import { checkSettingsChange, floorsAt, settingsEditable, settingsFromRow, type EventSettings } from '../../shared/settings'
+import { checkSettingsChange, floorsAt, settingsEditable, settingsFromRow, teamsKept, type EventSettings } from '../../shared/settings'
 import type { Place } from '../../shared/board'
 import { moveMember } from './board'
 import type { Db } from './db'
@@ -29,7 +29,8 @@ export function requireSettings(eventRow: EventRow): EventSettings {
  * up); the Game pool's list, when it is given, replaces the pool (#279). The floors are read here, under the lock. A refusal throws and
  * leaves settings and pools as they were. Returns the settings before and after (`before` is null for an Event that
  * was not set up), so a caller can name what changed (changedKeys). A lowered team count moves the Players of the
- * removed teams to the Stands (#163), in the Host's name, so `publish` and the Host's id come with the change.
+ * removed teams to the Stands (#163), and a changed Format every Player (#663), in the Host's name, so `publish` and the
+ * Host's id come with the change.
  */
 export async function applySettingsChange(
   tx: Db,
@@ -55,7 +56,7 @@ export async function applySettingsChange(
   if (change !== undefined) {
     state = await readEventState(tx, eventRow, now, ['members', 'rounds', 'vetoes'])
     const facts = floorsOf(state)
-    const checked = checkSettingsChange(before, change, { phase: eventRow.phase, floors: teamCount => floorsAt(facts, teamCount), roundBeingDrawn: roundBeingDrawnOf(state) })
+    const checked = checkSettingsChange(before, change, { phase: eventRow.phase, floors: kept => floorsAt(facts, kept), roundBeingDrawn: roundBeingDrawnOf(state) })
     if (!checked.ok) throw apiError(checked.error)
     after = checked.settings
   }
@@ -69,18 +70,20 @@ export async function applySettingsChange(
     await tx.delete(eventPoolGames).where(eq(eventPoolGames.eventId, eventRow.id))
     if (pool.length > 0) await tx.insert(eventPoolGames).values(pool.map(gameId => ({ eventId: eventRow.id, gameId })))
   }
-  // A lowered team count only comes with a change of the settings, so the state above has the Members.
-  if (state && before !== null && after.teamCount < before.teamCount) await standsRemovedTeams(tx, publish, now, eventRow.id, after.teamCount, hostId, state)
+  // A lowered team count and a changed Format only come with a change of the settings, so the state above has the Members.
+  const kept = teamsKept(before, after)
+  if (state && before !== null && kept < before.teamCount) await standsRemovedTeams(tx, publish, now, eventRow.id, kept, hostId, state)
   return { before, after }
 }
 
 /**
- * Every Player seated in a team the lowered team count removes goes to the Stands (#163). Each one is a move made by the
- * Host, written the way the move endpoint writes it (moveMember). The Players come from the Members the state read before the change (#416).
+ * Every Player seated in a team the save does not keep goes to the Stands: the teams a lowered team count removes (#163), and every team when
+ * the Format changed (#663; `kept` is teamsKept). Each one is a move made by the Host, written the way the move endpoint writes it (moveMember).
+ * The Players come from the Members the state read before the change (#416).
  */
-async function standsRemovedTeams(tx: Db, publish: EventChange['publish'], now: Date, eventId: string, teamCount: number, hostId: string, state: EventState<'members'>): Promise<void> {
+async function standsRemovedTeams(tx: Db, publish: EventChange['publish'], now: Date, eventId: string, kept: number, hostId: string, state: EventState<'members'>): Promise<void> {
   for (const { id } of state.members) {
     const place = seatOf(state, id)
-    if (place?.zone === 'team' && place.team > teamCount) await moveMember(tx, publish, now, eventId, hostId, id, place, STANDS)
+    if (place?.zone === 'team' && place.team > kept) await moveMember(tx, publish, now, eventId, hostId, id, place, STANDS)
   }
 }

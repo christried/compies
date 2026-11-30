@@ -25,7 +25,7 @@ describe('renderShareImage', () => {
   const cases = Object.keys(SHARE_CASES).flatMap(name => SHARE_FORMATS.map(format => [name, format] as const))
 
   it.each(cases)('draws %s as a PNG of the %s size', async (name, format) => {
-    const model = shareImageModel(SHARE_CASES[name]!, format, { share: de.share, team: de.team })!
+    const model = shareImageModel(SHARE_CASES[name]!, format, { share: de.share, team: de.team, common: { deletedUser: de.common.deletedUser } })!
 
     const bytes = await renderShareImage(model, assets)
 

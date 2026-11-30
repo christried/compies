@@ -87,3 +87,30 @@ describe('the single card, the ground, Compibert and the confetti', () => {
     expect(chain.confetti).toEqual(grid.confetti)
   })
 })
+
+describe('the Winner cards in free-for-all (#1058, 23-alle-gegen-alle § E)', () => {
+  const ffaSizesOf = (winners: number, below: number, roomy: boolean) => ceremonySizes(roomy, ceremonyLayout(winners, below, roomy), winners, true)
+
+  it('has no Player card in Teams', () => {
+    expect(sizesOf(1, 3, true).player).toBeNull()
+    expect(sizesOf(2, 0, false).player).toBeNull()
+  })
+
+  it.each([
+    ['one Winner, wide', 1, 7, true, { cardWidth: 320, bandHeight: 22, pictureSize: 120, nameFontSize: 34, pointsFontSize: 32 }],
+    ['one Winner, phone', 1, 7, false, { cardWidth: 334, bandHeight: 18, pictureSize: 120, nameFontSize: 30, pointsFontSize: 28 }],
+    ['a Tie of 2, wide', 2, 3, true, { cardWidth: 250, bandHeight: 18, pictureSize: 96, nameFontSize: 28, pointsFontSize: 26 }],
+    ['a Tie of 2, phone', 2, 3, false, { cardWidth: 150, bandHeight: 14, pictureSize: 72, nameFontSize: 20, pointsFontSize: 20 }],
+    ['a Tie of 3, wide', 3, 5, true, { cardWidth: 220, bandHeight: 16, pictureSize: 80, nameFontSize: 24, pointsFontSize: 22 }],
+    ['a Tie of 3, phone', 3, 5, false, { cardWidth: 160, bandHeight: 12, pictureSize: 56, nameFontSize: 18, pointsFontSize: 18 }],
+  ])('gives %s the hand-off\'s card', (_name, winners, below, roomy, card) => {
+    expect(ffaSizesOf(winners, below, roomy).player).toMatchObject(card)
+  })
+
+  it('fits every group of cards in a phone\'s 354 px and takes the Player cards\' width for the plate', () => {
+    expect(ffaSizesOf(2, 3, false).groupWidth).toBe(334)
+    expect(ffaSizesOf(3, 5, false).groupWidth).toBe(332)
+    expect(ffaSizesOf(8, 0, false).groupWidth).toBe(332)
+    expect(ffaSizesOf(2, 3, true).groupWidth).toBe(2 * 250 + 56)
+  })
+})

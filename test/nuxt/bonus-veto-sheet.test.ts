@@ -6,6 +6,7 @@ import EventPage from '~/pages/e/[slug]/index.vue'
 import type { BoardTeam } from '~~/shared/event'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
+import { EIGHT, ffaParties, teamWording, withParties } from './ffa-parties'
 import { clickHostAction, dialog, openHostMenu, serve, viewWithSessions } from './event-page'
 
 // The Bonus Veto (#233, spec #218 § Bonus Vetoes): the sheet lists the Parties with their counts, holds each grant to confirm, and
@@ -184,5 +185,23 @@ describe('the Bonus Veto on the Event page', () => {
     hold(rows()[1]!)
 
     await vi.waitFor(() => expect(posted).toEqual([{ team: 2 }]), { timeout: 3000 })
+  })
+})
+
+// Free-for-all (#1057): the Host gives a Bonus Veto to a Player.
+describe('the Bonus Veto sheet in free-for-all', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('has one row per Player, by Display name and Profile picture, and calls nobody a team', async () => {
+    const parties = ffaParties(EIGHT)
+    await mountSuspended(BonusVetoSheet, { props: { open: true, teams: [...parties.teams], granted: [0, 2, 0, 0, 0, 0, 0, 0], grant: async () => true }, global: withParties(parties) })
+
+    expect(rows().map(row => row.querySelector('[data-party-name]')?.textContent?.trim())).toEqual(EIGHT)
+    expect(rows().every(row => row.querySelector('img') !== null)).toBe(true)
+    expect(rows()[1]!.textContent).toContain('2 Bonus-Vetos')
+    expect(dialog()?.textContent).toContain('Wer eins bekommt, kann es sofort einsetzen')
+    expect(teamWording(dialog()?.textContent ?? '')).toEqual([])
   })
 })

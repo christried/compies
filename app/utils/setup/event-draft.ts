@@ -1,7 +1,7 @@
-import type { BoardTeam, EventView } from '~~/shared/event'
+import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { HOST_PICK_VETO_ALLOWANCE, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, type EventSettings, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -28,10 +28,14 @@ export interface StepLocks {
   library?: boolean
   /** The Host's live pool warning of a running Event (#234): null when the pool covers it, and absent (undefined) elsewhere, where the setup hint (poolHint) shows instead. */
   poolWarning?: PoolWarning | null
+  /** The Format of the Event as it is saved (#1055): a draft in another Format sends every Player to the Stands, and the Format step says so. Absent in the setup. */
+  format?: Format
   /** The Players per team of the Event as it is saved, index 0 = team 1, one entry per saved team (#163). The Format step counts the Stands hint from it. */
   teamPlayers?: number[]
   /** The saved teams with their Team names (the Event read's `teams`): the Handicap's rows name a team by it (#1050). Absent in the setup, where every team is its colour. */
   teams?: readonly BoardTeam[]
+  /** The Members with their Seats (the Event read's `members`): in free-for-all the Handicap's rows name a Party by its Player (#1055). Absent in the setup. */
+  members?: readonly MemberView[]
 }
 
 /** The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them. */
@@ -68,17 +72,32 @@ export function newDraft(): EventDraft {
 }
 
 /**
- * The Veto allowance of the chosen Selection mode: the Lucky Wheel's is the Host's, or max(3, Team size) until they set one;
+ * The Veto allowance of the chosen Selection mode: the Lucky Wheel's is the Host's, or the Format's default (defaultVetoAllowance) until they set one;
  * Host-Wahl's is its own, 0 until the Host sets one (#1049).
  */
 export function vetoAllowanceOf(draft: Pick<EventDraft, 'vetoAllowance' | 'hostPickVetoAllowance' | 'settings'>): number {
   if (!hasWheel(draft.settings.selectionMode)) return draft.hostPickVetoAllowance
-  return draft.vetoAllowance ?? defaultVetoAllowance(draft.settings.teamSize)
+  return draft.vetoAllowance ?? defaultVetoAllowance(draft.settings.format, draft.settings.teamSize)
 }
 
 /** The draft with the Veto allowance of the chosen Selection mode set; the other mode's stays as it was (#1049). */
 export function withVetoAllowance(draft: EventDraft, allowance: number): EventDraft {
   return hasWheel(draft.settings.selectionMode) ? { ...draft, vetoAllowance: allowance } : { ...draft, hostPickVetoAllowance: allowance }
+}
+
+/**
+ * The draft in another Format (#1055). Free-for-all has one Seat per Party (FFA_TEAM_SIZE) and keeps the number of Parties; Teams gets `teamSize`
+ * back, the Format step's last Team size or the default one, at most what 24 Players allow at the number of Parties. The Lucky Wheel's Veto allowance follows the new Format's default unless the Host
+ * chose a number: a null, and a number at the old Format's default (what the editor holds for a stored default), follow; any other stays.
+ * Host pick's starts at 0 in both Formats, so it stays as it is.
+ */
+export function withFormat(draft: EventDraft, format: Format, teamSize: number = defaultSettings().teamSize): EventDraft {
+  const { settings } = draft
+  if (settings.format === format) return draft
+  const atDefault = draft.vetoAllowance === defaultVetoAllowance(settings.format, settings.teamSize)
+  const vetoAllowance = atDefault ? null : draft.vetoAllowance
+  const resized = withTeams(settings, settings.teamCount, format === 'ffa' ? FFA_TEAM_SIZE : Math.min(teamSize, Math.floor(TEAM_PLAYERS_MAX / settings.teamCount)), vetoAllowanceOf(draft))
+  return { ...draft, vetoAllowance, settings: { ...resized, format } }
 }
 
 /**

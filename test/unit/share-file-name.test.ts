@@ -20,6 +20,7 @@ describe('shareImageCopy', () => {
 
     expect(copy.share.image).toEqual(de.share.image)
     expect(copy.team).toEqual({ defaultName: de.team.defaultName, colors: de.team.colors })
+    expect(copy.common).toEqual({ deletedUser: de.common.deletedUser })
   })
 })
 

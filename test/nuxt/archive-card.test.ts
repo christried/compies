@@ -203,3 +203,34 @@ describe('the link', () => {
     expect(card.get(`[id="${label}"]`).text()).toBe('Freitags-Zocken')
   })
 })
+
+// A finished free-for-all Event (#1058, spec #1053 story 31): the card counts the Players in place of the teams' line, and the Winner strip names
+// the Player who won, never a team.
+describe('in free-for-all', () => {
+  const ffa = { format: { format: 'ffa' as const, teamCount: 5, teamSize: 1 } }
+
+  it('says how many Players played, in place of the teams\' line', async () => {
+    const card = await mountCard({ ...ffa, winners: [{ position: 2, name: null, player: { name: 'Kiki' } }] })
+
+    expect(card.text()).toContain('Alle gegen alle mit 5 Spielenden')
+    expect(card.text()).not.toContain('Teams')
+  })
+
+  it('names the Winner by their Player in the Seat\'s colour, the longest Display name cut on one line, and a Deleted User by the mark', async () => {
+    const long = 'Maximiliane Sonnenschein-Kuckuck'
+    const card = await mountCard({ ...ffa, winners: [{ position: 2, name: null, player: { name: long } }, { position: 4, name: null, player: { name: '', deleted: true } }] })
+    const names = card.findAll('[data-part="winner-name"]')
+
+    expect(names.map(name => name.text())).toEqual([long, 'Gelöschtes Konto'])
+    expect(strips(card).map(strip => strip.attributes('data-team'))).toEqual(['2', '4'])
+    expect(card.text()).not.toMatch(/Team/)
+  })
+
+  // As the ceremony and the Share image say it (spec #1053 § A Party's face: the colour name while the Seat is empty).
+  it('names a Winner whose Seat was empty at the Finish by the colour, never „Team Rot“', async () => {
+    const card = await mountCard({ ...ffa, winners: [{ position: 1, name: null }] })
+
+    expect(card.get('[data-part="winner-name"]').text()).toBe('Rot')
+    expect(card.text()).not.toMatch(/Team/)
+  })
+})

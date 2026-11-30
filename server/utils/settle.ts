@@ -2,7 +2,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import { draws, rounds, vetoes } from '../db/schema'
 import { settleAt } from '../../shared/draw-timeline'
 import { drawOutcome } from '../../shared/rounds'
-import { feedTeamNames, recordActivity } from './activity'
+import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
 import { dueDraws } from './draw-timeline'
 import type { EventRow } from './event-access'
@@ -15,13 +15,13 @@ import type { EventRow } from './event-access'
  * the instant settles it), in the caller's transaction under the Event row lock. One arm per kind of instant. A draw without a
  * Veto window is set at its stop. A draw with one settles at the end of the window: its outcome follows from its Vetoes
  * (drawOutcome). Set, its Round has the game; vetoed, the Round stays without a game and waits for a respin, and the feed gets
- * „vetoes_revealed“ with the Parties that cast them (#355: not the Players). Everything is stamped with the instant that decided it, not with `now`. Idempotent: a
+ * „vetoes_revealed“ with the Parties that cast them (#355: not the Players; in free-for-all, where a Party is its Player, the Player who cast each). Everything is stamped with the instant that decided it, not with `now`. Idempotent: a
  * settled draw has an outcome and is not due again.
  */
 export async function settleDue(tx: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
   for (const draw of await dueDraws(tx, eventRow.id, now)) {
     const settledAt = settleAt(draw)
-    const casts = draw.vetoEndsAt ? await tx.select({ team: vetoes.team }).from(vetoes).where(eq(vetoes.drawId, draw.id)).orderBy(asc(vetoes.team)) : []
+    const casts = draw.vetoEndsAt ? await tx.select({ team: vetoes.team, userId: vetoes.userId }).from(vetoes).where(eq(vetoes.drawId, draw.id)).orderBy(asc(vetoes.team)) : []
     const outcome = drawOutcome(casts.length)
     const [settled] = await tx.update(draws).set({ outcome, settledAt }).where(and(eq(draws.id, draw.id), isNull(draws.outcome))).returning({ id: draws.id })
     if (!settled) continue
@@ -31,8 +31,12 @@ export async function settleDue(tx: Db, eventRow: Pick<EventRow, 'id'>, now: Dat
       // The Team names are read here, in the branch that writes the entry, and hold the casting Parties only (#440): the entry names them anyway,
       // from this instant on, and a cast itself writes nothing. The entry is written by the first read or write after the window's end (no timer),
       // so a rename between the end and that first read lands in the name: accepted, the name is the one the team has when the entry is written.
-      const teamNames = await feedTeamNames(tx, eventRow.id, casts.map(cast => cast.team))
-      await recordActivity(tx, () => {}, eventRow.id, { type: 'vetoes_revealed', actorId: null, params: { roundId: draw.roundId, drawId: draw.id, gameId: draw.gameId, vetoes: casts, teamNames }, at: settledAt })
+      // In free-for-all the entry names the Player who cast each Veto (spec #1053 story 25), from the cast's own row: a Seat that changed hands inside
+      // the window has another Player at the settle, and no text names a Seat's Player as the one who did something earlier.
+      const parties = await feedParties(tx, eventRow.id, casts.map(cast => cast.team))
+      const casters = parties.partyPlayers && { partyPlayers: Object.fromEntries(casts.map(cast => [String(cast.team), cast.userId])) }
+      const params = { roundId: draw.roundId, drawId: draw.id, gameId: draw.gameId, vetoes: casts.map(({ team }) => ({ team })), ...parties, ...casters }
+      await recordActivity(tx, () => {}, eventRow.id, { type: 'vetoes_revealed', actorId: null, params, at: settledAt })
     }
   }
 }

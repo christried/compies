@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, ListOrdered, Pencil, Trophy } from '@lucide/vue'
 import type { Component } from 'vue'
-import { POINTS_MAX, isFlat, pointsFor, risingPlace, type PointsPreset, type PointsTable } from '~~/shared/settings'
+import { POINTS_MAX, isFlat, pointsFor, risingPlace, type Format, type PointsPreset, type PointsTable } from '~~/shared/settings'
 
 // Points per place (02-components § PointsTableEditor): the three presets as cards with the values they
 // really have at this team count, one row per team, and for a custom table a NumberStepper per row. A place
@@ -10,11 +10,13 @@ import { POINTS_MAX, isFlat, pointsFor, risingPlace, type PointsPreset, type Poi
 // place earns the same (#175) gets its error on the last row, the one that has to fall below first place.
 const props = withDefaults(defineProps<{
   modelValue: PointsTable
-  /** One row per team. */
+  /** One row per Party: a team, or in free-for-all a Player. */
   teamCount: number
+  /** The head names the Parties as the Format does (#1055): teams, or Players in free-for-all. */
+  format?: Format
   /** Why the table cannot change now (#147): the preset cards and the places are locked, the chosen preset stays. */
   lockedReason?: string
-}>(), { lockedReason: undefined })
+}>(), { lockedReason: undefined, format: 'teams' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: PointsTable] }>()
 
@@ -58,7 +60,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
     />
 
     <div class="flex max-w-[560px] flex-col gap-2 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4">
-      <b>{{ custom ? t('setup.points.custom.name') : t('stepper.points.head', { n: teamCount }) }}</b>
+      <b>{{ custom ? t('setup.points.custom.name') : t(format === 'ffa' ? 'stepper.points.headFfa' : 'stepper.points.head', { n: teamCount }) }}</b>
       <div
         v-for="(points, index) in modelValue.values"
         :key="index"

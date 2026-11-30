@@ -59,6 +59,11 @@ describe('archiveEntry', () => {
     expect(archiveEntry({ row: { ...row, team: null }, ...counts, viewerId: 'v', result: null }).seated).toBe(false)
   })
 
+  it('says the Format of a free-for-all Event, and nothing more for Teams (#1058)', () => {
+    expect(archiveEntry({ row: { ...row, format: 'ffa', teamCount: 5, teamSize: 1 }, ...counts, viewerId: 'v', result: null }).format).toEqual({ format: 'ffa', teamCount: 5, teamSize: 1 })
+    expect(archiveEntry({ row: { ...row, format: 'teams' }, ...counts, viewerId: 'v', result: null }).format).toEqual({ teamCount: 4, teamSize: 2 })
+  })
+
   it('has no format when either settings column is null', () => {
     expect(archiveEntry({ row: { ...row, teamCount: null }, ...counts, viewerId: 'v', result: null }).format).toBeNull()
     expect(archiveEntry({ row: { ...row, teamSize: null }, ...counts, viewerId: 'v', result: null }).format).toBeNull()
@@ -172,6 +177,32 @@ describe('archiveResult', () => {
     const flagOnly = { ...row, ceremonyStartsAt: null, ceremonyGag: null }
 
     expect(archiveResult({ ...input, row: flagOnly, now: new Date(0) })).toMatchObject({ winners: [{ position: 1, name: 'Eins' }, { position: 2, name: null }] })
+  })
+})
+
+describe('archiveResult in free-for-all (#1058)', () => {
+  const startsAt = at('2026-11-22T12:00:00.000Z')
+  // 3 Players, linear points 2 1 0; the viewer on Seat 2.
+  const row: ArchiveResultRow = {
+    team: 2, format: 'ffa', teamCount: 3, teamSize: 1, gameCount: 1, pointsTable: { preset: 'linear', values: [2, 1, 0] }, selectionMode: 'admin_pick',
+    hiddenWheel: false, vetoAllowance: null, poolPreview: null, ceremonyShown: true, ceremonyStartsAt: startsAt, ceremonyGag: 'trip',
+  }
+  const seated = (team: number | null, name: string, deleted?: true) => ({ team, teamWord: null, teamJoinedAt: null, zone: team === null ? 'stands' as const : 'team' as const, name, ...(deleted && { deleted }) })
+  const people = [seated(1, 'Kiki'), seated(null, 'Ole'), seated(2, 'Bo'), seated(3, '', true)]
+  const input = { row, members: people, people, stored: [], now: new Date(startsAt.getTime() + 1e9) }
+
+  it('names a sole Winner by the Player on their Seat at the Finish', () => {
+    expect(archiveResult({ ...input, groups: [[{ team: 2, place: 1 }, { team: 1, place: 2 }, { team: 3, place: 3 }]] })).toEqual({
+      winners: [{ position: 2, name: null, player: { name: 'Bo' } }],
+      rank: 1,
+    })
+  })
+
+  it('names the Players of a Tie, a Deleted User by the mark the client reads', () => {
+    expect(archiveResult({ ...input, groups: [[{ team: 1, place: 1 }, { team: 3, place: 1 }, { team: 2, place: 3 }]] })?.winners).toEqual([
+      { position: 1, name: null, player: { name: 'Kiki' } },
+      { position: 3, name: null, player: { name: '', deleted: true } },
+    ])
   })
 })
 

@@ -1,5 +1,6 @@
 import { notesLength, parseNotes, type NotesDoc } from './notes-doc'
 import { asRecord, isRecord } from './record'
+import type { EventSettings } from './settings'
 import { characterCount } from './text'
 import { utcToBerlin } from './time'
 import { parseYouTubeId } from './youtube'
@@ -34,10 +35,15 @@ export const PRICE_CENTS_MAX = 99_999
 export const SUITABILITIES = ['teams', 'ffa', 'one_v_one'] as const
 export type Suitability = (typeof SUITABILITIES)[number]
 
-/** What the „Spiele“ step presets the game browser to for an Event (#690): one against one for two teams of one, else Teams; the players are the team count times the Team size. */
-export interface EventPreset { suitability: Suitability, players: number }
-export function eventPreset(teamCount: number, teamSize: number): EventPreset {
+/**
+ * What the „Spiele“ step presets the game browser to for an Event (#690): one against one for two teams of one, else Teams; the players are the
+ * team count times the Team size. Free-for-all (#1055) is free-for-all at its number of Players, and with two Players one against one as well
+ * (GLOSSARY: Suitability), so its preset is the two together.
+ */
+export interface EventPreset { suitability: SuitabilityFilter, players: number }
+export function eventPreset({ format, teamCount, teamSize }: Pick<EventSettings, 'format' | 'teamCount' | 'teamSize'>): EventPreset {
   const players = teamCount * teamSize
+  if (format === 'ffa') return { suitability: teamCount === 2 ? ['ffa', 'one_v_one'] : 'ffa', players }
   return teamCount === 2 && teamSize === 1 ? { suitability: 'one_v_one', players } : { suitability: 'teams', players }
 }
 
@@ -162,12 +168,20 @@ export interface GameFilters {
   q: string
   /** Player count the recommended range must cover. */
   players: number | null
-  /** A Suitability the game must have. */
-  suitability: Suitability | null
+  /** A Suitability the game must have, or several of which it must have one (only the „Spiele“ step's preset sets several, #1055). */
+  suitability: SuitabilityFilter | null
   /** A Tag the game must carry, by key (#336): one at a time. */
   tag: string | null
   /** The list the filters cover (#467): false is the normal list, Archived games left out; true is only the Archived games („Archiviert“). */
   archived: boolean
+}
+
+/** The „Passt zu“ filter: one Suitability, or a list of which a game must have one. */
+export type SuitabilityFilter = Suitability | readonly Suitability[]
+
+/** The Suitabilities a filter accepts, as a list. */
+export function suitabilitiesOf(filter: SuitabilityFilter): readonly Suitability[] {
+  return typeof filter === 'string' ? [filter] : filter
 }
 
 export const NO_FILTERS: GameFilters = { q: '', players: null, suitability: null, tag: null, archived: false }
@@ -175,7 +189,7 @@ export const NO_FILTERS: GameFilters = { q: '', players: null, suitability: null
 /**
  * The games the filters keep, combined with AND: a name search (trimmed, without regard to case, `%` and `_` are plain
  * characters, and the search also reads the labels of the game's Tags (#336)), a player count the recommended range covers
- * (a game without any count never matches one), a Suitability, a Tag the game must carry, and the list: the
+ * (a game without any count never matches one), a Suitability (or one of several, #1055), a Tag the game must carry, and the list: the
  * normal one leaves Archived games out, the filter „Archiviert“ keeps only them (#467). One function for the library and both pool pickers (#173).
  * The library holds only the viewer's own games (#724), so no filter asks who made one.
  */
@@ -189,7 +203,7 @@ export function filterGames(games: GameView[], filters: GameFilters): GameView[]
       const { playersMin: min, playersMax: max } = game
       if ((min === null && max === null) || (min !== null && min > players) || (max !== null && max < players)) return false
     }
-    if (suitability !== null && !game.suitabilities.includes(suitability)) return false
+    if (suitability !== null && !suitabilitiesOf(suitability).some(wanted => game.suitabilities.includes(wanted))) return false
     return tag === null || game.tags.some(item => item.key === tag)
   })
 }

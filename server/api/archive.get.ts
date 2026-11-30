@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNull, isNotNull } from 'drizzle-orm'
 import { defineEventHandler } from 'h3'
-import { eventMembers, events, eventTeams, roundPlaces, rounds } from '../db/schema'
+import { eventMembers, events, eventTeams, roundPlaces, rounds, users } from '../db/schema'
 import { archiveEntry, archiveResult, arrangeArchive } from '../domain/archive'
 import { useClock } from '../utils/clock'
 import { useDb } from '../utils/db'
 import { requireUser } from '../utils/user'
 import type { ArchiveView } from '../../shared/archive'
+import { readPerson } from '../../shared/auth'
 
 // The Archive (#882, spec #683): every finished, not deleted Event the User is a Member of, newest Finish first. It is the viewer's own
 // memberships and nothing else, the Platform admin's too (ADR 0006: an Event is opened by its link, only Members). A finished Event stays
@@ -57,9 +58,14 @@ export default defineEventHandler(async (event): Promise<ArchiveView> => {
     .leftJoin(roundPlaces, eq(roundPlaces.roundId, rounds.id))
     .where(and(inArray(rounds.eventId, eventIds), isNotNull(rounds.resultAt)))
 
+  // The Members with their seat and Team word, and their shown name for a free-for-all Event's Winners (#1058, `readPerson`).
   const memberRows = await db
-    .select({ eventId: eventMembers.eventId, team: eventMembers.team, teamWord: eventMembers.teamWord, teamJoinedAt: eventMembers.teamJoinedAt })
+    .select({
+      eventId: eventMembers.eventId, zone: eventMembers.zone, team: eventMembers.team, teamWord: eventMembers.teamWord, teamJoinedAt: eventMembers.teamJoinedAt,
+      name: users.name, displayName: users.displayName, image: users.image, profileImageKey: users.profileImageKey, deletedAt: users.deletedAt,
+    })
     .from(eventMembers)
+    .innerJoin(users, eq(eventMembers.userId, users.id))
     .where(inArray(eventMembers.eventId, eventIds))
 
   // The stored Team names: rows exist only for an Event finished before 0.12 (the Finish deletes them since).
@@ -85,7 +91,7 @@ export default defineEventHandler(async (event): Promise<ArchiveView> => {
         gameCount: groups.length,
         memberCount: members.length,
         viewerId: user.id,
-        result: archiveResult({ row, groups, members, stored: storedOf.get(row.id) ?? [], now }),
+        result: archiveResult({ row, groups, members, people: row.format === 'ffa' ? members.map(member => ({ zone: member.zone, team: member.team, ...readPerson(member) })) : [], stored: storedOf.get(row.id) ?? [], now }),
       }),
       finishedAt: row.finishedAt,
       createdAt: row.createdAt,

@@ -1,6 +1,6 @@
 import { defineEventHandler } from 'h3'
 import { activityTeams } from '../../../../shared/activity'
-import { feedTeamNames, recordActivity } from '../../../utils/activity'
+import { feedParties, recordActivity } from '../../../utils/activity'
 import { changeEvent } from '../../../utils/event-access'
 import { applySettingsChange } from '../../../utils/settings'
 import { changedKeys, changedVetoes, settingsLocked, type EventSettings } from '../../../../shared/settings'
@@ -14,12 +14,13 @@ export default defineEventHandler((event): Promise<{ settings: EventSettings }> 
   if (before !== null) {
     const changed = changedKeys(before, after)
     if (changed.includes('gameCount')) await recordActivity(tx, publish, eventRow.id, { type: 'game_count_changed', actorId: user.id, params: { from: before.gameCount, to: after.gameCount }, now })
-    if (changed.includes('teamSize')) await recordActivity(tx, publish, eventRow.id, { type: 'team_size_changed', actorId: user.id, params: { from: before.teamSize, to: after.teamSize }, now })
+    // A changed Format is no change of the Team size (#663): free-for-all has none, and the save empties every Seat anyway.
+    if (changed.includes('teamSize') && !changed.includes('format')) await recordActivity(tx, publish, eventRow.id, { type: 'team_size_changed', actorId: user.id, params: { from: before.teamSize, to: after.teamSize }, now })
     const vetoes = settingsLocked(eventRow.phase) ? changedVetoes(before, after) : null
     if (vetoes !== null) {
       // The Team names of the moment (ADR 0016): a save changes no Team word, and once running no team count, so asking after it gives the names before it.
-      const teamNames = await feedTeamNames(tx, eventRow.id, activityTeams('vetoes_changed', vetoes))
-      await recordActivity(tx, publish, eventRow.id, { type: 'vetoes_changed', actorId: user.id, params: { ...vetoes, teamNames }, now })
+      const parties = await feedParties(tx, eventRow.id, activityTeams('vetoes_changed', vetoes))
+      await recordActivity(tx, publish, eventRow.id, { type: 'vetoes_changed', actorId: user.id, params: { ...vetoes, ...parties }, now })
     }
   }
   return { settings: after }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Plus, X } from '@lucide/vue'
+import { suitabilityLabel } from '~/utils/library/suitability'
 import { addPoolGame, settingsOf, togglePoolGame, wheelPoolSize, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
-import { NO_FILTERS, eventPreset, filterGames, type GameFilters, type GameView, type PoolGame } from '~~/shared/game'
+import { NO_FILTERS, eventPreset, filterGames, suitabilitiesOf, type GameFilters, type GameView, type PoolGame } from '~~/shared/game'
 import { hasWheel, knowsVetoes, partyVetoAllowances, poolHint } from '~~/shared/settings'
 
 // The Game pool (#146; the Tiebreaker pool is gone, #279). The Host picks games in the game browser (#173, its filters are
@@ -25,11 +26,13 @@ const games = computed(() => draft.value.pool)
 const bonusNote = computed(() => knowsVetoes(draft.value.settings.selectionMode)
   && (hasWheel(draft.value.settings.selectionMode) || partyVetoAllowances(settingsOf(draft.value)).some(allowance => allowance > 0)))
 const library = computed(() => props.locks?.library !== false)
-// The browser starts from the Event (#690): „Spielerzahl“ and „Passt zu“ at the team count times Team size and its kind of play.
+// The browser starts from the Event (#690): „Spielerzahl“ and „Passt zu“ at the team count times Team size and its kind of play; in free-for-all
+// with two Players „Passt zu“ is FFA and 1v1 together (#1055), one value of the select („FFA oder 1v1“) and one sentence of the line.
 // The step is mounted fresh on every entry, so a changed team count reaches it through the draft; `following` holds until the Host
 // changes one of the three filters or clicks „Alle“. The search does not end it: it narrows the preset's list, and the line stays
 // for the way to a game the preset hides.
-const preset = computed(() => eventPreset(draft.value.settings.teamCount, draft.value.settings.teamSize))
+const preset = computed(() => eventPreset(draft.value.settings))
+const presetSuitability = computed(() => suitabilityLabel(suitabilitiesOf(preset.value.suitability), t))
 const ENDS_PRESET = ['players', 'suitability', 'tag'] as const
 const own = ref<GameFilters>({ ...NO_FILTERS })
 const following = ref(true)
@@ -163,7 +166,7 @@ function onUseExisting(game: GameView) {
           v-if="following && loaded && loaded.length > 0"
           tone="info"
         >
-          {{ t('stepper.pool.presetLine', { suitability: t(`library.suitability.${preset.suitability}`), players: t('library.players', { n: preset.players }) }) }}
+          {{ t('stepper.pool.presetLine', { suitability: presetSuitability, players: t('library.players', { n: preset.players }) }) }}
           <template
             v-for="hidden in [hiddenCount(loaded)]"
             :key="hidden"
