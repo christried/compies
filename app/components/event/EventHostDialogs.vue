@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Lock, Play } from '@lucide/vue'
-import { teamNameAt } from '~/utils/board/board'
 import { formatScreen } from '~/utils/common/api-error'
 import { teamsText } from '~/utils/setup/settings-summary'
 import { ARCHIVE_KEY, HOME_EVENTS_KEY } from '~/utils/event/event-data'
@@ -173,11 +172,12 @@ function deleteEvent() {
 // The early Finish (#953): the sheet names the sole Leading Party and the games not played, and its hold sends the regular finish with the
 // Parties on Place 1 the page shows (review 0.8 S2), so a Correction meanwhile is refused. It closes once the server took it; the page then reads finished.
 const finishEarlyOpen = ref(false)
+const parties = useParties(() => props.view.teams)
 const finishEarlyFacts = computed(() => {
   const [leader] = leadersOf(props.view.standings ?? [])
   const { end } = props.view
   if (leader === undefined || !end) return null
-  return { winners: [leader], team: teamNameAt(props.view.teams, leader, t), from: end.played + 1, to: end.gameCount }
+  return { winners: [leader], team: parties.nameOf(leader), from: end.played + 1, to: end.gameCount }
 })
 
 async function finishEarly() {

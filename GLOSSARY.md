@@ -115,7 +115,7 @@ _Avoid_: Un-confirm, cancel date, reset
 ## Lobby
 
 **Party**:
-One competing unit in an Event: a team in a team format, a single player in free-for-all. An Event has at most 8, and a Party lasts for the whole Event.
+One competing unit in an Event: a team in a team format, a single player in free-for-all. An Event has at most 8, and a Party lasts for the whole Event. In free-for-all a Party is shown by its Player's Display name and Profile picture.
 _Avoid_: Side, group
 
 **Team size**:
@@ -135,7 +135,7 @@ The time in which Players may join and leave teams themselves, or in free-for-al
 _Avoid_: Team selection, draft, lock-in
 
 **Team colour**:
-The colour, symbol and pattern a team has by its position in the Event, never chosen.
+The colour, symbol and pattern a team, or a free-for-all Party, has by its position in the Event, never chosen.
 _Avoid_: Team theme
 
 **Team word**:
@@ -143,7 +143,7 @@ The one word (at most 12 characters, no spaces) a Player adds to their team's na
 _Avoid_: Nickname, tag
 
 **Team name**:
-A team's Team words in the order their Players joined, or its Team colour's name while it has none; it changes with its words until the Finish. The Activity feed keeps the Team name of each entry's moment (ADR 0016); everything else shows the current one.
+A team's Team words in the order their Players joined, or its Team colour's name while it has none; it changes with its words until the Finish. The Activity feed keeps the Team name of each entry's moment (ADR 0016); everything else shows the current one. A free-for-all Party has no Team name: it shows its Player's Display name.
 _Avoid_: Team title, label
 
 **Online**:

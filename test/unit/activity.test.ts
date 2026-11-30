@@ -573,3 +573,50 @@ describe('the Team names of an entry (#440)', () => {
     expect(text(old)).toBe('Veto von Wilde Gurken')
   })
 })
+
+// Free-for-all (#1057, spec #1053 stories 26, 27): an entry that stored its Parties' Players (`partyPlayers`) names them, by the name the read gives now.
+describe('the Players of an entry in free-for-all (#1057)', () => {
+  const text = (entry: ActivityEntry, teams?: BoardTeam[]) => activityParts(entry, t, teams)?.map(part => part.text).join('') ?? null
+  const none = { 1: null, 2: null }
+  const people = { k: 'Kiki', b: 'Bo' }
+  const result = (first: number[], partyPlayers: Record<string, string | null>, extra: Partial<ActivityEntry> = {}): ActivityEntry =>
+    ({ ...base, people, games: { g1: 'Mario Kart' }, ...extra, type: 'result_entered', params: { roundId: 'r', number: 3, gameId: 'g1', first, teamNames: none, partyPlayers } }) as ActivityEntry
+
+  it('names the Players where a Teams entry names teams: a Result, a Veto, a Bonus Veto, changed Vetoes and the Event\'s end', () => {
+    expect(text(result([1], { 1: 'k' }))).toBe('Spiel 3: Mario Kart, Kiki gewinnt')
+    expect(text(result([1, 2], { 1: 'k', 2: 'b' }))).toBe('Spiel 3: Mario Kart, Kiki und Bo gewinnen')
+    expect(text({ ...base, people, type: 'vetoes_revealed', params: { roundId: 'r', drawId: 'd', gameId: 'g1', vetoes: [{ team: 1 }, { team: 2 }], teamNames: none, partyPlayers: { 1: 'k', 2: 'b' } } })).toBe('Veto von Kiki und Bo')
+    expect(text({ ...base, people, type: 'bonus_veto_granted', params: { team: 2, teamNames: none, partyPlayers: { 2: 'b' } } })).toBe('Sanne hat Bo ein Bonus-Veto gegeben')
+    expect(text({ ...base, people, type: 'vetoes_changed', params: { handicap: true, parties: [{ team: 2, vetoes: 3 }], teamNames: none, partyPlayers: { 2: 'b' } } })).toBe('Sanne hat die Vetos geändert: Bo hat jetzt 3 Vetos')
+    expect(text({ ...base, people, type: 'event_finished', params: { winners: [1], teamNames: none, partyPlayers: { 1: 'k' } } })).toBe('Event beendet: Kiki gewinnt')
+    expect(text({ ...base, people, type: 'event_finished', params: { winners: [1, 2], teamNames: none, partyPlayers: { 1: 'k', 2: 'b' } } })).toBe('Unentschieden: Kiki und Bo')
+  })
+
+  it('keeps the Player of the entry\'s moment, whoever sits on the Seat now, and whatever the teams are called', () => {
+    const live: BoardTeam[] = [{ position: 1, name: 'Neue Bande' }]
+
+    expect(text(result([1], { 1: 'k' }), live)).toBe('Spiel 3: Mario Kart, Kiki gewinnt')
+  })
+
+  it('names a Seat nobody had by its colour name, and a Deleted User as „Gelöschtes Konto“', () => {
+    expect(text(result([1], { 1: null }))).toBe('Spiel 3: Mario Kart, Rot gewinnt')
+    expect(text(result([1], { 1: 'k' }, { people: { k: '' }, deleted: ['k'] }))).toBe('Spiel 3: Mario Kart, Gelöschtes Konto gewinnt')
+  })
+
+  it('says which Slot a Player took, by its colour name, and who put them there', () => {
+    const moved = (actorId: string): ActivityEntry => ({ ...base, actor: { id: actorId, name: actorId === 'k' ? 'Kiki' : 'Sanne' }, people, type: 'member_moved', params: { userId: 'k', from: { zone: 'stands' }, to: { zone: 'team', team: 1 }, teamNames: { 1: null }, partyPlayers: { 1: null } } })
+
+    expect(text(moved('k'))).toBe('Kiki sitzt jetzt auf Slot Rot')
+    expect(text(moved('u1'))).toBe('Sanne hat Kiki auf Slot Rot gesetzt')
+  })
+
+  it('puts the Seat\'s position on a Player\'s piece, so the feed sets the Seat\'s mark before the name', () => {
+    expect(activityParts(result([2], { 2: 'b' }), t)).toContainEqual({ text: 'Bo', strong: true, team: 2 })
+  })
+
+  it('calls nobody a team in any of them', () => {
+    const all = [result([1, 2], { 1: 'k', 2: null }), { ...base, people, type: 'member_moved', params: { userId: 'k', from: { zone: 'stands' }, to: { zone: 'team', team: 1 }, teamNames: { 1: null }, partyPlayers: { 1: null } } } as ActivityEntry]
+
+    expect(all.map(entry => text(entry)).join(' ')).not.toMatch(/Team/)
+  })
+})

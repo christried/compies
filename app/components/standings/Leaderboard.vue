@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Minus } from '@lucide/vue'
-import { teamNameAt } from '~/utils/board/board'
+import { ArrowDown, ArrowUp, Equal, Minus, Trophy } from '@lucide/vue'
 import { countDurationMs, deltaPop, highlightRow, reducedMotion, STAMP_DELAY_MS, unwatched, winnerStamp } from '~/utils/common/motion'
 import { claimCues, standingsCues } from '~/utils/sound/sound-cues'
 import { pointsDelta, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
@@ -18,6 +17,9 @@ import type { EndView, StandingView } from '~~/shared/stage'
 // stamp and 18 sticker confetti from the first winner's row. A Standings change without news does nothing but move the rows. The announcement
 // for screen readers is the page's live region, not this table's: with the stage and the side panel mounted together, two would read it twice.
 // `framed` is the stage block's card; the „Tabelle“ tab (the side panel, the phone's view) is unframed.
+// In free-for-all (#1057, 23-alle-gegen-alle § B) a Party is its Player (`useParties`): the Profile picture with the Team colour's ring and symbol in
+// the TeamMark's place, „Du“ and a `paper-2` row for the viewer's own, a „=“ on the rank disc of a shared rank (said as „Rang 1, geteilt“) and the
+// Leading Party's mark on every row on rank 1. A Teams table has none of these and stays as it was.
 const props = withDefaults(defineProps<{
   standings: StandingView[]
   end: EndView
@@ -39,7 +41,7 @@ const headingId = useId()
 const root = useTemplateRef('root')
 const confetti = useTemplateRef('confetti')
 
-const nameOf = (team: number) => teamNameAt(props.teams, team, t)
+const { ffa, faceOf } = useParties(() => props.teams)
 
 /** A Leaderboard that mounts with a news younger than this plays it (the first Result creates the stage block in the render that brings the news); an older one is a tab opened later. */
 const FRESH_MS = 1000
@@ -116,7 +118,18 @@ function pillOf(team: number) {
 }
 
 // Each row with its pill, computed once per change instead of three times per row (#288). The pill is set exactly while the news plays.
-const rows = computed(() => shown.value.map(standing => ({ standing, pill: playing.value ? pillOf(standing.team) : null })))
+// `shared` and the free-for-all row's look are read off the shown table, so a held table (#442) marks what it shows.
+const rows = computed(() => shown.value.map((standing) => {
+  const face = faceOf(standing.team)
+  return {
+    standing,
+    face,
+    pill: playing.value ? pillOf(standing.team) : null,
+    shared: ffa.value && shown.value.some(other => other.team !== standing.team && other.rank === standing.rank),
+    lead: ffa.value && standing.rank === 1,
+    fill: face.kind === 'player' && face.own ? 'bg-paper-2' : 'bg-surface',
+  }
+}))
 
 function burst(news: StandingsNews) {
   const card = root.value
@@ -209,33 +222,72 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
         :move-class="unwatched() ? undefined : MOVE_CLASS"
       >
         <tr
-          v-for="({ standing, pill }, index) in rows"
+          v-for="({ standing, face, pill, shared, lead, fill }, index) in rows"
           :key="standing.team"
           :data-team="standing.team"
           :style="{ '--lb-delay': `${index * STAGGER_MS}ms` }"
         >
-          <td class="w-px rounded-l-[12px] border-y-2 border-l-2 border-line bg-surface py-1.5 pr-2.5 pl-1.5">
-            <span
-              data-rank
-              class="grid size-[38px] place-items-center rounded-[10px] border-line font-display text-[19px]"
-              :class="standing.rank === 1 ? 'border-[3px] bg-primary text-on-primary' : 'border-[2.5px] bg-surface text-ink'"
-            >{{ standing.rank }}.</span>
+          <td
+            class="w-px rounded-l-[12px] border-y-2 border-l-2 border-line py-1.5 pr-2.5 pl-1.5"
+            :class="fill"
+          >
+            <span class="relative grid">
+              <span
+                data-rank
+                :aria-hidden="shared ? 'true' : undefined"
+                class="grid size-[38px] place-items-center rounded-[10px] border-line font-display text-[19px]"
+                :class="standing.rank === 1 ? 'border-[3px] bg-primary text-on-primary' : 'border-[2.5px] bg-surface text-ink'"
+              >{{ standing.rank }}.</span>
+              <!-- A shared rank (23-alle-gegen-alle § B): the same number on each of its rows and the „=“ on the disc; read out as one phrase. -->
+              <template v-if="shared">
+                <span
+                  data-shared
+                  aria-hidden="true"
+                  class="absolute -top-1.5 -right-1.5 grid size-[17px] place-items-center rounded-pill border-2 border-line bg-surface text-ink"
+                >
+                  <Equal
+                    :size="10"
+                    :stroke-width="3"
+                  />
+                </span>
+                <span class="sr-only">{{ t('table.shared', { n: standing.rank }) }}</span>
+              </template>
+            </span>
           </td>
-          <td class="w-full max-w-0 border-y-2 border-line bg-surface py-1.5 pr-2.5">
+          <td
+            class="w-full max-w-0 border-y-2 border-line py-1.5 pr-2.5"
+            :class="fill"
+          >
             <div class="flex items-center gap-2.5">
-              <TeamMark
-                :team="standing.team"
+              <PartyMark
+                :face="face"
                 :size="28"
+                :picture="36"
               />
               <CutText
                 as="b"
-                :text="nameOf(standing.team)"
+                :text="face.name"
                 data-name
                 class="min-w-0 truncate text-[14px]"
               />
+              <YouTag v-if="face.kind === 'player' && face.own" />
+              <span
+                v-if="lead"
+                data-lead
+                class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary shadow-[2px_2px_0_var(--cp-line)]"
+              >
+                <AppIcon
+                  :icon="Trophy"
+                  :size="14"
+                />
+                <span class="sr-only">{{ t('table.lead') }}</span>
+              </span>
             </div>
           </td>
-          <td class="relative rounded-r-[12px] border-y-2 border-r-2 border-line bg-surface py-1.5 pr-3 pl-1 text-right align-middle">
+          <td
+            class="relative rounded-r-[12px] border-y-2 border-r-2 border-line py-1.5 pr-3 pl-1 text-right align-middle"
+            :class="fill"
+          >
             <div class="flex items-center justify-end gap-2">
               <Transition
                 leave-active-class="transition-opacity dur-fast ease-in"

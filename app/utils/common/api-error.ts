@@ -150,7 +150,7 @@ const SCREENS = {
   gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
   /**
    * Words that differ in free-for-all (#1056, spec #1053 story 28): a Party is one Player on a Seat, so the refusals speak of Slots, not teams.
-   * Passed as the screen wherever the page knows the Format: the Game board's reasons and the dock's start reason. With one Seat per Party an
+   * Passed as the screen wherever the page knows the Format: the Game board's reasons, the dock's start reason and the Veto's toast (#1057). With one Seat per Party an
    * empty Seat is `teams_empty`; `teams_uneven` cannot happen and says the same.
    */
   ffa: {
@@ -160,6 +160,8 @@ const SCREENS = {
     team_full: 'board.reason.fullFfa',
     teams_empty: 'dock.startBlocked.teams_emptyFfa',
     teams_uneven: 'dock.startBlocked.teams_emptyFfa',
+    veto_already_cast: 'error.vetoUsedFfa',
+    not_a_player: 'error.notAPlayerFfa',
   },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>
 

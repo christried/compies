@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { TriangleAlert } from '@lucide/vue'
-import { INFO_SECTIONS, type InfoTopic } from '~/utils/setup/info-sections'
+import { infoSections, type InfoTopic } from '~/utils/setup/info-sections'
 import { noticeClasses } from '~/utils/common/notice'
 
 // What a Format or Selection mode means (02-components § InfoSheet), from the product brief §17 (copy in
 // `setup.info.<topic>`): „So läuft’s“, the Lucky Wheel's hidden wheel option, „Gut für“ and „Achtung“.
 // The sections of a topic come from INFO_SECTIONS (a section a topic lacks is not listed). The stepper puts it in the info column and in the phone sheet.
 // A section can have more than one paragraph: the hidden wheel option ends with what the Host sees (#145).
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   topic: InfoTopic
-}>()
+  /** The draft's Format is free-for-all (#1057): a paragraph that speaks of a team shows its form without one. */
+  ffa?: boolean
+}>(), { ffa: false })
 
 const { t } = useI18n()
 
-const sections = computed(() => INFO_SECTIONS[props.topic])
+const sections = computed(() => infoSections(props.topic, props.ffa))
 </script>
 
 <template>

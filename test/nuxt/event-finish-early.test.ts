@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '~~/shared/settings'
 import type { EndView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'
-import { clickHostAction, hostActionElement, openHostMenu, stubScreen, viewWithSessions } from './event-page'
+import { clickHostAction, hostActionElement, memberView, openHostMenu, stubScreen, viewWithSessions } from './event-page'
+import { teamWording } from './ffa-parties'
 import { ENDED, FIRST, mount, SECOND, SESSION, STARTED, team, unmountPage } from './event-page-states'
 
 // The early Finish on the Event page (#953, spec #961 § Host dock): „Vorzeitig abschließen“ waits in the Host's Mehr while the finish rule
@@ -145,5 +146,54 @@ describe('Vorzeitig abschließen in Mehr (#953)', () => {
     const item = await hostActionElement(page, 'Vorzeitig abschließen')
 
     expect(item.textContent?.trim()).toBe('Vorzeitig abschließen')
+  })
+})
+
+// Free-for-all (#1057): the Event page hands its Parties down, so the sheet and the Standings name the Players.
+describe('Vorzeitig abschließen in free-for-all', () => {
+  beforeEach(() => {
+    signInAs(kitty)
+    stubScreen(true)
+    useState('toasts').value = []
+  })
+
+  afterEach(() => {
+    unmountPage()
+    vi.useRealTimers()
+  })
+
+  it('names the Player who can no longer be caught, and the Standings show Players', async () => {
+    testNumber += 1
+    const slug = `freitags-early-${testNumber}`
+    registerEndpoint(`/api/e/${slug}`, {
+      method: 'GET',
+      handler: () => viewWithSessions(slug, RUNNING, 0, {
+        event: { isHost: true, phase: 'running' },
+        settings: { ...defaultSettings(), format: 'ffa', teamCount: 2, teamSize: 1 },
+        teams: [team(1), team(2)],
+        members: [
+          memberView({ id: kitty.id, name: 'Kitty', isHost: true, zone: 'team', team: 2 }),
+          memberView({ id: 'u-kiki', name: 'Kiki', zone: 'team', team: 1 }),
+        ],
+        standings: [{ team: 1, rank: 1, points: 8 }, { team: 2, rank: 2, points: 0 }],
+        end: decided(),
+        slots: [],
+        bestSlotId: null,
+        runningSessionId: `session-${slug}-0`,
+      }),
+    })
+    const page = await mount(slug)
+
+    const tables = [...(page.element as HTMLElement).querySelectorAll('table')]
+    expect(tables.length).toBeGreaterThan(0)
+    for (const table of tables) {
+      expect([...table.querySelectorAll('[data-name]')].map(name => name.textContent?.trim())).toEqual(['Kiki', 'Kitty'])
+      expect(teamWording(table.textContent ?? '')).toEqual([])
+    }
+
+    await clickHostAction(page, 'Vorzeitig abschließen')
+
+    expect(sheet()!.textContent).toContain('Kiki kann nicht mehr eingeholt werden.')
+    expect(teamWording(sheet()!.textContent ?? '')).toEqual([])
   })
 })

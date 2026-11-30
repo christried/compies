@@ -11,6 +11,8 @@ import type { ResultPlace } from '~~/shared/results'
 import type { PointsTable } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
 import { dialog } from './event-page'
+import type { Parties } from '~/utils/board/party-face'
+import { EIGHT, LONG_NAME, ffaParties, teamWording, withParties } from './ffa-parties'
 import { tooltipOf } from './tooltip'
 
 // The result sheet (#273, spec #272, screen 16): the Parties in team order, ordered with the arrow buttons (the drag is the same move), „gleichauf“
@@ -543,5 +545,62 @@ describe('the result sheet', () => {
     expect(list.exists()).toBe(true)
     const moveClass = String(list.props('moveClass')).split(' ')
     expect(moveClass).toEqual(expect.arrayContaining(['transition-transform', 'dur-slower', 'ease-spring', 'motion-reduce:transition-none', 'reduced:transition-none']))
+  })
+})
+
+// Free-for-all (#1057, spec #1053 story 23; 23-alle-gegen-alle § C): one row per Player with their Place, Shared place and Score.
+describe('the result sheet in free-for-all', () => {
+  const eight = ffaParties(EIGHT, 2)
+  const linear8: PointsTable = { preset: 'linear', values: [7, 6, 5, 4, 3, 2, 1, 0] }
+
+  async function mountFfa(parties: Parties, props: Props = {}) {
+    page = await mountSuspended(ResultEntry, { props: { open: true, game, teams: [...parties.teams], pointsTable: linear8, save: async () => true, ...props }, global: withParties(parties) })
+    await flushPromises()
+    return page
+  }
+
+  it('has one row per Player, eight of them, by Display name and Profile picture, in Seat order', async () => {
+    await mountFfa(eight)
+
+    expect(names()).toEqual(EIGHT)
+    expect(places()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
+    expect(rows().map(row => row.querySelector('img')?.getAttribute('src'))).toEqual(EIGHT.map(name => `https://example.com/${name}.png`))
+    expect(rows().map(row => row.querySelector('[data-you]') !== null)).toEqual([false, true, false, false, false, false, false, false])
+  })
+
+  it('moves a Player with the arrows and says their new Place', async () => {
+    await mountFfa(eight)
+
+    await click(button('Nach oben: Bo'))
+
+    expect(names().slice(0, 2)).toEqual(['Bo', 'Kiki'])
+    expect(status()).toBe('Bo jetzt Platz 1.')
+  })
+
+  it('gives two Players a Shared place with „gleichauf“, named by both, and a Score to the longest name', async () => {
+    const save = vi.fn(async (_places: ResultPlace[]) => true)
+    await mountFfa(eight, { save })
+
+    const joint = switches()[0]!
+    expect(joint.getAttribute('aria-label')).toBe('Bo gleichauf mit Kiki')
+    await click(joint)
+    expect(places().slice(0, 3)).toEqual(['1', '1', '3'])
+    await type(scoreField(LONG_NAME), '1:23')
+    await click(saveButton())
+
+    expect(save).toHaveBeenCalledWith([
+      { team: 1, place: 1, score: null }, { team: 2, place: 1, score: null }, { team: 3, place: 3, score: '1:23' }, { team: 4, place: 4, score: null },
+      { team: 5, place: 5, score: null }, { team: 6, place: 6, score: null }, { team: 7, place: 7, score: null }, { team: 8, place: 8, score: null },
+    ])
+  })
+
+  it('explains itself without „Parteien“ and calls nobody a team, with two Players too', async () => {
+    await mountFfa(ffaParties(['Kiki', 'Bo']), { pointsTable: { preset: 'linear', values: [1, 0] } })
+
+    expect(names()).toEqual(['Kiki', 'Bo'])
+    expect(sheet().textContent).toContain('Sortiere mit den Pfeilen.')
+    expect(sheet().textContent).not.toContain('Parteien')
+    const labels = [...sheet().querySelectorAll('[aria-label]')].map(element => element.getAttribute('aria-label')).join(' ')
+    expect(teamWording(`${sheet().textContent} ${labels}`)).toEqual([])
   })
 })

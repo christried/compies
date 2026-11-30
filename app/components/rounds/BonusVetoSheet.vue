@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { teamName } from '~/utils/board/board'
 import type { BoardTeam } from '~~/shared/event'
 import { BONUS_VETO_MAX } from '~~/shared/rounds'
 
 // The Host grants a Party a Bonus Veto (#233, spec #218 § Bonus Vetoes): one row per Party in its Team colour, with its count and a hold
 // to confirm. There is no undo, so nothing here takes one back. At BONUS_VETO_MAX a Party's button is disabled with the reason. The sheet
 // stays open after a grant: the page refetches the Event and the counts follow (EventHostDialogs sends it). The button shows "Gegeben"
-// for DONE_MS and then starts again from idle, so the next grant to the Party needs its own hold (F7).
+// for DONE_MS and then starts again from idle, so the next grant to the Party needs its own hold (F7). A Party is labelled as `useParties` says
+// (#1057): in free-for-all the row is the Player.
 const props = defineProps<{
   open: boolean
   /** The Parties of the Game board, in team order. */
@@ -20,6 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
+const { ffa, faceOf } = useParties(() => props.teams)
 
 const countOf = (team: BoardTeam) => props.granted[team.position - 1] ?? 0
 
@@ -52,7 +53,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
     @close="emit('close')"
   >
     <p class="m-0 text-[14px] text-ink-2">
-      {{ t('bonusVeto.help') }}
+      {{ t(ffa ? 'bonusVeto.helpFfa' : 'bonusVeto.help') }}
     </p>
     <ul class="m-0 flex list-none flex-col gap-4 p-0">
       <li
@@ -60,10 +61,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
         :key="team.position"
         class="flex flex-col gap-2"
       >
-        <TeamChip
-          :team="team.position"
-          :name="teamName(team, t)"
-        />
+        <PartyChip :face="faceOf(team.position)" />
         <p class="m-0 text-[14px] text-ink-2">
           {{ t('bonusVeto.count', countOf(team)) }}
         </p>

@@ -82,3 +82,13 @@ describe('apiErrorKey', () => {
     expect(apiErrorKey(refusal(409, 'wrong_phase'))).toBe('error.wrongPhase')
   })
 })
+
+// Free-for-all (#1057, spec #1053 story 28): a refusal that names a team in Teams has its own words where the page knows the Format.
+describe('the free-for-all words', () => {
+  it.each([
+    ['veto_already_cast', 'Du hast für dieses Spiel schon ein Veto eingelegt.'],
+    ['not_a_player', 'Ein Veto kann nur einlegen, wer einen Slot hat.'],
+  ] as const)('says %s without a team', (code, words) => {
+    expect(text(reasonKey(code, 'ffa'))).toBe(words)
+  })
+})

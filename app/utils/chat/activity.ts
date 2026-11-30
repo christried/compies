@@ -58,8 +58,17 @@ const LIVE_WHEN_UNSTORED = new Set<TeamNamingType>(['vetoes_revealed', 'result_e
  * words, shown by its colour). An entry without a stored name was written before 0.12, or by the previous deployment during the switch-over,
  * and reads as its kind always did: a Veto, a Result and the Event's end by the Team name the team has now (the colour while `teams` is
  * empty), a move, a reset and a Bonus Veto by the colour. Nothing is invented for it.
+ *
+ * An entry of a free-for-all Event stored its Parties' Players (`partyPlayers`, #1057, spec #1053 story 27): the Party is the Player who was on the
+ * Seat then, by the Display name the read gives now (a Deleted User reads „Gelöschtes Konto“), and a Seat nobody had is its colour name, as the
+ * Party's face says (`partyFace`). No Team name and no „Team“.
  */
 export function teamNameOf(entry: Extract<ActivityEntry, { type: TeamNamingType }>, position: number, t: Translate, teams: BoardTeam[] = []): string {
+  const players = entry.params.partyPlayers
+  if (players !== undefined) {
+    const player = players[String(position)]
+    return typeof player === 'string' ? entryName(entry, player, entry.people[player] ?? '', t) : t(`team.colors.${position}`)
+  }
   const stored = entry.params.teamNames?.[String(position)]
   if (typeof stored === 'string') return stored
   if (stored === null) return teamName(position, t)
@@ -211,7 +220,8 @@ function gameSentence(entry: Extract<ActivityEntry, { type: 'game_set' | 'game_p
  * A move on the Game board (#160): a Member's own move says where they are now, a Host's move says who moved them. A team is named by
  * the Team name the entry stored (#440): a name that changes later must not rewrite history (#161); an entry from before 0.12 stored none
  * and names the colour (teamNameOf). Every place that is no team reads as the Tribüne (#437): the entries the Bench wrote before 0.12 still
- * hold `{ zone: 'bench' }`, which the `Place` type no longer has, and they are not rewritten.
+ * hold `{ zone: 'bench' }`, which the `Place` type no longer has, and they are not rewritten. In free-for-all (#1057) the place is a Seat: the
+ * sentence says „Slot“ and the Seat's colour name, which is what `teamOf` gives for the Seat the Player goes to (nobody was on it).
  */
 function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: Translate, teamOf: (position: number) => string): string {
   const { userId, to } = entry.params
@@ -220,6 +230,7 @@ function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: T
   const actor = actorName(entry, t)
   if (to.zone === 'team') {
     const team = teamOf(to.team)
+    if (entry.params.partyPlayers !== undefined) return own ? t('activity.moveTeamFfa', { name, team }) : t('activity.movedTeamFfa', { actor, name, team })
     return own ? t('activity.moveTeam', { name, team }) : t('activity.movedTeam', { actor, name, team })
   }
   return own ? t('activity.moveStands', { name }) : t('activity.movedStands', { actor, name })

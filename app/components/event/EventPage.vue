@@ -4,6 +4,7 @@ import { formatScreen } from '~/utils/common/api-error'
 import { formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { feedSessions } from '~/utils/chat/activity'
 import { ceremonyAwaitsSound } from '~/utils/ceremony/ceremony'
+import { partiesOf, type Parties } from '~/utils/board/party-face'
 import { createClipDuck } from '~/utils/sound/clip-duck'
 import { stageInstants, stageUnsettled } from '~/utils/event/event-stage'
 import { dateBlockedKey, eventPageState, headerPill, waitsForCeremony, wearsPartyhat } from '~/utils/event/event-page'
@@ -47,6 +48,9 @@ const cues = useCuePlayer({
   moved: () => serverClock.moves.value,
   ceremony: () => ceremonyCues.value,
 })
+// How a Party is shown (#1057): every component below that names one asks `useParties`, which reads the Format, the Members and the viewer here.
+const parties = computed((): Parties => (data.value ? partiesOf(data.value) : { format: 'teams', teams: [], members: [], viewerId: null }))
+provideParties(() => parties.value)
 // What this device shows is heard through the same player (#741): the Standings' sequence asks for its sounds with the function handed down here.
 provideImmediateCue(cues.playNow)
 // An Emote is heard through the same player (#770): its cue is the rule `emoteCue`'s, at the volume it gives, and the player's own Ton and context gates

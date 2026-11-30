@@ -2,7 +2,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import { draws, rounds, vetoes } from '../db/schema'
 import { settleAt } from '../../shared/draw-timeline'
 import { drawOutcome } from '../../shared/rounds'
-import { feedTeamNames, recordActivity } from './activity'
+import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
 import { dueDraws } from './draw-timeline'
 import type { EventRow } from './event-access'
@@ -31,8 +31,8 @@ export async function settleDue(tx: Db, eventRow: Pick<EventRow, 'id'>, now: Dat
       // The Team names are read here, in the branch that writes the entry, and hold the casting Parties only (#440): the entry names them anyway,
       // from this instant on, and a cast itself writes nothing. The entry is written by the first read or write after the window's end (no timer),
       // so a rename between the end and that first read lands in the name: accepted, the name is the one the team has when the entry is written.
-      const teamNames = await feedTeamNames(tx, eventRow.id, casts.map(cast => cast.team))
-      await recordActivity(tx, () => {}, eventRow.id, { type: 'vetoes_revealed', actorId: null, params: { roundId: draw.roundId, drawId: draw.id, gameId: draw.gameId, vetoes: casts, teamNames }, at: settledAt })
+      const parties = await feedParties(tx, eventRow.id, casts.map(cast => cast.team))
+      await recordActivity(tx, () => {}, eventRow.id, { type: 'vetoes_revealed', actorId: null, params: { roundId: draw.roundId, drawId: draw.id, gameId: draw.gameId, vetoes: casts, ...parties }, at: settledAt })
     }
   }
 }

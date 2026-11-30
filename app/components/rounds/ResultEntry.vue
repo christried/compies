@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, GripVertical } from '@lucide/vue'
-import { teamNameAt } from '~/utils/board/board'
 import { draftFromResult, draftPlaces, draftPoints, moveRow, newResultDraft, setScore, toggleLevel } from '~/utils/rounds/result-draft'
 import type { BoardTeam } from '~~/shared/event'
 import type { RoundGame } from '~~/shared/game'
@@ -14,8 +13,11 @@ import { cutToCharacters } from '~~/shared/text'
 // the same move (result-draft.ts). „gleichauf“ between two neighbours gives them one Place (1, 1, 3). A Score is optional and counts for nothing.
 // Each row shows the points it earns by the Points table. Nothing is sent before „Ergebnis speichern“; closing discards the draft, and
 // opening starts again from team order. The save is the page's (EventRounds); it says whether the server took the Result, and only then the sheet
-// closes, so a refusal keeps the order and the Scores. FFA is not built here. With `correction` (#275) the sheet corrects a saved Result: it opens
+// closes, so a refusal keeps the order and the Scores. With `correction` (#275) the sheet corrects a saved Result: it opens
 // on that Result's order, Places and Scores, says so in its title and note (no kicker line, #803), and the save is the same PUT (the page sends it, no confirm dialog).
+// In free-for-all (#1057, 23-alle-gegen-alle § C) a row is a Player (`useParties`) and one line high, so eight of them fit a phone without scrolling:
+// Place, picture, name, Score and the arrows, with the grip and the points from `md`; „gleichauf“ is a pill on the gap between two rows, „=“ alone on a
+// phone. The draft, the moves and the save are the same.
 const props = withDefaults(defineProps<{
   open: boolean
   /** The game of the Round, shown above the rows; null while no Round is chosen. */
@@ -50,7 +52,13 @@ watch(() => props.open, (open) => {
   busy.value = false
 })
 
-const nameOf = (position: number) => teamNameAt(props.teams, position, t)
+const { ffa, faceOf, nameOf } = useParties(() => props.teams)
+
+/** The viewer's own free-for-all Party: its row carries „Du“. */
+function ownParty(team: number): boolean {
+  const face = faceOf(team)
+  return face.kind === 'player' && face.own
+}
 
 const places = computed(() => draftPlaces(draft.value))
 const points = computed(() => draftPoints(draft.value, props.pointsTable))
@@ -135,7 +143,7 @@ async function onSave() {
         {{ game.name }}
       </p>
       <p class="m-0 text-[14px] text-ink-2">
-        {{ t('result.help') }}
+        {{ t(ffa ? 'result.helpFfa' : 'result.help') }}
       </p>
     </div>
 
@@ -158,8 +166,28 @@ async function onSave() {
         class="relative"
         :class="dragging?.index === index ? 'z-10' : ''"
       >
+        <!-- Free-for-all: the pill sits on the 16 px gap (20 from md) and reaches over both rows; its hit area stays 44 px. -->
         <div
-          v-if="index > 0"
+          v-if="index > 0 && ffa"
+          class="relative z-[1] h-4 md:h-5"
+        >
+          <span class="absolute top-1/2 left-2 flex -translate-y-1/2">
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="draft.level[index] ? 'true' : 'false'"
+              :aria-label="t('result.tiedAria', { team: nameOf(team), other: nameOf(draft.order[index - 1]!) })"
+              class="hit-44 inline-flex h-[22px] items-center gap-1 rounded-pill border-2 px-2 text-[12px] leading-none font-bold"
+              :class="draft.level[index] ? 'border-line bg-primary text-on-primary' : 'border-dashed border-line bg-surface text-ink-2'"
+              @click="draft = toggleLevel(draft, index)"
+            >
+              <span aria-hidden="true">=</span>
+              <span class="max-md:hidden">{{ t('result.tied') }}</span>
+            </button>
+          </span>
+        </div>
+        <div
+          v-else-if="index > 0"
           class="flex py-1.5 pl-11"
         >
           <button
@@ -176,6 +204,88 @@ async function onSave() {
         </div>
 
         <div
+          v-if="ffa"
+          :ref="element => setRow(team, element)"
+          class="relative flex min-h-[52px] items-center gap-1.5 rounded-[12px] border-2 bg-surface px-2 py-1 md:min-h-14 md:gap-2"
+          :class="dragging?.index === index
+            ? 'top-(--drag-dy) translate-x-1 -rotate-[0.6deg] border-focus shadow-lift select-none reduced:rotate-0 motion-reduce:rotate-0'
+            : 'border-line'"
+          :style="dragging?.index === index ? { '--drag-dy': `${dragging.dy}px` } : undefined"
+          :data-team="team"
+        >
+          <span
+            v-if="dropLine(index) === 'above'"
+            class="absolute inset-x-0 -top-[5px] h-[3px] rounded-pill bg-primary"
+            aria-hidden="true"
+          />
+          <span
+            v-if="dropLine(index) === 'below'"
+            class="absolute inset-x-0 -bottom-[5px] h-[3px] rounded-pill bg-primary"
+            aria-hidden="true"
+          />
+          <IconButton
+            :icon="GripVertical"
+            :label="t('result.handle', { team: nameOf(team) })"
+            :size="32"
+            class="cursor-grab touch-none max-md:hidden"
+            @pointerdown="start($event, index)"
+          />
+          <span
+            data-place
+            class="grid size-[30px] flex-none place-items-center rounded-full border-[2.5px] border-line font-display text-[15px] md:size-8"
+            :class="places[index]!.place === 1 ? 'bg-primary text-on-primary' : 'bg-surface text-ink'"
+          >
+            <span aria-hidden="true">{{ places[index]!.place }}</span>
+            <span class="sr-only">{{ t('result.place', { n: places[index]!.place }) }}</span>
+          </span>
+          <PartyMark
+            :face="faceOf(team)"
+            :size="28"
+            :picture="32"
+          />
+          <span class="flex min-w-0 flex-1 items-center gap-1.5">
+            <CutText
+              as="b"
+              :text="nameOf(team)"
+              data-name
+              class="min-w-0 truncate text-[14px]"
+            />
+            <YouTag v-if="ownParty(team)" />
+          </span>
+          <span
+            data-earns
+            class="flex-none font-num text-[13px] text-ink-2 max-md:hidden"
+          >{{ t('result.earns', { n: points[index]! }, points[index]!) }}</span>
+          <input
+            :value="draft.scores[team] ?? ''"
+            type="text"
+            :aria-label="t('result.scoreLabel', { team: nameOf(team) })"
+            :placeholder="t('result.score')"
+            class="h-10 w-[52px] flex-none rounded-md border-(length:--cp-bw) border-line bg-surface px-1 text-center text-[14px] text-ink placeholder:text-[11px] md:w-24 md:px-2"
+            @input="typeScore(team, $event)"
+          >
+          <IconButton
+            :icon="ChevronUp"
+            :label="t('result.up', { team: nameOf(team) })"
+            :size="36"
+            data-move="up"
+            :disabled="index === 0"
+            class="disabled:border-dashed disabled:border-ink-3 disabled:bg-paper-2 disabled:text-ink-3"
+            @click="moveBy(index, -1)"
+          />
+          <IconButton
+            :icon="ChevronDown"
+            :label="t('result.down', { team: nameOf(team) })"
+            :size="36"
+            data-move="down"
+            :disabled="index === draft.order.length - 1"
+            class="disabled:border-dashed disabled:border-ink-3 disabled:bg-paper-2 disabled:text-ink-3"
+            @click="moveBy(index, 1)"
+          />
+        </div>
+
+        <div
+          v-else
           :ref="element => setRow(team, element)"
           class="relative flex flex-col gap-2 rounded-[12px] border-2 bg-surface p-2"
           :class="dragging?.index === index
