@@ -3,6 +3,7 @@
 // (server/utils/share-render.ts) only draws. The server builds the source from its section builders, the sheet passes its EventView for the
 // alt text. The Worker does not import this file.
 
+import { seatedPlayers, type Zone } from './board'
 import type { EventView } from './event'
 import { leadersOf } from './finish'
 import { joinNames } from './list'
@@ -25,8 +26,22 @@ export function parseShareFormat(raw: unknown): ShareFormat | null {
   return SHARE_FORMATS.find(format => format === raw) ?? null
 }
 
-/** Exactly the fields of the Event read the model needs, so the server builds them from its section builders and the page passes its EventView. */
-export type ShareImageSource = Pick<EventView, 'event' | 'sessions' | 'standings' | 'teams' | 'results'>
+/**
+ * A free-for-all Party's Player as the picture names them (#1058, 23-alle-gegen-alle § F): their Seat and their name as a read shows it (`readPerson`:
+ * empty, with `deleted`, for a Deleted User). Names only: the picture shows no Profile picture (decision 8).
+ */
+export interface SharePlayer { position: number, name: string, deleted?: true }
+
+/** The `players` of a free-for-all Event's source: the Member on each Seat (`seatedPlayers`) by their shown name. The server and the sheet both build it here. */
+export function sharePlayers(members: readonly { zone: Zone, team: number | null, name: string, deleted?: boolean }[], teamCount: number): SharePlayer[] {
+  return seatedPlayers(members, teamCount).map(({ position, member }) => ({ position, name: member.name, ...(member.deleted && { deleted: true as const }) }))
+}
+
+/**
+ * Exactly the fields of the Event read the model needs, so the server builds them from its section builders and the page passes its EventView.
+ * `players` only in free-for-all: the Player on each Seat at the Finish (`seatedPlayers`, shared/board.ts), whom the picture names for their Party.
+ */
+export type ShareImageSource = Pick<EventView, 'event' | 'sessions' | 'standings' | 'teams' | 'results'> & { players?: readonly SharePlayer[] }
 
 /**
  * The strings of `de.json` the model fills: § share (the picture's own copy is `share.image`) and § team. Typed structurally, so the
@@ -38,6 +53,7 @@ export interface ShareImageCopy {
       winner: string
       standings: string
       parties: string
+      people: string
       points: string
       pointsLabel: string
       games: string
@@ -53,6 +69,8 @@ export interface ShareImageCopy {
     }
   }
   team: { defaultName: string, colors: Record<string, string> }
+  /** A Deleted User's name, „Gelöschtes Konto“ (`common.deletedUser`). */
+  common: { deletedUser: string }
 }
 
 // --- the model ---
@@ -187,14 +205,19 @@ function breakAtMiddle(name: string): [string] | [string, string] {
   return [parts.slice(0, best).join(''), parts.slice(best + 1).join('')]
 }
 
-/** The Winner's name by its characters: <= 10 one line at the first size, never broken; <= 20 and longer broken at the middle at the second and third (the note's k = 1 tiers). */
+/**
+ * The Winner's name by its characters: <= 10 one line at the first size, never broken; <= 20 and longer broken at the middle at the second and third
+ * (the note's k = 1 tiers). A free-for-all Player's longer name is a little smaller (23-alle-gegen-alle § F: a 32-character Display name's 20-character
+ * line fits 528 px at 50); a Team's stays as it was.
+ */
 const WINNER_NAME: Record<ShareFormat, [number, number, number]> = { wide: [96, 80, 56], square: [112, 92, 64] }
+const PLAYER_NAME: Record<ShareFormat, [number, number, number]> = { wide: [96, 80, 50], square: [112, 92, 60] }
 const WINNER_ONE_LINE_MAX = 10
 const WINNER_STEP_2_MAX = 20
 
-function winnerName(name: string, format: ShareFormat): ShareName {
+function winnerName(name: string, format: ShareFormat, player: boolean): ShareName {
   const length = characterCount(name)
-  const [first, second, third] = WINNER_NAME[format]
+  const [first, second, third] = (player ? PLAYER_NAME : WINNER_NAME)[format]
   if (length <= WINNER_ONE_LINE_MAX) return { lines: [name], size: first }
   return { lines: breakAtMiddle(name), size: length <= WINNER_STEP_2_MAX ? second : third }
 }
@@ -285,7 +308,14 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
   // The name a team is shown with, the rule of shared/team-name.ts (as `teamName` in app/utils/board/board.ts) with the copy this model carries;
   // the parity test in share-image.test.ts holds the two equal. Drawn names lose what the renderer cannot draw first (`drawable`).
   const teamCopy = { defaultName: (color: string) => fillCopy(copy.team.defaultName, { color }), colorName: (at: number) => copy.team.colors[at] ?? '' }
+  const ffa = source.players !== undefined
   const nameOf = (position: number, plain: boolean): string => {
+    // In free-for-all the Party is its Player: their Display name, a Deleted User's „Gelöschtes Konto“, the colour's name for a Seat nobody had.
+    if (ffa) {
+      const player = source.players?.find(seated => seated.position === position)
+      if (!player) return teamCopy.colorName(position)
+      return player.deleted ? copy.common.deletedUser : plain ? player.name.trim() : drawable(player.name)
+    }
     const own = source.teams.find(team => team.position === position)?.name ?? null
     return teamDisplayName(own === null ? null : plain ? own.trim() : drawable(own), position, teamCopy)
   }
@@ -301,7 +331,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
   }
 
   const panel: ShareImageModel['panel'] = leaders.length === 1
-    ? { kind: 'winner', label: text.winner, team: first, ...teamColor(first), name: winnerName(nameOf(first, false), format), points: pointsOf }
+    ? { kind: 'winner', label: text.winner, team: first, ...teamColor(first), name: winnerName(nameOf(first, false), format, ffa), points: pointsOf }
     : {
         kind: 'tie',
         label: below.length > 0
@@ -318,7 +348,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
   const slots = STANDINGS_SLOTS[format]
   const shownRows: ShareStandingsRow[] = partyRows.length <= slots
     ? partyRows
-    : [...partyRows.slice(0, slots - 2), { kind: 'more', text: fillCopy(text.moreParties, { n: partyRows.length - slots + 1 }) }, partyRows.at(-1)!]
+    : [...partyRows.slice(0, slots - 2), { kind: 'more', text: fillCopy(ffa ? text.more : text.moreParties, { n: partyRows.length - slots + 1 }) }, partyRows.at(-1)!]
 
   const results = [...source.results].sort((a, b) => a.number - b.number)
   // The legend shows when any played game has two or more Parties on place 1, whichever row it ends up in (it may be folded into „+n weitere“).
@@ -358,7 +388,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
     ...SHARE_SIZE[format],
     header: { brand: text.brand, event: eventName(drawable(source.event.name), format), dates: dateText(source.sessions, text) },
     panel,
-    standings: below.length === 0 ? null : { title: text.standings, count: fillCopy(text.parties, { n: standings.length }), rows: shownRows },
+    standings: below.length === 0 ? null : { title: text.standings, count: fillCopy(ffa ? text.people : text.parties, { n: standings.length }), rows: shownRows },
     games: { label: fillCopy(pluralCopy(text.games, results.length), { n: results.length }), legend, rows: shownGames },
     alt,
   }

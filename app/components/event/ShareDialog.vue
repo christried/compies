@@ -2,7 +2,7 @@
 import { Download, Share2 } from '@lucide/vue'
 import { shareFileName, shareImageCopy } from '~/utils/event/share-image'
 import type { EventView } from '~~/shared/event'
-import { shareImageModel, type ShareFormat } from '~~/shared/share-image'
+import { shareImageModel, sharePlayers, type ShareFormat } from '~~/shared/share-image'
 
 // „Bild teilen“ (#313, spec #308, 02-components § ShareDialog): the Share image of a finished Event as the sheet's preview, in the format the
 // Member picks, with its download and, where the browser can share files, „Teilen“. The preview is the route's real PNG (useShareImage); the
@@ -27,7 +27,12 @@ const image = useShareImage(() => props.view.event.slug, format, toRef(props, 'o
 
 const ready = computed(() => image.status.value === 'ready' && image.url.value !== null)
 const fileName = computed(() => shareFileName(props.view.event.slug, format.value))
-const alt = computed(() => shareImageModel(props.view, format.value, shareImageCopy(t))?.alt ?? '')
+// In free-for-all the model names each Party by its Player, as the server's source does (#1058).
+const source = computed(() => {
+  const settings = props.view.settings
+  return settings?.format === 'ffa' ? { ...props.view, players: sharePlayers(props.view.members, settings.teamCount) } : props.view
+})
+const alt = computed(() => shareImageModel(source.value, format.value, shareImageCopy(t))?.alt ?? '')
 /** The preview keeps the picture's shape before it loads, so nothing jumps. */
 const aspect = computed(() => (format.value === 'wide' ? '1200 / 630' : '1 / 1'))
 

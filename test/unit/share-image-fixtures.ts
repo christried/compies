@@ -27,9 +27,11 @@ export interface Options {
   sessions?: DatedSessionView[]
   /** The names and first places of the played games, in number order. */
   games?: { name: string, firsts: number[] }[]
+  /** Free-for-all (#1058): the Player on each Seat, index 0 = Seat 1, as a read shows them (a Deleted User's name is empty). */
+  players?: { name: string, deleted?: true }[]
 }
 
-export function source({ points = [17, 9], names = {}, event = 'Freitags-Zocken', sessions = [session('2026-10-24T18:00:00Z')], games = [{ name: 'Rocket League', firsts: [1] }] }: Options = {}): ShareImageSource {
+export function source({ points = [17, 9], names = {}, event = 'Freitags-Zocken', sessions = [session('2026-10-24T18:00:00Z')], games = [{ name: 'Rocket League', firsts: [1] }], players }: Options = {}): ShareImageSource {
   const teams: BoardTeam[] = points.map((_, index) => ({ position: index + 1, name: names[index + 1] ?? null }))
   return {
     event: { slug: 'abc', name: event, phase: 'finished', isHost: false },
@@ -37,6 +39,7 @@ export function source({ points = [17, 9], names = {}, event = 'Freitags-Zocken'
     standings: standingsOf(points),
     teams,
     results: games.map((game, index) => result(index + 1, game.name, game.firsts, points.length)),
+    ...(players && { players: players.map((player, index) => ({ position: index + 1, ...player })) }),
   }
 }
 
@@ -99,6 +102,21 @@ export const SHARE_CASES: Record<string, ShareImageSource> = {
     names: named('Rote Rüben', 'Team Orange', 'Gelbe Gefahr', 'Käse Turbo', 'Grüne Welle', 'Blaue Bohnen', 'Pinke Panther', 'Nachteulen aus dem dritten Stock'),
     sessions: [day('2026-12-12')],
     games: games([['Werwölfe', [1, 2, 3, 4, 5, 6, 7, 8]], ['Codenames', [1, 2]], ['Tetris 99', [7]]]),
+  }),
+  // Free-for-all (#1058, 23-alle-gegen-alle F1, F3): Players by their Display names, the longest one (32 characters) on the Winner panel and in a Tie's band.
+  ffa: source({
+    event: 'Herbst-Zocken',
+    points: [35, 41, 35, 30, 22, 19, 12, 7],
+    players: ['Kiki', 'Maximiliane Sonnenschein-Kuckuck', 'Pia', 'Bo', 'Jojo', 'Mats', 'Ronja', 'Tilo'].map(name => ({ name })),
+    sessions: [day('2026-11-14')],
+    games: games([['GeoGuessr', [2]], ['Stumble Guys', [1, 3]], ['Tetris 99', [2]], ['Mario Kart 8 Deluxe', [5]], ['Gang Beasts', [2]], ['Fall Guys', [4]], ['Uno', [1]]]),
+  }),
+  ffaTie: source({
+    event: 'Herbst-Zocken',
+    points: [28, 28, 21, 14, 9],
+    players: ['Maximiliane Sonnenschein-Kuckuck', 'Kiki', 'Bo', '', 'Pia'].map(name => (name ? { name } : { name, deleted: true as const })),
+    sessions: [day('2026-11-14')],
+    games: games([['GeoGuessr', [1]], ['Stumble Guys', [2, 3]], ['Tetris 99', [2]]]),
   }),
   worst: source({
     event: WORST_EVENT,

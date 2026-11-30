@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import de from '~~/i18n/locales/de.json'
-import { teamNameAt } from '../../app/utils/board/board'
+import { seatNameAt, teamNameAt } from '../../app/utils/board/board'
 import type { Translate } from '../../app/utils/setup/settings-summary'
 import { fillCopy, parseShareFormat, pluralCopy, shareImageModel, SHARE_SIZE, type ShareFormat, type ShareImageModel, type ShareTiePanel, type ShareWinnerPanel } from '../../shared/share-image'
 import { TEAM_COLORS } from '../../shared/team-colors'
@@ -18,7 +18,7 @@ const t: Translate = (key, named = {}, plural) => {
   return form.replace(/\{(\w+)\}/g, (_, name: string) => String(named[name] ?? (name === 'n' ? plural : '')))
 }
 
-const copy = { share: de.share, team: de.team }
+const copy = { share: de.share, team: de.team, common: { deletedUser: de.common.deletedUser } }
 
 const model = (input: Options | Parameters<typeof shareImageModel>[0], format: ShareFormat = 'wide'): ShareImageModel => {
   const built = shareImageModel('standings' in input ? input : source(input), format, copy)
@@ -623,6 +623,56 @@ describe('shareImageModel', () => {
     it('says „Beide Parteien“ when both won, and „Alle 3 Parteien“ for 3 of 3', () => {
       expect(model({ points: [5, 5], names: { 1: 'Wilde Gurken', 2: 'Nacht Eulen' } }).alt).toBe('Unentschieden bei Freitags-Zocken: Beide Parteien gewinnen mit je 5 Punkten: Wilde Gurken und Nacht Eulen.')
       expect(model({ points: [5, 5, 5] }).alt).toBe('Unentschieden bei Freitags-Zocken: Alle 3 Parteien gewinnen mit je 5 Punkten: Team Rot, Team Orange und Team Gelb.')
+    })
+  })
+
+  describe('in free-for-all (#1058, 23-alle-gegen-alle § F)', () => {
+    const LONG = 'Maximiliane Sonnenschein-Kuckuck'
+    const five = [{ name: 'Kiki' }, { name: LONG }, { name: 'Bo' }, { name: '', deleted: true as const }, { name: 'Pia 🎮' }]
+
+    it('names the Winner by their Display name, in the Seat\'s colour, with no Team word', () => {
+      const built = wide({ points: [9, 17, 5, 3, 1], players: five })
+
+      expect(winnerOf(built)).toMatchObject({ team: 2, fill: TEAM_COLORS[1]!.fill, name: { lines: ['Maximiliane', 'Sonnenschein-Kuckuck'] } })
+      expect(built.alt).toBe(`${LONG} gewinnt Freitags-Zocken mit 17 Punkten. Platz 2: Kiki.`)
+    })
+
+    it('sets a 32-character Display name at 50 px wide and 60 px square, and a Team name of that length as before', () => {
+      expect(winnerOf(wide({ points: [9, 17], players: five.slice(0, 2) })).name.size).toBe(50)
+      expect(winnerOf(square({ points: [9, 17], players: five.slice(0, 2) })).name.size).toBe(60)
+      expect(nameOf(LONG)).toEqual({ wide: { lines: ['Maximiliane', 'Sonnenschein-Kuckuck'], size: 56 }, square: { lines: ['Maximiliane', 'Sonnenschein-Kuckuck'], size: 64 } })
+    })
+
+    it('lists the Players below by name, a Deleted User as „Gelöschtes Konto“, without what the picture cannot draw', () => {
+      const built = wide({ points: [17, 9, 5, 3], players: five.slice(0, 4) })
+
+      expect(built.standings!.rows).toMatchObject([{ name: LONG }, { name: 'Bo' }, { name: 'Gelöschtes Konto' }])
+      expect(wide({ points: [1, 17, 2, 3, 4], players: five }).standings!.rows[0]).toMatchObject({ team: 5, name: 'Pia' })
+      expect(wide({ points: [17, 9, 5, 3, 1], players: five }).standings!.rows).toHaveLength(4)
+    })
+
+    it('counts the people, not Parties, and folds the rows into „+n weitere“', () => {
+      const eight = Array.from({ length: 8 }, (_, index) => ({ name: `Person ${index + 1}` }))
+      const built = wide({ points: [17, 15, 13, 11, 9, 7, 5, 3], players: eight })
+
+      expect(built.standings!.count).toBe('8 Leute')
+      expect(built.standings!.rows).toMatchObject([{ name: 'Person 2' }, { name: 'Person 3' }, { kind: 'more', text: '+4 weitere' }, { name: 'Person 8' }])
+      expect(wide({ points: [17, 9], players: eight.slice(0, 2) }).standings!.count).toBe('2 Leute')
+    })
+
+    it('names the Players of a Tie on their bands', () => {
+      const built = wide({ points: [15, 15, 3], players: five.slice(0, 3) })
+
+      expect(tieOf(built).bands).toMatchObject([{ kind: 'party', team: 1, name: 'Kiki' }, { kind: 'party', team: 2, name: LONG }])
+      expect(built.alt).toBe(`Unentschieden bei Freitags-Zocken: Kiki und ${LONG} gewinnen mit je 15 Punkten.`)
+    })
+
+    it('names every Player as the Party face does', () => {
+      const built = wide({ points: [17, 9, 5], players: [{ name: 'Kiki' }, { name: 'Bo' }, { name: '', deleted: true }] })
+      const members = [{ name: 'Kiki', zone: 'team' as const, team: 1 }, { name: 'Bo', zone: 'team' as const, team: 2 }, { name: '', deleted: true, zone: 'team' as const, team: 3 }]
+
+      expect(winnerOf(built).name.lines.join(' ')).toBe(seatNameAt(members, 1, t))
+      expect(built.standings!.rows.map(row => row.kind === 'party' && row.name)).toEqual([seatNameAt(members, 2, t), seatNameAt(members, 3, t)])
     })
   })
 
