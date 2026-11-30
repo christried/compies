@@ -1,10 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoserBanPanel from '~/components/rounds/LoserBanPanel.vue'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import type { BanView } from '~~/shared/stage'
-import { memberView } from './event-page'
+import { useHostDock } from '~/composables/event/useHostDock'
+import { MARK_CHIP_CLASS } from '~/utils/rounds/catchup-motion'
+import { memberView, restoreScreen, stubScreen } from './event-page'
+import { motion } from './motion'
 import { ffaParties, LONG_NAME, teamWording, withParties } from './ffa-parties'
 
 // The ban panel of Loser's Advantage (#1063, spec #1060 stories 7 to 11, 24-aufholjagd § LoserBanPanel, frames A1 to A8): what a Player of the
@@ -323,5 +326,166 @@ describe('LoserBanPanel at the wheel’s edges', () => {
     const page = await show(turn([banned(3, { id: 'g9', name: 'Turmbau Turbo' })], 2), { slices: SLICES.slice(0, 1) })
 
     expect(text(page)).toContain('Noch 1 Spiel auf dem Rad.')
+  })
+})
+
+describe('LoserBanPanel on a phone: the action bar (24-aufholjagd § LoserBanPanel „Desktop / phone“)', () => {
+  const bar = () => document.body.querySelector<HTMLElement>('[data-catchup-bar]')
+  afterEach(() => restoreScreen())
+
+  it('moves the hold and „Kein Ban“ out of the block into a bar fixed above the tab bar, „Kein Ban“ first, rising in', async () => {
+    stubScreen(false)
+    const page = await show(turn([open(3)], 3))
+
+    const shown = bar()!
+    expect(page.element.contains(shown)).toBe(false)
+    expect(shown.getAttribute('role')).toBe('group')
+    expect(shown.getAttribute('aria-label')).toBe('Loser’s Advantage: Ihr dürft bannen')
+    expect(shown.classList).toContain('fixed')
+    expect(shown.classList).toContain('layer-sticky')
+    expect(shown.classList).toContain('animate-bar-in')
+    expect(shown.classList).toContain('bottom-[90px]')
+    expect(shown.hasAttribute('data-emote-floor')).toBe(true)
+    expect([...shown.querySelectorAll('button')].map(button => button.textContent!.trim())).toEqual(['Kein Ban', 'Erst ein Spiel antippen'])
+    expect(page.findAll('button').map(button => button.text())).toEqual(['Halo', 'Kart', 'Schach', 'Pixel Panik'])
+  })
+
+  it('stands above the Host’s crown while a dock is on the page', async () => {
+    stubScreen(false)
+    const leave = useHostDock().attach()
+    try {
+      await show(turn([open(3)], 3))
+
+      expect(bar()!.classList).toContain('bottom-[162px]')
+      expect(bar()!.classList).not.toContain('bottom-[90px]')
+    }
+    finally {
+      leave()
+    }
+  })
+
+  it('bans the chip marked in the block with the hold in the bar', async () => {
+    stubScreen(false)
+    vi.useFakeTimers()
+    try {
+      const page = await show(turn([open(3)], 3))
+
+      await chips(page)[2]!.trigger('click')
+      const hold = [...bar()!.querySelectorAll('button')].find(button => button.textContent!.includes('Schach bannen'))!
+      hold.dispatchEvent(new Event('pointerdown'))
+      await vi.advanceTimersByTimeAsync(1000)
+      await flushPromises()
+
+      expect(ban).toHaveBeenCalledWith('g3')
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves with the turn: a Party that decided has no bar', async () => {
+    stubScreen(false)
+    const page = await show(turn([open(3)], 3))
+
+    await page.setProps({ bans: turn([banned(3, SLICES[1]!)], 3) })
+
+    expect(bar()).toBeNull()
+  })
+
+  it('keeps the actions inside the block on a desktop, with no bar', async () => {
+    stubScreen(true)
+    const page = await show(turn([open(3)], 3))
+
+    expect(bar()).toBeNull()
+    expect(passButton(page)).toBeDefined()
+    expect(holdButton(page)).toBeDefined()
+  })
+
+  it('has no bar for a Player who only watches', async () => {
+    stubScreen(false)
+    await show(turn([open(3)], 2))
+
+    expect(bar()).toBeNull()
+  })
+})
+
+describe('LoserBanPanel in motion (24-aufholjagd § 04-motion addition)', () => {
+  let animate: ReturnType<typeof vi.fn>
+  const original = Element.prototype.animate
+  beforeEach(() => {
+    animate = vi.fn()
+    Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
+    motion('full')
+  })
+  afterEach(() => {
+    Element.prototype.animate = original
+    vi.restoreAllMocks()
+  })
+  const animated = (selector: string) => animate.mock.contexts.filter((element: Element) => element.matches(selector)).length
+  const stampCall = () => animate.mock.calls.find((_call, index) => (animate.mock.contexts[index] as Element).matches('[data-stamp]'))
+
+  it('marks a chip with the fill and border swap', async () => {
+    const page = await show(turn([open(3)], 3))
+
+    for (const chip of chips(page)) expect(chip.classes()).toEqual(expect.arrayContaining(MARK_CHIP_CLASS.split(' ')))
+  })
+
+  it('lands a ban: the result fades in and the stamp „Gebannt“ lands from 2.2 times its size', async () => {
+    const page = await show(turn([open(3)], 3))
+    animate.mockClear()
+
+    await page.setProps({ bans: turn([banned(3, SLICES[3]!)], 3) })
+
+    expect(animated('[data-party="3"]')).toBe(1)
+    expect(stampCall()![0]).toEqual([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }])
+    expect(page.get('[data-stamp]').text()).toBe('Gebannt')
+  })
+
+  it('lands „Kein Ban“ with the same stamp, seen by another Party', async () => {
+    const page = await show(turn([open(3)], 2))
+    animate.mockClear()
+
+    await page.setProps({ bans: turn([passed(3)], 2) })
+
+    expect(animated('[data-party="3"]')).toBe(1)
+    expect(page.get('[data-stamp]').text()).toBe('Kein Ban')
+    expect(stampCall()![0]).toEqual([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }])
+  })
+
+  it('stamps only the Party that just decided when several trail', async () => {
+    const page = await show(turn([open(2), banned(3, SLICES[0]!)], 1))
+    animate.mockClear()
+
+    await page.setProps({ bans: turn([passed(2), banned(3, SLICES[0]!)], 1) })
+
+    expect(animated('[data-party="2"]')).toBe(1)
+    expect(animated('[data-party="3"]')).toBe(0)
+    expect(animate.mock.contexts.filter((element: Element) => element.matches('[data-party="2"] [data-stamp]'))).toHaveLength(1)
+  })
+
+  it('plays nothing for a ban the page finds already made (a load, a late join)', async () => {
+    await show(turn([banned(3, SLICES[3]!)], 3))
+
+    expect(animated('[data-stamp]')).toBe(0)
+    expect(animated('[data-party]')).toBe(0)
+  })
+
+  it('lands the stamp without a scale under reduced motion', async () => {
+    motion('reduced')
+    const page = await show(turn([open(3)], 3))
+    animate.mockClear()
+
+    await page.setProps({ bans: turn([banned(3, SLICES[3]!)], 3) })
+
+    expect(stampCall()![0]).toEqual([{ opacity: 0 }, { opacity: 1 }])
+  })
+
+  it('swaps the title with a fade when it changes, not when the block appears', async () => {
+    const page = await show(turn([open(3)], 3))
+    expect(animated('h2')).toBe(0)
+
+    await page.setProps({ bans: turn([banned(3, SLICES[3]!)], 3) })
+
+    expect(animated('h2')).toBe(1)
   })
 })

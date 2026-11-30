@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { Check, FerrisWheel } from '@lucide/vue'
+import { Check, FerrisWheel, Users } from '@lucide/vue'
 import { joinNames } from '~/utils/common/list'
+import type { ComponentPublicInstance } from 'vue'
+import { describeGame } from '~/utils/library/describe-game'
 import { gameCover } from '~/utils/library/game-cover'
+import { pickActing } from '~/utils/rounds/catchup-acting'
+import { catchupStamp, MARK_CARD_CLASS, pickFlip } from '~/utils/rounds/catchup-motion'
 import { pickStage } from '~/utils/rounds/pick-stage'
 import { opensWindow } from '~~/shared/rounds'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
@@ -19,6 +23,10 @@ import type { PickView, ResultView, StandingView, VetoView } from '~~/shared/sta
 // - `wheel`: nobody picks alone (before the first Result, everyone level, several trailing), so the Lucky Wheel beside the block decides.
 // A Party is named by its face (useParties), never the Player who pressed (story 37); a lost race is the server's refusal, which `pick` toasts. A mark
 // stays on the device (decision 5).
+// A card and the pick's result show the game's players as a game card counts them (`describeGame`); a game has no play time, so there is none.
+// On a phone the hold stands in the action bar above the tab bar (CatchupActionBar). What this page sees happen moves (24-aufholjagd § 04-motion
+// addition): the pick of the game marked here flips that card into the result's cover, and a card that a Veto took out gets its „Veto“ stamp. A
+// state the page finds on a load plays nothing.
 const props = defineProps<{
   picks: PickView
   /** The Vetoes of the read: every Party's Vetoes left (does a Veto come after the pick?) and the pick's window once it is made. */
@@ -44,7 +52,7 @@ const { ffa, faceOf } = useParties(() => props.teams)
 const stage = computed(() => pickStage(props.picks, props.vetoes))
 const ownTeam = computed(() => props.picks.own?.team ?? null)
 /** The viewer's Party picks now. */
-const acting = computed(() => stage.value === 'pick' && props.picks.own !== null && props.picks.own.rejection === null)
+const acting = computed(() => pickActing(props.picks, props.vetoes))
 const emphasis = computed(() => (acting.value ? 'act' : stage.value === 'chosen' ? 'result' : 'wait'))
 const form = (key: string) => (ffa.value ? `${key}Ffa` : key)
 const nameOf = (team: number) => faceOf(team).name
@@ -102,14 +110,16 @@ const text = computed(() => {
 const pointsOf = (team: number) => props.standings?.find(standing => standing.team === team)?.points ?? 0
 
 // The cards: the Game pool in its order, without an Archived game (it is not in the pool's play); a game that left the pool is played or vetoed.
-type Card = { id: string, name: string, cover: string | null, state: 'open' | 'played' | 'vetoed' }
+type Card = { id: string, name: string, cover: string | null, players: string | null, state: 'open' | 'played' | 'vetoed' }
+const playersOf = (game: { playersMin?: number | null, playersMax?: number | null }) => describeGame({ playersMin: game.playersMin ?? null, playersMax: game.playersMax ?? null, suitabilities: [] }, t).playersCompact
 const cards = computed((): Card[] => {
   const open = new Set(props.slices.map(slice => slice.id))
-  const games = props.pool?.filter(game => !('archived' in game && game.archived)) ?? props.slices.map(slice => ({ ...slice, imageUrl: null, youtubeId: null }))
+  const games = props.pool?.filter(game => !('archived' in game && game.archived)) ?? props.slices.map(slice => ({ ...slice, imageUrl: null, youtubeId: null, playersMin: null, playersMax: null }))
   return games.map(game => ({
     id: game.id,
     name: game.name,
     cover: gameCover(game),
+    players: playersOf(game),
     state: open.has(game.id) ? 'open' : playedIds.value.has(game.id) ? 'played' : 'vetoed',
   }))
 })
@@ -142,10 +152,41 @@ function onCardKey(event: KeyboardEvent, id: string) {
 const holdAction = () => (chosen.value ? props.pick(chosen.value.id) : Promise.resolve(false))
 
 const pickedCover = computed(() => (draw.value?.game ? gameCover(draw.value.game) : null))
+const pickedPlayers = computed(() => (draw.value?.game ? playersOf(draw.value.game) : null))
+
+// The pick of the game marked here lands: before the render that shows the result, the marked card's box is read; after it, the result's cover flips
+// from there to its place. Another game than the one marked (a teammate's) has no card to come from.
+const block = useTemplateRef<ComponentPublicInstance>('block')
+const rootOf = () => block.value?.$el as Element | undefined
+let flipFrom: DOMRect | null = null
+watch(stage, (now, before) => {
+  const card = marked.value ? cardRefs.value[marked.value] : undefined
+  flipFrom = before === 'pick' && now === 'chosen' && card && draw.value?.game?.id === marked.value ? card.getBoundingClientRect() : null
+}, { flush: 'pre' })
+watch(stage, () => {
+  const from = flipFrom
+  flipFrom = null
+  const cover = from ? rootOf()?.querySelector('[data-picked-cover]') : null
+  if (from && cover) pickFlip(cover, from, cover.getBoundingClientRect())
+}, { flush: 'post' })
+
+// A card that a Veto took out while this page watched gets its „Veto“ stamp, once the cards show it (the Party that picks again sees them).
+const vetoedIds = computed(() => cards.value.filter(card => card.state === 'vetoed').map(card => card.id))
+const seenVetoed = new Set(vetoedIds.value)
+watch([vetoedIds, acting], ([ids]) => {
+  const root = rootOf()
+  for (const id of ids.filter(id => !seenVetoed.has(id))) {
+    const stamp = root?.querySelector(`[data-card="${id}"] [data-stamp]`)
+    if (!stamp) continue
+    seenVetoed.add(id)
+    catchupStamp(stamp)
+  }
+}, { flush: 'post' })
 </script>
 
 <template>
   <AufholjagdBlock
+    ref="block"
     :kicker="t('catchup.kicker.pick')"
     :icon="stage === 'wheel' ? FerrisWheel : Check"
     :title="title"
@@ -173,8 +214,8 @@ const pickedCover = computed(() => (draw.value?.game ? gameCover(draw.value.game
           :aria-label="labelOf(card)"
           :aria-checked="marked === card.id ? 'true' : 'false'"
           :tabindex="card.id === focusId ? 0 : -1"
-          class="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-surface text-left text-ink transition-[transform,box-shadow] dur-base ease-out focus-visible:focus-ring motion-reduce:transition-none reduced:transition-none"
-          :class="marked === card.id ? '-translate-y-0.5 border-[3px] border-focus shadow-card motion-reduce:translate-y-0 reduced:translate-y-0' : 'border-2 border-line shadow-sm'"
+          class="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-surface text-left text-ink focus-visible:focus-ring"
+          :class="[MARK_CARD_CLASS, marked === card.id ? '-translate-y-0.5 border-[3px] border-focus shadow-card motion-reduce:translate-y-0 reduced:translate-y-0' : 'border-2 border-line shadow-sm']"
           @click="mark(card.id)"
           @keydown="onCardKey($event, card.id)"
         >
@@ -192,6 +233,7 @@ const pickedCover = computed(() => (draw.value?.game ? gameCover(draw.value.game
         </button>
         <div
           v-else
+          :data-card="card.id"
           role="radio"
           aria-checked="false"
           aria-disabled="true"
@@ -232,11 +274,13 @@ const pickedCover = computed(() => (draw.value?.game ? gameCover(draw.value.game
       <img
         v-if="pickedCover"
         :src="pickedCover"
+        data-picked-cover
         alt=""
         class="h-14 w-[84px] flex-none rounded-[12px] border-[2.5px] border-line object-cover md:h-[72px] md:w-28"
       >
       <span
         v-else
+        data-picked-cover
         aria-hidden="true"
         class="grid h-14 w-[84px] flex-none place-items-center rounded-[12px] border-[2.5px] border-line bg-paper md:h-[72px] md:w-28"
       >
@@ -247,7 +291,19 @@ const pickedCover = computed(() => (draw.value?.game ? gameCover(draw.value.game
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <b class="text-[18px] font-extrabold [overflow-wrap:anywhere]">{{ draw.game.name }}</b>
-        <span class="text-[13px] font-bold text-ink-2">{{ t('catchup.pick.by', { party: nameOf(chooser) }) }}</span>
+        <span class="flex flex-wrap items-center gap-x-1.5 text-[13px] font-bold text-ink-2">
+          <template v-if="pickedPlayers">
+            <span
+              data-players
+              class="inline-flex items-center gap-1"
+            ><AppIcon
+              :icon="Users"
+              :size="13"
+            />{{ pickedPlayers }}</span>
+            <span aria-hidden="true">·</span>
+          </template>
+          <span>{{ t('catchup.pick.by', { party: nameOf(chooser) }) }}</span>
+        </span>
       </div>
     </div>
 
@@ -281,9 +337,12 @@ const pickedCover = computed(() => (draw.value?.game ? gameCover(draw.value.game
 
     <template
       v-if="acting"
-      #actions
+      #actions="{ narrow }"
     >
-      <div class="flex min-w-60 flex-1 flex-col">
+      <div
+        class="flex flex-1 flex-col"
+        :class="narrow ? 'min-w-0' : 'min-w-60'"
+      >
         <HoldToConfirmButton
           :label="chosen ? t('catchup.pick.hold', { game: chosen.name }) : t('catchup.pick.holdEmpty')"
           variant="primary"

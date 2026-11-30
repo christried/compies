@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 import EventStage from '~/components/event/EventStage.vue'
 import { eventPageState } from '~/utils/event/event-page'
-import type { StageInput } from '~/utils/event/event-stage'
+import { stageRoomClass, type StageInput } from '~/utils/event/event-stage'
 import type { EventView } from '~~/shared/event'
 import { defaultSettings } from '~~/shared/settings'
 import { viewWithSessions } from './event-page'
@@ -75,5 +75,40 @@ describe('the room under the stage', () => {
     expect(room()).not.toBeNull()
     expect(room()!.contains(stage.element.querySelector('[data-block]'))).toBe(false)
     expect(room()!.className).not.toBe(without)
+  })
+})
+
+// The catch-up action bar (24-aufholjagd § EventPage: „Phone bottom padding 200 so the action bar / Veto bar never covers the last block“): on a phone the
+// hold of a Party that bans or picks sits in a bar above the tab bar (and above the Host's crown), so the room grows there; from md the hold is in the block.
+describe('stageRoomClass', () => {
+  it('keeps the dock’s room, or the tab bar’s, without a bar', () => {
+    expect(stageRoomClass({ vetoBar: false, actionBar: false, host: true })).toBe('h-[92px] md:h-10')
+    expect(stageRoomClass({ vetoBar: false, actionBar: false, host: false })).toBe('h-7 md:h-10')
+  })
+
+  it('makes room for the action bar on a phone only, more above a Host’s crown', () => {
+    expect(stageRoomClass({ vetoBar: false, actionBar: true, host: false })).toBe('h-[160px] md:h-10')
+    expect(stageRoomClass({ vetoBar: false, actionBar: true, host: true })).toBe('h-[230px] md:h-10')
+  })
+
+  it('makes the Veto bar’s room on every width', () => {
+    expect(stageRoomClass({ vetoBar: true, actionBar: false, host: true })).toBe('h-[230px] md:h-[190px]')
+    expect(stageRoomClass({ vetoBar: true, actionBar: true, host: false })).toBe('h-[230px] md:h-[190px]')
+  })
+})
+
+describe('the room for the action bar', () => {
+  it('grows on a phone while the viewer’s Party bans, and leaves the blocks’ ancestors as they are', async () => {
+    const base = props(false)
+    stage = await mountSuspended(EventStage, { props: base })
+    const room = () => (stage!.element as Element).querySelector<HTMLElement>('[data-stage-room]')!
+    const before = ancestorsOf(stage.element).map(element => element.className)
+    expect(room().className).toBe('h-7 md:h-10')
+
+    const view = { ...base.view, bans: { forRound: 2, closed: null, parties: [{ team: 1, state: 'open', game: null }], own: { team: 1, rejection: null } }, wheel: { ...base.view.wheel, slices: [{ id: 'g1', name: 'Halo' }] } } as unknown as EventView
+    await stage.setProps({ ...base, view })
+
+    expect(room().className).toBe('h-[160px] md:h-10')
+    expect(ancestorsOf(stage.element).map(element => element.className)).toEqual(before)
   })
 })

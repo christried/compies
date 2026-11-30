@@ -35,6 +35,17 @@ export const RISE_DELAY_MS = 500
 export const STAGE_COLUMN_CLASS = 'mx-auto w-full max-w-[1100px] px-3.5 pt-4 md:px-6 md:pt-6'
 
 /**
+ * The room the stage keeps under its last block (an element of its own, #541): what covers the bottom of the page must never cover the last block.
+ * The Veto bar's on every width (F4); the catch-up action bar's on a phone only, where the hold of a Party that bans or picks sits in a bar above the
+ * tab bar, and above the Host's crown when there is one (24-aufholjagd § EventPage, `CatchupActionBar`); else the crown's or the tab bar's.
+ */
+export function stageRoomClass({ vetoBar, actionBar, host }: { vetoBar: boolean, actionBar: boolean, host: boolean }): string {
+  if (vetoBar) return 'h-[230px] md:h-[190px]'
+  if (actionBar) return host ? 'h-[230px] md:h-10' : 'h-[160px] md:h-10'
+  return host ? 'h-[92px] md:h-10' : 'h-7 md:h-10'
+}
+
+/**
  * The games still to start (#278): the Game count less the Results and the open Rounds, which each take one game. Never below 0:
  * open Rounds past the count (an old Event) leave none.
  */

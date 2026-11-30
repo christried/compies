@@ -3,6 +3,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Leaderboard from '~/components/standings/Leaderboard.vue'
+import { CATCHUP_PILL_TRANSITION } from '~/utils/rounds/catchup-motion'
 import type { StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
@@ -66,6 +67,14 @@ describe('the Standings', () => {
       await mount()
 
       expect(page!.findAll('[data-catchup]')).toHaveLength(0)
+    })
+
+    // 24-aufholjagd § 04-motion addition „Leaderboard pill“: in and out with its opacity and a scale from .9 (catchup-motion.test.ts pins the classes).
+    it('comes and goes with the pill’s transition', async () => {
+      await mount({ catchup: { 3: 'bans' } })
+
+      const transition = page!.findAllComponents({ name: 'Transition' }).find(found => found.find('[data-catchup]').exists())!
+      expect(transition.props()).toMatchObject(CATCHUP_PILL_TRANSITION)
     })
   })
 
@@ -458,7 +467,8 @@ describe('the Standings in motion (#276)', () => {
       await mount({ standings: BEFORE })
       await receives(newsOf())
 
-      const leave = page!.findAllComponents({ name: 'Transition' }).filter(transition => transition.props('leaveActiveClass'))
+      // The catch-up pill's own in and out is not the celebration's (24-aufholjagd § 04-motion addition).
+      const leave = page!.findAllComponents({ name: 'Transition' }).filter(transition => transition.props('leaveActiveClass') && transition.props('leaveActiveClass') !== CATCHUP_PILL_TRANSITION.leaveActiveClass)
       expect(leave.length).toBeGreaterThan(0)
       for (const transition of leave) {
         expect(String(transition.props('leaveActiveClass')).split(' ')).toEqual(expect.arrayContaining(['transition-opacity', 'dur-fast']))

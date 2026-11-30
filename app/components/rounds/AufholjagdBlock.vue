@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import { catchupFade } from '~/utils/rounds/catchup-motion'
 
 // The stage block both catch-up rules share (#1063, 24-aufholjagd § AufholjagdBlock, frames A1 to B10): one region (a section named by its title) with the icon disc, the
 // kicker of the rule, an optional pill, the title (the region's name) and a line of text, then the panel's body and its actions. LoserBanPanel
 // (Loser's Advantage) fills it now; the pick (#1064) fills it with its own body. `emphasis` is the block's weight: `act` for the Party whose
 // turn it is (3 px line, the card shadow, the disc in the rule's colour), `wait` for everyone else and `result` once the turn is decided (the
 // calm line and shadow; `result` keeps the disc's colour). The title is announced once when it changes, and when the block appears: the
-// polite status below, which says „{kicker}: {title}“.
+// polite status below, which says „{kicker}: {title}“. A new title swaps in with a fade. The actions are a row at the end of the block from md and the action bar
+// above the tab bar on a phone (CatchupActionBar).
 const props = withDefaults(defineProps<{
   kicker: string
   icon: Component
@@ -21,7 +23,8 @@ const props = withDefaults(defineProps<{
 
 defineSlots<{
   default?: () => unknown
-  actions?: () => unknown
+  /** `narrow`: the actions stand in the phone's action bar, not in the block. */
+  actions?: (props: { narrow: boolean }) => unknown
 }>()
 
 const { t } = useI18n()
@@ -37,6 +40,12 @@ const announce = () => {
 }
 onMounted(() => nextTick(announce))
 watch(() => props.title, announce)
+
+// A new title swaps in with a fade (24-aufholjagd § 04-motion addition: „block title swap `dur-base`“); the title the block appears with does not.
+const heading = useTemplateRef<HTMLElement>('heading')
+watch(() => props.title, () => {
+  if (heading.value) catchupFade(heading.value)
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -68,6 +77,7 @@ watch(() => props.title, announce)
         </div>
         <h2
           :id="titleId"
+          ref="heading"
           class="m-0 font-display text-[28px] leading-[1.02] font-normal text-balance [overflow-wrap:anywhere] md:text-[32px]"
         >
           {{ title }}
@@ -78,12 +88,18 @@ watch(() => props.title, announce)
       </div>
     </div>
     <slot />
-    <div
+    <!-- The actions: a row in the block from md, the action bar above the tab bar on a phone (CatchupActionBar), which says whether it is the bar. -->
+    <CatchupActionBar
       v-if="$slots.actions"
-      class="flex flex-wrap items-start gap-3 pt-0.5"
+      :label="t('catchup.announce', { kicker, title })"
     >
-      <slot name="actions" />
-    </div>
+      <template #default="{ narrow }">
+        <slot
+          name="actions"
+          :narrow="narrow"
+        />
+      </template>
+    </CatchupActionBar>
     <p
       role="status"
       aria-live="polite"
