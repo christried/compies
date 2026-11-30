@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
-import { addServerHandler, createResolver, defineNuxtModule } from 'nuxt/kit'
+import { addServerHandler, createResolver, defineNuxtModule, extendPages } from 'nuxt/kit'
 import { carriesDevSignIn, isStagingBuild, stageBranding } from './stage'
 
 // Staging names itself and wears tinted icons (#178). Production and local builds keep the defaults.
@@ -22,6 +22,17 @@ export default defineNuxtConfig({
       setup(_options, nuxt) {
         if (!carriesDevSignIn(nuxt.options.dev)) return
         addServerHandler({ route: '/api/dev/sign-in', method: 'get', handler: createResolver(import.meta.url).resolve('./server/dev/sign-in') })
+      },
+    }),
+    // The Battle replay's prototype (#1075), a page with made-up data at /dev/replay-prototype, in the same builds as the dev sign-in:
+    // the operator judges it on staging. test/build/replay-prototype.test.ts checks that no production build carries it.
+    defineNuxtModule({
+      meta: { name: 'replay-prototype' },
+      setup(_options, nuxt) {
+        if (!carriesDevSignIn(nuxt.options.dev)) return
+        extendPages((pages) => {
+          pages.push({ name: 'dev-replay-prototype', path: '/dev/replay-prototype', file: createResolver(import.meta.url).resolve('./app/dev/replay-prototype.vue') })
+        })
       },
     }),
     // GSAP loads through `loadGsap()` on the lead before a run only (ADR 0015), and the notes editor through a lazy component where a note is edited
