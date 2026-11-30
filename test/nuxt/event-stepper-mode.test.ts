@@ -384,6 +384,67 @@ describe('the Selection mode step', () => {
   })
 
   // Vetoes under Host pick (#1049, spec #1048 stories 1 and 2): the Glücksrad's field, from 0 to 9, starting at 0.
+  // „Veto-Zeit“ (#1123, spec #1066 stories 35 to 37; hand-off frame G4): every mode with Vetoes has it, Host-Wahl too, as a card with its range, then the note.
+  describe('„Veto-Zeit“', () => {
+    const vetoTimeStepper = (page: Page) => page.findAll('[role="spinbutton"]').find(stepper => stepper.attributes('aria-label') === 'Veto-Zeit')
+    /** The card of „Veto-Zeit“. */
+    const card = (page: Page) => page.findAll('div.rounded-xl.border-2').find(row => row.find('b').exists() && row.get('b').text() === 'Veto-Zeit')!
+
+    it.each([{ index: 0, mode: 'Host-Wahl' }, { index: 1, mode: 'Glücksrad' }, { index: 3, mode: 'Loser’s Pick' }])('is offered at 30 seconds under $mode, with its help, its range and the note', async ({ index }) => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[index]!.trigger('click')
+
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('30')
+      expect(vetoTimeStepper(page)!.attributes('aria-valuetext')).toBe('30 s')
+      expect(card(page).text()).toContain('So lange bleibt das Veto-Fenster nach dem Clip offen.')
+      expect(card(page).text()).toContain('15 bis 180 s')
+      expect(page.text()).toContain('„Veto-Zeit“ gibt es in jedem Modus mit Vetos, auch bei Loser’s Pick. Pick & Ban hat keine Vetos.')
+    })
+
+    it('goes in steps of 15 from 15 to 180, each limit with its reason, and keeps the time across the modes with Vetoes', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+
+      await click(page, 'Veto-Zeit: mehr', 1)
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('45')
+      await click(page, 'Veto-Zeit: weniger', 5)
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('15')
+      expect(await tooltipOf(button(page, 'Veto-Zeit: weniger'))).toBe('Mindestens 15 Sekunden.')
+      await click(page, 'Veto-Zeit: mehr', 20)
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('180')
+      expect(await tooltipOf(button(page, 'Veto-Zeit: mehr'))).toBe('Höchstens 180 Sekunden.')
+
+      await radios(page)[1]!.trigger('click')
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('180')
+    })
+
+    it('is not offered under Pick & Ban', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[2]!.trigger('click')
+
+      expect(vetoTimeStepper(page)).toBeUndefined()
+      expect(page.text()).not.toContain('So lange bleibt das Veto-Fenster nach dem Clip offen.')
+    })
+
+    it('names the time in the info column, sends it with the mode and names it in the summary', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+      await click(page, 'Veto-Zeit: mehr', 2)
+
+      expect(page.get('aside[aria-label="Erklärung"]').text()).toContain('Während des Clips und noch 60 Sekunden danach kann jede Partei ein Veto einlegen.')
+      await toLastStep(page)
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'lucky_wheel', vetoSeconds: 60, turnSeconds: null }) }))
+      expect(page.text()).toContain('60 s nach dem Clip')
+    })
+  })
+
   describe('„Vetos pro Partei“ under Host-Wahl', () => {
     it('starts at 0 whatever the Team size, with the Glücksrad’s label and help, after „Pool vorher zeigen“', async () => {
       const page = await mountCreate()
@@ -723,12 +784,13 @@ describe('the Selection mode step', () => {
       }))
       expect(page.text()).toContain('2 Teams à 3, Glücksrad (verdeckt), 10 Spiele.')
       const list = page.get('dl')
-      expect(list.findAll('dt').map(term => term.text())).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Punkte', 'Pool', 'Termin'])
+      expect(list.findAll('dt').map(term => term.text())).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Veto-Zeit', 'Punkte', 'Pool', 'Termin'])
       expect(list.findAll('dd').map(value => value.text())).toEqual([
         '2 Teams à 3',
         '10 Spiele',
         'Glücksrad (verdeckt)',
         '2 pro Partei',
+        '30 s nach dem Clip',
         'Linear 1 / 0',
         '0 Spiele',
         'Umfrage, 1 Vorschlag',

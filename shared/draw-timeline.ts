@@ -8,22 +8,21 @@
 
 import { msOf, type Instant } from './instant'
 import type { DrawKind } from './rounds'
+import { VETO_SECONDS_DEFAULT } from './settings'
 
 /** The spin starts this long after the commit, so every client has the message and starts together (#229, spec #218 § Drawing). */
 const SPIN_LEAD_MS = 1500
 /** A spin lasts between SPIN_MIN_MS and SPIN_MAX_MS, both included (#520, spec #503 § The spin's length); there is no setting for it. `drawSpin` draws the length, the stop is the start plus it. */
 export const SPIN_MIN_MS = 6000
 export const SPIN_MAX_MS = 10_000
-/** The Veto window ends this long after the Clip's end: every Party with a Veto left may reject the game until then (#231, #505, spec #501). */
-const VETO_AFTER_CLIP_MS = 30_000
 /**
  * A spin's Clip starts this long after the stop (#959, spec #961 § Draw timeline): every device shows the drawn game's name at stop + 0.5 s
  * (the Hidden reveal), and the Clip and the wheel's result card come a second after that. A set draw's and a pick's Clip starts at its stop.
  */
 const CLIP_AFTER_SPIN_STOP_MS = 1500
 
-/** The instants of a new Draw, as the columns store them (Dates). */
-export interface DrawInstants { spinStartAt: Date | null, stopAt: Date, vetoEndsAt: Date | null }
+/** The instants of a new Draw (Dates) and the Veto time its window was written with (#1123, null without a window), as the columns store them. */
+export interface DrawInstants { spinStartAt: Date | null, stopAt: Date, vetoEndsAt: Date | null, vetoSeconds: number | null }
 
 /** What a reader needs of a Draw's window: its two instants, as a row, a view or `DrawInstants` carry them. */
 export interface DrawWindow { stopAt: Instant, vetoEndsAt: Instant | null }
@@ -39,21 +38,24 @@ type NewDraw = ({ kind: 'spin', spinLengthMs: number } | { kind: 'set' } | { kin
   windowOpens: boolean
   /** The drawn game's clip length in seconds, null for a game without a video; ignored without a window. Required, so a writer cannot forget it (#505). Not stored: only the resulting end is. */
   clipLength: number | null
+  /** The Event's Veto time at the commit (#1123, GLOSSARY: Veto time); ignored without a window. Required, so a writer cannot forget it. Stored with the window, which keeps it. */
+  vetoSeconds: number
 }
 
 /**
  * WRITER. A spin starts SPIN_LEAD_MS after the commit and stops its length later; a set draw and a pick stop at the commit
- * (`spinStartAt` null). With `windowOpens` the Veto window opens at the stop and ends the clip length plus VETO_AFTER_CLIP_MS after
- * the Clip's start (`clipStartAt`: a spin's 1.5 s after the stop, #959; a game without a video: VETO_AFTER_CLIP_MS after it), else
- * `vetoEndsAt` is null. A draw stored before #959 keeps the end it was written with: the readers work from the stored end.
+ * (`spinStartAt` null). With `windowOpens` the Veto window opens at the stop and ends the clip length plus the Veto time after
+ * the Clip's start (`clipStartAt`: a spin's 1.5 s after the stop, #959; a game without a video: the Veto time after it, #1123), and the Draw
+ * keeps that time (`vetoSeconds`) for a skip and the card; else `vetoEndsAt` and `vetoSeconds` are null. A draw stored before #959 keeps the end it was
+ * written with: the readers work from the stored end.
  */
 export function drawInstants(draw: NewDraw): DrawInstants {
   const commit = msOf(draw.commitAt)
   const spinStart = draw.kind === 'spin' ? commit + SPIN_LEAD_MS : null
   const stop = draw.kind === 'spin' ? commit + SPIN_LEAD_MS + draw.spinLengthMs : commit
   // The Veto window's length is decided here and only here (#505): the readers, `windowFraction` included, work from the stored end.
-  const end = draw.windowOpens ? clipStartAt({ kind: draw.kind, stopAt: stop }) + (draw.clipLength ?? 0) * 1000 + VETO_AFTER_CLIP_MS : null
-  return { spinStartAt: spinStart === null ? null : new Date(spinStart), stopAt: new Date(stop), vetoEndsAt: end === null ? null : new Date(end) }
+  const end = draw.windowOpens ? clipStartAt({ kind: draw.kind, stopAt: stop }) + (draw.clipLength ?? 0) * 1000 + draw.vetoSeconds * 1000 : null
+  return { spinStartAt: spinStart === null ? null : new Date(spinStart), stopAt: new Date(stop), vetoEndsAt: end === null ? null : new Date(end), vetoSeconds: draw.windowOpens ? draw.vetoSeconds : null }
 }
 
 /**
@@ -110,23 +112,32 @@ export function vetoesSealed(draw: { vetoEndsAt: Instant | null }, now: Instant)
 }
 
 /**
- * The latest end a Veto window may have after the Host skipped the Clip at `skippedAt`: 30 s later (#506). The one place the 30 s
- * lives for the skip; `vetoEndAfterSkip` and its SQL twin `movedVetoEnd` both use it.
+ * The Veto time a Draw counts (#1123): the one it was written with, or VETO_SECONDS_DEFAULT for a Draw that has none: one stored before 0.31 or by the
+ * previous deployment (it had the fixed 30 s), and one without a window, whose card a game without a video shows for at most 30 s (decision 9 of #1066).
+ * The SQL twin `movedVetoEnd` reads the column with the same default.
  */
-export function vetoEndCap(skippedAt: Instant): Date {
-  return new Date(msOf(skippedAt) + VETO_AFTER_CLIP_MS)
+export function windowVetoSeconds(draw: { vetoSeconds: number | null }): number {
+  return draw.vetoSeconds ?? VETO_SECONDS_DEFAULT
+}
+
+/**
+ * The latest end a Veto window may have after the Host skipped the Clip at `skippedAt`: the window's own Veto time later (#506, #1123), not the
+ * Event's of now, so a change of the setting moves no window that runs. `vetoEndAfterSkip` uses it; its SQL twin `movedVetoEnd` computes the same.
+ */
+export function vetoEndCap(skippedAt: Instant, vetoSeconds: number): Date {
+  return new Date(msOf(skippedAt) + vetoSeconds * 1000)
 }
 
 /**
  * @public WRITER, no production caller (the route uses the SQL twin `movedVetoEnd`; the parity test checks them against each other;
- * knip: same wording as `isDue`). The window's end after a skip at `skippedAt` (#506): `vetoEndCap` when that is earlier than the
- * stored end, else null for "no change" (a draw without a window, a skip in the last 30 s, a skip after the end). It never moves the
+ * knip: same wording as `isDue`). The window's end after a skip at `skippedAt` (#506): `vetoEndCap` with the window's own Veto time (#1123) when that
+ * is earlier than the stored end, else null for "no change" (a draw without a window, a skip in the window's last Veto time, a skip after the end). It never moves the
  * end later. Precondition: a skip is at or after the Draw's stop (the Clip read carries the Clip from it, #959), so the result is >= the stop, which
  * `draws_instants_check` needs; the function does not clamp. The twin returns the whole new value (the old one when nothing moves).
  */
-export function vetoEndAfterSkip(draw: { vetoEndsAt: Instant | null }, skippedAt: Instant): Date | null {
+export function vetoEndAfterSkip(draw: { vetoEndsAt: Instant | null, vetoSeconds: number | null }, skippedAt: Instant): Date | null {
   if (draw.vetoEndsAt === null) return null
-  const cap = vetoEndCap(skippedAt)
+  const cap = vetoEndCap(skippedAt, windowVetoSeconds(draw))
   return msOf(draw.vetoEndsAt) > cap.getTime() ? cap : null
 }
 
@@ -153,7 +164,7 @@ export function windowFraction(draw: DrawWindow, now: Instant): number {
   return Math.min(1, Math.max(0, (end - msOf(now)) / length))
 }
 
-/** A game's clip length in seconds, null without a video: no Clip to play, so its Veto window is the 30 s alone (#505, #546). Decided here only: both writers of a Draw and `clipWindow` call it. */
+/** A game's clip length in seconds, null without a video: no Clip to play, so its Veto window is the Veto time alone (#505, #546, #1123). Decided here only: both writers of a Draw and `clipWindow` call it. */
 export function clipLengthOf(game: { youtubeId: string | null, clipLength: number }): number | null {
   return game.youtubeId === null ? null : game.clipLength
 }
@@ -168,11 +179,12 @@ export function clipStartAt(draw: { kind: DrawKind, stopAt: Instant }): number {
 
 /**
  * CLIP (GLOSSARY: Clip; spec #218 § Clip, #230). The clip's two instants, in epoch ms: it starts at `clipStartAt` and ends the game's clip length (seconds) later.
- * A game without a video has its card there instead: a card has no player, so it shows for its stored length but at most 30 s (#546).
+ * A game without a video has its card there instead: a card has no player, so it shows for its stored length but at most the Draw's Veto time (#546,
+ * #1123): it never outlasts the window, which is that time alone. A Draw without a window has no Veto time, and its card shows for at most 30 s (`windowVetoSeconds`).
  */
-export function clipWindow(draw: { kind: DrawKind, stopAt: Instant }, game: { youtubeId: string | null, clipLength: number }): { startAt: number, endsAt: number } {
+export function clipWindow(draw: { kind: DrawKind, stopAt: Instant, vetoSeconds: number | null }, game: { youtubeId: string | null, clipLength: number }): { startAt: number, endsAt: number } {
   const startAt = clipStartAt(draw)
-  const seconds = clipLengthOf(game) ?? Math.min(game.clipLength, VETO_AFTER_CLIP_MS / 1000)
+  const seconds = clipLengthOf(game) ?? Math.min(game.clipLength, windowVetoSeconds(draw))
   return { startAt, endsAt: startAt + seconds * 1000 }
 }
 

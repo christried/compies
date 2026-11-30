@@ -92,10 +92,10 @@ describe('changing the settings of an Event (#147)', () => {
   }
 
   // The Handicap is off, as every case here leaves it (#817: its own cases are in vetoes.test.ts), and so is Loser's Advantage outside its own cases (#666).
-  const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 3, handicap: null }
+  const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 3, handicap: null, vetoSeconds: 30 }
   /** What a Host pick Event created from TEST_SETTINGS stores: the Pool preview defaults to on (#225). */
   // The payload leaves the Veto allowance unchosen: Host pick stores its 0 (#816).
-  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true }
+  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, vetoSeconds: 30 }
 
   describe('before the first Session', () => {
     it('stores a new Game count, Team size, Veto allowance and Hidden wheel, and answers with the new settings', async () => {

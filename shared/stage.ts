@@ -91,8 +91,8 @@ export interface VetoView {
 /**
  * The draw a Veto window belongs to (#232). `stopAt` is where the window opens (the wheel's stop for a `spin`, the set instant for a
  * `set` and the pick's instant for a `pick`, Loser's Pick, #665: everybody sees such a game at once, and nothing spins for it; `stopsAtCommit` in
- * shared/draw-timeline.ts tells the kinds apart) and `vetoEndsAt` where it ends (ISO): the drawn game's clip length plus 30 s after the
- * stop (#505), or 30 s after the Host's skip of the clip when that is sooner (#506); first sent with the read that follows the stop,
+ * shared/draw-timeline.ts tells the kinds apart) and `vetoEndsAt` where it ends (ISO): the drawn game's clip length plus the Veto time after the
+ * Clip's start (#505, #1123), or the window's Veto time after the Host's skip of the clip when that is sooner (#506); first sent with the read that follows the stop,
  * as the game is (null for a Member before it; the Host's always).
  * `game` is the drawn or set game's card: the Host's always, everybody else's from `stopAt` on; a set draw reveals only that game
  * (Hidden wheel, story 54).

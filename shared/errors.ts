@@ -101,6 +101,10 @@ export const API_ERROR_STATUS = {
   turn_time_range: 400,
   /** A turn time sent with a Selection mode other than Pick & Ban, which alone has turns (#664). */
   turn_time_without_turns: 400,
+  /** The Veto time: whole seconds from 15 to 180 in steps of 15 (#1123). */
+  veto_time_range: 400,
+  /** A Veto time sent with a Selection mode that knows no Vetoes: Pick & Ban (#1123). */
+  veto_time_without_vetoes: 400,
   /** A hidden wheel or a Veto allowance with a Selection mode that has no wheel. */
   wheel_options_without_wheel: 400,
   /** Pool preview on together with a Hidden wheel: under a Hidden wheel nobody sees the pool (#225). */

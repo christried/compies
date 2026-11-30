@@ -228,12 +228,16 @@ One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a 
 _Avoid_: Spin (a spin is only one kind of Draw), roll
 
 **Veto window**:
-The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until 30 seconds after its Clip ends, or 30 seconds for a game without a Clip, ending sooner when the Host skips the Clip; it never gets longer. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
+The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until the Veto time after its Clip ends, or for the Veto time alone for a game without a Clip, ending sooner when the Host skips the Clip (the Veto time after the skip); it never gets longer, and keeps the Veto time it opened with when the Host changes the setting. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
 _Avoid_: Veto round, voting time, grace period
 
 **Clip**:
-The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
+The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most its Veto window's Veto time, or 30 seconds when no window opens. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
 _Avoid_: Trailer, preview, video
+
+**Veto time**:
+The seconds a Veto window stays open after its Clip ends, and the whole window of a game without a Clip, set by the Host, 30 by default (UI: Veto-Zeit).
+_Avoid_: Veto duration, thinking time
 
 **Veto allowance**:
 The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers. Pick & Ban has none.

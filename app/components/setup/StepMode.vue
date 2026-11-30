@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, Crown, FerrisWheel, Hand, Info, Lock, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
-import { turnSecondsOf, vetoAllowanceOf, withTurnSeconds, withVetoAllowance, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
-import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, type SelectionMode } from '~~/shared/settings'
+import { turnSecondsOf, vetoAllowanceOf, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
+import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, vetoSecondsOf, type SelectionMode } from '~~/shared/settings'
 
 // The Selection mode (#145). Every mode is open since Pick & Ban (#1071); a mode the setup does not offer would show as „Bald
 // verfügbar“ on its card (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
@@ -20,6 +20,8 @@ import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SEC
 // (decision 5), then its own options box as the frames G1 and G2 draw it: „Zeit pro Zug“ with its range, „Pool vorher zeigen“ on and locked, and the options
 // it has not (Vetoes, Handicap, Pseudo-Games, Loser's Advantage) off and locked, each with its reason (25-pick-und-ban decision 10). The turn time can change until the Finish, so no lock
 // of the settings editor touches it. The draft keeps the other modes' values meanwhile (`settingsOf` sends none of them).
+// „Veto-Zeit“ (#1123, spec #1066 stories 35 to 37) belongs to every other mode, Host pick too: a card of its own (`ModeOptionRow`, frame G4) with its range,
+// below the Vetoes, and the note that every mode with Vetoes has it. A change applies from the next Veto window, so no lock of the settings editor touches it.
 const props = defineProps<{ locks?: StepLocks }>()
 const draft = defineModel<EventDraft>({ required: true })
 const blocker = defineModel<string | null>('blocker', { default: null })
@@ -241,6 +243,29 @@ function hideWheel(hidden: boolean) {
         v-model="draft"
         :locks="locks"
       />
+      <!-- „Veto-Zeit“ (#1123, frame G4): a card as Pick & Ban's „Zeit pro Zug“, with its range under the stepper, then the note. -->
+      <ModeOptionRow
+        :title="t('setup.mode.vetoTime')"
+        :help="t('setup.mode.vetoTimeHelp')"
+      >
+        <div class="flex flex-none flex-col items-end gap-1">
+          <NumberStepper
+            :model-value="vetoSecondsOf(draft.settings)"
+            :min="VETO_SECONDS_MIN"
+            :max="VETO_SECONDS_MAX"
+            :step="VETO_SECONDS_STEP"
+            :unit="t('setup.mode.vetoTimeUnit')"
+            :label="t('setup.mode.vetoTime')"
+            :min-reason="t('setup.mode.vetoTimeMin')"
+            :max-reason="t('setup.mode.vetoTimeMax')"
+            @update:model-value="draft = withVetoSeconds(draft, $event)"
+          />
+          <span class="text-[12px] font-bold text-ink-2">{{ t('setup.mode.vetoTimeRange', { min: VETO_SECONDS_MIN, max: VETO_SECONDS_MAX }) }}</span>
+        </div>
+      </ModeOptionRow>
+      <p class="m-0 text-[13px] font-semibold text-pretty text-ink-2">
+        {{ t('setup.mode.vetoTimeNote') }}
+      </p>
     </div>
   </div>
 </template>

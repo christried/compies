@@ -280,7 +280,7 @@ function endCues(end: number, reducedMotion: boolean): Cue[] {
  * The cues of a Veto window, ascending by `at`: the opening of a spin's window at the stop (a set game's and a picked game's is an arrival cue,
  * their window opens as the read arrives: `stopsAtCommit`), then from the end, when it is known, the clock's fifteen ticks, the drumroll and the reveal, and the Clip's close at
  * the Clip's own end. A moved end (the Host skipped the Clip) is just the plan of the read that follows: new instants, no Clip. A cue that
- * would be before the stop is left out (a window is 30 s at least, so none is). It never holds `veto-seal`: the own Party's cast and the
+ * would be before the stop is left out (a window is 15 s at least, the shortest Veto time, and the ticks start 10 s before the end, so none is). It never holds `veto-seal`: the own Party's cast and the
  * stamps are arrival cues, so no plan, at any time, has a trace of any Party's Vetoes.
  */
 export function vetoCuePlan(input: VetoCueInput): Cue[] {

@@ -428,6 +428,13 @@
       "turnTimeHelp": "So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.",
       "turnTimeMin": "Mindestens 15 Sekunden.",
       "turnTimeMax": "Höchstens 180 Sekunden.",
+      "vetoTime": "Veto-Zeit",
+      "vetoTimeUnit": "s",
+      "vetoTimeRange": "{min} bis {max} s",
+      "vetoTimeHelp": "So lange bleibt das Veto-Fenster nach dem Clip offen.",
+      "vetoTimeMin": "Mindestens 15 Sekunden.",
+      "vetoTimeMax": "Höchstens 180 Sekunden.",
+      "vetoTimeNote": "„Veto-Zeit“ gibt es in jedem Modus mit Vetos, auch bei Loser’s Pick. Pick & Ban hat keine Vetos.",
       "vetoesOff": "Vetos",
       "pickBanOff": {
         "vetoes": "Gibt es bei Pick & Ban nicht: Bannen ersetzt das Veto.",
@@ -491,15 +498,15 @@
       },
       "admin": {
         "title": "Host-Wahl",
-        "how": "Du als Host bestimmst jedes Spiel selbst. Ohne Vetos steht jedes Spiel, das du setzt. Gibst du den Parteien Vetos, kann jede Partei ein Spiel, das du setzt, während des Clips und noch 30 Sekunden danach ablehnen. Jede Partei hat ihre Vetos für das ganze Event und kann pro Spiel höchstens 1 Veto einlegen. Beim Setzen entscheidest du, ob ein Veto erlaubt ist. Gibt es ein Veto, wählst du neu.",
+        "how": "Du als Host bestimmst jedes Spiel selbst. Ohne Vetos steht jedes Spiel, das du setzt. Gibst du den Parteien Vetos, kann jede Partei ein Spiel, das du setzt, während des Clips und noch {s} Sekunden danach ablehnen. Jede Partei hat ihre Vetos für das ganze Event und kann pro Spiel höchstens 1 Veto einlegen. Beim Setzen entscheidest du, ob ein Veto erlaubt ist. Gibt es ein Veto, wählst du neu.",
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "good": "Events mit festem Programm.",
         "warn": "Du kannst übrigens in jedem Modus jederzeit selbst eingreifen und das nächste Spiel setzen."
       },
       "wheel": {
         "title": "Glücksrad",
-        "how": "Du legst Spiele auf das Glücksrad und drehst es. Das Spiel fliegt vom Rad, der Clip startet. Während des Clips und noch 30 Sekunden danach kann jede Partei ein Veto einlegen. Jede Partei hat ihre Vetos für das ganze Event, die Zahl legst du fest. Im Team darf jedes Mitglied sie einsetzen. Pro Spiel kann eine Partei höchstens 1 Veto einlegen. Welche Partei ein Veto eingelegt hat, siehst du erst, wenn die Zeit abläuft. Dann werden alle gleichzeitig aufgedeckt. Gibt es ein Veto, wird neu gedreht.",
-        "howFfa": "Du legst Spiele auf das Glücksrad und drehst es. Das Spiel fliegt vom Rad, der Clip startet. Während des Clips und noch 30 Sekunden danach kann ein Veto einlegen, wer einen Slot hat. Alle haben ihre Vetos für das ganze Event, die Zahl legst du fest. Pro Spiel kann jede Person höchstens 1 Veto einlegen. Wer ein Veto eingelegt hat, siehst du erst, wenn die Zeit abläuft. Dann werden alle gleichzeitig aufgedeckt. Gibt es ein Veto, wird neu gedreht.",
+        "how": "Du legst Spiele auf das Glücksrad und drehst es. Das Spiel fliegt vom Rad, der Clip startet. Während des Clips und noch {s} Sekunden danach kann jede Partei ein Veto einlegen. Jede Partei hat ihre Vetos für das ganze Event, die Zahl legst du fest. Im Team darf jedes Mitglied sie einsetzen. Pro Spiel kann eine Partei höchstens 1 Veto einlegen. Welche Partei ein Veto eingelegt hat, siehst du erst, wenn die Zeit abläuft. Dann werden alle gleichzeitig aufgedeckt. Gibt es ein Veto, wird neu gedreht.",
+        "howFfa": "Du legst Spiele auf das Glücksrad und drehst es. Das Spiel fliegt vom Rad, der Clip startet. Während des Clips und noch {s} Sekunden danach kann ein Veto einlegen, wer einen Slot hat. Alle haben ihre Vetos für das ganze Event, die Zahl legst du fest. Pro Spiel kann jede Person höchstens 1 Veto einlegen. Wer ein Veto eingelegt hat, siehst du erst, wenn die Zeit abläuft. Dann werden alle gleichzeitig aufgedeckt. Gibt es ein Veto, wird neu gedreht.",
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "hideWheel": "Die Teilnehmenden sehen statt der echten Spiele nur Platzhalter oder erfundene Namen. Erst wenn das Rad stoppt, zeigt sich, was es wirklich ist.",
         "hostSees": "Du als Host siehst bei Pseudo-Games die echten Spiele trotzdem, auch wenn du mitspielst.",
@@ -521,7 +528,7 @@
       },
       "loserPick": {
         "title": "Loser’s Pick",
-        "how": "Das erste Spiel bestimmt das Glücksrad. Danach sucht die Partei, die hinten liegt, das nächste Spiel aus dem Spielepool aus, den alle sehen. Die anderen Parteien können es während des Clips und noch 30 Sekunden danach mit einem Veto ablehnen, die wählende Partei nicht. Gibt es ein Veto, sucht dieselbe Partei neu aus. Liegt niemand oder liegen mehrere gleichauf hinten, drehst du das Glücksrad.",
+        "how": "Das erste Spiel bestimmt das Glücksrad. Danach sucht die Partei, die hinten liegt, das nächste Spiel aus dem Spielepool aus, den alle sehen. Die anderen Parteien können es während des Clips und noch {s} Sekunden danach mit einem Veto ablehnen, die wählende Partei nicht. Gibt es ein Veto, sucht dieselbe Partei neu aus. Liegt niemand oder liegen mehrere gleichauf hinten, drehst du das Glücksrad.",
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "good": "Aufholjagden. Wer hinten liegt, spielt sein Lieblingsspiel.",
         "warn": "Es läuft keine Uhr. Du kannst jederzeit selbst das nächste Spiel setzen, auch während eine Partei aussucht."
@@ -2231,6 +2238,8 @@
       "vetoHandicap": "Je Partei verschieden",
       "vetoNone": "Keine",
       "vetoHidden": "Anzahl erst zum Start",
+      "vetoTime": "Veto-Zeit",
+      "vetoTimeValue": "{s} s nach dem Clip",
       "pool": "Pool",
       "poolValue": "{n} Spiel | {n} Spiele",
       "pointsValue": "{preset} {values}",
@@ -2471,6 +2480,7 @@
     "modeUnavailable": "Diesen Auswahlmodus gibt es noch nicht.",
     "vetoAllowanceRange": "Vetos: zwischen 0 und 9.",
     "turnTimeRange": "Zeit pro Zug: 15 bis 180 Sekunden, in Schritten von 15.",
+    "vetoTimeRange": "Veto-Zeit: 15 bis 180 Sekunden, in Schritten von 15.",
     "lastAccount": "Das letzte verknüpfte Konto kannst du nicht trennen.",
     "generic": "Da ist was schiefgelaufen. Fehler-ID: {id}"
   },

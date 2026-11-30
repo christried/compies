@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { draws, rounds } from '../db/schema'
-import { vetoEndCap } from '../../shared/draw-timeline'
+import { VETO_SECONDS_DEFAULT } from '../../shared/settings'
 import type { Db } from './db'
 
 // The SQL twins of the Draw's timeline (#414): what a query needs, with the same edges as their JS counterparts in
@@ -34,11 +34,12 @@ export function dueDraws(db: Db, eventId: string, now: Date) {
 
 /**
  * The SQL twin of `vetoEndAfterSkip` (#506), for the skip's `UPDATE ... SET` and for a `SELECT`: the window's end after the Host
- * skipped the Clip at `skippedAt`, which is `vetoEndCap` when that is earlier than the stored end, else the stored end. It returns
+ * skipped the Clip at `skippedAt`, which is `vetoEndCap` when that is earlier than the stored end, else the stored end. The cap is the skip plus the
+ * draw's own Veto time, a null counting VETO_SECONDS_DEFAULT as `windowVetoSeconds` counts it (#1123). It returns
  * the whole new value where the JS rule returns null for "no change" (the parity test compares `js ?? stored`). A `CASE`, not
  * `LEAST`: Postgres' `LEAST` ignores NULL, so a draw without a window would get one.
  */
 export function movedVetoEnd(skippedAt: Date) {
-  const cap = sql`${vetoEndCap(skippedAt).toISOString()}::timestamptz`
+  const cap = sql`(${skippedAt.toISOString()}::timestamptz + coalesce(${draws.vetoSeconds}, ${VETO_SECONDS_DEFAULT}::integer) * interval '1 second')`
   return sql<Date | null>`case when ${draws.vetoEndsAt} > ${cap} then ${cap} else ${draws.vetoEndsAt} end`
 }

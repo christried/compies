@@ -357,7 +357,7 @@ export async function resultsSection({ state, viewer, now }: { state: EventState
  * (wheelView picks it): a later draw without one takes the panel away. `game` is its card, already cut to what the viewer may know.
  * `left` is counted from the casts the viewer may know. `own.rejection` is the state's vetoReason: it depends on the viewer's own Party only (its cast
  * on the draw, its Vetoes left), which the seal never changes. `windowGameKnown` is `drawGameKnown` for the window's draw: the end of
- * the window (the clip length of the drawn game plus 30 s) is sent only to a viewer who may know the game (#505).
+ * the window (the clip length of the drawn game plus the Veto time, #1123) is sent only to a viewer who may know the game (#505).
  */
 function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Viewer, now: Date, windowDraw: DrawRow | undefined, windowGameKnown: boolean, game: RoundGame | null, left: number[]): VetoView {
   const viewerTeam = partyOf(state, viewer.id)
@@ -371,7 +371,7 @@ function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Vie
         rejection: vetoReason(state, viewer.id, windowDraw ?? null),
       }
   const revealed = windowDraw && windowEnded(windowDraw, now) ? castOnDraw.map(({ team }) => ({ team })).sort((a, b) => a.team - b.team) : null
-  // The window's end is the drawn game's clip length plus 30 s (#505), a fact of the game: it goes out with the game, from the stop on (`drawGameKnown`, via `windowGameKnown`).
+  // The window's end is the drawn game's clip length plus the Veto time (#505, #1123), a fact of the game: it goes out with the game, from the stop on (`drawGameKnown`, via `windowGameKnown`).
   const draw = windowDraw ? { drawId: windowDraw.id, kind: windowDraw.kind, team: windowDraw.team, stopAt: windowDraw.stopAt.toISOString(), vetoEndsAt: windowGameKnown ? windowDraw.vetoEndsAt!.toISOString() : null, game } : null
   return { left, own, revealed, draw }
 }

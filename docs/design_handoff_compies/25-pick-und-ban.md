@@ -52,6 +52,12 @@ The export below is as it was handed over. Where it and this section differ, thi
 - **The cancel's confirm** is the app's `ConfirmModal` with a hot icon and button (480 px wide). The toast after a cancel is an info toast for everyone who saw the turn run; a load says it in the calm block's notice only.
 - **A Session ended during a turn** shows the notice as an info `NoticeBanner` under the Head, between Sessions and after the last, while that turn is the latest.
 
+**The Veto time as built (#1123):**
+
+- „Veto-Zeit“ is a card as G4 draws it (`ModeOptionRow`, the help on the left, the `NumberStepper` with the range line „15 bis 180 s“ on the right), in the box of the other modes below „Vetos pro Partei“ and the Handicap, under Host-Wahl too; the note „„Veto-Zeit“ gibt es in jedem Modus mit Vetos …“ follows it. The rest of that box stays as it was, so „Vetos pro Partei“ is no card and there is no 2-column grid. The settings editor never locks it, also not while a game is drawn.
+- „So wird gespielt“ and „Fertig“ have the row „Veto-Zeit“, „30 s nach dem Clip“, after „Vetos“; the info column's texts of the modes with Vetoes name the draft's time.
+- `VetoWindow` has one bar over the whole window and no labels under it, so the export's „Clip, 30 s“ and „Bedenkzeit, {n} s“ (`veto.bar.think`) are not built. The clock and the bar read the window's stored end, so they follow the Veto time as they are.
+
 **Open questions answered:**
 
 - **1:** no more than 8 Parties can exist; Alle gegen alle has at most 8 Slots.
