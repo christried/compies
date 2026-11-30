@@ -1,13 +1,14 @@
 import { eq } from 'drizzle-orm'
 import { eventPoolGames, events } from '../db/schema'
 import { parsePoolChange } from '../domain/pools'
-import { checkSettingsChange, floorsAt, settingsEditable, settingsFromRow, teamsKept, type EventSettings } from '../../shared/settings'
+import { checkSettingsChange, floorsAt, isPickBan, settingsEditable, settingsFromRow, teamsKept, type EventSettings } from '../../shared/settings'
 import type { Place } from '../../shared/board'
 import { moveMember } from './board'
 import type { Db } from './db'
 import { apiError } from './errors'
 import type { EventChange, EventRow } from './event-access'
 import { floorsOf, readEventState, roundBeingDrawnOf, seatOf, type EventState } from './event-state'
+import { endWaitingPicks } from './pick-ban'
 import { assertNoOldPools, assertPoolGames } from './pools'
 import { asRecord } from '../../shared/record'
 
@@ -69,6 +70,8 @@ export async function applySettingsChange(
   if (pool !== undefined) {
     await tx.delete(eventPoolGames).where(eq(eventPoolGames.eventId, eventRow.id))
     if (pool.length > 0) await tx.insert(eventPoolGames).values(pool.map(gameId => ({ eventId: eventRow.id, gameId })))
+    // A waiting pick whose game the new pool lacks is gone for good (decision 10 on #1066). Only Pick & Ban has picks, so no other Event pays the statement.
+    if (isPickBan(eventRow)) await endWaitingPicks(tx, eventRow.id, now)
   }
   // A lowered team count and a changed Format only come with a change of the settings, so the state above has the Members.
   const kept = teamsKept(before, after)

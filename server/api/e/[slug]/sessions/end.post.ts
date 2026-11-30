@@ -16,7 +16,7 @@ export default defineEventHandler((event): Promise<SessionEnded> => changeEvent(
   if (!running) throw apiError('no_running_session')
 
   await tx.update(sessions).set({ endedAt: now }).where(eq(sessions.id, running.id))
-  await onSessionEnded(tx, eventRow)
+  await onSessionEnded(tx, eventRow, now)
   await recordActivity(tx, publish, eventRow.id, { type: 'session_ended', actorId: user.id, params: { sessionId: running.id, number: await shownNumber(tx, eventRow.id, running.id) }, now })
   return { sessionId: running.id, phase: eventRow.phase }
 }))

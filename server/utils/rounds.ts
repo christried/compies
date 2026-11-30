@@ -1,16 +1,19 @@
 import { and, eq } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 import { draws, games, rounds, vetoes } from '../db/schema'
 import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
+import type { RoomMessage } from '../../shared/realtime'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
 import { gameTaken, opensWindow, roundState, waitsForRespin } from '../../shared/rounds'
-import { knowsVetoes } from '../../shared/settings'
+import { isPickBan, knowsVetoes } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
-import { writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
+import { afterCommit, writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
 import { dueDraws } from './draw-timeline'
-import { gamesLeftOf, partyOf, readEventState, roundRowsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
+import { gamesLeftOf, partyOf, readEventState, roundRowsOf, setPartsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
+import { turnToSettle } from './pick-ban'
 import { bannedIn, notArchived, ownedBy } from './library'
 import { settleDue } from './settle'
 
@@ -24,10 +27,17 @@ export type DrawRow = typeof draws.$inferSelect
 /**
  * The Event read's share (#229): when a draw is due, settle it in a locked transaction before reading. The check is one cheap
  * select, so a read with nothing due stays lock-free; the settle re-checks under the lock, so two readers settle it once.
+ * In a Pick & Ban Event a turn that has ended is revealed the same way (#1068, `turnToSettle`: one more select, a second while a turn runs). What
+ * the settle queues for the room goes out after the commit, without `event.changed` of its own: the entries of a reveal, and the `event.changed` an
+ * early end queues itself.
  */
-export async function settleBeforeRead(db: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
-  if ((await dueDraws(db, eventRow.id, now).limit(1)).length === 0) return
-  await writeBeforeRead(db, eventRow.id, tx => settleDue(tx, eventRow, now))
+export async function settleBeforeRead(event: H3Event, db: Db, eventRow: EventRow, now: Date): Promise<void> {
+  const drawDue = (await dueDraws(db, eventRow.id, now).limit(1)).length > 0
+  if (!drawDue && !(isPickBan(eventRow) && await turnToSettle(db, eventRow.id, now))) return
+  const messages: RoomMessage[] = []
+  // The whole row, under its lock: the settle reads the settings it stands with.
+  await writeBeforeRead(db, eventRow.id, (tx, locked) => settleDue(tx, locked, now, (...queued) => void messages.push(...queued)))
+  if (messages.length > 0) afterCommit(event, eventRow, messages, [], false)
 }
 
 /**
@@ -58,9 +68,10 @@ export async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omi
  * take „Veto erlauben“ (#816); a Veto allowed in a Selection mode that knows no Vetoes is `no_vetoes`. A Round that waits for a respin takes
  * the game itself (#231). Refused with the reason of setReason, `no_vetoes`, or `unknown_game`; an Archived game answers as an absent one (#725).
  * A game a Party banned in this Event is gone for the whole Event (#666, GLOSSARY: Ban): `game_banned`, read with the game's own row.
+ * While a turn of Pick & Ban runs no game is set (#1068, `turn_running`): an Event of the mode reads its turns for the rule (setPartsOf).
  */
 export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCore, gameId: string, vetoAllowed: boolean): Promise<{ roundId: string }> {
-  const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
+  const state = await readEventState(tx, eventRow, now, setPartsOf(eventRow))
   const rejection = setReason(state, eventRow.hostId === user.id)
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings.

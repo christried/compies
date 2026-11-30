@@ -6,6 +6,10 @@
 
 - Pick & Ban: Beim Auswahlmodus „Pick & Ban“ bannen und picken alle Parteien die Spiele des Abends gleichzeitig, in Zügen, die du als Host startest. Jede Partei wählt in jedem Zug geheim ein offenes Spiel, unter „Zeit pro Zug“ legst du beim Erstellen und in den Einstellungen fest, wie lange ein Zug höchstens dauert, und ist der Spielepool kleiner als die Anzahl Spiele, sagt es dir der Schritt „Spielepool“ ([#1071](https://github.com/christried/compies/issues/1071))
 
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, was wir bei Pick & Ban speichern: wann ein Bann- oder Pick-Zug gestartet wurde, welches Team welches Spiel gebannt oder gepickt hat und welche Picks bei einer Auslosung leer ausgingen. Wer aus dem Team gewählt hat, speichern wir nur, bis der Zug aufgedeckt oder abgebrochen ist ([#1068](https://github.com/christried/compies/issues/1068))
+
 ## [0.30.0] - 2026-11-30 – Aufholjagd
 
 ### Neu

@@ -42,7 +42,9 @@ describe('Hidden wheel secrecy (#148)', () => {
     type SentByAccountDeletion = 'event.gone'
     // Only the Host's removal of a Member sends `member.removed`, never this flow: test/integration/remove-member.test.ts pins it (#697).
     type SentByRemoval = 'member.removed'
-    const everyTypeListed: Exclude<RoomMessageType, (typeof SERVER_SENT)[number] | WorkerSent | SentByAccountDeletion | SentByRemoval> extends never ? true : never = true
+    // Only a choice in a turn of Pick & Ban sends `turn.chosen`, never this flow: test/integration/pick-ban-secrecy.test.ts pins it (#1068).
+    type SentByChoice = 'turn.chosen'
+    const everyTypeListed: Exclude<RoomMessageType, (typeof SERVER_SENT)[number] | WorkerSent | SentByAccountDeletion | SentByRemoval | SentByChoice> extends never ? true : never = true
 
     const LOBBY_SLOTS = ['2090-10-30T20:30', '2090-10-31T19:00']
     const team = (position: number): Place => ({ zone: 'team', team: position })
@@ -192,7 +194,8 @@ describe('Hidden wheel secrecy (#148)', () => {
       // `vetoes_changed` (#1051) is written by a save of the Vetoes after the start, which this flow never does: activity-vetoes-changed.test.ts pins it.
       // The ban's three (#666: `ban_turn`, `game_banned`, `ban_passed`) need Loser's Advantage, which a Hidden wheel excludes: losers-advantage.test.ts pins
       // them. Loser's Pick's three (`pick_turn`, `game_picked`, `wheel_decides`) are in the enum and written from #665 on.
-      const elsewhere = ['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'wheel_decides']
+      // Pick & Ban's three (#1068: `turn_game_banned`, `turn_game_picked`; #1070: `pick_taken_out`) need the mode, which has no wheel: pick-ban-turns.test.ts pins the first two.
+      const elsewhere = ['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'wheel_decides', 'turn_game_banned', 'turn_game_picked', 'pick_taken_out']
       const written = ACTIVITY_TYPES.filter(type => !elsewhere.includes(type))
       clock.advance(WINDOW_MS + 10_000)
       expect(new Set((await activityOf(playerCookie, slug)).entries.map(entry => entry.type))).toEqual(new Set(written))

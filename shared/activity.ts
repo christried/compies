@@ -11,7 +11,7 @@ import { isRecord } from './record'
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
  * which adds every type the Release writes (0.7: the six after `team_size_changed`, migration 0016, #226; 0.8: the three at the end,
  * migration 0022, #273; 0.28: `vetoes_changed`, migration 0050, #1051; 0.30: the six after it, migration 0051, #666: the ban's three, and
- * Loser's Pick's three, #665).
+ * Loser's Pick's three, #665; 0.31: the three at the end, migration 0053, #1068: a turn's ban and pick, and „Herausnehmen“, which #1070 writes).
  */
 export const ACTIVITY_TYPES = [
   'member_joined',
@@ -43,6 +43,9 @@ export const ACTIVITY_TYPES = [
   'pick_turn',
   'game_picked',
   'wheel_decides',
+  'turn_game_banned',
+  'turn_game_picked',
+  'pick_taken_out',
 ] as const
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
@@ -75,7 +78,7 @@ export type PartyPlayers = Record<string, string | null>
  * these. `result_corrected` is not one: its params hold no team position and its sentence names none. A test keeps this list in
  * step with `ACTIVITY_NAMES`.
  */
-export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked'] as const satisfies readonly ActivityType[]
+export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'turn_game_banned', 'turn_game_picked'] as const satisfies readonly ActivityType[]
 export type TeamNamingType = (typeof TEAM_NAMING_TYPES)[number]
 
 /** An instant in the params: an ISO string, built from a `Date` by `isoInstant` (the stored rows already hold these). */
@@ -177,6 +180,13 @@ export type ActivityParams = CheckedParams<{
   pick_turn: { number: number } & OneParty
   game_picked: { roundId: string, drawId: string, gameId: string } & OneParty
   wheel_decides: { number: number }
+  // 0.31 (#1068, spec #1066 § The Activity feed): Pick & Ban. At a turn's reveal one entry per Party's ban or pick, none for a Party that did not choose, and
+  // none for a started, cancelled or discarded turn. Neither names who chose: the entry has no actor, and in free-for-all the Party is named through
+  // `partyPlayers`, which holds the Player who chose (a Party is its Player there). `turn_game_picked`: `taken` is false when there were more different picks
+  // than places and the draw did not take this one, so the game stays open. `pick_taken_out` (#1070): the Host took a waiting pick out of the Event.
+  turn_game_banned: { turnId: string, gameId: string } & OneParty
+  turn_game_picked: { turnId: string, gameId: string, taken: boolean } & OneParty
+  pick_taken_out: { gameId: string }
 }>
 
 /**
@@ -209,6 +219,10 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
   ban_passed: { teams: params => [params.team] },
   pick_turn: { teams: params => [params.team] },
   game_picked: { games: params => [params.gameId], teams: params => [params.team] },
+  // A turn's ban and pick name their Party, never who chose (spec #1066 § The Activity feed): no `people`.
+  turn_game_banned: { games: params => [params.gameId], teams: params => [params.team] },
+  turn_game_picked: { games: params => [params.gameId], teams: params => [params.team] },
+  pick_taken_out: { games: params => [params.gameId] },
 }
 
 /**

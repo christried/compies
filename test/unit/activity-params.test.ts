@@ -49,6 +49,9 @@ const NAMED: Record<ActivityType, { params: unknown, people: string[], games: st
   pick_turn: { params: { team: 3, number: 4 }, people: [], games: [], teams: [3] },
   game_picked: { params: { roundId: 'r', drawId: 'd', gameId: 'g1', team: 3 }, people: [], games: ['g1'], teams: [3] },
   wheel_decides: { params: { number: 4 }, people: [], games: [], teams: [] },
+  turn_game_banned: { params: { turnId: 't', gameId: 'g1', team: 3 }, people: [], games: ['g1'], teams: [3] },
+  turn_game_picked: { params: { turnId: 't', gameId: 'g1', team: 3, taken: false }, people: [], games: ['g1'], teams: [3] },
+  pick_taken_out: { params: { gameId: 'g1' }, people: [], games: ['g1'], teams: [] },
 }
 
 describe('ACTIVITY_NAMES', () => {
@@ -84,8 +87,8 @@ describe('the teams of an entry (#440)', () => {
     expect(activityTeams('game_set', { roundId: 'r', gameId: 'g1' })).toEqual([])
   })
 
-  it('lists exactly the twelve kinds that store a Team name, and every one of them names teams in its sample', () => {
-    expect([...TEAM_NAMING_TYPES].sort()).toEqual(['ban_passed', 'ban_turn', 'bonus_veto_granted', 'event_finished', 'game_banned', 'game_picked', 'member_moved', 'pick_turn', 'result_entered', 'team_name_reset', 'vetoes_changed', 'vetoes_revealed'])
+  it('lists exactly the fourteen kinds that store a Team name, and every one of them names teams in its sample', () => {
+    expect([...TEAM_NAMING_TYPES].sort()).toEqual(['ban_passed', 'ban_turn', 'bonus_veto_granted', 'event_finished', 'game_banned', 'game_picked', 'member_moved', 'pick_turn', 'result_entered', 'team_name_reset', 'turn_game_banned', 'turn_game_picked', 'vetoes_changed', 'vetoes_revealed'])
     expect(ACTIVITY_TYPES.filter(type => NAMED[type].teams.length > 0).sort()).toEqual([...TEAM_NAMING_TYPES].sort())
   })
 })

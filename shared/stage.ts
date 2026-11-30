@@ -7,6 +7,7 @@ import type { EndFacts, FinishRejection, LastGameRejection } from './finish'
 import type { Standing } from './results'
 import type { CeremonyGag } from './ceremony'
 import type { BanRejection, BanState, BanTurn, HostSpinRejection, PickRejection, PickTurn } from './catchup'
+import type { ChoiceResult, PickBanKind, PickBanOutcome, TurnStartRejection } from './pick-ban'
 
 /**
  * An open Round on the stage (#228, GLOSSARY: Round): its game is set, it was not put back and it has no Result yet. It has no number:
@@ -34,7 +35,7 @@ export interface SetGameView {
   /** Whether a Round waits for a respin (#231): every draw of it was vetoed. The dock then says „Neu drehen“, and the next spin or set goes into that Round. */
   respin: boolean
   left: string[]
-  /** The games a ban took out of this Event for good (#1063, decision 26, Loser's Advantage): the picker of the next game leaves them out, as `setNextGame` refuses them. Empty without the option. */
+  /** The games a ban took out of this Event for good (#1063, decision 26, Loser's Advantage; in Pick & Ban the games a Ban turn's reveal banned, #1068): the picker of the next game leaves them out, as `setNextGame` refuses them. Empty without a ban. */
   banned: string[]
   /** The live pool warning (#234): for the Host of a running Event only; null when the games left cover the worst case, and in every other Phase. */
   poolWarning: PoolWarning | null
@@ -214,6 +215,88 @@ export interface PickView {
 }
 /** What `POST /api/e/:slug/picks` returns (#665): the Round the pick went into, its Draw and the Party that picked. */
 export interface GamePicked { roundId: string, drawId: string, team: number }
+
+/** A game Pick & Ban names beside the pool's lists: a banned or a revealed game may have left the Game pool since, so it comes with its name. Its picture is the pool's. */
+export interface PickBanGame { id: string, name: string }
+
+/**
+ * What the viewer's own Party did in the running turn (#1068, spec #1066 § Secrecy): `open`, it may still choose; `chosen`, this viewer chose for
+ * it, and `gameId` is their choice; `party_chose`, a teammate chose, and the viewer learns neither who nor which game; `not_counted`, the Party
+ * got its first Player while the turn ran and waits for the next one.
+ */
+export type OwnTurnState = 'open' | 'chosen' | 'party_chose' | 'not_counted'
+
+/**
+ * The running turn of Pick & Ban as one viewer may see it (#1068). `startedAt` and `endsAt` are ISO instants; the page counts down against the
+ * server clock and reads again at `endsAt`, when the turn is revealed. `parties` are the Parties that count in it and still have a Player,
+ * ascending: the others (an empty Team or Slot, a Party seated since) show as not taking part. Nothing in it says which Party has chosen:
+ * `own` is the viewer's own Party alone, null on the Stands and for a Host outside the Parties, who read what the Stands read.
+ */
+export interface PickBanTurnView {
+  id: string
+  kind: PickBanKind
+  startedAt: string
+  endsAt: string
+  parties: number[]
+  own: { team: number, state: OwnTurnState, gameId: string | null } | null
+}
+
+/**
+ * A Party's line in a reveal (#1068): the game it chose and what became of it: `banned`; `picked`, it waits now; `not_drawn`, the draw did not
+ * take the pick and the game stays open. `game` and `result` are null for a Party that did not choose in time, or whose game had left the open
+ * games by the reveal, which counts as no choice. Nobody is named as the chooser: who chose is deleted at the reveal.
+ */
+export interface PickBanChoiceView { team: number, game: PickBanGame | null, result: Exclude<ChoiceResult, 'void'> | null }
+
+/**
+ * The draw of a Pick turn's reveal with more different picks than places (#1068): `places` were free, `games` are the wheel's slices in order
+ * (the different picks, by the lowest Party that picked each) and `order` the games the server drew, one per place; the games not in it stay
+ * open. Every device plays it from the reveal's instant (`PickBanLastView.at`), so all see the same draw at the same time.
+ */
+export interface PickBanDrawView { places: number, games: string[], order: string[] }
+
+/**
+ * The Event's latest turn that has ended (#1068): what the stage shows until the next turn starts. `at` is the instant it ended (ISO).
+ * `revealed`: `choices` holds every Party that counted in it, ascending, and `draw` the draw of a Pick turn, null without one. `cancelled` (the
+ * Host) and `discarded` (its Session's end or the Finish): nothing of it counts, `choices` is empty, and the stage says so.
+ */
+export interface PickBanLastView {
+  id: string
+  kind: PickBanKind
+  outcome: PickBanOutcome
+  at: string
+  choices: PickBanChoiceView[]
+  draw: PickBanDrawView | null
+}
+
+/**
+ * Pick & Ban on the stage (#1068, spec #1066 § Turns): the same for every Member but `turn.own` and `start`. `open` are the open games in the
+ * pool's order (ids: their cards are `EventView.pool`, which every Member of the mode reads); `banned` the games a Ban turn took out for good, in
+ * the order of their bans; `waiting` the waiting picks, oldest reveal first, each with the Parties that picked it and its reveal's instant (ISO).
+ * `places` are the free places, `started` the Rounds started, `parties` the Parties with a Player now. `tieGame`: the game that decides a Tie is
+ * still to be played, so no turn starts and no waiting pick is offered. `turn` is the running turn, `last` the latest ended one. None of these
+ * moves when a Party chooses: a choice counts at the reveal alone.
+ * `start` is the Host's part: why a Ban turn and why a Pick turn cannot start now, null when it can; null for every other Member.
+ */
+export interface PickBanView {
+  open: string[]
+  banned: PickBanGame[]
+  waiting: { gameId: string, by: number[], at: string }[]
+  places: number
+  started: number
+  parties: number[]
+  tieGame: boolean
+  turn: PickBanTurnView | null
+  last: PickBanLastView | null
+  start: { ban: TurnStartRejection | null, pick: TurnStartRejection | null } | null
+}
+
+/** What `POST /api/e/:slug/turns` returns (#1068): the turn the Host started, with its instants (ISO). */
+export interface TurnStarted { turnId: string, kind: PickBanKind, startedAt: string, endsAt: string }
+/** What `POST /api/e/:slug/turns/:id/choice` returns (#1068), to the chooser alone: their Party, the game, and whether the choice ended the turn. */
+export interface TurnChoice { turnId: string, team: number, gameId: string, revealed: boolean }
+/** What `DELETE /api/e/:slug/turns/:id` returns (#1068): the turn the Host cancelled. */
+export interface TurnCancelled { turnId: string }
 
 /** What `POST /api/e/:slug/rounds` returns: the Round that was opened (#228). */
 export interface RoundSet { roundId: string }
