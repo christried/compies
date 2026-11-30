@@ -1,7 +1,7 @@
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
 import satori from 'satori'
 import type { ShareGameRow, ShareGames, ShareImageModel, ShareName, SharePoints, ShareStandings, ShareStandingsRow, ShareTieBand, ShareTiePanel, ShareWinnerPanel } from '../../shared/share-image'
-import { SURFACE } from '../../shared/team-colors'
+import { SHARE_PALETTES, type SharePalette } from '../../shared/share-palette'
 import { teamSymbol } from '../../shared/team-marks'
 import { SHARE_FONTS, type ShareAssets } from './share-assets'
 
@@ -10,15 +10,8 @@ import { SHARE_FONTS, type ShareAssets } from './share-assets'
 // variant `b`) number for number. Satori's limits (§ Satori check): every div is a flex container, spans hold text only, sizes in px or %,
 // hex colours, solid borders, no gradient, shadow, filter or transform; Compibert and the sunburst are the only absolute elements.
 // Nothing is stored or cached here but the fonts' parse and resvg's initialised WebAssembly, which are not Event data.
-
-const INK = '#151515'
-const MUTED = '#5d5650'
-const CARD = SURFACE
-const PAPER = '#fff3df'
-const PRIMARY = '#ffd23f'
-const HEADER_MUTED = '#b9ad9f'
-const HEADER_RULE = '#5d5650'
-const SOFT_RULE = '#dacfbf'
+// Every colour comes from the model's palette (#686, shared/share-palette.ts, 26-ergebnis-bild-dunkel.md): the light and the dark version are
+// one tree with other hex values. Each edge is a `line` (on the paper) or a `seam` (between colour fields), as the note sorts them.
 
 // Each family names its Latin-ext file as a second family (share-assets.ts), so a „Ł“ or „ğ“ in a free-text Team name has a glyph.
 const LILITA = 'Lilita One, Lilita One Ext, Bricolage Grotesque Ext'
@@ -86,19 +79,23 @@ function line(style: Style, text: string): Node {
   return el('span', { display: 'flex', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...style }, text)
 }
 
-/** The note's TeamMark: a round mark with the Team's symbol. On a Team colour (panel, bands) it is `#fffdf8` with an ink symbol, so it does not vanish. */
-function teamMark(mark: { size: number, symbol: number, border: number }, team: number, fill: string, ink: string): Node {
+/**
+ * The note's TeamMark: a round mark with the Team's symbol, ringed. On the paper (the rows) its ring is the line; on a Team colour (panel,
+ * bands) it is the palette's disc with its symbol, ringed by the seam, so it does not vanish.
+ */
+function teamMark(mark: { size: number, symbol: number, border: number }, team: number, colours: { fill: string, ink: string, ring: string }): Node {
   return el('div', {
     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxSizing: 'border-box', width: mark.size, height: mark.size, borderRadius: '50%',
-    border: `${mark.border}px solid ${INK}`, background: fill,
-  }, el('svg', { display: 'flex' }, el('path', {}, undefined, { d: teamSymbol(team), fill: ink }), { width: mark.symbol, height: mark.symbol, viewBox: '0 0 24 24' }))
+    border: `${mark.border}px solid ${colours.ring}`, background: colours.fill,
+  }, el('svg', { display: 'flex' }, el('path', {}, undefined, { d: teamSymbol(team), fill: colours.ink }), { width: mark.symbol, height: mark.symbol, viewBox: '0 0 24 24' }))
 }
-const markOnColour = (mark: { size: number, symbol: number, border: number }, team: number) => teamMark(mark, team, CARD, INK)
+const markOnColour = (mark: { size: number, symbol: number, border: number }, team: number, palette: SharePalette) =>
+  teamMark(mark, team, { fill: palette.markDisc, ink: palette.markSymbol, ring: palette.seam })
 
-/** The note's game stripe: one hard-edged colour per winning Party, top to bottom, framed in ink; one colour is a solid stripe. */
-function gameStripe(width: number, height: number, colours: readonly string[]): Node {
-  return el('div', { display: 'flex', flexDirection: 'column', flexShrink: 0, boxSizing: 'border-box', width, height, border: `2px solid ${INK}` },
-    colours.map((colour, index) => el('div', { display: 'flex', flex: 1, background: colour, ...(index > 0 ? { borderTop: `2px solid ${INK}` } : {}) })))
+/** The note's game stripe: one hard-edged colour per winning Party, top to bottom, framed by the line, its segments parted by the seam; one colour is a solid stripe. */
+function gameStripe(width: number, height: number, colours: readonly string[], palette: SharePalette): Node {
+  return el('div', { display: 'flex', flexDirection: 'column', flexShrink: 0, boxSizing: 'border-box', width, height, border: `2px solid ${palette.line}` },
+    colours.map((colour, index) => el('div', { display: 'flex', flex: 1, background: colour, ...(index > 0 ? { borderTop: `2px solid ${palette.seam}` } : {}) })))
 }
 
 /** A Winner's name: every line its own Line. */
@@ -124,50 +121,50 @@ function picture(src: string, style: Style, size: { width: number, height: numbe
 
 // --- the header ---
 
-function wideHeader(model: ShareImageModel, pictures: Pictures): Node {
+function wideHeader(model: ShareImageModel, pictures: Pictures, palette: SharePalette): Node {
   const layout = LAYOUT.wide.header
   const event = model.header.event
-  return el('div', { display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', height: layout.height, padding: layout.padding, gap: layout.gap, background: INK }, [
+  return el('div', { display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', height: layout.height, padding: layout.padding, gap: layout.gap, background: palette.header }, [
     el('div', { display: 'flex', alignItems: 'center', flexShrink: 0, gap: 10 }, [
       picture(pictures.head, {}, { width: layout.head, height: layout.head }),
-      el('span', { fontFamily: LILITA, fontSize: layout.brand, lineHeight: 1, color: PRIMARY, textTransform: 'uppercase' }, model.header.brand),
+      el('span', { fontFamily: LILITA, fontSize: layout.brand, lineHeight: 1, color: palette.primary, textTransform: 'uppercase' }, model.header.brand),
     ]),
-    el('div', { display: 'flex', flexShrink: 0, width: layout.divider.width, height: layout.divider.height, background: HEADER_RULE }),
+    el('div', { display: 'flex', flexShrink: 0, width: layout.divider.width, height: layout.divider.height, background: palette.headerRule }),
     el('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, gap: layout.blockGap }, [
-      event.lines[0] ? line({ fontFamily: LILITA, fontSize: event.size, lineHeight: layout.eventLine, color: PAPER }, event.lines[0]) : null,
-      model.header.dates ? line({ fontWeight: 800, fontSize: layout.dates, lineHeight: layout.datesLine, letterSpacing: layout.datesSpacing, textTransform: 'uppercase', color: HEADER_MUTED }, model.header.dates) : null,
+      event.lines[0] ? line({ fontFamily: LILITA, fontSize: event.size, lineHeight: layout.eventLine, color: palette.headerEvent }, event.lines[0]) : null,
+      model.header.dates ? line({ fontWeight: 800, fontSize: layout.dates, lineHeight: layout.datesLine, letterSpacing: layout.datesSpacing, textTransform: 'uppercase', color: palette.headerMuted }, model.header.dates) : null,
     ]),
   ])
 }
 
-function squareHeader(model: ShareImageModel, pictures: Pictures): Node {
+function squareHeader(model: ShareImageModel, pictures: Pictures, palette: SharePalette): Node {
   const layout = LAYOUT.square.header
   const event = model.header.event
   const lines = event.lines.filter(text => text !== '')
-  return el('div', { display: 'flex', flexDirection: 'column', justifyContent: 'center', flexShrink: 0, boxSizing: 'border-box', height: layout.height, padding: layout.padding, background: INK }, [
+  return el('div', { display: 'flex', flexDirection: 'column', justifyContent: 'center', flexShrink: 0, boxSizing: 'border-box', height: layout.height, padding: layout.padding, background: palette.header }, [
     el('div', { display: 'flex', alignItems: 'center', gap: layout.rowGap }, [
       picture(pictures.head, {}, { width: layout.head, height: layout.head }),
-      el('span', { flexShrink: 0, fontFamily: LILITA, fontSize: layout.brand, lineHeight: 1, color: PRIMARY, textTransform: 'uppercase' }, model.header.brand),
-      line({ flex: 1, justifyContent: 'flex-end', textAlign: 'right', fontWeight: 800, fontSize: layout.dates, lineHeight: layout.datesLine, letterSpacing: layout.datesSpacing, textTransform: 'uppercase', color: HEADER_MUTED }, model.header.dates ?? ''),
+      el('span', { flexShrink: 0, fontFamily: LILITA, fontSize: layout.brand, lineHeight: 1, color: palette.primary, textTransform: 'uppercase' }, model.header.brand),
+      line({ flex: 1, justifyContent: 'flex-end', textAlign: 'right', fontWeight: 800, fontSize: layout.dates, lineHeight: layout.datesLine, letterSpacing: layout.datesSpacing, textTransform: 'uppercase', color: palette.headerMuted }, model.header.dates ?? ''),
     ]),
-    lines.length > 0 ? nameLines({ ...event, lines: lines as ShareName['lines'] }, { marginTop: layout.eventTop, lineHeight: layout.eventLine, color: PAPER }) : null,
+    lines.length > 0 ? nameLines({ ...event, lines: lines as ShareName['lines'] }, { marginTop: layout.eventTop, lineHeight: layout.eventLine, color: palette.headerEvent }) : null,
   ])
 }
 
 // --- the panel ---
 
 /** One Winner: the Team colour, „Sieger“, the name, the points, and Compibert (wide) or Compibert on the sunburst (square). */
-function winnerPanel(panel: ShareWinnerPanel, format: ImageFormat, pictures: Pictures): Node {
+function winnerPanel(panel: ShareWinnerPanel, format: ImageFormat, pictures: Pictures, palette: SharePalette): Node {
   const layout = LAYOUT[format].winner
   const label = el('div', { display: 'flex', alignItems: 'center', gap: layout.labelGap }, [
-    markOnColour(layout.mark, panel.team),
+    markOnColour(layout.mark, panel.team, palette),
     el('span', { fontWeight: 800, fontSize: layout.label, lineHeight: 1, letterSpacing: layout.labelSpacing, textTransform: 'uppercase' }, panel.label),
   ])
   const frame = { display: 'flex', flexDirection: 'column', position: 'relative', boxSizing: 'border-box', overflow: 'hidden', padding: layout.padding, background: panel.fill, color: panel.ink } as const
   if (format === 'wide') {
     const wide = LAYOUT.wide
     const { dance } = wide.winner
-    return el('div', { ...frame, flexShrink: 0, width: wide.panel.width, borderRight: `${wide.panel.border}px solid ${INK}` }, [
+    return el('div', { ...frame, flexShrink: 0, width: wide.panel.width, borderRight: `${wide.panel.border}px solid ${palette.line}` }, [
       label,
       nameLines(panel.name, { marginTop: layout.nameTop, lineHeight: layout.nameLine }),
       el('div', { display: 'flex', flex: 1, minHeight: 0 }),
@@ -177,7 +174,7 @@ function winnerPanel(panel: ShareWinnerPanel, format: ImageFormat, pictures: Pic
   }
   const square = LAYOUT.square
   const { burst, dance } = square.winner
-  return el('div', { ...frame, flexShrink: 0, height: square.panel.height, borderBottom: `${square.panel.border}px solid ${INK}` }, [
+  return el('div', { ...frame, flexShrink: 0, height: square.panel.height, borderBottom: `${square.panel.border}px solid ${palette.line}` }, [
     el('div', { display: 'flex', position: 'absolute', right: burst.right, bottom: burst.bottom, width: burst.size, height: burst.size }, [
       picture(pictures.burst, { position: 'absolute', left: 0, top: 0 }, { width: burst.size, height: burst.size }),
       picture(pictures.dance, { position: 'absolute', left: dance.left, bottom: dance.bottom }, dance),
@@ -190,25 +187,25 @@ function winnerPanel(panel: ShareWinnerPanel, format: ImageFormat, pictures: Pic
 }
 
 /** A Tie (k >= 2): the tie bar with „je“, the points and the unit, then the bands, all at the model's size; no Compibert or sunburst on a Tie panel. */
-function tiePanel(panel: ShareTiePanel, format: ImageFormat): Node {
+function tiePanel(panel: ShareTiePanel, format: ImageFormat, palette: SharePalette): Node {
   const layout = LAYOUT[format].tie
   const bar = layout.bar
   // „+n weitere“ is the same box with no mark, its text at the band's left padding.
   const band = (entry: ShareTieBand): Node => el('div', {
     display: 'flex', flex: 1, minHeight: 0, alignItems: 'center', boxSizing: 'border-box', gap: layout.band.gap, padding: layout.band.padding,
-    borderTop: `${layout.band.border}px solid ${INK}`, background: entry.fill, color: entry.ink,
+    borderTop: `${layout.band.border}px solid ${palette.seam}`, background: entry.fill, color: entry.ink,
   }, entry.kind === 'more'
     ? line({ flex: 1, fontFamily: LILITA, fontSize: panel.size, lineHeight: 1.1 }, entry.text)
     : [
-        markOnColour(layout.band.mark, entry.team),
+        markOnColour(layout.band.mark, entry.team, palette),
         line({ flex: 1, fontFamily: LILITA, fontSize: panel.size, lineHeight: 1.1 }, entry.name),
       ])
   const frame: Style = format === 'wide'
-    ? { flexShrink: 0, width: LAYOUT.wide.panel.width, borderRight: `${LAYOUT.wide.panel.border}px solid ${INK}` }
-    : { flexShrink: 0, height: LAYOUT.square.panel.height, borderBottom: `${LAYOUT.square.panel.border}px solid ${INK}` }
+    ? { flexShrink: 0, width: LAYOUT.wide.panel.width, borderRight: `${LAYOUT.wide.panel.border}px solid ${palette.line}` }
+    : { flexShrink: 0, height: LAYOUT.square.panel.height, borderBottom: `${LAYOUT.square.panel.border}px solid ${palette.line}` }
   return el('div', { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', overflow: 'hidden', ...frame }, [
     el('div', {
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, boxSizing: 'border-box', height: bar.height, padding: bar.padding, gap: 16, background: PRIMARY,
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, boxSizing: 'border-box', height: bar.height, padding: bar.padding, gap: 16, background: palette.primary, color: palette.onPrimary,
       fontWeight: 800, fontSize: bar.font, lineHeight: 1, letterSpacing: bar.spacing, textTransform: 'uppercase',
     }, [
       line({}, panel.label),
@@ -225,55 +222,55 @@ function tiePanel(panel: ShareTiePanel, format: ImageFormat): Node {
 // --- the Standings and the games ---
 
 /** The head of a block: a title and its count (a string, muted) or the games' legend (a node), ruled below. */
-function blockHead(format: ImageFormat, left: string, right?: string | Node): Node {
+function blockHead(format: ImageFormat, palette: SharePalette, left: string, right?: string | Node): Node {
   const layout = LAYOUT[format].head
   return el('div', {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap', paddingBottom: layout.padding, borderBottom: `3px solid ${INK}`,
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap', paddingBottom: layout.padding, borderBottom: `3px solid ${palette.line}`,
     fontWeight: 800, fontSize: layout.font, lineHeight: 1, letterSpacing: layout.spacing, textTransform: 'uppercase',
-  }, [el('span', {}, left), typeof right === 'string' ? el('span', { color: MUTED }, right) : right ?? null])
+  }, [el('span', {}, left), typeof right === 'string' ? el('span', { color: palette.ink2 }, right) : right ?? null])
 }
 
-function standingsRow(entry: ShareStandingsRow, format: ImageFormat): Node {
+function standingsRow(entry: ShareStandingsRow, format: ImageFormat, palette: SharePalette): Node {
   const layout = LAYOUT[format].row
-  const frame = { display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', height: layout.height, borderBottom: `2px solid ${SOFT_RULE}` } as const
-  if (entry.kind === 'more') return el('div', { ...frame, paddingLeft: layout.more.left, fontWeight: 800, fontSize: layout.more.font, color: MUTED, whiteSpace: 'nowrap' }, entry.text)
+  const frame = { display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', height: layout.height, borderBottom: `2px solid ${palette.softRule}` } as const
+  if (entry.kind === 'more') return el('div', { ...frame, paddingLeft: layout.more.left, fontWeight: 800, fontSize: layout.more.font, color: palette.ink2, whiteSpace: 'nowrap' }, entry.text)
   return el('div', { ...frame, gap: layout.gap }, [
     el('span', { display: 'flex', flexShrink: 0, width: layout.rank.width, fontFamily: BUNGEE, fontSize: layout.rank.font, lineHeight: 1 }, String(entry.rank)),
-    teamMark(layout.mark, entry.team, entry.fill, entry.ink),
+    teamMark(layout.mark, entry.team, { fill: entry.fill, ink: entry.ink, ring: palette.line }),
     line({ flex: 1, fontWeight: 800, fontSize: layout.name, lineHeight: 1.1 }, entry.name),
     el('span', { flexShrink: 0, fontFamily: BUNGEE, fontSize: layout.points, lineHeight: 1 }, String(entry.points)),
   ])
 }
 
-function standingsBlock(standings: ShareStandings, format: ImageFormat): Node {
-  return el('div', { display: 'flex', flexDirection: 'column', flexShrink: 0 }, [blockHead(format, standings.title, standings.count), ...standings.rows.map(row => standingsRow(row, format))])
+function standingsBlock(standings: ShareStandings, format: ImageFormat, palette: SharePalette): Node {
+  return el('div', { display: 'flex', flexDirection: 'column', flexShrink: 0 }, [blockHead(format, palette, standings.title, standings.count), ...standings.rows.map(row => standingsRow(row, format, palette))])
 }
 
-function gameRow(entry: ShareGameRow, format: ImageFormat): Node {
+function gameRow(entry: ShareGameRow, format: ImageFormat, palette: SharePalette): Node {
   if (format === 'wide') {
     const layout = LAYOUT.wide.games
     const cell = { display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', width: layout.cell.width, height: layout.cell.height, paddingRight: layout.cell.right, gap: layout.cell.gap, minWidth: 0 } as const
-    if (entry.kind === 'more') return el('div', cell, el('span', { paddingLeft: layout.more.left, fontWeight: 800, fontSize: layout.more.font, color: MUTED, whiteSpace: 'nowrap' }, entry.text))
-    return el('div', cell, [gameStripe(layout.stripe.width, layout.stripe.height, entry.stripe), line({ flex: 1, fontWeight: 700, fontSize: layout.name, lineHeight: 1.2 }, entry.name)])
+    if (entry.kind === 'more') return el('div', cell, el('span', { paddingLeft: layout.more.left, fontWeight: 800, fontSize: layout.more.font, color: palette.ink2, whiteSpace: 'nowrap' }, entry.text))
+    return el('div', cell, [gameStripe(layout.stripe.width, layout.stripe.height, entry.stripe, palette), line({ flex: 1, fontWeight: 700, fontSize: layout.name, lineHeight: 1.2 }, entry.name)])
   }
   const layout = LAYOUT.square.games
   const cell = { display: 'flex', alignItems: 'center', flexShrink: 0, height: layout.row, gap: layout.gap, minWidth: 0 } as const
-  if (entry.kind === 'more') return el('div', cell, el('span', { paddingLeft: layout.more.left, fontWeight: 800, fontSize: layout.more.font, color: MUTED, whiteSpace: 'nowrap' }, entry.text))
-  return el('div', cell, [gameStripe(layout.stripe.width, layout.stripe.height, entry.stripe), line({ flex: 1, fontWeight: 700, fontSize: layout.name, lineHeight: 1.2 }, entry.name)])
+  if (entry.kind === 'more') return el('div', cell, el('span', { paddingLeft: layout.more.left, fontWeight: 800, fontSize: layout.more.font, color: palette.ink2, whiteSpace: 'nowrap' }, entry.text))
+  return el('div', cell, [gameStripe(layout.stripe.width, layout.stripe.height, entry.stripe, palette), line({ flex: 1, fontWeight: 700, fontSize: layout.name, lineHeight: 1.2 }, entry.name)])
 }
 
 /** The games head's legend: the stripe of the first tied game's first two Parties and its text, as the muted count's neighbour at the right end. */
-function legendNode(legend: NonNullable<ShareGames['legend']>, format: ImageFormat): Node {
+function legendNode(legend: NonNullable<ShareGames['legend']>, format: ImageFormat, palette: SharePalette): Node {
   const layout = LAYOUT[format].head.legend
-  return el('div', { display: 'flex', alignItems: 'center', gap: layout.gap, color: MUTED, fontWeight: 700, fontSize: layout.font, letterSpacing: 0, textTransform: 'none' }, [
-    gameStripe(layout.stripe.width, layout.stripe.height, legend.stripe),
+  return el('div', { display: 'flex', alignItems: 'center', gap: layout.gap, color: palette.ink2, fontWeight: 700, fontSize: layout.font, letterSpacing: 0, textTransform: 'none' }, [
+    gameStripe(layout.stripe.width, layout.stripe.height, legend.stripe, palette),
     el('span', {}, legend.text),
   ])
 }
 
-function gamesBlock(games: ShareGames, format: ImageFormat): Node {
-  const rows = games.rows.map(row => gameRow(row, format))
-  const head = blockHead(format, games.label, games.legend ? legendNode(games.legend, format) : undefined)
+function gamesBlock(games: ShareGames, format: ImageFormat, palette: SharePalette): Node {
+  const rows = games.rows.map(row => gameRow(row, format, palette))
+  const head = blockHead(format, palette, games.label, games.legend ? legendNode(games.legend, format, palette) : undefined)
   return format === 'wide'
     ? el('div', { display: 'flex', flexDirection: 'column', flexShrink: 0 }, [
         head,
@@ -284,32 +281,34 @@ function gamesBlock(games: ShareGames, format: ImageFormat): Node {
 
 // --- the picture ---
 
-function tree(model: ShareImageModel, pictures: Pictures): Node {
+/** The tree Satori lays out, the pictures as `src` values. Exported for the test that the two versions differ in their colours alone. */
+export function shareTree(model: ShareImageModel, pictures: Pictures): Node {
   const { format, panel, standings } = model
   const layout = LAYOUT[format]
-  const frame = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', width: model.width, height: model.height, border: `${layout.border}px solid ${INK}`, overflow: 'hidden', background: PAPER, fontFamily: BRICOLAGE, color: INK } as const
-  const panelNode = panel.kind === 'winner' ? winnerPanel(panel, format, pictures) : tiePanel(panel, format)
+  const palette = SHARE_PALETTES[model.look]
+  const frame = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', width: model.width, height: model.height, border: `${layout.border}px solid ${palette.line}`, overflow: 'hidden', background: palette.paper, fontFamily: BRICOLAGE, color: palette.ink } as const
+  const panelNode = panel.kind === 'winner' ? winnerPanel(panel, format, pictures, palette) : tiePanel(panel, format, palette)
 
   if (format === 'wide') {
     return el('div', frame, [
-      wideHeader(model, pictures),
+      wideHeader(model, pictures, palette),
       el('div', { display: 'flex', flex: 1, minHeight: 0 }, [
         panelNode,
         // The right column: the Standings (when some Party is not a Winner), the spacer, the games at the foot.
         el('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, boxSizing: 'border-box', padding: LAYOUT.wide.right.padding }, [
-          standings ? standingsBlock(standings, format) : null,
+          standings ? standingsBlock(standings, format, palette) : null,
           el('div', { display: 'flex', flex: 1, minHeight: LAYOUT.wide.spacerMin }),
-          gamesBlock(model.games, format),
+          gamesBlock(model.games, format, palette),
         ]),
       ]),
     ])
   }
   return el('div', frame, [
-    squareHeader(model, pictures),
+    squareHeader(model, pictures, palette),
     panelNode,
     el('div', { display: 'flex', flex: 1, minHeight: 0, boxSizing: 'border-box', padding: LAYOUT.square.bottom.padding, gap: LAYOUT.square.bottom.gap, overflow: 'hidden' }, [
-      standings ? el('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }, standingsBlock(standings, format)) : null,
-      gamesBlock(model.games, format),
+      standings ? el('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }, standingsBlock(standings, format, palette)) : null,
+      gamesBlock(model.games, format, palette),
     ]),
   ])
 }
@@ -353,7 +352,7 @@ function resvgReady(assets: ShareAssets): Promise<void> {
 export async function renderShareImage(model: ShareImageModel, assets: ShareAssets): Promise<Uint8Array> {
   const [fonts, burst, dance, head] = await Promise.all([fontsOf(assets), assets.svg('sunburst'), assets.svg('dance'), assets.svg('head'), resvgReady(assets)])
   const svg = await satori(
-    tree(model, { head: svgSource(head), burst: svgSource(burst), dance: svgSource(dance) }) as never,
+    shareTree(model, { head: svgSource(head), burst: svgSource(burst), dance: svgSource(dance) }) as never,
     { width: model.width, height: model.height, fonts },
   )
   const resvg = new Resvg(svg, { fitTo: { mode: 'original' } })
