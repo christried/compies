@@ -22,6 +22,7 @@ import {
   handicapFor,
   knowsVetoes,
   isFlat,
+  isLosersPick,
   mergeSettings,
   linearPoints,
   lockedWhenRunning,
@@ -1438,5 +1439,15 @@ describe('Loser\'s Pick (#665)', () => {
     it('keeps the Selection mode fixed once the first Session has started, as every mode', () => {
       expect(checkSettingsChange(parsed(pick()), { selectionMode: 'lucky_wheel' }, { phase: 'running', floors: () => floors, roundBeingDrawn: false })).toEqual({ ok: false, error: 'setting_locked' })
     })
+  })
+})
+
+describe('isLosersPick', () => {
+  it('is true for settings of Loser’s Pick only, and false without settings', () => {
+    expect(isLosersPick({ selectionMode: 'losers_pick' })).toBe(true)
+    expect(isLosersPick({ selectionMode: 'lucky_wheel' })).toBe(false)
+    expect(isLosersPick({ selectionMode: 'admin_pick' })).toBe(false)
+    expect(isLosersPick(null)).toBe(false)
+    expect(isLosersPick(undefined)).toBe(false)
   })
 })

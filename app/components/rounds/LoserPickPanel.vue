@@ -5,6 +5,7 @@ import type { ComponentPublicInstance } from 'vue'
 import { describeGame } from '~/utils/library/describe-game'
 import { gameCover } from '~/utils/library/game-cover'
 import { pickActing } from '~/utils/rounds/catchup-acting'
+import { catchupForm } from '~/utils/rounds/catchup-copy'
 import { catchupStamp, MARK_CARD_CLASS, pickFlip } from '~/utils/rounds/catchup-motion'
 import { pickStage } from '~/utils/rounds/pick-stage'
 import { opensWindow } from '~~/shared/rounds'
@@ -54,7 +55,7 @@ const ownTeam = computed(() => props.picks.own?.team ?? null)
 /** The viewer's Party picks now. */
 const acting = computed(() => pickActing(props.picks, props.vetoes))
 const emphasis = computed(() => (acting.value ? 'act' : stage.value === 'chosen' ? 'result' : 'wait'))
-const form = (key: string) => (ffa.value ? `${key}Ffa` : key)
+const form = (key: string) => catchupForm(key, ffa.value)
 const nameOf = (team: number) => faceOf(team).name
 
 const picker = computed(() => props.picks.picker ?? 0)

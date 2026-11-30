@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNotNull, isNull, max, notExists, or, sql, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, eq, exists, gte, inArray, isNotNull, isNull, max, not, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import type { EventView } from '../../shared/event'
 import { canSeeLibrary, type GamePrice, type GamePriceInput, type GameTag, type GameView, type HostGameFacts, type PoolGame, type PoolGameFace, type RoundGame } from '../../shared/game'
@@ -53,20 +53,39 @@ export function liveEventOf(hostId: string) {
 export const playedRound = and(isNotNull(rounds.resultAt), isNull(rounds.putBackAt))
 
 /**
+ * A game a Party banned in the Event `eventId` (#666, GLOSSARY: Ban): gone for the whole Event, on or off the Game pool, with Loser's Advantage on or
+ * switched off since. The one sentence behind the pool the rules count from (`unbannedPoolGames`) and the Host's refused set (`setNextGame`).
+ */
+export function bannedIn(db: Db, eventId: string): SQL {
+  return exists(db.select({ id: bans.id }).from(bans).where(and(eq(bans.eventId, eventId), eq(bans.gameId, games.id))))
+}
+
+/**
  * The games of an Event's Game pool, the Host's own only (`games.created_by = events.host_id`, #722: a pool row of another Host's game, which the 0.15 code could still write
  * while a migration ran, ADR 0007, is in no list), by name. `archived: 'any'` is the Host's list, which carries every pool game; 'no' leaves the Archived ones out, as every
  * Member surface does (#725); an instant leaves out the games Archived before it (notArchivedAt: a finished Event's pool at its Finish, #1031).
- * `banned: 'out'` leaves out every game a Party banned in the Event (#666, GLOSSARY: Ban): the pool the rules count from, which a ban took the game out
- * of for good. The lists a viewer reads keep it ('in', the default), as they keep a vetoed game. The one join behind `readPool` (the ids) and
- * `eventPool` (the views).
+ * A banned game stays in these lists, as a vetoed game does: the lists a viewer reads (`eventPool`, the views). The pool the rules count from is
+ * `unbannedPoolGames`.
  */
-export async function poolGames(db: Db, eventId: string, hostId: string, archived: 'any' | 'no' | Date, banned: 'in' | 'out' = 'in'): Promise<(typeof games.$inferSelect)[]> {
-  const notBanned = banned === 'in' ? undefined : notExists(db.select({ id: bans.id }).from(bans).where(and(eq(bans.eventId, eventId), eq(bans.gameId, games.id))))
+export function poolGames(db: Db, eventId: string, hostId: string, archived: 'any' | 'no' | Date): Promise<(typeof games.$inferSelect)[]> {
+  return poolGamesWhere(db, eventId, hostId, archived)
+}
+
+/**
+ * The games of `poolGames` without the games a Party banned in the Event (#666, `bannedIn`): the pool the rules count from (`readPool`, the ids),
+ * which a ban took the game out of for good.
+ */
+export function unbannedPoolGames(db: Db, eventId: string, hostId: string, archived: 'any' | 'no' | Date): Promise<(typeof games.$inferSelect)[]> {
+  return poolGamesWhere(db, eventId, hostId, archived, not(bannedIn(db, eventId)))
+}
+
+/** The one join behind `poolGames` and `unbannedPoolGames`. */
+async function poolGamesWhere(db: Db, eventId: string, hostId: string, archived: 'any' | 'no' | Date, extra?: SQL): Promise<(typeof games.$inferSelect)[]> {
   const rows = await db
     .select({ game: games })
     .from(eventPoolGames)
     .innerJoin(games, eq(eventPoolGames.gameId, games.id))
-    .where(and(eq(eventPoolGames.eventId, eventId), ownedBy(hostId), archivedFilter(archived), notBanned))
+    .where(and(eq(eventPoolGames.eventId, eventId), ownedBy(hostId), archivedFilter(archived), extra))
     .orderBy(asc(sql`lower(${games.name})`), asc(games.id))
   return rows.map(row => row.game)
 }

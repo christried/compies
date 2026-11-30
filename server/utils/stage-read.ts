@@ -2,7 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { games } from '../db/schema'
 import { WHEEL_UNKNOWN } from '../domain/wheel'
 import { drawGameKnown, windowEnded } from '../../shared/draw-timeline'
-import { bansToCome, comingRound } from '../../shared/catchup'
+import { bansToCome, comingGameNumber, comingRound } from '../../shared/catchup'
 import { isOpen, poolWarning, roundsStarted, waitsForRespin, type PoolWarning } from '../../shared/rounds'
 import { runningOf } from '../../shared/session-state'
 import type { EventView } from '../../shared/event'
@@ -10,7 +10,7 @@ import type { BanView, BonusVetoView, FinishedWheelView, PickView, ResultView, R
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
 import { pointsForPlace } from '../../shared/results'
-import { eventHasWheel, eventKnowsVetoes } from '../../shared/settings'
+import { eventHasWheel, eventKnowsVetoes, isLosersPick } from '../../shared/settings'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
 import {
@@ -89,14 +89,15 @@ export type StageFields = UnionToIntersection<Awaited<ReturnType<(typeof stageSe
  * come from the pool), and the Bonus Vetoes with them in a Selection mode that knows Vetoes (#816: the Lucky Wheel and Host pick); the same for a
  * Member of such an Event with a Running Session. A Member of a finished Event whose wheel was uncovered reads the Game pool for its wheel
  * (finishedWheelSection, #1031). The bans come with them in an Event that plays with Loser's Advantage (#666): the ban turn every Member reads in a
- * running Session, and the Host's pool warning. Loser's Pick (#665) needs nothing more: it knows Vetoes, so its Members read the Game pool, which
- * its turn runs on.
+ * running Session, and the Host's pool warning. The Host reads them in every Event: a banned game stays gone after the option is switched off
+ * (decision 11), so the picker of the next game must not offer it (`setGame.banned`). Loser's Pick (#665) needs nothing more: it knows Vetoes, so
+ * its Members read the Game pool, which its turn runs on.
  */
 export function stageParts(state: ReadState, viewer: Viewer): StatePart[] {
   const { knows, onStage } = vetoStageOf(state)
   if (!viewer.isHost && !onStage) return finishedWheelShown(state) ? ['pool'] : []
   const parts: StatePart[] = knows ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
-  return state.settings?.loserAdvantage ? [...parts, 'bans'] : parts
+  return state.settings?.loserAdvantage || viewer.isHost ? [...parts, 'bans'] : parts
 }
 
 /** Whether the Event's Selection mode knows Vetoes (#816), and whether they are on the stage: it knows them and a Session runs. */
@@ -179,25 +180,25 @@ export async function bansSection({ db, state, viewer }: StageContext): Promise<
  * and their cards the pool's (poolsSection; the Pool preview is fixed to on).
  */
 export async function picksSection({ state, viewer }: StageContext): Promise<Pick<EventView, 'picks'>> {
-  if (state.settings?.selectionMode !== 'losers_pick' || runningOf(state.sessions) === undefined) return { picks: null }
+  if (!isLosersPick(state.settings) || runningOf(state.sessions) === undefined) return { picks: null }
   if (!hasParts(state, ['pool'])) return lacking('the Game pool')
   const turn = pickTurnOf(state)
   const waiting = state.rounds.find(({ round }) => waitsForRespin(round, state.draws))
   const viewerTeam = partyOf(state, viewer.id)
   const picks: PickView = {
     forRound: turn.forRound,
-    // The number the game will be shown with: every game drawn so far has its Result while a turn is open.
-    number: state.results.length + 1,
+    number: comingGameNumber(state.results.length),
     closed: turn.closed,
     trailing: turn.trailing,
     picker: turn.picker,
-    vetoed: waiting ? state.draws.filter(draw => draw.roundId === waiting.round.id).length : 0,
+    // The Party's own picks for this Round that a Veto took: a vetoed set or spin of the Round is no pick of theirs.
+    vetoed: waiting ? state.draws.filter(draw => draw.roundId === waiting.round.id && draw.kind === 'pick').length : 0,
     own: viewerTeam === null ? null : { team: viewerTeam, rejection: pickReason(state, viewer.id) },
   }
   return { picks }
 }
 
-/** The games banned in the Event (#1063): the bans part is read for the Host of an Event with Loser's Advantage (stageParts), and none is read without the option. */
+/** The games banned in the Event (#1063, decisions 11 and 26), with Loser's Advantage on or switched off since: the Host reads the bans in every Event (stageParts). */
 function bannedOf(state: ReadState): string[] {
   if (!hasParts(state, ['bans'])) return []
   return state.bans.flatMap(ban => (ban.gameId === null ? [] : [ban.gameId]))

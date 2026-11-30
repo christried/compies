@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoserBanPanel from '~/components/rounds/LoserBanPanel.vue'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import type { BanView } from '~~/shared/stage'
+import { GAME_NAME_MAX } from '~~/shared/game'
 import { useHostDock } from '~/composables/event/useHostDock'
 import { MARK_CHIP_CLASS } from '~/utils/rounds/catchup-motion'
 import { memberView, restoreScreen, stubScreen } from './event-page'
@@ -315,7 +316,41 @@ describe('LoserBanPanel in free-for-all', () => {
   })
 })
 
+// A Deleted User keeps their Seat with an empty name (#915): every place that names a person shows „Gelöschtes Konto“ (shownPerson).
+describe('LoserBanPanel with a Deleted User', () => {
+  const gone = (member: MemberView): MemberView => ({ ...member, name: '', image: null, deleted: true })
+  const withGone = (...ids: string[]) => members.map(member => (ids.includes(member.id) ? gone(member) : member))
+
+  it('names a Deleted User of the Party that thinks as „Gelöschtes Konto“', async () => {
+    const page = await show(turn([open(3)], 2), { members: withGone('u-ronja') })
+
+    expect(text(page)).toContain('Mats und Gelöschtes Konto überlegen')
+  })
+
+  it('does so in the row of each Party that trails together', async () => {
+    const page = await show(turn([open(2), open(3)], null), { members: withGone('u-ronja') })
+
+    expect(page.get('[data-party="3"]').text()).toContain('Mats und Gelöschtes Konto überlegen')
+  })
+
+  it('names a deleted Host who spins next as „Gelöschtes Konto“', async () => {
+    const page = await show(turn([open(3)], 2), { members: withGone(SANNE) })
+
+    expect(text(page)).toContain('Danach dreht Gelöschtes Konto.')
+  })
+})
+
 describe('LoserBanPanel at the wheel’s edges', () => {
+  it('keeps a game name of GAME_NAME_MAX characters whole on its chip, inside the chip', async () => {
+    const long = 'W'.repeat(GAME_NAME_MAX)
+    const page = await show(turn([open(3)], 3), { slices: [{ id: 'g1', name: long }, ...SLICES.slice(1)] })
+
+    const chip = chips(page)[0]!
+    expect(chip.text()).toContain(long)
+    expect(chip.classes()).toContain('min-w-0')
+    expect(chip.get('span.flex-1').classes()).toEqual(expect.arrayContaining(['min-w-0', '[overflow-wrap:break-word]']))
+  })
+
   it('offers the one game a wheel of two has besides the one that must stay, as two chips', async () => {
     const page = await show(turn([open(3)], 3), { slices: SLICES.slice(0, 2) })
 

@@ -127,14 +127,16 @@ export interface VetoChange {
  * right before the change the entry records, so old entries read as they were (ADR 0016). It sits beside the other params, never
  * inside them (`publicParams` rebuilds a Veto's `vetoes`). Optional only because a row written before 0.12, or by the previous
  * deployment during the switch-over, lacks it: the client then resolves the name as the kind did before. `partyPlayers` (#1057) sits beside it in an
- * entry of a free-for-all Event, for the same positions (`NamedParties`).
+ * entry of a free-for-all Event, for the same positions. Both are `NamedParties`; an entry about one Party is `OneParty`.
  */
-/** What an entry of a free-for-all Event stores beside its Team names: the Players of the Parties it names. */
-interface NamedParties { partyPlayers?: PartyPlayers }
+/** What an entry that names Parties stores beside its params: their Team names (#440) and, in a free-for-all Event, their Players (#1057). */
+interface NamedParties { teamNames?: TeamNames, partyPlayers?: PartyPlayers }
+/** The params of an entry about one Party (`team`, its position) and nothing else, with its names. */
+type OneParty = { team: number } & NamedParties
 
 export type ActivityParams = CheckedParams<{
   member_joined: Record<string, never>
-  member_moved: { userId: string, from: Place, to: Place, teamNames?: TeamNames } & NamedParties
+  member_moved: { userId: string, from: Place, to: Place } & NamedParties
   date_set: { sessionId: string, number: number | null, startsAt: IsoInstant }
   date_rescheduled: { sessionId: string, number: number | null, from: IsoInstant, to: IsoInstant }
   date_reopened: { sessionId: string, number: number | null, previousStartsAt: IsoInstant }
@@ -142,38 +144,38 @@ export type ActivityParams = CheckedParams<{
   session_removed: { sessionId: string, number: number | null, startsAt: IsoInstant | null }
   session_started: { sessionId: string, number: number | null }
   session_ended: { sessionId: string, number: number | null }
-  team_name_reset: { team: number, teamNames?: TeamNames } & NamedParties
+  team_name_reset: OneParty
   game_count_changed: { from: number, to: number }
   team_size_changed: { from: number, to: number }
   game_drawn: { roundId: string, drawId: string, gameId: string }
-  vetoes_revealed: { roundId: string, drawId: string, gameId: string, vetoes: { team: number }[], teamNames?: TeamNames } & NamedParties
+  vetoes_revealed: { roundId: string, drawId: string, gameId: string, vetoes: { team: number }[] } & NamedParties
   game_set: { roundId: string, gameId: string }
   game_put_back: { roundId: string, gameId: string }
-  bonus_veto_granted: { team: number, teamNames?: TeamNames } & NamedParties
+  bonus_veto_granted: OneParty
   coin_tossed: { side: 'heads' | 'tails' }
   // 0.8 (#273): a Result names its Round's number and game; `first` is the team positions on Place 1, ascending (the sentence's winners).
-  result_entered: { roundId: string, number: number, gameId: string, first: number[], teamNames?: TeamNames } & NamedParties
+  result_entered: { roundId: string, number: number, gameId: string, first: number[] } & NamedParties
   result_corrected: { roundId: string, number: number, gameId: string }
-  event_finished: { winners: number[], teamNames?: TeamNames } & NamedParties
+  event_finished: { winners: number[] } & NamedParties
   // 0.22 (#697): the Host removed a Member; `userId` is the removed User. No `teamNames`: the sentence names no team.
   member_removed: { userId: string }
   // 0.28 (#1051): the Host changed the Vetoes after the first start. `handicap`: whether a Handicap is on after the save; `parties`: each Party whose
   // number changed, with its number now, ascending by team (empty when only the Handicap's switch changed). The sentence names the Party only when
   // exactly one changed, so `teamNames` holds that one or none.
-  vetoes_changed: VetoChange & { teamNames?: TeamNames } & NamedParties
+  vetoes_changed: VetoChange & NamedParties
   // 0.30 (#666, spec #1060): Loser's Advantage. None of the three names a Player (story 37): the entry has no actor, and in free-for-all the Party is
   // named through `partyPlayers`, as any Party is. `ban_turn`: a ban opened for a Trailing Party, written once per Party and Round. `game_banned`: the
   // Party banned the game. `ban_passed`: the Party passed („Kein Ban“).
-  ban_turn: { team: number, teamNames?: TeamNames } & NamedParties
-  game_banned: { team: number, gameId: string, teamNames?: TeamNames } & NamedParties
-  ban_passed: { team: number, teamNames?: TeamNames } & NamedParties
+  ban_turn: OneParty
+  game_banned: { gameId: string } & OneParty
+  ban_passed: OneParty
   // 0.30 (#665): Loser's Pick. The types are in the enum with the ban's (one Activity enum migration per Release). None names a Player (story 37):
   // no actor. `number` is the number the coming Round's game will be shown with („Spiel 3“). `pick_turn`: the one Trailing Party picks, written
   // once per Party and Round (not again when its pick was vetoed and it picks anew). `game_picked`: its pick, a Draw that stops at its commit, so
   // the game is named at once. `wheel_decides`: several Parties trail together, so the Lucky Wheel decides; it names no Party, and it is not
   // written for the first game or while every Party is level.
-  pick_turn: { team: number, number: number, teamNames?: TeamNames } & NamedParties
-  game_picked: { roundId: string, drawId: string, gameId: string, team: number, teamNames?: TeamNames } & NamedParties
+  pick_turn: { number: number } & OneParty
+  game_picked: { roundId: string, drawId: string, gameId: string } & OneParty
   wheel_decides: { number: number }
 }>
 

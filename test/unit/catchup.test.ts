@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { banGameRejection, banRejection, banTurn, bansToCome, comingRound, hostSpinRejection, newRoundRejection, pickGameRejection, pickRejection, pickTurn, turnRejection, type BanFacts, type BanTurnInput, type PickTurnInput } from '../../shared/catchup'
+import { banGameRejection, banRejection, banTurn, bansToCome, comingGameNumber, comingRound, hostSpinRejection, newRoundRejection, pickGameRejection, pickRejection, pickTurn, turnRejection, type BanFacts, type BanTurnInput, type PickTurnInput } from '../../shared/catchup'
 import { trailingTeams } from '../../shared/finish'
 import { standingsOf } from '../../shared/results'
 import type { DrawFacts, RoundFacts } from '../../shared/rounds'
@@ -29,6 +29,13 @@ function input(fields: Partial<BanTurnInput> & Partial<BanTurnInput['round']> = 
     round: { settings: { teamCount: 3, gameCount: 5, selectionMode: 'lucky_wheel' }, sessions, seats: { 1: 1, 2: 1, 3: 1 }, rounds: played, draws: playedDraws, left: wheel, ...roundFields },
   }
 }
+
+describe('the number the coming game is shown with', () => {
+  it('is the Results so far plus one: every game drawn before has its Result while a turn is open', () => {
+    expect(comingGameNumber(0)).toBe(1)
+    expect(comingGameNumber(3)).toBe(4)
+  })
+})
 
 describe('the Round a ban is for', () => {
   it('is the Round drawn next, counted over every Round the Event began', () => {

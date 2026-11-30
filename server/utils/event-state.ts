@@ -28,7 +28,7 @@ import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shar
 import type { CoinRow } from './coin'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
-import { poolGames } from './library'
+import { unbannedPoolGames } from './library'
 import type { DrawRow, RoundRow } from './rounds'
 import { eventSessions, type SessionRow } from './sessions'
 import type { VetoRow } from './vetoes'
@@ -274,7 +274,7 @@ async function readBonusTeams(db: Db, eventId: string): Promise<number[]> {
  * when Loser's Advantage is switched off later, and no Round put back brings it in again.
  */
 async function readPool(db: Db, eventRow: Pick<EventRow, 'id' | 'hostId' | 'phase' | 'finishedAt'>): Promise<string[]> {
-  const found = await poolGames(db, eventRow.id, eventRow.hostId, beforeFinish(eventRow.phase) ? 'no' : (eventRow.finishedAt ?? 'any'), 'out')
+  const found = await unbannedPoolGames(db, eventRow.id, eventRow.hostId, beforeFinish(eventRow.phase) ? 'no' : (eventRow.finishedAt ?? 'any'))
   return found.map(row => row.id)
 }
 
