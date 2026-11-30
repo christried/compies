@@ -122,6 +122,15 @@ describe('the Selection mode step', () => {
   // the options it does not have, each locked with its reason; „Pool vorher zeigen“ is on and locked.
   describe('Pick & Ban', () => {
     const turnStepper = (page: Page) => page.findAll('[role="spinbutton"]').find(stepper => stepper.attributes('aria-label') === 'Zeit pro Zug')
+    const options = (page: Page) => page.get('[role="group"][aria-label="Pick & Ban"]')
+    /** An option card of the box, by its title. */
+    const row = (page: Page, title: string) => options(page).findAll('.grid > div').find(card => card.get('b').text() === title)!
+    /** The switch of an option card, named by the card's title. */
+    const rowSwitch = (page: Page, title: string) => {
+      const sw = row(page, title).get('[role="switch"]')
+      expect(page.get(`[id="${sw.attributes('aria-labelledby')}"]`).text()).toBe(title)
+      return sw
+    }
 
     /** Sets the number of teams on the Format step (from 2), then stands on the Selection mode step and chooses Pick & Ban. */
     async function toPickBan(page: Page, teams = 2) {
@@ -147,7 +156,9 @@ describe('the Selection mode step', () => {
 
       expect(turnStepper(page)!.attributes('aria-valuenow')).toBe('60')
       expect(turnStepper(page)!.attributes('aria-valuetext')).toBe('60 s')
-      expect(page.text()).toContain('So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.')
+      expect(row(page, 'Zeit pro Zug').text()).toContain('So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.')
+      expect(row(page, 'Zeit pro Zug').text()).toContain('15 bis 180 s')
+      expect(row(page, 'Zeit pro Zug').attributes('aria-disabled')).toBeUndefined()
 
       await click(page, 'Zeit pro Zug: mehr', 1)
       expect(turnStepper(page)!.attributes('aria-valuenow')).toBe('75')
@@ -173,12 +184,15 @@ describe('the Selection mode step', () => {
         'Loser’s Advantage': 'Gibt es bei Pick & Ban nicht: Es gehört zum Glücksrad.',
       }
       for (const [label, reason] of Object.entries(off)) {
-        const sw = switchOf(page, label)!
+        const sw = rowSwitch(page, label)
         expect(sw.attributes('aria-checked'), label).toBe('false')
         expect(sw.attributes('aria-disabled'), label).toBe('true')
-        expect(sw.text(), label).toContain(reason)
+        expect(page.get(`[id="${sw.attributes('aria-describedby')}"]`).text(), label).toBe(reason)
+        expect(row(page, label).attributes('aria-disabled'), label).toBe('true')
+        // The lock sits before the reason, inside what describes the switch.
+        expect(page.get(`[id="${sw.attributes('aria-describedby')}"]`).element.firstElementChild?.querySelector('svg') ?? null, label).not.toBeNull()
         await sw.trigger('click')
-        expect(switchOf(page, label)!.attributes('aria-checked'), label).toBe('false')
+        expect(rowSwitch(page, label).attributes('aria-checked'), label).toBe('false')
       }
     })
 
@@ -186,10 +200,20 @@ describe('the Selection mode step', () => {
       const page = await mountCreate()
       await toPickBan(page)
 
-      expect(previewSwitch(page)!.attributes('aria-checked')).toBe('true')
-      expect(previewSwitch(page)!.attributes('aria-disabled')).toBe('true')
-      expect(previewSwitch(page)!.text()).toContain('Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.')
+      const sw = rowSwitch(page, 'Pool vorher zeigen')
+      expect(sw.attributes('aria-checked')).toBe('true')
+      expect(sw.attributes('aria-disabled')).toBe('true')
+      expect(row(page, 'Pool vorher zeigen').attributes('aria-disabled')).toBe('true')
+      expect(row(page, 'Pool vorher zeigen').text()).toContain('Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.')
       expect(page.text()).not.toContain('Loser’s Pick nicht')
+    })
+
+    it('lays the options out in two columns from md up and one on a phone, in the hand-off’s order', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      expect(options(page).get('.grid').classes()).toEqual(expect.arrayContaining(['grid-cols-1', 'md:grid-cols-2']))
+      expect(options(page).findAll('.grid > div').map(card => card.get('b').text())).toEqual(['Zeit pro Zug', 'Pool vorher zeigen', 'Vetos', 'Handicap', 'Pseudo-Games', 'Loser’s Advantage'])
     })
 
     it('shows the Glücksrad’s options and Vetoes again when the Host switches to it', async () => {

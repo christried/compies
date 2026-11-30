@@ -2,7 +2,7 @@
 import { ChevronDown, ChevronUp, Crown, FerrisWheel, Hand, Info, Lock, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { turnSecondsOf, vetoAllowanceOf, withTurnSeconds, withVetoAllowance, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
-import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheelOptions, isFfa, isLosersPick, isPickBan, poolAlwaysShown, type SelectionMode } from '~~/shared/settings'
+import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, type SelectionMode } from '~~/shared/settings'
 
 // The Selection mode (#145). Every mode is open since Pick & Ban (#1071); a mode the setup does not offer would show as „Bald
 // verfügbar“ on its card (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
@@ -17,8 +17,8 @@ import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SEC
 // Loser's Advantage (#1063, spec #1060 stories 4 and 5) is a switch of the Lucky Wheel right after „Pseudo-Games“; the two lock each other with the
 // reason (a ban needs the games the wheel shows), and neither turns the other off. `locks.drawing` locks it too (LOCKED_WHILE_DRAWN).
 // Pick & Ban (#1071, spec #1066 stories 1 to 6) is open for every number of Parties: an info box with its numbered „So wird gespielt“ behind a disclosure
-// (decision 5), then „Zeit pro Zug“ first in the box, „Pool vorher zeigen“ on and locked, and the options it has not (Vetoes, Handicap, Pseudo-Games,
-// Loser's Advantage) off and locked, each with its reason (25-pick-und-ban decision 10). The turn time can change until the Finish, so no lock
+// (decision 5), then its own options box as the frames G1 and G2 draw it: „Zeit pro Zug“ with its range, „Pool vorher zeigen“ on and locked, and the options
+// it has not (Vetoes, Handicap, Pseudo-Games, Loser's Advantage) off and locked, each with its reason (25-pick-und-ban decision 10). The turn time can change until the Finish, so no lock
 // of the settings editor touches it. The draft keeps the other modes' values meanwhile (`settingsOf` sends none of them).
 const props = defineProps<{ locks?: StepLocks }>()
 const draft = defineModel<EventDraft>({ required: true })
@@ -44,17 +44,17 @@ const vetoMinReason = computed(() => (vetoMin.value > VETO_ALLOWANCE_MIN ? t('se
 
 /** The Lucky Wheel's own options (Pseudo-Games, Loser's Advantage): Loser's Pick spins a wheel too, but without them (#665, #1064). */
 const wheel = computed(() => hasWheelOptions(draft.value.settings.selectionMode))
-/** Loser's Pick fixes „Pool vorher zeigen“ to on (#1064, spec #1060 story 23): the picking Party has to see what it picks. */
+/** Loser's Pick fixes „Pool vorher zeigen“ to on (#1064, spec #1060 story 23): the picking Party has to see what it picks. Pick & Ban too, in its own box. */
 const poolFixed = computed(() => poolAlwaysShown(draft.value.settings.selectionMode))
 const veto = computed(() => vetoAllowanceOf(draft.value))
 const pickBan = computed(() => isPickBan(draft.value.settings))
-const poolFixedHelp = computed(() => t(pickBan.value ? 'setup.mode.poolPreviewFixedPickBan' : 'setup.mode.poolPreviewFixed'))
-/** The options Pick & Ban has not, in the hand-off's order: each a switch that is off and locked, with its reason. */
-const pickBanOff = computed(() => [
-  { label: t('setup.mode.vetoesOff'), reason: t('setup.mode.pickBanOff.vetoes') },
-  { label: t('setup.mode.handicap'), reason: t('setup.mode.pickBanOff.handicap') },
-  { label: t('setup.mode.hideWheel'), reason: t('setup.mode.pickBanOff.hideWheel') },
-  { label: t('setup.mode.loserAdv'), reason: t('setup.mode.pickBanOff.loserAdv') },
+/** Pick & Ban's locked switches, in the hand-off's order: „Pool vorher zeigen“ on, then the options it has not, off; each with its reason. */
+const pickBanFixed = computed(() => [
+  { title: t('setup.mode.poolPreview'), reason: t('setup.mode.poolPreviewFixedPickBan'), on: true },
+  { title: t('setup.mode.vetoesOff'), reason: t('setup.mode.pickBanOff.vetoes'), on: false },
+  { title: t('setup.mode.handicap'), reason: t('setup.mode.pickBanOff.handicap'), on: false },
+  { title: t('setup.mode.hideWheel'), reason: t('setup.mode.pickBanOff.hideWheel'), on: false },
+  { title: t('setup.mode.loserAdv'), reason: t('setup.mode.pickBanOff.loserAdv'), on: false },
 ])
 const howOpen = ref(false)
 const howId = useId()
@@ -133,29 +133,61 @@ function hideWheel(hidden: boolean) {
         />
       </div>
     </div>
-    <!-- One box for every mode: „Zeit pro Zug“ with Pick & Ban only, „Pseudo-Games“ with the Lucky Wheel only, then „Pool vorher zeigen“, then the Vetoes (#1049),
-         or under Pick & Ban the options it has not. A further number row (0.31-8's „Veto-Zeit“) takes the layout of the turn time's. -->
-    <div class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4">
-      <div
-        v-if="pickBan"
-        class="flex flex-wrap items-center gap-3"
-      >
-        <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
-          <b>{{ t('setup.mode.turnTime') }}</b>
-          <span class="text-[12px] text-ink-2">{{ t('setup.mode.turnTimeHelp') }}</span>
-        </div>
-        <NumberStepper
-          :model-value="turnSecondsOf(draft)"
-          :min="TURN_SECONDS_MIN"
-          :max="TURN_SECONDS_MAX"
-          :step="TURN_SECONDS_STEP"
-          :unit="t('setup.mode.turnTimeUnit')"
-          :label="t('setup.mode.turnTime')"
-          :min-reason="t('setup.mode.turnTimeMin')"
-          :max-reason="t('setup.mode.turnTimeMax')"
-          @update:model-value="draft = withTurnSeconds(draft, $event)"
-        />
+    <!-- Pick & Ban's options (25-pick-und-ban § ModeStep, frames G1 and G2): a group headed by the mode, its options as cards (ModeOptionRow), 2 columns from md
+         up and 1 on a phone. „Zeit pro Zug“ with its range, „Pool vorher zeigen“ on and locked, then the options the mode has not, off and locked, each
+         with its reason. A further number row takes the turn time's card. -->
+    <div
+      v-if="pickBan"
+      role="group"
+      :aria-label="t('setup.mode.pickBan.name')"
+      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+    >
+      <b
+        aria-hidden="true"
+        class="text-[13px] font-extrabold tracking-[.08em] text-ink-2 uppercase"
+      >{{ t('setup.mode.pickBan.name') }}</b>
+      <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        <ModeOptionRow
+          :title="t('setup.mode.turnTime')"
+          :help="t('setup.mode.turnTimeHelp')"
+        >
+          <div class="flex flex-none flex-col items-end gap-1">
+            <NumberStepper
+              :model-value="turnSecondsOf(draft)"
+              :min="TURN_SECONDS_MIN"
+              :max="TURN_SECONDS_MAX"
+              :step="TURN_SECONDS_STEP"
+              :unit="t('setup.mode.turnTimeUnit')"
+              :label="t('setup.mode.turnTime')"
+              :min-reason="t('setup.mode.turnTimeMin')"
+              :max-reason="t('setup.mode.turnTimeMax')"
+              @update:model-value="draft = withTurnSeconds(draft, $event)"
+            />
+            <span class="text-[12px] font-bold text-ink-2">{{ t('setup.mode.turnTimeRange', { min: TURN_SECONDS_MIN, max: TURN_SECONDS_MAX }) }}</span>
+          </div>
+        </ModeOptionRow>
+        <ModeOptionRow
+          v-for="option in pickBanFixed"
+          :key="option.title"
+          v-slot="{ labelId, helpId }"
+          :title="option.title"
+          :help="option.reason"
+          locked
+        >
+          <ToggleSwitch
+            :model-value="option.on"
+            :labelledby="labelId"
+            :describedby="helpId"
+            disabled
+          />
+        </ModeOptionRow>
       </div>
+    </div>
+    <!-- One box for the other modes: „Pseudo-Games“ and Loser's Advantage with the Lucky Wheel only, then „Pool vorher zeigen“, then the Vetoes (#1049). -->
+    <div
+      v-else
+      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+    >
       <ToggleSwitch
         v-if="wheel"
         :model-value="draft.hiddenWheel"
@@ -175,19 +207,19 @@ function hideWheel(hidden: boolean) {
       <ToggleSwitch
         v-model="poolPreview"
         :label="t('setup.mode.poolPreview')"
-        :help="poolFixed ? poolFixedHelp : hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
+        :help="poolFixed ? t('setup.mode.poolPreviewFixed') : hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
         :disabled="hiddenWheel || poolFixed"
       />
       <!-- Loser's Pick (#1064): no „Pseudo-Games“, and the line says why; the wheel that decides a tie spins over the open pool. -->
       <p
-        v-if="isLosersPick(draft.settings)"
+        v-if="poolFixed"
         class="m-0 text-[13px] font-semibold text-pretty text-ink-2"
       >
         {{ t('setup.mode.loserPickNote') }}
       </p>
       <!-- The one field while the Handicap is off; on, HandicapField shows a number per team instead (#1050). -->
       <div
-        v-if="!pickBan && draft.settings.handicap === null"
+        v-if="draft.settings.handicap === null"
         class="flex flex-wrap items-center gap-3"
       >
         <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
@@ -206,20 +238,9 @@ function hideWheel(hidden: boolean) {
         />
       </div>
       <HandicapField
-        v-if="!pickBan"
         v-model="draft"
         :locks="locks"
       />
-      <template v-if="pickBan">
-        <ToggleSwitch
-          v-for="option in pickBanOff"
-          :key="option.label"
-          :model-value="false"
-          :label="option.label"
-          :help="option.reason"
-          disabled
-        />
-      </template>
     </div>
   </div>
 </template>

@@ -418,6 +418,7 @@
       "poolPreviewFixedPickBan": "Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.",
       "turnTime": "Zeit pro Zug",
       "turnTimeUnit": "s",
+      "turnTimeRange": "{min} bis {max} s",
       "turnTimeHelp": "So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.",
       "turnTimeMin": "Mindestens 15 Sekunden.",
       "turnTimeMax": "Höchstens 180 Sekunden.",
