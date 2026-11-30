@@ -4,7 +4,6 @@ import {
   GAME_COUNT_DEFAULT,
   LOCKED_WHEN_RUNNING,
   LOCKED_WHILE_DRAWN,
-  AVAILABLE_SELECTION_MODES,
   TEAM_COUNT_MAX,
   TEAM_COUNT_MIN,
   changedKeys,
@@ -1369,7 +1368,6 @@ describe('Loser\'s Pick (#665)', () => {
   describe('the mode', () => {
     it('is a Selection mode the rules accept', () => {
       expect(parsed(pick())).toMatchObject({ selectionMode: 'losers_pick', hiddenWheel: false, loserAdvantage: false, poolPreview: true })
-      expect(AVAILABLE_SELECTION_MODES).toContain('losers_pick')
     })
 
     it('spins a wheel, without the Lucky Wheel\'s options', () => {
@@ -1468,10 +1466,6 @@ describe('Pick & Ban (#664)', () => {
       expect(parsed(pickBan({ teamCount: 8, teamSize: 3, pointsTable: { preset: 'linear', values: linearPoints(8) } }))).toMatchObject({ format: 'teams', teamCount: 8, selectionMode: 'pick_ban' })
       expect(parsed(pickBan(ffa(2)))).toMatchObject({ format: 'ffa', teamCount: 2, selectionMode: 'pick_ban', vetoAllowance: null })
       expect(parsed(pickBan(ffa(8)))).toMatchObject({ format: 'ffa', teamCount: 8, selectionMode: 'pick_ban', vetoAllowance: null })
-    })
-
-    it('is offered in the setup since its screens came (#1071)', () => {
-      expect(AVAILABLE_SELECTION_MODES).toContain('pick_ban')
     })
 
     it('spins no wheel and knows no Vetoes', () => {

@@ -2539,7 +2539,6 @@
     "tooManyPlayers": "Höchstens 24 Leute in Teams.",
     "gameCountRange": "Spiele: zwischen 1 und 30.",
     "pointsInvalid": "Die Punktetabelle passt nicht zur Anzahl der Teams.",
-    "modeUnavailable": "Diesen Auswahlmodus gibt es noch nicht.",
     "vetoAllowanceRange": "Vetos: zwischen 0 und 9.",
     "turnTimeRange": "Zeit pro Zug: 15 bis 180 Sekunden, in Schritten von 15.",
     "vetoTimeRange": "Veto-Zeit: 15 bis 180 Sekunden, in Schritten von 15.",
