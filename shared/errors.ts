@@ -99,6 +99,8 @@ export const API_ERROR_STATUS = {
   wheel_options_without_wheel: 400,
   /** Pool preview on together with a Hidden wheel: under a Hidden wheel nobody sees the pool (#225). */
   pool_preview_hidden_wheel: 400,
+  /** Loser's Advantage together with a Hidden wheel: under a Hidden wheel nobody could see what is banned (#666). */
+  loser_advantage_hidden_wheel: 400,
   /** The Event is running: Format, team count, points table and Selection mode no longer change (#147). */
   setting_locked: 409,
   /** A Team size below the number of Players in the fullest team (#147). */
@@ -165,6 +167,36 @@ export const API_ERROR_STATUS = {
   locked_while_drawn: 409,
   /** The game has a draw in a Round that was not put back: it was drawn, set or vetoed already, and cannot be set again (review 0.7, F14). */
   game_already_drawn: 409,
+  /** The game was banned in this Event (GLOSSARY: Ban): it is out of the Game pool for good, and the Host cannot set it either (#666). */
+  game_banned: 409,
+  /** The Event does not play with Loser's Advantage, so there is nothing to ban (#666). */
+  no_loser_advantage: 409,
+  /** A Round waits for a respin: the repeated spin goes into it, and a catch-up turn belongs to a Round that has not begun (#666). */
+  respin_waiting: 409,
+  /** A drawn game awaits its Result: no ban and no pick is open until it is in, since the Result decides who trails (0.30, #665). */
+  result_awaited: 409,
+  /** The ban is for a Party that does not trail (#666). */
+  not_trailing: 409,
+  /** The Party has banned or passed for the coming Round already: the first Player to confirm decided for it (#666). */
+  ban_already_made: 409,
+  /** The game to ban is not on the wheel: it was drawn, vetoed, banned before or never in the Game pool (#666). */
+  game_not_on_wheel: 409,
+  /** The ban would take the last game off the wheel (#666). */
+  ban_empties_wheel: 409,
+  /** The Event does not play Loser's Pick, so there is no game to pick (#665). */
+  no_losers_pick: 409,
+  /** Loser's Pick: the Lucky Wheel decides this game, since no Party trails or several do (#665). */
+  wheel_decides: 409,
+  /** Loser's Pick: another Party trails and picks this game (#665). */
+  not_picking: 409,
+  /** The game to pick is not left in the Game pool: it was played, vetoed or drawn, or never in the pool (#665). */
+  game_not_in_pool: 409,
+  /** Loser's Pick: the spin is refused while exactly one Party trails, because that Party picks the game (#665). */
+  party_picks: 409,
+  /** The Veto is on the Party's own pick: every other Party may cast one (#665). */
+  own_pick: 409,
+  /** Loser's Pick has the Pool preview fixed to on: the picking Party has to see the Game pool (#665). */
+  pool_preview_fixed: 400,
   /** The Selection mode has no wheel to spin (#229). */
   no_wheel: 409,
   /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816). Both built modes know them: no Event the rules accept meets it. */

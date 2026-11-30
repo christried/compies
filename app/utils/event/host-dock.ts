@@ -1,7 +1,8 @@
-import { eventHasWheel } from '~~/shared/settings'
+import { eventHasWheel, isLosersPick } from '~~/shared/settings'
 import { coinRejection, type CoinRejection } from '~~/shared/coin'
 import { ceremonyRejection, type CeremonyRejection } from '~~/shared/ceremony'
-import type { SetRejection, SpinRejection } from '~~/shared/rounds'
+import type { HostSpinRejection } from '~~/shared/catchup'
+import type { SetRejection } from '~~/shared/rounds'
 import type { LastGameRejection } from '~~/shared/finish'
 import type { StartRejection } from '~~/shared/session-state'
 import type { EventView } from '~~/shared/event'
@@ -13,9 +14,11 @@ import { pageFacts, type PageFacts } from './event-page'
 // place is not shared, „Event abschließen“ is the primary in every state that plays (#277); with a Tie the primary is „Unentschieden“
 // and „Letztes Spiel“ sits next to it (#278), and a finished Event has „Siegerehrung starten“ (#309), „Rad aufdecken“ while the uncover is open (#1028) and „Einladen“. In a running Session „Nächstes Spiel setzen“ is the
 // primary of Host pick; in the Lucky Wheel „Rad drehen“ is (#229), disabled with its reason, and „Nächstes Spiel setzen“ waits in „Mehr“.
+// Under Loser's Pick (#1064) the set never leaves the pill: it is the primary while a Party picks and sits beside the spin otherwise. Under Loser's
+// Advantage (#1063) it sits beside the spin once every Trailing Party has banned or passed.
 // The end is decided once, as `closing` (#285): the kinds that play take its primary over their own, and dockLayout lays it out on top of their layout.
 
-export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & { event: Pick<EventView['event'], 'phase'> }
+export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & Partial<Pick<EventView, 'bans'>> & { event: Pick<EventView['event'], 'phase'> }
 
 export interface HostDockState {
   /** The page's `kind`: `setup`, `poll`, `teams`, `running`, `between`, `done` or `finished`. */
@@ -32,8 +35,19 @@ export interface HostDockState {
   startRejection: StartRejection | null
   /** Why the next game cannot be set now, or null when it can (or when no Session runs). */
   setRejection: SetRejection | null
-  /** Why the wheel cannot be spun now, or null when it can (or when the Event has no wheel). */
-  spinRejection: SpinRejection | null
+  /** Why the wheel cannot be spun now, or null when it can (or when the Event has no wheel). Under Loser's Pick also that the Trailing Party picks (#665). */
+  spinRejection: HostSpinRejection | null
+  /**
+   * The Trailing Parties that may still ban before the spin (#1063, Loser's Advantage, decision 8): the spin waits with their names as its reason and
+   * „Ohne Ban drehen“ sits beside it. Empty when nobody bans, and while the spin rule refuses anyway; the server never refuses the spin for an open ban.
+   */
+  banWaiting: number[]
+  /**
+   * „Nächstes Spiel setzen“ stays in the dock beside the spin (24-aufholjagd § HostDock): under Loser's Pick (#1064, C7) throughout, as the Host moves the
+   * evening on while the wheel decides or a Veto window runs (while a Party picks, the set is the primary instead: the spin is refused then, `party_picks`);
+   * under Loser's Advantage (#1063, row „Banned / passed“) once every Trailing Party of an open turn has banned or passed.
+   */
+  setBesideSpin: boolean
   /** Why the last game cannot be added now (#278), or null when it can (or when no Tie stands: then nothing offers it). */
   lastGameRejection: LastGameRejection | null
   /**
@@ -70,19 +84,27 @@ export function hostDockState(input: DockInput): HostDockState {
 
 /** The state of the page's kind as if nothing closed the Event: the Sessions and the Host's start rule decide it. */
 function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'earlyFinish' | 'uncover'> {
-  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
+  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, banWaiting: [], setBesideSpin: false, lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
   switch (page.kind) {
     case 'setup': return { ...base, primary: 'setup' }
     case 'poll': return { ...base, primary: 'setDate' }
     case 'finished': return { ...base, primary: 'ceremony' }
     case 'running': {
       const wheel = eventHasWheel(input.settings)
+      const spinRejection = wheel ? input.setGame?.spinRejection ?? null : null
+      // Loser's Pick (#1064): while the one Trailing Party picks, the Host's way on is the set, so it takes the primary from the refused spin.
+      const partyPicks = spinRejection === 'party_picks'
+      const banParties = input.bans?.closed === null ? input.bans.parties : []
+      // Loser's Advantage (#1063): every Trailing Party of the open turn has banned or passed.
+      const bansDecided = banParties.length > 0 && banParties.every(party => party.state !== 'open')
       return {
         ...base,
-        primary: wheel ? 'spin' : 'setGame',
+        primary: wheel && !partyPicks ? 'spin' : 'setGame',
+        setBesideSpin: isLosersPick(input.settings) || bansDecided,
         number: page.running.number,
         setRejection: input.setGame?.rejection ?? null,
-        spinRejection: wheel ? input.setGame?.spinRejection ?? null : null,
+        spinRejection,
+        banWaiting: wheel && spinRejection === null ? banParties.filter(party => party.state === 'open').map(party => party.team) : [],
       }
     }
     case 'done': return { ...base, primary: null }
@@ -96,7 +118,7 @@ function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'early
 }
 
 /** The actions the dock can hold, by key. */
-export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
+export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'spinNoBan' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
 
 /**
  * Which actions the dock holds per state, in named parts (review 1.4 A4, #228): the `primary` action(s), the `secondary` ones
@@ -150,7 +172,12 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
     switch (primary) {
       case 'start': return { primary: ['start'], secondary: [...dates, 'invite'], more: [...slots, ...bonus, 'settings'] }
       case 'setGame': return { primary: ['setGame'], secondary: ['end', 'invite'], more: [...dates, ...slots, ...game, 'settings'] }
-      case 'spin': return { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
+      // While a Party may still ban (#1063, 24-aufholjagd § HostDock C1): „Ohne Ban drehen“ beside the spin that waits, Einladen in Mehr after the set.
+      case 'spin':
+        if (state.banWaiting.length > 0) return { primary: ['spin'], secondary: ['spinNoBan', 'end'], more: ['setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
+        // Loser's Pick (#1064, C7), and every ban made or passed (#1063, „Banned / passed“): the set beside the spin, Einladen in Mehr, so the pill keeps three.
+        if (state.setBesideSpin) return { primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', ...dates, ...slots, ...game, 'settings'] }
+        return { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
       case 'setDate': return { primary: dates, secondary: ['invite'], more: [...slots, ...bonus, 'settings'] }
       default: return { primary: [], secondary: ['invite'], more: [...bonus, 'settings'] }
     }

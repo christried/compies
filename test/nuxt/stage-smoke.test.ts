@@ -34,7 +34,7 @@ function wheel(spin: { startedAgo: number, stopsIn: number } | null, vetoEndedAg
       left: [],
       own: null,
       revealed: null,
-      draw: { drawId: 'd1', kind: 'spin', stopAt: ago(60_000), vetoEndsAt: vetoEndedAgo === null || vetoEndedAgo === 'later' ? null : ago(vetoEndedAgo), game: null },
+      draw: { drawId: 'd1', kind: 'spin', team: null, stopAt: ago(60_000), vetoEndsAt: vetoEndedAgo === null || vetoEndedAgo === 'later' ? null : ago(vetoEndedAgo), game: null },
     },
   }
 }

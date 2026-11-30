@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Lock, Volume2 } from '@lucide/vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
-import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, type StageCounted } from '~/utils/event/event-stage'
+import { catchupPills } from '~/utils/standings/catchup-pills'
+import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, stageRoomClass, type StageCounted } from '~/utils/event/event-stage'
+import { catchupBarDue } from '~/utils/rounds/catchup-acting'
 import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import type { StandingsNews } from '~/utils/standings/standings-news'
@@ -202,6 +204,9 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           v-else-if="block === 'wheel'"
           :view="view"
           :server-now="serverNow"
+          :ban="actions.ban"
+          :pass="actions.passBan"
+          :pick="actions.pick"
         />
 
         <EventRounds
@@ -225,6 +230,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :teams="view.teams"
           :news="news"
           :hold="standingsHeld"
+          :catchup="catchupPills(view)"
         />
 
         <!-- The history of the finished stage is read-only for everyone: no `corrections` (#275), not even for the Host (#277). -->
@@ -332,12 +338,12 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         </div>
       </div>
     </TransitionGroup>
-    <!-- The room under the last block (the Host's dock, the Veto bar F4) is an element of its own, not the group's padding: a change of padding on an ancestor of the anchor
+    <!-- The room under the last block (the Host's dock, the Veto bar F4, a phone's catch-up action bar) is an element of its own, not the group's padding: a change of padding on an ancestor of the anchor
          makes Chrome drop its scroll anchoring for that render, and the Veto bar comes in the render that changes the Wheel above the Game board (#541). -->
     <div
       data-stage-room
       aria-hidden="true"
-      :class="vetoBarShown ? 'h-[230px] md:h-[190px]' : [view.event.isHost ? 'h-[92px]' : 'h-7', 'md:h-10']"
+      :class="stageRoomClass({ vetoBar: vetoBarShown, actionBar: catchupBarDue(view), host: view.event.isHost })"
     />
   </div>
 </template>

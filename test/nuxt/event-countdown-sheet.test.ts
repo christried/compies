@@ -26,7 +26,7 @@ function serveRunning({ host, countdown = null, rounds = [], startedAt }: { host
     pool: host ? pool : null,
     countdown,
     rounds,
-    setGame: host ? { rejection: null, spinRejection: 'no_wheel', respin: false, left: [], poolWarning: null } : null,
+    setGame: host ? { rejection: null, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null } : null,
   }))
 }
 

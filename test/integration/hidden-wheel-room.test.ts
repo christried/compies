@@ -190,7 +190,10 @@ describe('Hidden wheel secrecy (#148)', () => {
       // #277 (event_finished): the finish is written only by the case that finishes the flow's Event, below.
       // `member_removed` (#697) is written by the Host's removal of a Member, which this flow never does: remove-member.test.ts pins the entry.
       // `vetoes_changed` (#1051) is written by a save of the Vetoes after the start, which this flow never does: activity-vetoes-changed.test.ts pins it.
-      const written = ACTIVITY_TYPES.filter(type => !['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed'].includes(type))
+      // The ban's three (#666: `ban_turn`, `game_banned`, `ban_passed`) need Loser's Advantage, which a Hidden wheel excludes: losers-advantage.test.ts pins
+      // them. Loser's Pick's three (`pick_turn`, `game_picked`, `wheel_decides`) are in the enum and written from #665 on.
+      const elsewhere = ['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'wheel_decides']
+      const written = ACTIVITY_TYPES.filter(type => !elsewhere.includes(type))
       clock.advance(WINDOW_MS + 10_000)
       expect(new Set((await activityOf(playerCookie, slug)).entries.map(entry => entry.type))).toEqual(new Set(written))
     })

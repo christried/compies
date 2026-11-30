@@ -198,6 +198,9 @@ Started by `ceremony.started {startAt, gag}` and played with `playAt`. Labels `b
 ### Countdown [1.4]
 - Its motion is specified in `13-countdown.md` § „04-motion addition“ (state changes `dur-fast` `ease-snap`, the tick and the zero burst, the entrance, reduced motion). § Motion citations of a Countdown animation resolve there.
 
+### Aufholjagd [0.30]
+- Its motion is specified in `24-aufholjagd.md` § „04-motion addition“ (the mark of a chip or a card, a ban or „Kein Ban“ that lands, a pick that lands, the „Veto“ stamp of a vetoed pick, the block's title swap, the Standings' catch-up pill, the phone's action bar rising, reduced motion), and what 0.30 built differently in its „Deviations“ (§ Screens). § Motion citations of a catch-up animation resolve there; the helpers are `app/utils/rounds/catchup-motion.ts`, the bar's rise `animate-bar-in`.
+
 ### Confetti [1.0]
 - Sticker pieces (white rim, hard shadow) from an origin: phase 1 `x rnd(−200,200), y rnd(−200,−70), rotation rnd(−360,360)` 0.5 `power2.out`; phase 2 `y += rnd(300,460), x += rnd(−50,50), rotation += 420` rnd(1.3,2) `power1.in`; fade last 0.35. 40 pieces desktop, 20 mobile. `layer-confetti`, no pointer events.
 - Reduced: none.

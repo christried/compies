@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Equal, Minus, Trophy } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Ban, Check, Equal, Hand, Minus, Trophy } from '@lucide/vue'
 import { isOwn } from '~/utils/board/party-face'
 import { countDurationMs, deltaPop, highlightRow, reducedMotion, STAMP_DELAY_MS, unwatched, winnerStamp } from '~/utils/common/motion'
 import { claimCues, standingsCues } from '~/utils/sound/sound-cues'
+import type { CatchupPill } from '~/utils/standings/catchup-pills'
+import { CATCHUP_PILL_TRANSITION } from '~/utils/rounds/catchup-motion'
 import { pointsDelta, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
@@ -21,6 +23,9 @@ import type { EndView, StandingView } from '~~/shared/stage'
 // In free-for-all (#1057, 23-alle-gegen-alle § B) a Party is its Player (`useParties`): the Profile picture with the Team colour's ring and symbol in
 // the TeamMark's place, „Du“ and a `paper-2` row for the viewer's own, a „=“ on the rank disc of a shared rank (said as „Rang 1, geteilt“) and the
 // Leading Party's mark on every row on rank 1. A Teams table has none of these and stays as it was.
+// While a catch-up turn is open (#1063, decision 1, 24-aufholjagd § Leaderboard) a pill after the name says what the Party does now: „Bannt“, or „Hat
+// gebannt“ while another Trailing Party still bans, or „Sucht aus“ while one Party picks under Loser's Pick (#1064; `catchupPills`). It is a verb, ink on paper, with no row tint; it is part of the row's text, so it is read with it. It comes and goes with
+// `CATCHUP_PILL_TRANSITION` (24-aufholjagd § 04-motion addition).
 const props = withDefaults(defineProps<{
   standings: StandingView[]
   end: EndView
@@ -33,7 +38,15 @@ const props = withDefaults(defineProps<{
   hold?: boolean
   /** The id of a heading outside this table that names it (#274): the phone's „Tabelle“ view, whose page h1 is the title; then the Leaderboard shows no h2 of its own. */
   labelledBy?: string
-}>(), { framed: false, celebrate: false, news: null, hold: false })
+  /** The catch-up pill per team while a turn is open (`catchupPills`); none without. */
+  catchup?: Partial<Record<number, CatchupPill>>
+}>(), { framed: false, celebrate: false, news: null, hold: false, catchup: () => ({}) })
+
+const CATCHUP = {
+  bans: { icon: Ban, key: 'table.catchup.bans', classes: 'border-line bg-ink text-paper' },
+  banned: { icon: Check, key: 'table.catchup.banned', classes: 'border-line bg-paper-2 text-ink-2' },
+  picks: { icon: Hand, key: 'table.catchup.picks', classes: 'border-line bg-ink text-paper' },
+} as const
 
 const { t } = useI18n()
 /** The Event page's player (#741): where nothing was provided it does nothing. */
@@ -272,6 +285,19 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 class="min-w-0 truncate text-[14px]"
               />
               <YouTag v-if="isOwn(face)" />
+              <Transition v-bind="CATCHUP_PILL_TRANSITION">
+                <span
+                  v-if="catchup[standing.team]"
+                  data-catchup
+                  class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 pr-2.5 pl-[7px] text-[12px] font-extrabold whitespace-nowrap"
+                  :class="CATCHUP[catchup[standing.team]!].classes"
+                >
+                  <AppIcon
+                    :icon="CATCHUP[catchup[standing.team]!].icon"
+                    :size="13"
+                  />{{ t(CATCHUP[catchup[standing.team]!].key) }}
+                </span>
+              </Transition>
               <span
                 v-if="lead"
                 data-lead

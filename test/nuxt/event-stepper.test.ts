@@ -633,6 +633,7 @@ describe('the stepper', () => {
           pointsTable: { preset: 'winner_takes_all', values: [3, 0, 0, 0] },
           selectionMode: 'admin_pick',
           hiddenWheel: false,
+          loserAdvantage: false,
           vetoAllowance: 0,
           poolPreview: true,
         },

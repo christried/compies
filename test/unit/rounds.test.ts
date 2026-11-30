@@ -280,6 +280,13 @@ describe('opensWindow', () => {
     expect(opensWindow([0, 0])).toBe(false)
     expect(opensWindow([])).toBe(false)
   })
+
+  it('for a pick counts the other Parties only: the picking Party casts no Veto on its own pick (#665)', () => {
+    expect(opensWindow([0, 0, 3], 3)).toBe(false)
+    expect(opensWindow([0, 1, 3], 3)).toBe(true)
+    expect(opensWindow([2, 0], 1)).toBe(false)
+    expect(opensWindow([2, 0], null)).toBe(true)
+  })
 })
 
 describe('drawOutcome', () => {
@@ -306,6 +313,18 @@ describe('vetoRejection', () => {
 
   it('lets a Player of a Party with a Veto left cast one while the window is open', () => {
     expect(vetoRejection(input())).toBeNull()
+  })
+
+  it('refuses the picking Party on its own pick, and lets every other Party cast (#665)', () => {
+    const picked = { ...open_, team: 1 }
+
+    expect(vetoRejection(input({ draw: picked }))).toBe('own_pick')
+    expect(vetoRejection(input({ draw: picked, viewerTeam: 2 }))).toBeNull()
+    // A spin and a game the Host set have no picking Party.
+    expect(vetoRejection(input({ draw: { ...open_, team: null } }))).toBeNull()
+    // The window's own reasons come first, the Party's cast and its Vetoes left after: an own pick is refused whatever the Party has left.
+    expect(vetoRejection(input({ draw: { ...picked, outcome: 'vetoed' } }))).toBe('veto_window_closed')
+    expect(vetoRejection(input({ draw: picked, left: 0 }))).toBe('own_pick')
   })
 
   it('refuses a viewer who is no Player: on the Stands or without a Member', () => {
@@ -482,5 +501,11 @@ describe('the pool warning (#234)', () => {
     // Two Rounds started, one of them waiting for a respin: one game for it, one for the Round still to start.
     expect(poolWarning({ left: 1, gameCount: 3, roundsStarted: 2, roundsWaiting: 1, vetoesLeft: [0, 0] })).toEqual({ needed: 2, have: 1 })
     expect(poolWarning({ left: 2, gameCount: 3, roundsStarted: 2, roundsWaiting: 1, vetoesLeft: [0, 0] })).toBeNull()
+  })
+
+  it('adds the bans that can still come under Loser\'s Advantage (#666)', () => {
+    // Four Rounds still to start, two Vetoes left and four bans to come.
+    expect(poolWarning({ left: 9, gameCount: 5, roundsStarted: 1, roundsWaiting: 0, vetoesLeft: [1, 1], bansToCome: 4 })).toEqual({ needed: 10, have: 9 })
+    expect(poolWarning({ left: 10, gameCount: 5, roundsStarted: 1, roundsWaiting: 0, vetoesLeft: [1, 1], bansToCome: 4 })).toBeNull()
   })
 })

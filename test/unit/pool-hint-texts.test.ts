@@ -15,11 +15,24 @@ const TWO_FORMS = [
   'hintWheelOneLast',
   'hintAdminLast',
   'hintAdminOneLast',
+  // Loser's Advantage (#1063): the bans are a part of their own.
+  'hintBans',
+  'hintBansLast',
+  'hintBansOnly',
+  'hintBansOnlyLast',
 ]
 const ALL = [...TWO_FORMS, 'hintAdminOne']
 const forms = (key: string) => pool[key]!.split('|').map(f => f.trim())
 
 describe('pool hint texts (#796)', () => {
+  it.each(['hintBansLast', 'hintBansOnlyLast'])('%s names the one extra game for a possible Gleichstand in every form (#1063)', (key) => {
+    for (const f of forms(key)) expect(f).toContain('plus 1 Spiel für einen möglichen Gleichstand')
+  })
+
+  it('counts the bans in the singular and the plural (#1063)', () => {
+    expect(forms('bans')).toEqual(['{n} Ban', '{n} Bans'])
+  })
+
   it.each(ALL)('%s holds no „Blockiert nichts“ and no Tiebreaker', (key) => {
     expect(pool[key]).toBeTypeOf('string')
     expect(pool[key]).not.toContain('Blockiert nichts')

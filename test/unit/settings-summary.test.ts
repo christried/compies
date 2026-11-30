@@ -62,6 +62,13 @@ describe('modeText (#225)', () => {
     expect(modeText({ ...wheel, poolPreview: false }, t)).toBe('Glücksrad, Spiele erst am Rad')
     expect(modeText({ selectionMode: 'admin_pick', hiddenWheel: false, poolPreview: false }, t)).toBe('Host-Wahl, Spiele erst beim Setzen')
   })
+
+  // „So wird gespielt“ and Fertig (#1063, 24-aufholjagd § ModeStep): Loser's Advantage is named with the wheel.
+  it('names Loser’s Advantage with the Glücksrad, with the Pool preview off too', () => {
+    expect(modeText({ ...wheel, loserAdvantage: true }, t)).toBe('Glücksrad · Loser’s Advantage')
+    expect(modeText({ ...wheel, loserAdvantage: true, poolPreview: false }, t)).toBe('Glücksrad · Loser’s Advantage, Spiele erst am Rad')
+    expect(modeText({ ...wheel, loserAdvantage: false }, t)).toBe('Glücksrad')
+  })
 })
 
 describe('summaryRows', () => {
@@ -71,7 +78,7 @@ describe('summaryRows', () => {
     expect(rows).toEqual([
       { key: 'format', label: 'Format', value: '4 Teams à 2', settings: ['format', 'teamCount', 'teamSize'] },
       { key: 'games', label: 'Spiele', value: '6 Spiele', settings: ['gameCount'] },
-      { key: 'mode', label: 'Auswahl', value: 'Host-Wahl', settings: ['selectionMode', 'hiddenWheel', 'poolPreview'] },
+      { key: 'mode', label: 'Auswahl', value: 'Host-Wahl', settings: ['selectionMode', 'hiddenWheel', 'loserAdvantage', 'poolPreview'] },
       { key: 'vetoes', label: 'Vetos', value: 'Keine', settings: ['vetoAllowance'] },
       { key: 'points', label: 'Punkte', value: 'Linear 3 / 2 / 1 / 0', settings: ['pointsTable'] },
     ])

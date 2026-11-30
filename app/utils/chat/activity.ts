@@ -1,4 +1,4 @@
-import { Armchair, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Coins, Dices, Flag, Gamepad2, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
+import { Armchair, Ban, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Check, CircleCheck, Coins, Dices, FerrisWheel, Flag, Gamepad2, Hand, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -76,7 +76,7 @@ export function teamNameOf(entry: Extract<ActivityEntry, { type: TeamNamingType 
 }
 
 /** The icon in the disc before an entry and the disc's tone (DS Communication § ActivityFeed): the date set is the good news, the start the highlight. */
-export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'primary' | 'surface' | 'success' } {
+export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'primary' | 'surface' | 'success' | 'hot' } {
   switch (entry.type) {
     case 'member_joined': return { icon: UserPlus, tone: 'surface' }
     case 'member_moved': return { icon: entry.params.to.zone === 'team' ? Users : Armchair, tone: 'surface' }
@@ -104,6 +104,15 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'event_finished': return { icon: Medal, tone: 'primary' }
     case 'member_removed': return { icon: UserMinus, tone: 'surface' }
     case 'vetoes_changed': return { icon: Shield, tone: 'surface' }
+    // The 0.30 kinds (#666 adds them to the enum and writes the ban's three, #665 the pick's). A ban has the Glut disc of the stage's ban (#1063,
+    // 24-aufholjagd), the turn the same icon quietly, and „Kein Ban“ the check of its stamp. The pick's three are quiet (#1064): the mode's hand for the
+    // turn, the stage block's check for the pick, and the ferris wheel when the wheel decides.
+    case 'ban_turn': return { icon: Ban, tone: 'surface' }
+    case 'game_banned': return { icon: Ban, tone: 'hot' }
+    case 'ban_passed': return { icon: Check, tone: 'surface' }
+    case 'pick_turn': return { icon: Hand, tone: 'surface' }
+    case 'game_picked': return { icon: CircleCheck, tone: 'surface' }
+    case 'wheel_decides': return { icon: FerrisWheel, tone: 'surface' }
   }
 }
 
@@ -194,6 +203,26 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       return t('activity.memberRemoved', { name: entryName(entry, entry.params.userId, entry.people[entry.params.userId] ?? '', t) })
     case 'vetoes_changed':
       return vetoesChangedText(entry, name, t, team)
+    // Loser's Advantage (#1063, spec #1060 stories 21 and 37): the Party by the Team name the entry stored, never a Player. A ban names its game from
+    // `games` (the server names a banned game, namedGames), and without the name there is no sentence, as for a game set.
+    case 'ban_turn':
+      return t('activity.banTurn', { team: team(entry.params.team) })
+    case 'game_banned': {
+      const game = entry.games[entry.params.gameId]
+      return game === undefined ? null : t('activity.ban', { team: team(entry.params.team), game })
+    }
+    case 'ban_passed':
+      return t('activity.banPassed', { team: team(entry.params.team) })
+    // Loser's Pick (#1064, spec #1060 stories 28, 33, 36 and 37): the turn and the pick name the Party as the ban's do; a pick names its game from `games`
+    // (named at once: the game is everyone's from its commit), and without the name there is no sentence. The wheel's turn names no Party.
+    case 'pick_turn':
+      return t('activity.pickTurn', { team: team(entry.params.team), n: entry.params.number })
+    case 'game_picked': {
+      const game = entry.games[entry.params.gameId]
+      return game === undefined ? null : t('activity.picked', { team: team(entry.params.team), game })
+    }
+    case 'wheel_decides':
+      return t('activity.wheelDecides', { n: entry.params.number })
   }
 }
 

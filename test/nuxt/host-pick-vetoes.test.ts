@@ -31,7 +31,7 @@ function vetoesOf(open: boolean): VetoView {
     left: [2, 1],
     own: { team: 1, cast: false, rejection: null },
     revealed: null,
-    draw: open ? { drawId: 'd1', kind: 'set', stopAt: new Date(now - 1000).toISOString(), vetoEndsAt: new Date(now + 60_000).toISOString(), game: halo } : null,
+    draw: open ? { drawId: 'd1', kind: 'set', team: null, stopAt: new Date(now - 1000).toISOString(), vetoEndsAt: new Date(now + 60_000).toISOString(), game: halo } : null,
   }
 }
 

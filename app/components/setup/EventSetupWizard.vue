@@ -11,7 +11,8 @@ import StepSessions from '~/components/setup/StepSessions.vue'
 import { apiErrorKey, type ReasonScreen } from '~/utils/common/api-error'
 import type { EventDraft, StepKey, StepLocks } from '~/utils/setup/event-draft'
 import { SLOTS_MAX } from '~~/shared/event'
-import { hasWheel, isFfa } from '~~/shared/settings'
+import type { InfoTopic } from '~/utils/setup/info-sections'
+import { isFfa, type SelectionMode } from '~~/shared/settings'
 
 // The Event setup wizard (#170): the one step chain that /neu (create, #144) and the settings editor (#147) run.
 // An entry page says which steps (`steps`, copy in `stepper.steps.<key>`), keeps the draft (`v-model`), what is locked
@@ -64,6 +65,9 @@ const blocker = ref<string | null>(null)
 const failure = ref<string | null>(null)
 const saving = ref(false)
 
+/** The info topic of each Selection mode the step offers (Pick & Ban is „Bald verfügbar“ and never chosen); Loser's Pick has its own since #1064. */
+const MODE_TOPIC: Record<SelectionMode, InfoTopic> = { lucky_wheel: 'wheel', admin_pick: 'admin', losers_pick: 'loserPick', pick_ban: 'admin' }
+
 const stepList = computed(() => props.steps.map(key => ({ key, label: t(`stepper.steps.${key}.label`) })))
 const stepKey = computed(() => props.steps[current.value]!)
 const isLast = computed(() => current.value === props.steps.length - 1)
@@ -71,7 +75,7 @@ const isLast = computed(() => current.value === props.steps.length - 1)
 // Event ends (#279). The pool steps have none (#173).
 const infoTopic = computed(() => {
   if (stepKey.value === 'format') return draft.value.settings.format
-  if (stepKey.value === 'mode') return hasWheel(draft.value.settings.selectionMode) ? 'wheel' : 'admin'
+  if (stepKey.value === 'mode') return MODE_TOPIC[draft.value.settings.selectionMode]
   if (stepKey.value === 'games') return 'end'
   return null
 })

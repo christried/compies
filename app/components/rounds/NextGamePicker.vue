@@ -6,7 +6,8 @@ import { NO_FILTERS, canSeeLibrary, type GameFilters, type PoolGame } from '~~/s
 // still left in the Game pool first, then the library search the app already has (GameBrowser, the one search). The Host
 // picks a game, then sets it from the bar at the bottom; the sheet closes once the server took it (the page's `pick` resolves
 // to whether it did). A Host without the library permission sees the pool only. A game set from the pool leaves it, a game from the
-// library never joins it (the server decides which; nothing here differs).
+// library never joins it (the server decides which; nothing here differs). A game banned under Loser's Advantage (#1063) is no game left in the pool, and in
+// the library its card says „Gebannt“ in the place of the select button.
 const props = defineProps<{
   open: boolean
   /** The games of the Game pool that are still left, whole (the Host's pool view). */
@@ -17,6 +18,10 @@ const props = defineProps<{
   vetoSwitch?: boolean
   /** Whether the switch is on when the sheet opens: under Host pick, where the Veto is the normal case; off under the Lucky Wheel (#1049). */
   vetoByDefault?: boolean
+  /** The games a ban took out of the Event (#1063, decision 26, `setGame.banned`): the library lists them without a way to set them, as the server refuses them. */
+  banned?: readonly string[]
+  /** Under Loser's Pick while a Party picks (#1064, 24-aufholjagd § NextGamePicker C6): the line that says the set ends that pick; none otherwise. */
+  interrupts?: string | null
 }>()
 
 const emit = defineEmits<{ close: [], pick: [gameId: string, vetoAllowed: boolean] }>()
@@ -48,6 +53,13 @@ const isChosen = (id: string) => chosen.value?.id === id
     :title="t('nextGame.title')"
     @close="emit('close')"
   >
+    <p
+      v-if="interrupts"
+      data-interrupts
+      class="m-0 text-[14px] font-semibold text-pretty text-ink-2"
+    >
+      {{ interrupts }}
+    </p>
     <section class="flex flex-col gap-2">
       <h3 class="m-0 text-[15px] font-extrabold">
         {{ t('nextGame.poolCount', { n: pool.length }) }}
@@ -102,7 +114,12 @@ const isChosen = (id: string) => chosen.value?.id === id
         :event-notes-of="eventNotesOf"
       >
         <template #card-actions="{ game }">
+          <span
+            v-if="banned?.includes(game.id)"
+            class="inline-flex h-8 items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-2.5 text-[12px] font-extrabold text-ink-2"
+          >{{ t('catchup.ban.out') }}</span>
           <IconButton
+            v-else
             :icon="Check"
             :label="t(isChosen(game.id) ? 'nextGame.selected' : 'nextGame.select', { name: game.name })"
             :tone="isChosen(game.id) ? 'success' : undefined"

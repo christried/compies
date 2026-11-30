@@ -1,6 +1,8 @@
 import { CalendarCheck, CalendarClock, CircleCheckBig, CirclePlus, Coins, Dices, Eye, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, Timer, Trash2, Trophy } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import { formatScreen, reasonKey, type ReasonScreen } from '~/utils/common/api-error'
+import { partiesOf, partyFace } from '~/utils/board/party-face'
+import { joinNames } from '~/utils/common/list'
 import { ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockKey } from '~/utils/event/host-dock'
 import type { ApiErrorCode } from '~~/shared/errors'
 import type { EventView } from '~~/shared/event'
@@ -30,6 +32,8 @@ export interface HostDialogs {
   openDelete: () => void
   /** Opens the early Finish sheet (#953); its hold finishes the Event with the sole leader. */
   openFinishEarly: () => void
+  /** Opens the confirm „Ohne Ban drehen?“ (#1063); its button spins. */
+  openSpinNoBan: () => void
 }
 
 export function useHostActions(
@@ -56,6 +60,8 @@ export function useHostActions(
     lastGame: actions.lastGame,
     setGame: () => toValue(dialogs)?.openSetGame(),
     spin: () => void actions.spin(),
+    /** Asks first (#1063, decision 8): the spin lets the open bans lapse for this game. */
+    spinNoBan: () => toValue(dialogs)?.openSpinNoBan(),
     countdown: () => toValue(dialogs)?.openCountdown(),
     /** Tosses the Coin flip (#235): no dialog; the send refetches the Event read. */
     coin: () => void actions.toss(),
@@ -85,7 +91,10 @@ export function useHostActions(
     const format = formatScreen(current.settings)
     const startReason = reasonText(state.startRejection, format)
     const setReason = reasonText(state.setRejection, format)
-    const spinReason = reasonText(state.spinRejection, format)
+    // While a Trailing Party may still ban (#1063, decision 8), the spin waits with the Parties' names; „Ohne Ban drehen“ beside it spins after a confirm.
+    const banNames = joinNames(state.banWaiting.map(team => partyFace(team, partiesOf(current), t).name))
+    const banReason = state.banWaiting.length === 0 ? undefined : t(format === 'ffa' && state.banWaiting.length === 1 ? 'dock.waitBanFfa' : 'dock.waitBan', { parties: banNames })
+    const spinReason = reasonText(state.spinRejection, format) ?? banReason
     const lastGameReason = reasonText(state.lastGameRejection, 'lastGame')
     // The coin's reason is the rule's, with the server clock (#235): it stays while the toss flies, and the Event read's landing refetch clears it.
     const coinReason = reasonText(coinRejectionAt(current, serverNow()))
@@ -191,6 +200,8 @@ export function useHostActions(
         disabledReason: spinReason,
         run: guarded(spinReason, handlers.spin),
       },
+      // „Ohne Ban drehen“ (#1063, 24-aufholjagd § HostDock C2): a plain button beside the waiting spin; the confirm says what lapses.
+      spinNoBan: { key: 'spinNoBan', label: t('dock.spinNoBan'), icon: Dices, group: t('dock.group.game'), run: handlers.spinNoBan },
       // One toss at a time: the action is disabled with the reason while the coin flies (#235), and otherwise tosses at once.
       coin: {
         key: 'coin',

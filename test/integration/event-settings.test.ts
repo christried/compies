@@ -91,11 +91,11 @@ describe('changing the settings of an Event (#147)', () => {
     return (await testDb.db.select().from(eventPoolGames).where(eq(eventPoolGames.eventId, id))).map(entry => entry.gameId)
   }
 
-  // The Handicap is off, as every case here leaves it (#817: its own cases are in vetoes.test.ts).
-  const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, vetoAllowance: 3, handicap: null }
+  // The Handicap is off, as every case here leaves it (#817: its own cases are in vetoes.test.ts), and so is Loser's Advantage outside its own cases (#666).
+  const luckyWheel: Omit<EventSettings, 'poolPreview'> = { ...TEST_SETTINGS, selectionMode: 'lucky_wheel', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 3, handicap: null }
   /** What a Host pick Event created from TEST_SETTINGS stores: the Pool preview defaults to on (#225). */
   // The payload leaves the Veto allowance unchosen: Host pick stores its 0 (#816).
-  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, vetoAllowance: 0, handicap: null, poolPreview: true }
+  const STORED_SETTINGS: EventSettings = { ...TEST_SETTINGS, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true }
 
   describe('before the first Session', () => {
     it('stores a new Game count, Team size, Veto allowance and Hidden wheel, and answers with the new settings', async () => {
@@ -471,6 +471,75 @@ describe('changing the settings of an Event (#147)', () => {
       expect(response.status).toBe(400)
       expect(response.statusText).toBe('invalid_settings')
       expect((await row(slug)).poolPreview).toBe(true)
+    })
+  })
+
+  describe('Loser\'s Advantage (#666)', () => {
+    it('is off unless the Host chose it, and the row stores nothing for it', async () => {
+      const slug = await createdEvent({ settings: luckyWheel })
+
+      expect((await row(slug)).loserAdvantage).toBe(false)
+      expect((await read(slug)).settings?.loserAdvantage).toBe(false)
+      expect(settingsFromRow({ ...(await row(slug)), loserAdvantage: null })?.loserAdvantage).toBe(false)
+    })
+
+    it('is stored on create with the Lucky Wheel, and every Member reads it', async () => {
+      const slug = await createdEvent({ settings: { ...luckyWheel, loserAdvantage: true } })
+
+      expect((await row(slug)).loserAdvantage).toBe(true)
+      expect((await read(slug)).settings?.loserAdvantage).toBe(true)
+      expect((await read(slug, memberCookie)).settings?.loserAdvantage).toBe(true)
+    })
+
+    it('is switched on and off while the Event runs', async () => {
+      const slug = await createdEvent({ settings: luckyWheel })
+      await setPhase(slug, 'running')
+
+      const on = await patch(slug, { settings: { loserAdvantage: true } })
+      expect(on.status).toBe(200)
+      expect(await on.json()).toMatchObject({ settings: { loserAdvantage: true, hiddenWheel: false } })
+      expect((await row(slug)).loserAdvantage).toBe(true)
+
+      const off = await patch(slug, { settings: { loserAdvantage: false } })
+      expect(off.status).toBe(200)
+      expect((await row(slug)).loserAdvantage).toBe(false)
+    })
+
+    it('is refused together with a Hidden wheel on create, and creates no Event', async () => {
+      const response = await request('/api/e', {
+        method: 'POST',
+        headers: json(hostCookie),
+        body: JSON.stringify({ name: 'Freitags-Zocken', dateMode: 'poll', sessions: 1, slots: ['2090-10-30T20:30'], settings: { ...luckyWheel, hiddenWheel: true, loserAdvantage: true } }),
+      })
+
+      expect(response.status).toBe(400)
+      expect(response.statusText).toBe('loser_advantage_hidden_wheel')
+      expect(await testDb.db.select().from(events)).toEqual([])
+    })
+
+    it('and the Hidden wheel lock each other on change: the row keeps what it had', async () => {
+      const advantage = await createdEvent({ settings: { ...luckyWheel, loserAdvantage: true } })
+      const hidden = await createdEvent({ name: 'Samstags-Zocken', settings: { ...luckyWheel, hiddenWheel: true } })
+
+      const hide = await patch(advantage, { settings: { hiddenWheel: true } })
+      const ban = await patch(hidden, { settings: { loserAdvantage: true } })
+
+      expect([hide.status, hide.statusText]).toEqual([400, 'loser_advantage_hidden_wheel'])
+      expect([ban.status, ban.statusText]).toEqual([400, 'loser_advantage_hidden_wheel'])
+      expect(settingsFromRow(await row(advantage))).toMatchObject({ loserAdvantage: true, hiddenWheel: false })
+      expect(settingsFromRow(await row(hidden))).toMatchObject({ loserAdvantage: false, hiddenWheel: true })
+    })
+
+    it('is refused with Host pick, and goes when the Event changes to Host pick', async () => {
+      const hostPick = await createdEvent()
+      const wheel = await createdEvent({ name: 'Samstags-Zocken', settings: { ...luckyWheel, loserAdvantage: true } })
+
+      const refused = await patch(hostPick, { settings: { loserAdvantage: true } })
+      const changed = await patch(wheel, { settings: { selectionMode: 'admin_pick' } })
+
+      expect([refused.status, refused.statusText]).toEqual([400, 'wheel_options_without_wheel'])
+      expect(changed.status).toBe(200)
+      expect((await row(wheel)).loserAdvantage).toBe(false)
     })
   })
 

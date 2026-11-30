@@ -13,7 +13,7 @@ import { serve, viewWithSessions } from './event-page'
 const FIRST = '2026-10-30T19:00:00.000Z'
 const STARTED = '2026-10-30T19:30:00.000Z'
 
-const setGameOf = (poolWarning: SetGameView['poolWarning']): SetGameView => ({ rejection: null, spinRejection: null, respin: false, left: [], poolWarning })
+const setGameOf = (poolWarning: SetGameView['poolWarning']): SetGameView => ({ rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning })
 
 /** A running Event with the Host's or a Member's read of it. */
 function serveRunning({ host, setGame }: { host: boolean, setGame: SetGameView | null }) {
