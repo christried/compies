@@ -54,6 +54,12 @@ describe('modeText (#225)', () => {
     expect(modeText({ selectionMode: 'admin_pick', hiddenWheel: false, poolPreview: true }, t)).toBe('Host-Wahl')
   })
 
+  it('names Pick & Ban with its turn time, 60 while none is stored (#1071)', () => {
+    expect(modeText({ selectionMode: 'pick_ban', hiddenWheel: false, poolPreview: true, turnSeconds: 45 }, t)).toBe('Pick & Ban · 45 s pro Zug')
+    expect(modeText({ selectionMode: 'pick_ban', hiddenWheel: false, poolPreview: true }, t)).toBe('Pick & Ban · 60 s pro Zug')
+    expect(settingsSentence(settings({ selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60 }), t)).toBe('2 Teams à 3, Pick & Ban · 60 s pro Zug, 10 Spiele.')
+  })
+
   it('says a Hidden wheel is hidden, whatever the Pool preview says', () => {
     expect(modeText({ ...wheel, hiddenWheel: true, poolPreview: false }, t)).toBe('Glücksrad (verdeckt)')
   })

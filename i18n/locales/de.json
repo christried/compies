@@ -385,7 +385,7 @@
       },
       "pickBan": {
         "name": "Pick & Ban",
-        "desc": "Erst bannen, dann picken."
+        "desc": "Alle Parteien bannen und picken gleichzeitig, Zug für Zug. Der Host startet jeden Zug."
       },
       "loserPick": {
         "name": "Loser’s Pick",
@@ -415,6 +415,29 @@
       "poolPreviewHidden": "Mit Pseudo-Games sieht niemand den Pool von Spielen.",
       "poolPreviewFixed": "Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.",
       "loserPickNote": "Pseudo-Games gibt es bei Loser’s Pick nicht: Wer aussucht, muss die echten Spiele sehen. Liegt niemand oder liegen mehrere gleichauf hinten, dreht das Glücksrad mit dem Pool.",
+      "poolPreviewFixedPickBan": "Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.",
+      "turnTime": "Zeit pro Zug",
+      "turnTimeUnit": "s",
+      "turnTimeHelp": "So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.",
+      "turnTimeMin": "Mindestens 15 Sekunden.",
+      "turnTimeMax": "Höchstens 180 Sekunden.",
+      "vetoesOff": "Vetos",
+      "pickBanOff": {
+        "vetoes": "Gibt es bei Pick & Ban nicht: Bannen ersetzt das Veto.",
+        "handicap": "Gibt es bei Pick & Ban nicht: Jede Partei wählt pro Zug genau ein Spiel, alle gleich.",
+        "hideWheel": "Gibt es bei Pick & Ban nicht: Wer bannt und pickt, muss die echten Spiele sehen.",
+        "loserAdv": "Gibt es bei Pick & Ban nicht: Es gehört zum Glücksrad."
+      },
+      "pickBanInfo": "Pick & Ban: Ihr bestimmt die Spiele gemeinsam. Der Host startet Zug für Zug ein Bannen oder ein Picken. Alle Parteien wählen gleichzeitig und geheim, dann wird aufgedeckt.",
+      "pickBanHow": {
+        "title": "So wird gespielt",
+        "1": "Der Host startet einen Bann-Zug oder einen Pick-Zug, wann es passt. Dazwischen könnt ihr in Ruhe reden.",
+        "2Teams": "Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. Im Team gilt, wer zuerst fertig hält.",
+        "2Ffa": "Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. Deine Wahl gilt sofort.",
+        "3": "Am Ende des Zugs wird alles gleichzeitig aufgedeckt. Gebannte Spiele fliegen raus, gepickte warten aufs Spielen.",
+        "4": "Mehr neue Picks als freie Plätze? Dann zieht das Glücksrad, welche drankommen. Die anderen bleiben offen.",
+        "5": "Der Host entscheidet, welches wartende Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto."
+      },
       "spinDuration": "Drehdauer",
       "seconds": "{n} s"
     },
@@ -485,9 +508,9 @@
       },
       "pickBan": {
         "title": "Pick & Ban",
-        "how": "Wie das Map-Veto in Counter-Strike. Ein Münzwurf (Kopf oder Schwanz) entscheidet, wer anfängt. Jede Partei bekommt so viele Bans, wie sie Mitglieder hat. Gebannt wird abwechselnd: A bannt 1, B bannt 2, A bannt 2 und so weiter, bis alle Bans weg sind. Danach wird nach demselben Muster gepickt. Mit dem Picken beginnt die Partei, die nicht mit dem Bannen angefangen hat. Die Reihenfolge der Picks ist die Spielreihenfolge.",
-        "good": "Taktische Abende, bei denen jede Partei mitbestimmen will.",
-        "warn": "Es läuft keine Uhr. Du sorgst dafür, dass es vorangeht. Der Pool muss mindestens so groß sein wie alle Bans plus die Anzahl Spiele."
+        "how": "Du startest während einer Session Zug für Zug einen Bann-Zug oder einen Pick-Zug, wann es passt, auch während ein Spiel läuft. In jedem Zug wählt jede Partei gleichzeitig und geheim ein offenes Spiel. Der Zug endet, wenn alle gewählt haben, spätestens nach der „Zeit pro Zug“. Wer zu spät ist, geht leer aus. Ein Spiel, das mehrere Parteien wählen, zählt einmal. Picken geht, solange noch Plätze frei sind, Bannen, solange mehr Spiele offen sind, als Parteien mitwählen.",
+        "good": "Taktische Abende, an denen alle mitbestimmen wollen.",
+        "warn": "Bei Pick & Ban gibt es keine Vetos. Nimm mehr Spiele in den Pool, als die Session hat, damit für die Bann-Züge etwas übrig bleibt. Ein Spiel, das fehlt, setzt du während der Session direkt."
       },
       "loserPick": {
         "title": "Loser’s Pick",
@@ -2003,7 +2026,9 @@
       "hintBansLast": "{games} Spiele plus bis zu {vetoes} Vetos und {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos und {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
       "hintBansOnly": "{games} Spiele plus bis zu {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
       "hintBansOnlyLast": "{games} Spiele plus bis zu {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
-      "bans": "{n} Ban | {n} Bans"
+      "bans": "{n} Ban | {n} Bans",
+      "pickBanCount": "Spiel im Pool, die Session hat {games} | Spiele im Pool, die Session hat {games}",
+      "pickBanShort": "Im Pool sind weniger Spiele, als die Session hat. Pick & Ban kann dann nicht jeden Platz füllen; fehlende Spiele setzt du während der Session direkt. Du kannst trotzdem weiter."
     },
     "heading": "Neues Event",
     "nav": "Schritte",
@@ -2018,6 +2043,7 @@
       "games": "{n} Spiel | {n} Spiele",
       "hidden": "{mode} (verdeckt)",
       "withAdvantage": "{mode} · Loser’s Advantage",
+      "turnTime": "{mode} · {s} s pro Zug",
       "previewOffWheel": "{mode}, Spiele erst am Rad",
       "previewOffPick": "{mode}, Spiele erst beim Setzen",
       "sentence": "{teams}, {mode}, {games}.",

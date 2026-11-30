@@ -52,13 +52,11 @@ export const TURN_SECONDS_DEFAULT = 60
 export const POINTS_MAX = 99
 /** Formats the rules accept; the others are „Bald verfügbar“. */
 export const AVAILABLE_FORMATS: readonly Format[] = ['teams', 'ffa']
-/** The Selection modes the rules accept (parseSettings): every one since Pick & Ban (#664). */
-const PLAYABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick', 'pick_ban']
 /**
- * The Selection modes the setup offers; the others show as „Bald verfügbar“ there. Pick & Ban is playable (the rules and the server, #664) and
- * joins this list with its setup (#1071), which then needs one list only: until then the stepper keeps its card locked.
+ * The Selection modes the rules accept (parseSettings) and the setup offers; one the setup does not offer shows as „Bald verfügbar“ there. Every
+ * one since Pick & Ban (#664, its setup #1071).
  */
-export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick']
+export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick', 'pick_ban']
 
 /** An Event's settings once set up (all-null columns = not set up → `null` everywhere in code). */
 export interface EventSettings {
@@ -393,7 +391,7 @@ export function parseSettings(input: unknown): Parsed {
   }
 
   if (!oneOf(SELECTION_MODES, selectionMode)) return fail('invalid_settings')
-  if (!oneOf(PLAYABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
+  if (!oneOf(AVAILABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
 
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, loserAdvantage, vetoAllowance, poolPreview } = input

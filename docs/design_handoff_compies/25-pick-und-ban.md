@@ -29,6 +29,13 @@ The export below is as it was handed over. Where it and this section differ, thi
 - **Components** are the app's: `StepMode` (`ModeStep`), `StepPool` (`PoolStep`), `LuckyWheel` and `WheelDisc` (`GameWheel` / `WheelStage`). No `PickBanBoard` was built before, and the app's `SettingsRow` belongs to the profile.
 - **Sounds:** no new ones. `veto-clock`, `veto-drumroll` and `wheel-tick` are reused where § 04-motion addition names them. `pb-turn`, `pb-ban`, `pb-pick` and `ui-hold-done` do not exist: those moments stay silent.
 
+**The setup as built (#1071):**
+
+- The Pick & Ban card has no rule chip „2 bis 8 Parteien“: every mode takes 2 to 8 Parties, and the Format step says so already. `RadioCardGroup` has no `rule`.
+- „So wird gespielt“ is the info box's disclosure in `StepMode`, its five lines in `setup.mode.pickBanHow.*` (`PickBanHowList`). On the Event page `HowWePlayCard` shows the same lines under its rows; the Auswahl row reads „Pick & Ban · 60 s pro Zug“, in the „Fertig“ summary too. The stepper's info column keeps its own text for the mode (`setup.info.pickBan`), as every mode has one.
+- The options sit in the step's one options box, not in two columns: „Zeit pro Zug“ (no „15 bis 180 s“ line under it: its limits say so on the buttons), „Pool vorher zeigen“, then „Vetos“, „Handicap“, „Pseudo-Games“ and „Loser’s Advantage“ off and locked with their reasons, in the `ToggleSwitch`'s disabled look. „Loser’s Advantage“'s reason says „Glücksrad“.
+- The pool warning (G3) replaces the setup's „Wird knapp.“ hint in this mode: it counts only the Game count, no Vetoes and no possible last game of a Tie.
+
 **Open questions answered:**
 
 - **1:** no more than 8 Parties can exist; Alle gegen alle has at most 8 Slots.

@@ -1,4 +1,4 @@
-import { hasWheel, isFfa, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
+import { TURN_SECONDS_DEFAULT, hasWheel, isFfa, isPickBan, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
 // (verdeckt), 6 Spiele.“) and the key/value list under it (Format, Spiele, Auswahl, Vetos, Punkte, Pool, Termin).
@@ -27,11 +27,13 @@ export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'
 
 /**
  * „Glücksrad (verdeckt)“, „Glücksrad · Loser’s Advantage“, „Glücksrad, Spiele erst am Rad“, „Host-Wahl, Spiele erst beim Setzen“, „Host-Wahl“ (#225).
- * A Hidden wheel is told apart from a Pool preview that is off: the pool is always unseen under it.
+ * A Hidden wheel is told apart from a Pool preview that is off: the pool is always unseen under it. Pick & Ban names its turn time: „Pick & Ban · 60 s pro Zug“ (#1071).
  */
-export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hiddenWheel' | 'poolPreview'> & Partial<Pick<EventSettings, 'loserAdvantage'>>, t: Translate): string {
+export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hiddenWheel' | 'poolPreview'> & Partial<Pick<EventSettings, 'loserAdvantage' | 'turnSeconds'>>, t: Translate): string {
   // Loser's Advantage (#1063) is named with the wheel: „Glücksrad · Loser’s Advantage“. It never comes with a Hidden wheel.
   const name = t(MODE_NAME[settings.selectionMode])
+  // Its Pool preview is always on (poolAlwaysShown), so nothing else is said of it.
+  if (isPickBan(settings)) return t('stepper.summary.turnTime', { mode: name, s: settings.turnSeconds ?? TURN_SECONDS_DEFAULT })
   const mode = settings.loserAdvantage === true ? t('stepper.summary.withAdvantage', { mode: name }) : name
   if (hasWheel(settings.selectionMode) && settings.hiddenWheel) return t('stepper.summary.hidden', { mode })
   if (settings.poolPreview) return mode
