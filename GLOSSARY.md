@@ -179,15 +179,21 @@ _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 **Loser's Pick**:
 The Selection mode in which the Trailing Party picks every next game from the Game pool, which every Member sees; the Lucky Wheel decides while there is no Trailing Party or several (UI: Loser's Pick).
 
+**Pick & Ban**:
+The Selection mode in which the Parties ban and pick the Event's games in turns the Host starts, all Parties choosing at once; there are no Vetoes (UI: Pick & Ban).
+
+**Turn time**:
+The most seconds a Ban turn or Pick turn runs, set by the Host (UI: Zeit pro Zug).
+
 **Hidden wheel**:
-A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage or Loser's Pick (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
+A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage, Loser's Pick or Pick & Ban (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
 
 **Loser's Advantage**:
 A Lucky Wheel option under which, before a Round is drawn, each Trailing Party may ban one game from the wheel; it cannot be combined with a Hidden wheel (UI: Loser's Advantage).
 
 **Pool preview**:
-Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, under a Hidden wheel it is always off and under Loser's Pick always on (UI: „Pool vorher zeigen“).
+Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, under a Hidden wheel it is always off and under Loser's Pick and Pick & Ban always on (UI: „Pool vorher zeigen“).
 _Avoid_: Pool visibility, open pool
 
 **Veto**:
@@ -211,7 +217,7 @@ The game's YouTube excerpt that every device plays from the same second, for the
 _Avoid_: Trailer, preview, video
 
 **Veto allowance**:
-The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers.
+The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers. Pick & Ban has none.
 _Avoid_: Vetoes per player, veto budget
 
 **Handicap**:

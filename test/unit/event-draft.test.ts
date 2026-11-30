@@ -13,7 +13,7 @@ describe('newDraft', () => {
   it('starts with no name, the default settings and one empty Slot in a Date poll', () => {
     expect(newDraft()).toEqual({
       name: '',
-      settings: { format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] }, selectionMode: 'admin_pick', loserAdvantage: false, handicap: null },
+      settings: { format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] }, selectionMode: 'admin_pick', loserAdvantage: false, handicap: null, turnSeconds: null },
       hiddenWheel: false,
       poolPreview: true,
       vetoAllowance: null,

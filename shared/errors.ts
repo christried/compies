@@ -91,10 +91,16 @@ export const API_ERROR_STATUS = {
   points_rising: 400,
   /** Every place earns the same points, so the table does not rank anyone (#175). */
   points_flat: 400,
-  /** A Selection mode that 1.3 cannot run yet. */
+  /** A Selection mode the rules cannot run yet; none since Pick & Ban (#664). */
   mode_unavailable: 400,
   /** 0 to 9 Vetos per Party. */
   veto_allowance_range: 400,
+  /** A Veto allowance or a Handicap sent with a Selection mode that knows no Vetoes: Pick & Ban (#664). */
+  veto_allowance_without_vetoes: 400,
+  /** The turn time of Pick & Ban: whole seconds from 15 to 180 in steps of 15 (#664). */
+  turn_time_range: 400,
+  /** A turn time sent with a Selection mode other than Pick & Ban, which alone has turns (#664). */
+  turn_time_without_turns: 400,
   /** A hidden wheel or a Veto allowance with a Selection mode that has no wheel. */
   wheel_options_without_wheel: 400,
   /** Pool preview on together with a Hidden wheel: under a Hidden wheel nobody sees the pool (#225). */
@@ -195,11 +201,11 @@ export const API_ERROR_STATUS = {
   party_picks: 409,
   /** The Veto is on the Party's own pick: every other Party may cast one (#665). */
   own_pick: 409,
-  /** Loser's Pick has the Pool preview fixed to on: the picking Party has to see the Game pool (#665). */
+  /** Loser's Pick (#665) and Pick & Ban (#664) have the Pool preview fixed to on: the Parties have to see the Game pool. */
   pool_preview_fixed: 400,
   /** The Selection mode has no wheel to spin (#229). */
   no_wheel: 409,
-  /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816). Both built modes know them: no Event the rules accept meets it. */
+  /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816): Pick & Ban (#664), whose page offers neither. */
   no_vetoes: 409,
   /** No game is left on the wheel (#229). */
   pool_empty: 409,

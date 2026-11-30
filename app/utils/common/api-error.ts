@@ -18,7 +18,7 @@ export function apiFailure(failure: unknown): ApiFailure {
   return { status: error?.statusCode, code: error?.data?.statusMessage ?? error?.statusMessage, data: isRecord(data) ? data : undefined }
 }
 
-/** The shared words of every reason. `null` = no words on purpose: the caller's fallback shows (the eleven codes at the end). The Record is total, so a new ApiErrorCode fails typecheck until it is worded or set to null here. */
+/** The shared words of every reason. `null` = no words on purpose: the caller's fallback shows (the thirteen codes at the end). The Record is total, so a new ApiErrorCode fails typecheck until it is worded or set to null here. */
 const SHARED: Record<ApiErrorCode, string | null> = {
   in_past: 'error.slotPast',
   slot_past: 'error.slotPast',
@@ -47,6 +47,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   points_flat: 'error.pointsFlat',
   mode_unavailable: 'error.modeUnavailable',
   veto_allowance_range: 'error.vetoAllowanceRange',
+  turn_time_range: 'error.turnTimeRange',
   pool_preview_hidden_wheel: 'error.poolPreviewHiddenWheel',
   loser_advantage_hidden_wheel: 'error.loserAdvantageHiddenWheel',
   invalid_game_name: 'error.gameNameInvalid',
@@ -138,7 +139,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   platform_admin_not_deletable: 'admin.delete.adminKept',
   round_not_open: 'error.roundNotOpen',
   invalid_result: 'error.resultInvalid',
-  // The eleven codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.
+  // The thirteen codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.
   invalid_name: null, // create parser; the setup wizard validates the name first
   invalid_mode: null, // create parser; the wizard validates the date mode first
   invalid_slots: null, // create parser; the wizard validates the slots first
@@ -146,7 +147,9 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_value: null, // fixed shapes from the client; a vote falls back to error.voteFailed by its own fallback
   invalid_settings: null, // the editor sends a complete draft
   wheel_options_without_wheel: null, // only a draft with wheel options in a mode without a wheel: a defensive refusal
-  no_vetoes: null, // a Selection mode without Vetoes (#816): both built modes know them, so no Event meets it
+  no_vetoes: null, // a Selection mode without Vetoes (#816): Pick & Ban (#664), whose page offers no Veto to allow and no Bonus Veto
+  veto_allowance_without_vetoes: null, // only a draft with Vetoes in Pick & Ban (#664): a defensive refusal, its setup sends none
+  turn_time_without_turns: null, // only a draft with a turn time in another mode than Pick & Ban (#664): a defensive refusal
   invalid_cursor: null, // the Activity feed's cursor is the id the client was given
   no_live_connection: null, // never copy: useEventRoom takes it as no live connection and polls
   account_games_held: null, // rare (ADR 0018 rules it out): the Profil page's „Konto löschen“ sheet shows its own line, `accountDelete.failed` (#918)
@@ -201,7 +204,7 @@ function words(code: string, screen?: ReasonScreen): string | null | undefined {
   return own[code as ApiErrorCode] ?? SHARED[code as ApiErrorCode] // undefined for a code the contract does not know
 }
 
-/** The i18n key of a rule's reason on a screen. A code without words answers 'error.saveFailed' (the eleven nulls of SHARED). */
+/** The i18n key of a rule's reason on a screen. A code without words answers 'error.saveFailed' (the thirteen nulls of SHARED). */
 export function reasonKey(code: ApiErrorCode, screen?: ReasonScreen): string {
   return words(code, screen) ?? FALLBACK
 }
