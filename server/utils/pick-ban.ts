@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm'
-import { eventMembers, pickbanChoices, pickbanTurns } from '../db/schema'
+import { and, eq, exists, inArray, isNull, not } from 'drizzle-orm'
+import { eventMembers, eventPoolGames, pickbanChoices, pickbanTurns } from '../db/schema'
 import { isUuid } from '../domain/uuid'
 import { placeOf } from '../../shared/board'
 import { revealChoices, turnComplete, type ChoiceResult, type PickBanKind } from '../../shared/pick-ban'
@@ -89,6 +89,29 @@ export async function cancelTurn({ tx, eventRow, now }: Pick<ChangeCore, 'tx' | 
   if (!turn) throw apiError('turn_over')
   await tx.delete(pickbanChoices).where(eq(pickbanChoices.turnId, turn.id))
   return { turnId: turn.id }
+}
+
+/**
+ * The one rule for a waiting pick whose game left the Event's Game pool (decision 10 on #1066): it is gone for good. Every pick of the Event whose
+ * game has no pool row now gets the instant; from then on it never waits again (`waitingPicks`), whatever the pool holds later. Its result stays
+ * `picked`, so the reveal and the feed keep saying what happened. One statement, and nothing changes for a pick whose game is in the pool, so every
+ * writer of the pool calls it after its write: the settings' save (`applySettingsChange`) and `takeOutOfPool`. An Archived game keeps its pool
+ * row, so its pick only pauses. The caller holds the Event's lock.
+ */
+export async function endWaitingPicks(tx: Db, eventId: string, now: Date): Promise<void> {
+  const turnsOfEvent = tx.select({ id: pickbanTurns.id }).from(pickbanTurns).where(eq(pickbanTurns.eventId, eventId))
+  const inPool = exists(tx.select({ gameId: eventPoolGames.gameId }).from(eventPoolGames).where(and(eq(eventPoolGames.eventId, eventId), eq(eventPoolGames.gameId, pickbanChoices.gameId))))
+  await tx.update(pickbanChoices).set({ leftPoolAt: now }).where(and(inArray(pickbanChoices.turnId, turnsOfEvent), eq(pickbanChoices.result, 'picked'), isNull(pickbanChoices.leftPoolAt), not(inPool)))
+}
+
+/**
+ * Takes a game out of the Event's Game pool, in the caller's transaction on the locked Event: its pool row goes, and a pick of it that waited is
+ * gone for good (`endWaitingPicks`). What „Herausnehmen“ (#1070) calls; whether the game waits and whether the Host may is the caller's rule.
+ * @public #1070's „Herausnehmen“ is its caller; until then only the tests call it.
+ */
+export async function takeOutOfPool(tx: Db, eventId: string, gameId: string, now: Date): Promise<void> {
+  await tx.delete(eventPoolGames).where(and(eq(eventPoolGames.eventId, eventId), eq(eventPoolGames.gameId, gameId)))
+  await endWaitingPicks(tx, eventId, now)
 }
 
 /**

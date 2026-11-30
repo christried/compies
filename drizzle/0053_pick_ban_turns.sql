@@ -1,7 +1,7 @@
 -- Release 0.31 „Pick & Ban“ (#1068, spec #1066): the turns of Pick & Ban, and what #1070 needs beside them (one Activity enum migration per Release).
 -- 1. `pickban_turns`: a Ban turn or Pick turn the Host started, with the Parties that count in it, its end and, once it is revealed, the places it counted and the
 --    games a draw took. `pickban_choices`: a Party's choice in a turn, one per Party; `user_id` is who chose, set to null at the reveal, and a cancelled or
---    discarded turn deletes its rows. Both are new tables.
+--    discarded turn deletes its rows; `left_pool_at` marks a pick whose game left the Game pool while it waited, which is then gone for good. Both are new tables.
 -- 2. The Activity enum gets the Release's three types: a turn's ban and pick (#1068) and „Herausnehmen“ (#1070). Nothing else in this file uses them: Postgres
 --    refuses a new enum value inside the transaction that added it.
 -- 3. `events.last_game_at`: the instant of the Host's last „Letztes Spiel“ in Pick & Ban, which #1070 writes; until a Round has its Result after it, no turn
@@ -19,10 +19,12 @@ CREATE TABLE "pickban_choices" (
 	"user_id" uuid,
 	"chosen_at" timestamp with time zone NOT NULL,
 	"result" text,
+	"left_pool_at" timestamp with time zone,
 	CONSTRAINT "pickban_choices_turn_id_team_pk" PRIMARY KEY("turn_id","team"),
 	CONSTRAINT "pickban_choices_team_check" CHECK ("pickban_choices"."team" >= 1),
 	CONSTRAINT "pickban_choices_result_check" CHECK ("pickban_choices"."result" IS NULL OR "pickban_choices"."result" IN ('banned', 'picked', 'not_drawn', 'void')),
-	CONSTRAINT "pickban_choices_chooser_check" CHECK ("pickban_choices"."result" IS NULL OR "pickban_choices"."user_id" IS NULL)
+	CONSTRAINT "pickban_choices_chooser_check" CHECK ("pickban_choices"."result" IS NULL OR "pickban_choices"."user_id" IS NULL),
+	CONSTRAINT "pickban_choices_left_pool_check" CHECK ("pickban_choices"."left_pool_at" IS NULL OR "pickban_choices"."result" = 'picked')
 );
 --> statement-breakpoint
 CREATE TABLE "pickban_turns" (

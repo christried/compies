@@ -626,6 +626,8 @@ export const pickbanTurns = pgTable('pickban_turns', {
 // Player who chose, kept only so that this person reads their own choice while the turn runs: the reveal sets it to null, and a cancelled or discarded turn deletes
 // its rows, so nothing of it stays (spec #1066 § Secrecy). `result` is what the reveal made of the choice (CHOICE_RESULTS), null until then. A banned game is out of
 // the Game pool for the whole Event (`bannedIn` in server/utils/library.ts); a picked one waits until it is played (`waitingPicks`, never stored).
+// `leftPoolAt` is the one thing stored about waiting: the instant a picked game left the Event's Game pool while it waited („Herausnehmen“, or the Host's edit of the
+// pool). That pick is gone for good (decision 10 on #1066): a game the Host puts back into the pool is an open game. `result` stays `picked`: the reveal happened.
 // `userId` has no index, as `vetoes.userId` has none: deleting a User scans this table, which is small, and the column is null for every turn that has ended.
 export const pickbanChoices = pgTable('pickban_choices', {
   turnId: uuid('turn_id').notNull().references(() => pickbanTurns.id, { onDelete: 'cascade' }),
@@ -634,12 +636,15 @@ export const pickbanChoices = pgTable('pickban_choices', {
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
   chosenAt: timestamp('chosen_at', { withTimezone: true }).notNull(),
   result: text('result', { enum: CHOICE_RESULTS }),
+  leftPoolAt: timestamp('left_pool_at', { withTimezone: true }),
 }, table => [
   primaryKey({ columns: [table.turnId, table.team] }),
   check('pickban_choices_team_check', sql`${table.team} >= 1`),
   check('pickban_choices_result_check', sql`${table.result} IS NULL OR ${table.result} IN (${literals(CHOICE_RESULTS)})`),
   // Who chose is gone once the choice has its result.
   check('pickban_choices_chooser_check', sql`${table.result} IS NULL OR ${table.userId} IS NULL`),
+  // Only a pick that was taken can stop waiting.
+  check('pickban_choices_left_pool_check', sql`${table.leftPoolAt} IS NULL OR ${table.result} = 'picked'`),
   // The Game pool leaves out a banned game (bannedIn), and the feed names a revealed one (namedGames): both look a choice up by its game.
   index('pickban_choices_game_id_idx').on(table.gameId),
 ])

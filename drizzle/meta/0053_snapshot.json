@@ -1,5 +1,5 @@
 {
-  "id": "82f073ab-666f-46a8-8f40-7c2c60b8ee75",
+  "id": "e5d4c644-e7e4-4a00-a89d-0d1dc8f1a88c",
   "prevId": "c8db46df-5406-494a-9cc8-0c1cbe05e50c",
   "version": "7",
   "dialect": "postgresql",
@@ -2371,6 +2371,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "left_pool_at": {
+          "name": "left_pool_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2454,6 +2460,10 @@
         "pickban_choices_chooser_check": {
           "name": "pickban_choices_chooser_check",
           "value": "\"pickban_choices\".\"result\" IS NULL OR \"pickban_choices\".\"user_id\" IS NULL"
+        },
+        "pickban_choices_left_pool_check": {
+          "name": "pickban_choices_left_pool_check",
+          "value": "\"pickban_choices\".\"left_pool_at\" IS NULL OR \"pickban_choices\".\"result\" = 'picked'"
         }
       },
       "isRLSEnabled": false

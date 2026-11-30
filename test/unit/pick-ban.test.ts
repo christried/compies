@@ -29,7 +29,7 @@ const settings = { teamCount: 3, gameCount: 5, selectionMode: 'pick_ban' } as co
 const round = (id: string, fields: Partial<RoundFacts> = {}): RoundFacts => ({ id, setAt: at(19), putBackAt: null, resultAt: null, ...fields })
 const draw = (roundId: string, gameId: string, fields: Partial<DrawFacts> = {}): DrawFacts => ({ roundId, gameId, source: 'pool', outcome: 'set', ...fields })
 const turn = (id: string, fields: Partial<TurnFacts> = {}): TurnFacts => ({ id, kind: 'pick', startedAt: at(20), endsAt: at(20, 1), parties: [1, 2, 3], outcome: 'revealed', settledAt: at(20, 1), ...fields })
-const choice = (turnId: string, team: number, gameId: string, result: ChoiceFacts['result'] = 'picked'): ChoiceFacts => ({ turnId, team, gameId, result })
+const choice = (turnId: string, team: number, gameId: string, result: ChoiceFacts['result'] = 'picked', leftPoolAt: number | null = null): ChoiceFacts => ({ turnId, team, gameId, result, leftPoolAt })
 
 /** A random source that answers these numbers in turn, and refuses one the draw could not use. */
 function fixed(...answers: number[]) {
@@ -73,6 +73,25 @@ describe('the waiting picks', () => {
     const turns = [turn('t1'), turn('t2', { kind: 'ban' }), turn('t3', { outcome: null, settledAt: null })]
     const choices = [choice('t1', 1, 'gone'), choice('t2', 1, 'halo', 'banned'), choice('t3', 2, 'uno', null)]
     expect(waitingPicks({ turns, choices, pool, draws: [], rounds: [] })).toEqual([])
+  })
+})
+
+describe('a waiting pick whose game left the Game pool', () => {
+  const turns = [turn('t1'), turn('t2', { settledAt: at(22) })]
+
+  it('is gone for good: back in the pool, the game is open and takes no place', () => {
+    const choices = [choice('t1', 1, 'kart', 'picked', at(21)), choice('t1', 2, 'halo')]
+    const waiting = waitingPicks({ turns, choices, pool: ['halo', 'kart', 'uno'], draws: [], rounds: [] })
+
+    expect(waiting).toEqual([{ gameId: 'halo', by: [2], at: at(20, 1) }])
+    expect(openGames({ pool: ['halo', 'kart', 'uno'], draws: [], rounds: [], waiting })).toEqual(['kart', 'uno'])
+    expect(placesFree({ gameCount: 5, roundsStarted: 0, waiting: waiting.length })).toBe(4)
+  })
+
+  it('waits again only by a new pick, which names its own Parties', () => {
+    const choices = [choice('t1', 1, 'kart', 'picked', at(21)), choice('t2', 3, 'kart')]
+
+    expect(waitingPicks({ turns, choices, pool: ['kart'], draws: [], rounds: [] })).toEqual([{ gameId: 'kart', by: [3], at: at(22) }])
   })
 })
 

@@ -399,7 +399,8 @@ export interface PickBanFacts {
 
 /**
  * The facts every rule of Pick & Ban asks (#1068, spec #1066 § Turns), from one place: the page's read and the routes cannot count the open games or
- * the places differently. The pool has no banned game (`readPool`), so the open games need no rule for a ban. Parts: members, rounds, pool, turns.
+ * the places differently. The pool has no banned game (`readPool`), so the open games need no rule for a ban. A pick whose game left the pool is
+ * marked on its row (`endWaitingPicks` in pick-ban.ts) and waits no more. Parts: members, rounds, pool, turns.
  */
 export function pickBanOf(state: EventState<'members' | 'rounds' | 'pool' | 'turns'>): PickBanFacts {
   const rounds = roundRowsOf(state)

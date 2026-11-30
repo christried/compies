@@ -341,7 +341,7 @@ describe('pickTurnOf, pickReason and the spin under Loser\'s Pick (#665)', () =>
 describe('pickBanOf, turnStartReason, choiceReason and the set under Pick & Ban (#1068)', () => {
   const pickBan = eventRow({ selectionMode: 'pick_ban', turnSeconds: 60, vetoAllowance: null })
   const turnRow = (id: string, fields: Partial<TurnRow> = {}): TurnRow => ({ id, eventId: 'e1', sessionId: 's1', kind: 'pick', startedAt: at(-9), endsAt: at(-8), parties: [1, 2], outcome: 'revealed', settledAt: at(-8), places: null, drawn: null, ...fields })
-  const choiceRow = (turnId: string, team: number, gameId: string, result: ChoiceRow['result'], userId: string | null = null): ChoiceRow => ({ turnId, team, gameId, userId, chosenAt: at(-9), result })
+  const choiceRow = (turnId: string, team: number, gameId: string, result: ChoiceRow['result'], userId: string | null = null): ChoiceRow => ({ turnId, team, gameId, userId, chosenAt: at(-9), result, leftPoolAt: null })
   const runningTurn = turnRow('t9', { startedAt: at(-1), endsAt: at(1), outcome: null, settledAt: null })
   /** The joined rows of a turn: one per choice, one for a turn without any. */
   const rows = (turn: TurnRow, ...choices: ChoiceRow[]) => (choices.length === 0 ? [{ turn, choice: null }] : choices.map(choice => ({ turn, choice })))

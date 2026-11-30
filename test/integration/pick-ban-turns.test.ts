@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { activity, events, games as gamesTable, pickbanChoices, pickbanTurns } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
+import { takeOutOfPool } from '../../server/utils/pick-ban'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import type { ActivityEntry } from '../../shared/activity'
 import { createTestApp, errorOf, sendVia, type TestRequest } from './app'
@@ -264,13 +265,54 @@ describe('the turns of Pick & Ban (#1068)', () => {
       expect((await pickBan(ev)).waiting.map(pick => pick.gameId)).toEqual(id(ev, 'Alpha', 'Bravo', 'Charlie'))
     })
 
-    it('a waiting pick whose game is Archived or leaves the Game pool no longer waits', async () => {
+    it('a waiting pick does not wait while its game is Archived, and waits again once it is restored', async () => {
       const ev = await running()
       await turn(ev, 'pick', [['a1', 'Alpha'], ['b1', 'Bravo'], ['c1', 'Charlie']])
 
       await testDb.db.update(gamesTable).set({ archivedAt: clock.now() }).where(eq(gamesTable.id, ev.games.Alpha.id))
+      expect(await pickBan(ev)).toMatchObject({ waiting: [{ gameId: ev.games.Bravo.id }, { gameId: ev.games.Charlie.id }], places: 2 })
+
+      await testDb.db.update(gamesTable).set({ archivedAt: null }).where(eq(gamesTable.id, ev.games.Alpha.id))
+      expect((await pickBan(ev)).waiting.map(pick => pick.gameId)).toEqual(id(ev, 'Alpha', 'Bravo', 'Charlie'))
+    })
+
+    it('a waiting pick whose game leaves the Game pool is gone for good: put back, the game is open and takes no place', async () => {
+      const ev = await running()
+      const turnId = await turn(ev, 'pick', [['a1', 'Alpha'], ['b1', 'Bravo'], ['c1', 'Charlie']])
+      pass(MINUTE)
+
+      // The Host edits the pool: Bravo goes.
       expect((await send('PATCH', `/api/e/${ev.slug}/settings`, ev.host.cookie, { pool: id(ev, 'Alpha', 'Charlie', 'Delta', 'Echo', 'Foxtrot') })).status).toBe(200)
-      expect(await pickBan(ev)).toMatchObject({ waiting: [{ gameId: ev.games.Charlie.id }], places: 3 })
+      expect(await pickBan(ev)).toMatchObject({ open: id(ev, 'Delta', 'Echo', 'Foxtrot'), waiting: [{ gameId: ev.games.Alpha.id }, { gameId: ev.games.Charlie.id }], places: 2 })
+
+      // The Host puts it back: it is an open game, as any other.
+      expect((await send('PATCH', `/api/e/${ev.slug}/settings`, ev.host.cookie, { pool: id(ev, ...POOL) })).status).toBe(200)
+      const view = await pickBan(ev)
+      expect(view).toMatchObject({ open: id(ev, 'Bravo', 'Delta', 'Echo', 'Foxtrot'), waiting: [{ gameId: ev.games.Alpha.id }, { gameId: ev.games.Charlie.id }], places: 2 })
+      // The reveal and its entry keep saying what happened.
+      expect(view.last).toMatchObject({ id: turnId, choices: [{ team: 1, result: 'picked' }, { team: 2, game: { name: 'Bravo' }, result: 'picked' }, { team: 3, result: 'picked' }] })
+      expect((await entries(ev)).map(entry => entry.params)).toMatchObject([{ team: 1, taken: true }, { team: 2, taken: true }, { team: 3, taken: true }])
+      expect((await choiceRows()).map(row => ({ team: row.team, result: row.result, left: row.leftPoolAt?.toISOString() ?? null }))).toEqual([
+        { team: 1, result: 'picked', left: null },
+        { team: 2, result: 'picked', left: '2090-10-30T10:01:01.000Z' },
+        { team: 3, result: 'picked', left: null },
+      ])
+
+      // It waits again only when a Party picks it anew.
+      pass(MINUTE)
+      await turn(ev, 'pick', [['a1', 'Bravo'], ['b1', 'Bravo'], ['c1', 'Bravo']])
+      expect((await pickBan(ev)).waiting).toMatchObject([{ gameId: ev.games.Alpha.id }, { gameId: ev.games.Charlie.id }, { gameId: ev.games.Bravo.id, by: [1, 2, 3] }])
+    })
+
+    it('a game taken out of the pool by the one function „Herausnehmen“ calls frees its place and never waits again', async () => {
+      const ev = await running()
+      await turn(ev, 'pick', [['a1', 'Alpha'], ['b1', 'Bravo'], ['c1', 'Charlie']])
+
+      await takeOutOfPool(testDb.db, ev.eventId, ev.games.Charlie.id, clock.now())
+
+      expect(await pickBan(ev)).toMatchObject({ open: id(ev, 'Delta', 'Echo', 'Foxtrot'), waiting: [{ gameId: ev.games.Alpha.id }, { gameId: ev.games.Bravo.id }], places: 2 })
+      expect((await send('PATCH', `/api/e/${ev.slug}/settings`, ev.host.cookie, { pool: id(ev, ...POOL) })).status).toBe(200)
+      expect(await pickBan(ev)).toMatchObject({ open: id(ev, 'Charlie', 'Delta', 'Echo', 'Foxtrot'), waiting: [{ gameId: ev.games.Alpha.id }, { gameId: ev.games.Bravo.id }], places: 2 })
     })
   })
 

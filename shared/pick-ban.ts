@@ -36,12 +36,16 @@ export interface TurnFacts {
   settledAt: Instant | null
 }
 
-/** What the rules need of a choice: its turn, its Party, the game and what the reveal made of it. */
+/**
+ * What the rules need of a choice: its turn, its Party, the game, what the reveal made of it, and for a pick the instant its game left the Game
+ * pool while it waited (null while that never happened).
+ */
 export interface ChoiceFacts {
   turnId: string
   team: number
   gameId: string
   result: ChoiceResult | null
+  leftPoolAt: Instant | null
 }
 
 /** The Parties with a Player: the teams, or in free-for-all the Slots, somebody sits on, ascending. An empty one counts in no turn. */
@@ -68,8 +72,9 @@ export interface WaitingInput {
 
 /**
  * The waiting picks (GLOSSARY: Waiting pick), oldest reveal first: every game a reveal took as a pick, while it is in the Game pool and not taken
- * (`gameTaken`). Nothing stores that a pick waits: playing it or setting it directly takes it by its Round, putting that Round back makes it wait
- * again, and a game that is Archived or removed from the pool no longer waits.
+ * (`gameTaken`). Nothing stores that a pick waits: playing it or setting it directly takes it by its Round, and putting that Round back makes it
+ * wait again. An Archived game does not wait while it is Archived. A pick whose game left the Event's Game pool („Herausnehmen“, or the Host's
+ * edit of the pool) is gone for good (`leftPoolAt`, decision 10 on #1066): put back into the pool, the game is an open game and takes no place.
  */
 export function waitingPicks({ turns, choices, pool, draws, rounds }: WaitingInput): WaitingPick[] {
   const revealedAt = new Map(turns.flatMap(turn => (turn.settledAt === null ? [] : [[turn.id, turn.settledAt] as const])))
@@ -77,7 +82,7 @@ export function waitingPicks({ turns, choices, pool, draws, rounds }: WaitingInp
   const waiting = new Map<string, WaitingPick>()
   for (const choice of choices) {
     const at = revealedAt.get(choice.turnId)
-    if (choice.result !== 'picked' || at === undefined || !inPool.has(choice.gameId) || gameTaken(choice.gameId, draws, rounds)) continue
+    if (choice.result !== 'picked' || choice.leftPoolAt !== null || at === undefined || !inPool.has(choice.gameId) || gameTaken(choice.gameId, draws, rounds)) continue
     const known = waiting.get(choice.gameId)
     if (!known) waiting.set(choice.gameId, { gameId: choice.gameId, by: [choice.team], at })
     else {
@@ -197,7 +202,7 @@ export function drawCandidates(picks: readonly { team: number, gameId: string }[
 
 export interface RevealInput {
   kind: PickBanKind
-  choices: readonly { team: number, gameId: string }[]
+  choices: readonly Pick<ChoiceFacts, 'team' | 'gameId'>[]
   /** The open games at the reveal. */
   open: readonly string[]
   /** The places that are free at the reveal (`placesFree`): they are counted now, not when the turn started. */

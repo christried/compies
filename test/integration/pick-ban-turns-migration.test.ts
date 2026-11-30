@@ -120,6 +120,14 @@ describe('migration: the turns of Pick & Ban (0.31)', () => {
       await client.query(`UPDATE pickban_choices SET result = 'picked', user_id = NULL WHERE turn_id = $1`, [id])
     })
 
+    it('marks only a pick as having left the Game pool', async () => {
+      const id = await turn(OTHER_EVENT, OTHER_SESSION, ', outcome, settled_at', `, 'revealed', '${END}'`)
+      await client.query(`INSERT INTO pickban_choices (turn_id, team, game_id, chosen_at, result) VALUES ($1, 1, $2, $3, 'picked'), ($1, 2, $2, $3, 'not_drawn')`, [id, GAME, AT])
+
+      await client.query(`UPDATE pickban_choices SET left_pool_at = $2 WHERE turn_id = $1 AND team = 1`, [id, END])
+      await expect(client.query(`UPDATE pickban_choices SET left_pool_at = $2 WHERE turn_id = $1 AND team = 2`, [id, END])).rejects.toThrow(/pickban_choices_left_pool_check/)
+    })
+
     it('goes with its turn, and a turn with its Event', async () => {
       const id = await turn(OTHER_EVENT, OTHER_SESSION, ', outcome, settled_at', `, 'cancelled', '${END}'`)
       await client.query(`INSERT INTO pickban_choices (turn_id, team, game_id, chosen_at) VALUES ($1, 1, $2, $3)`, [id, GAME, AT])
