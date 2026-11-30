@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { teamNameAt } from '~/utils/board/board'
+import type { PartyFace } from '~/utils/board/party-face'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile, vetoStamp } from '~/utils/common/motion'
 import { clockText } from '~/utils/rounds/veto-bar'
-import { teamVar } from '~/utils/common/team-style'
+import { teamSurfaceStyle, teamVar } from '~/utils/common/team-style'
 import type { BoardTeam } from '~~/shared/event'
 import type { VetoView } from '~~/shared/stage'
 
@@ -14,6 +14,9 @@ import type { VetoView } from '~~/shared/stage'
 // fixed layer (review 0.7, F4). Nobody sees another Party's cast before the end: the numbers and tiles come from the server per
 // viewer. At the end the page reads again (useInstantRefresh), and the tiles turn over, with a „VETO“ stamp on every Party that
 // vetoed (the Party, never the Player: nobody learns who cast it, #355), then the outcome says what happens to the game. A Party's tile after a reload shows the same, without the turning.
+// In free-for-all (#1057, spec #1053 story 25; 23-alle-gegen-alle § D) a Party is its Player (`useParties`): the tile carries the band in the Seat's
+// colour and pattern, the picture and the Display name, and the reveal names the Players whose Parties vetoed. The Vetoes left stay on the tile:
+// under a Handicap they differ.
 const props = defineProps<{
   /** The Vetoes of the read (#816): the wheel's own, or under Host pick their own (#1049). */
   vetoes: VetoView
@@ -23,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { ffa, faceOf, nameOf } = useParties(() => props.teams)
 
 const vetoes = computed(() => props.vetoes)
 // The draw the window belongs to: the latest one of any kind (#232), a spin or a game the Host set; a set draw's window opens at once.
@@ -41,7 +45,7 @@ watch(secondsLeft, (seconds) => {
 
 interface Tile {
   team: number
-  name: string
+  face: PartyFace
   left: number
   /** The Party vetoed (known from the reveal on). */
   cast: boolean
@@ -50,7 +54,7 @@ const tiles = computed((): Tile[] => vetoes.value.left.map((left, index) => {
   const team = index + 1
   return {
     team,
-    name: teamNameAt(props.teams, team, t),
+    face: faceOf(team),
     left,
     cast: revealed.value?.some(entry => entry.team === team) ?? false,
   }
@@ -61,7 +65,7 @@ const outcome = computed(() => {
   if (revealed.value === null) return null
   const game = draw.value?.game?.name ?? ''
   if (!vetoed.value) return t('veto.outcomeSet', { game })
-  const list = joinNames(revealed.value.map(entry => teamNameAt(props.teams, entry.team, t)))
+  const list = joinNames(revealed.value.map(entry => nameOf(entry.team)))
   // A vetoed spin flies off the wheel and the wheel spins again; a vetoed set game is chosen anew (#232).
   return t(draw.value?.kind === 'set' ? 'veto.outcomeVetoSet' : 'veto.outcomeVeto', { list, game })
 })
@@ -126,10 +130,14 @@ watch(revealed, (now, before) => {
         :class="revealed !== null && !tile.cast ? 'bg-paper-2' : 'bg-surface'"
         :style="{ borderColor: teamVar(tile.team) }"
       >
-        <TeamChip
-          :team="tile.team"
-          :name="tile.name"
+        <span
+          v-if="ffa"
+          data-band
+          aria-hidden="true"
+          class="-mx-2.5 -mt-2.5 mb-1 h-2.5 rounded-t-[11px] border-b-2 border-line"
+          :style="teamSurfaceStyle(tile.team)"
         />
+        <PartyChip :face="tile.face" />
         <template v-if="revealed === null">
           <p class="m-0 text-[14px] font-bold text-ink-2">
             {{ t('veto.left', tile.left) }}

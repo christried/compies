@@ -3,7 +3,6 @@ import { Play } from '@lucide/vue'
 import type { ClipReopen } from '~/composables/rounds/useClipReopen'
 import { clockTick } from '~/utils/common/motion'
 import { clockText, vetoActionShown, vetoBarState } from '~/utils/rounds/veto-bar'
-import { teamNameAt } from '~/utils/board/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { VetoView } from '~~/shared/stage'
 
@@ -13,6 +12,7 @@ import type { VetoView } from '~~/shared/stage'
 // button (VetoButton) or its locked pill. The Stands and a Host outside the teams get no bar; the inline VetoWindow shows
 // them the time. At the desktop width it is a pill that leaves the side panel free, on a phone it floats above the tab bar. With
 // the Host dock on the page it sits above the dock. It rises in with `animate-veto-in` and leaves with the fade the clip uses.
+// In free-for-all (#1057, spec #1053 story 24) the Veto is the single Player's: every line says „Du“ or „Dein“, and none names a team.
 const props = defineProps<{
   /** The Vetoes of the read (#816): the wheel's own, or under Host pick their own (#1049). */
   vetoes: VetoView
@@ -40,11 +40,12 @@ const emit = defineEmits<{ shown: [shown: boolean] }>()
 watch(shown, value => emit('shown', value), { immediate: true })
 const state = computed(() => (own.value ? vetoBarState(own.value) : 'ready'))
 const left = computed(() => vetoes.value.left[(own.value?.team ?? 1) - 1] ?? 0)
+const { ffa, nameOf } = useParties(() => props.teams)
 const title = computed(() => {
-  if (state.value === 'cast' && own.value) return t('veto.byParty', { team: teamNameAt(props.teams, own.value.team, t) })
-  return t(props.solo ? 'veto.soloLeft' : 'veto.partyLeft', left.value)
+  if (state.value === 'cast' && own.value) return ffa.value ? t('veto.byPartyFfa') : t('veto.byParty', { team: nameOf(own.value.team) })
+  return t(props.solo || ffa.value ? 'veto.soloLeft' : 'veto.partyLeft', left.value)
 })
-const sub = computed(() => ({ ready: t('veto.hint'), cast: t('veto.hintSealed'), none: '' })[state.value])
+const sub = computed(() => ({ ready: t('veto.hint'), cast: t(ffa.value ? 'veto.hintSealedFfa' : 'veto.hintSealed'), none: '' })[state.value])
 
 /** The last ten seconds turn red and tick once a second (04-motion § Veto window); a reduced-motion page does not pulse. */
 const urgent = computed(() => secondsLeft.value <= 10)
