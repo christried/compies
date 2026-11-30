@@ -201,6 +201,7 @@ Every screen exists in the design files at desktop 1280 and mobile 390, light an
 - **Host vs player:** Host flips the coin and keeps things moving; parties ban/pick (first member to confirm wins).
 - **States:** Münzwurf · Münze gefallen · Ban: wir sind dran · Ban: die anderen · Pick: wir sind dran · Pick: die anderen · Spielreihenfolge
 - **Realtime:** `coin.flip {startAt, durationMs, result}` · `pickban.turn {index, partyId, action}` · `pickban.banned` / `pickban.picked {partyId, gameId, by}` · `pickban.done {playOrder}`.
+- **Deviation (0.31, #1066):** [25-pick-und-ban.md](25-pick-und-ban.md) replaces this screen's Pick & Ban; the Coin flip itself stays.
 
 
 ### 14 Loser's Pick
