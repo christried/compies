@@ -20,6 +20,7 @@ import type { EndView, RoundView } from '~~/shared/stage'
 // Motion: a row enters as a UI element does (04-motion § UI enters, banner: opacity 0.22 s `ease-out`) and leaves faster
 // (0.14 s `ease-in`); reduced motion keeps the fade, which is all there is. A card that leaves goes out of the layout in the render that starts its
 // fade (`leaveInPlace`, #276), so the blocks below glide up with the page's group and the cards that stay glide to their new cell (`CARD_REFLOW_CLASS`: a card may cross the grid, so a gentler curve than the blocks').
+// A mode's status line (`status` slot, Pick & Ban's PickBanRoundsLine, #1069) sits under the heading, and with it the block shows without an open Round.
 const props = withDefaults(defineProps<{
   rounds: RoundView[]
   isHost: boolean
@@ -90,7 +91,7 @@ watch(resultFor, async (id, was) => {
 
 <template>
   <section
-    v-if="rounds.length > 0"
+    v-if="rounds.length > 0 || $slots.status"
     ref="section"
     :aria-labelledby="headingId"
     class="flex flex-col gap-3"
@@ -101,6 +102,7 @@ watch(resultFor, async (id, was) => {
     >
       {{ t('rounds.title') }}
     </h2>
+    <slot name="status" />
     <TransitionGroup
       tag="ul"
       :aria-label="t('rounds.list')"

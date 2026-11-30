@@ -29,12 +29,15 @@ function serve() {
     ['sessions/session-1/reopen', 'POST'],
     ['sessions/session-1', 'DELETE'],
     ['finish', 'POST'],
+    ['turns', 'POST'],
+    ['turns/turn-1/choice', 'POST'],
+    ['turns/turn-1', 'DELETE'],
   ]
   for (const [path, method] of endpoints) {
     registerEndpoint(`/api/e/${slug}/${path}`, {
       method,
       handler: async (event) => {
-        if (method === 'PUT' || path === 'finish') server.bodies.push(await readBody(event))
+        if (method === 'PUT' || path === 'finish' || (path.startsWith('turns') && method === 'POST')) server.bodies.push(await readBody(event))
         server.calls.push(`${method} ${path}`)
         if (server.refuse) throw createError({ statusCode: 429, statusMessage: 'rate_limited' })
         return {}
@@ -131,6 +134,18 @@ describe('useStageActions', () => {
     expect(server.calls).toEqual(['POST finish'])
     expect(server.bodies).toEqual([{ outcome: 'winner', winners: [2] }])
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts a turn of Pick & Ban with its kind, chooses a game in it and cancels it (#1069)', async () => {
+    const { server, refresh, actions } = await setUp()
+
+    await expect(actions().startTurn('ban')).resolves.toBe(true)
+    await expect(actions().chooseInTurn('turn-1', 'game-1')).resolves.toBe(true)
+    await expect(actions().cancelTurn('turn-1')).resolves.toBe(true)
+
+    expect(server.calls).toEqual(['POST turns', 'POST turns/turn-1/choice', 'DELETE turns/turn-1'])
+    expect(server.bodies).toEqual([{ kind: 'ban' }, { gameId: 'game-1' }])
+    expect(refresh).toHaveBeenCalledTimes(3)
   })
 
   it('resolves false, shows the error copy and still refetches the Event when the server refuses', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CATCHUP_PILL_TRANSITION, catchupFade, catchupStamp, MARK_CARD_CLASS, MARK_CHIP_CLASS, pickFlip } from '~/utils/rounds/catchup-motion'
+import { CATCHUP_PILL_TRANSITION, catchupFade, catchupStamp, MARK_CARD_CLASS, MARK_CHIP_CLASS, pickFlip, resultRowIn } from '~/utils/rounds/catchup-motion'
 
 // The motion of a catch-up turn (24-aufholjagd § 04-motion addition): what each helper asks the Web Animations API for, its curve and duration from the
 // tokens, and its calm twin under reduced motion. happy-dom has no stylesheet, so the tokens are the helpers' fallbacks, which are the tokens' values.
@@ -109,5 +109,28 @@ describe('the Standings’ catch-up pill', () => {
       leaveActiveClass: 'transition-[opacity,scale] dur-base ease-out',
       leaveToClass: 'opacity-0 scale-90 motion-reduce:scale-100 reduced:scale-100',
     })
+  })
+})
+
+// Pick & Ban's reveal (#1069, 25-pick-und-ban § 04-motion addition „Reveal“): after the tiles turn, the result rows come in one after the other.
+describe('resultRowIn (a result row of a Pick & Ban reveal)', () => {
+  it('rises 8 px and fades in over dur-base on ease-out, each row a stagger later, the stagger capped', () => {
+    motion('full')
+    resultRowIn(document.createElement('li'), 0)
+    resultRowIn(document.createElement('li'), 2)
+    resultRowIn(document.createElement('li'), 40)
+
+    expect(call(0).keyframes).toEqual([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }])
+    expect(call(0).options).toMatchObject({ duration: BASE, easing: OUT, delay: 0, fill: 'backwards' })
+    expect(call(1).options).toMatchObject({ delay: 80 })
+    expect(call(2).options).toMatchObject({ delay: 400 })
+  })
+
+  it('fades only under reduced motion, all rows together', () => {
+    motion('reduced')
+    resultRowIn(document.createElement('li'), 3)
+
+    expect(call().keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }])
+    expect(call().options).toMatchObject({ duration: 200, delay: 0 })
   })
 })

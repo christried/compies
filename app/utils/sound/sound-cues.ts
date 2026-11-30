@@ -1,4 +1,4 @@
-import type { ClipView, CountdownView, SpinView, StandingView, VetoDrawView } from '~~/shared/stage'
+import type { ClipView, CountdownView, PickBanDrawView, SpinView, StandingView, VetoDrawView } from '~~/shared/stage'
 import { ceremonyTimeline, type RunShape } from '~~/shared/ceremony'
 import { COIN_DURATION_MS, COIN_LAND_AT, COIN_SPIN_AT, type CoinToss } from '~~/shared/coin'
 import type { EmoteId } from '~~/shared/emote'
@@ -9,6 +9,7 @@ import { countTicks } from '../common/count-up'
 import { pointsDelta, rankMoves } from '../standings/standings-news'
 import { REVEAL_AFTER_MS, removalStart } from '../rounds/wheel'
 import { pinCrossings } from '../rounds/wheel-pins'
+import { drawSpins, miniWheelTiming } from '../rounds/pick-ban-stage'
 import { mascotMoments } from '../rounds/wheel-mascot'
 
 // Which sound cue is due at which server time (#530, spec #504 § The cue plan): a pure function of the viewer's own Event read, so every
@@ -47,16 +48,16 @@ export const CUE_VOLUME: Record<CueId, number> = {
 }
 
 /** The moments whose cue files an Event page requests together (#740): each has its flag in `GroupInput` and its rule in `reachableGroups`. */
-export type CueGroup = 'wheel' | 'veto' | 'coin' | 'standings' | 'board' | 'ceremony' | 'tour' | 'emote' | 'countdown'
+export type CueGroup = 'wheel' | 'veto' | 'coin' | 'standings' | 'board' | 'ceremony' | 'tour' | 'emote' | 'countdown' | 'pickBan'
 
 /** The groups a cue's file is requested for, at least one: a cue that two moments play (a voice cue) names both, and its file comes once. */
 export const CUE_GROUPS: Record<CueId, readonly [CueGroup, ...CueGroup[]]> = {
   // wheel
-  'wheel-windup': ['wheel'], 'wheel-tick': ['wheel'], 'wheel-stop': ['wheel'], 'wheel-morph': ['wheel'], 'wheel-slice-out': ['wheel'],
+  'wheel-windup': ['wheel'], 'wheel-tick': ['wheel', 'pickBan'], 'wheel-stop': ['wheel'], 'wheel-morph': ['wheel'], 'wheel-slice-out': ['wheel'],
   'cb-hype': ['wheel'], 'cb-gulp': ['wheel'], 'cb-yay': ['wheel', 'tour'],
   // veto
   // The Countdown's zero sounds like a Veto window's end (#958): the same three files, no new sample.
-  'veto-open': ['veto'], 'veto-clock': ['veto', 'countdown'], 'veto-clip-close': ['veto'], 'veto-seal': ['veto'], 'veto-drumroll': ['veto', 'countdown'], 'veto-reveal': ['veto', 'countdown'],
+  'veto-open': ['veto'], 'veto-clock': ['veto', 'countdown', 'pickBan'], 'veto-clip-close': ['veto'], 'veto-seal': ['veto'], 'veto-drumroll': ['veto', 'countdown', 'pickBan'], 'veto-reveal': ['veto', 'countdown'],
   // coin
   'coin-toss': ['coin'], 'coin-spin': ['coin'], 'coin-land': ['coin'], 'coin-result': ['coin'],
   // standings
@@ -102,6 +103,8 @@ export interface GroupInput {
   tour: boolean
   /** `view.countdown != null` (#958): the running Session has a Countdown, the same for every Member; its files are there before it is started. */
   countdown: boolean
+  /** `view.pickBan != null` (#1069): a running Event of Pick & Ban, the same for every Member; a turn's clock and the draw's ticks reuse the Veto's and the wheel's files. */
+  pickBan: boolean
 }
 
 /**
@@ -121,6 +124,7 @@ export function reachableGroups(input: GroupInput): CueGroup[] {
   if (input.tour) groups.push('tour')
   if (input.emote) groups.push('emote')
   if (input.countdown) groups.push('countdown')
+  if (input.pickBan) groups.push('pickBan')
   return groups
 }
 
@@ -526,4 +530,31 @@ export function ceremonyCuePlan(input: CeremonyCueInput): Cue[] {
   // The laugh: he gets up after the trophy lands and laughs, at the instant the rig turns to `laugh` (#746, spec #718).
   cues.push({ id: 'cb-laugh', at: startsAt + timeline.getUpAtMs })
   return cues
+}
+
+/** What Pick & Ban's plan reads (#1069): the running turn's two instants and the latest reveal's draw with its instant, both the same for every Member. No choice. */
+export interface PickBanCueInput {
+  turn: { startedAt: string, endsAt: string } | null
+  draw: { at: string, draw: PickBanDrawView } | null
+  reducedMotion: boolean
+}
+
+/**
+ * The cues of Pick & Ban (#1069, 25-pick-und-ban § 04-motion addition, decision 8 on #1066), ascending by `at`: a running turn's end sounds like a Veto
+ * window's, the clock's ticks and the drumroll (not under reduced motion), with no hit at the end (`pb-ban` and `pb-pick` do not exist, so the reveal
+ * is silent); each spin of a place draw ticks where its slices' edges cross the pointer (`pinCrossings` of the spin as `drawSpins` lays it out),
+ * capped, and not under reduced motion, whose spin is a calm turn. A cue before the turn's start is left out.
+ */
+export function pickBanCuePlan({ turn, draw, reducedMotion }: PickBanCueInput): Cue[] {
+  const cues: Cue[] = []
+  if (turn) {
+    const start = msOf(turn.startedAt)
+    cues.push(...endCues(msOf(turn.endsAt), reducedMotion).filter(cue => cue.id !== 'veto-reveal' && cue.at >= start))
+  }
+  if (draw && !reducedMotion) {
+    for (const spin of drawSpins(draw.draw, draw.at)) {
+      for (const at of thinTicks(pinCrossings(miniWheelTiming(spin)).map(crossing => crossing.at), TICK_MIN_GAP_MS)) cues.push({ id: 'wheel-tick', at })
+    }
+  }
+  return cues.sort((a, b) => a.at - b.at)
 }

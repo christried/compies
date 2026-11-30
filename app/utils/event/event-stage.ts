@@ -2,6 +2,7 @@ import { settleAt, spinCommitAt, stopReached, stopsAtCommit, windowEnded } from 
 import { tossCommitAt } from '~~/shared/coin'
 import { datePollOpen, type EventView, SESSIONS_MAX } from '~~/shared/event'
 import { msOf } from '~~/shared/instant'
+import { isPickBan } from '~~/shared/settings'
 import type { EndView } from '~~/shared/stage'
 
 // The Stage module (#415): one row per piece of the Event page's stage (11-event-seite § EventPage). A row says which block the piece draws,
@@ -19,14 +20,15 @@ export type PageKind = 'setup' | 'poll' | 'teams' | 'running' | 'between' | 'don
  * `wheel`: the Lucky Wheel (#229). `rounds`: the open Rounds. `standings`: the Standings (#274). `history`: the Spielverlauf of the finished stage (#277). `countdown`: the Countdown (#236). `coin`: the Coin flip (#235).
  * `board`: the Game board. `cards`: the Sessions and „So wird gespielt“. `stay`: the teams stay between two Sessions.
  * `pending`: the finished stage's card that says the Award ceremony is still to come (#445). `finishedWheel`: the finished Event's uncovered wheel, read-only (#1031).
+ * `pickBan`: the turns of Pick & Ban (#1069), and between Sessions the notice that a turn the Session's end interrupted does not count.
  */
-export type Block = 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel'
+export type Block = 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel' | 'pickBan'
 
 // `end` is required: the page reads it for the Standings and the finish (#274, #288). `rounds` and `results` are optional: the Host dock has neither, and a missing list counts as none (#278, #441). `ceremonyShown` is optional too, and a view without it counts as shown (#445); `ceremonyHeld` is the viewer's own hold, set by the page only.
-export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
+export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes' | 'pickBan'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
 
 /** What the waiting rule reads of a read (stageUnsettled): the wheel's spin and the Vetoes' window (#1049: also without a wheel). */
-export type StageReadInput = Pick<EventView, 'wheel'> & Partial<Pick<EventView, 'vetoes'>>
+export type StageReadInput = Pick<EventView, 'wheel'> & Partial<Pick<EventView, 'vetoes' | 'pickBan'>>
 
 /** A block takes its new place this long after its moment (#441), so the news is on the page before the stage moves under the viewer. */
 export const RISE_DELAY_MS = 500
@@ -149,6 +151,17 @@ const PIECES: StagePiece[] = [
   // The uncovered wheel of a finished Event (#1031, 21-spieleabend § HostDock and Stage): what was left after what was played, so right after the Spielverlauf. The read has it
   // once the Host uncovered the Hidden wheel, during the Session or after the Finish; it waits for the Award ceremony like the Standings and the Spielverlauf (#445).
   { block: 'finishedWheel', at: { finished: 6 }, present: (view, ctx) => Boolean(view.finishedWheel) && !ctx.waiting },
+  // Pick & Ban (#1069, 25-pick-und-ban § EventPage): its block right under the open Rounds while a Session runs, whatever its face. It has no moment: the
+  // stage keeps the hand-off's order in every state (decision 5 on #1066, `listed`). Between Sessions and after the last it is the notice that the turn the
+  // Session's end discarded does not count, under the Head as long as that turn is the latest. The end of a running turn is an instant: nothing settles it
+  // but the first read after it, and a read a hair early still carries the turn.
+  {
+    block: 'pickBan',
+    at: { running: 5.5, between: 3.5, done: 3.5 },
+    present: (view, ctx) => (ctx.kind === 'running' ? Boolean(view.pickBan) : view.pickBan?.last?.outcome === 'discarded' && view.pickBan.turn === null),
+    instants: view => (view.pickBan?.turn ? [msOf(view.pickBan.turn.endsAt)] : []),
+    unsettled: (view, nowMs) => view.pickBan?.turn != null && nowMs >= msOf(view.pickBan.turn.endsAt),
+  },
   // The Host's pool warning (#234) comes after the drawn Round: wheel and open Rounds first (story 15, review 0.7 F12). The data decides who has it: the read sends it to the Host.
   { block: 'pool', at: { running: 7 }, present: view => Boolean(view.setGame?.poolWarning) },
   // The Countdown (#236), under the Rounds.
@@ -192,7 +205,8 @@ function listed(view: StageInput, kind: PageKind): Listed[] {
     if (audience === 'host' && !view.event.isHost) return []
     if (audience === 'members' && view.event.isHost) return []
     if (present && !present(view, ctx)) return []
-    return [{ block, rank, pinned: pinned === true, moment: kind === 'finished' ? null : (moment?.(view) ?? null) }]
+    // A finished Event never reorders (#441), and neither does Pick & Ban: its stage keeps the hand-off's order in every state (decision 5 on #1066).
+    return [{ block, rank, pinned: pinned === true, moment: kind === 'finished' || isPickBan(view.settings) ? null : (moment?.(view) ?? null) }]
   })
 }
 

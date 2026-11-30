@@ -2,7 +2,7 @@
 import type { Component } from 'vue'
 import { catchupFade } from '~/utils/rounds/catchup-motion'
 
-// The stage block both catch-up rules share (#1063, 24-aufholjagd § AufholjagdBlock, frames A1 to B10): one region (a section named by its title) with the icon disc, the
+// The stage block both catch-up rules share (#1063, 24-aufholjagd § AufholjagdBlock, frames A1 to B10), and Pick & Ban's (#1069, 25-pick-und-ban § PickBanBoard: „Shell as AufholjagdBlock“): one region (a section named by its title) with the icon disc, the
 // kicker of the rule, an optional pill, the title (the region's name) and a line of text, then the panel's body and its actions. LoserBanPanel
 // (Loser's Advantage) fills it now; the pick (#1064) fills it with its own body. `emphasis` is the block's weight: `act` for the Party whose
 // turn it is (3 px line, the card shadow, the disc in the rule's colour), `wait` for everyone else and `result` once the turn is decided (the
@@ -16,10 +16,12 @@ const props = withDefaults(defineProps<{
   text: string
   /** A short state beside the kicker, ink on paper („2. Pick“); none when the title and the text say enough. */
   pill?: string | null
+  /** The pill's fill: `ink` on paper, or `paper` with a line (Pick & Ban's quieter pills, „Zeit pro Zug: 60 s“). */
+  pillTone?: 'ink' | 'paper'
   emphasis: 'act' | 'wait' | 'result'
   /** The disc's colour under `act` and `result`: `hot` for the ban, `primary` for the pick; `paper` keeps it calm. */
   tone?: 'hot' | 'primary' | 'paper'
-}>(), { pill: null, tone: 'paper' })
+}>(), { pill: null, pillTone: 'ink', tone: 'paper' })
 
 defineSlots<{
   default?: () => unknown
@@ -72,7 +74,9 @@ watch(() => props.title, () => {
           <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ kicker }}</span>
           <span
             v-if="pill"
-            class="inline-flex h-6 items-center rounded-pill bg-ink px-[9px] text-[12px] font-extrabold whitespace-nowrap text-paper"
+            data-pill
+            class="inline-flex h-6 items-center rounded-pill px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+            :class="pillTone === 'ink' ? 'bg-ink text-paper' : 'border-2 border-line bg-paper-2 text-ink'"
           >{{ pill }}</span>
         </div>
         <h2

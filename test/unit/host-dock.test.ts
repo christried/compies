@@ -365,6 +365,53 @@ describe('the primary of a running Session (#228)', () => {
     })
   })
 
+  // Pick & Ban (#1069, 25-pick-und-ban § HostDock): „Picken starten“ is the primary and „Bannen starten“ beside it, each with the read's reason while it
+  // cannot start; a running turn takes the primary as a disabled „Bann-Zug läuft“ with „Zug abbrechen“ beside it, and while the places are drawn the
+  // dock waits with „Glücksrad zieht …“. „Nächstes Spiel setzen“ waits in Mehr, refused while a turn runs and locked while the places are drawn.
+  describe('under Pick & Ban', () => {
+    const pickBanSettings = { ...settings, selectionMode: 'pick_ban' } as DockInput['settings']
+    const SET = { rejection: null, spinRejection: 'no_wheel' as const, respin: false, left: [], banned: [], poolWarning: null }
+    const open = { pollOpen: false, bonusVetoOpen: false }
+    const AT = Date.parse('2090-10-30T20:00:00.000Z')
+    const pickBan = (fields: Partial<NonNullable<DockInput['pickBan']>> = {}): NonNullable<DockInput['pickBan']> => ({
+      open: ['g1', 'g2', 'g3'], banned: [], waiting: [], places: 2, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: { ban: null, pick: null }, ...fields,
+    })
+    const turn = { id: 't1', kind: 'ban' as const, startedAt: new Date(AT).toISOString(), endsAt: new Date(AT + 60_000).toISOString(), parties: [1, 2], own: null }
+    const draw = { id: 't0', kind: 'pick' as const, outcome: 'revealed' as const, at: new Date(AT).toISOString(), choices: [], draw: { places: 1, games: ['g1', 'g2'], order: ['g2'] } }
+    const play = (fields: Partial<DockInput> = {}, now = AT) => hostDockState(input({ settings: pickBanSettings, sessions: RUNNING, setGame: SET, now, ...fields }))
+
+    it('offers „Picken starten“ with „Bannen starten“ and the Session’s end beside it, and the set in Mehr', () => {
+      const state = play({ pickBan: pickBan() })
+
+      expect(state).toMatchObject({ kind: 'running', primary: 'startPick', turnStart: { ban: null, pick: null }, spinRejection: null })
+      expect(dockLayout(state, open)).toEqual({ primary: ['startPick'], secondary: ['startBan', 'end'], more: ['setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('carries the read’s reasons a turn cannot start', () => {
+      expect(play({ pickBan: pickBan({ start: { ban: 'too_few_open_games', pick: 'places_full' } }) })).toMatchObject({ primary: 'startPick', turnStart: { ban: 'too_few_open_games', pick: 'places_full' } })
+    })
+
+    it('shows the running turn as the primary, with its kind and end, and the cancel beside it', () => {
+      const state = play({ pickBan: pickBan({ turn }), setGame: { ...SET, rejection: 'turn_running' } })
+
+      expect(state).toMatchObject({ primary: 'turnRunning', turn: { kind: 'ban', endsAt: turn.endsAt }, setRejection: 'turn_running' })
+      expect(dockLayout(state, open)).toEqual({ primary: ['turnRunning'], secondary: ['cancelTurn', 'end'], more: ['setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('waits while the places are drawn, and offers the starts again after the last place', () => {
+      const drawing = play({ pickBan: pickBan({ last: draw }) }, AT + 1000)
+      expect(drawing).toMatchObject({ primary: 'drawing', drawing: true })
+      expect(dockLayout(drawing, open)).toEqual({ primary: ['drawing'], secondary: ['end'], more: ['setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
+
+      expect(play({ pickBan: pickBan({ last: draw }) }, AT + 60_000)).toMatchObject({ primary: 'startPick', drawing: false })
+    })
+
+    it('finishes the Event as every mode does once the Game count is reached', () => {
+      const end = { played: 3, gameCount: 3, complete: true, tie: null, decided: true, finish: { rejection: null }, lastGame: null } as unknown as DockInput['end']
+      expect(play({ pickBan: pickBan({ places: 0 }), end })).toMatchObject({ primary: 'finish', closing: 'finish' })
+    })
+  })
+
   it('has no spin reason under Host pick: the wheel is not there', () => {
     expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: null, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ primary: 'setGame', spinRejection: null })
   })

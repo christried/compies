@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Dices, Lock, Play } from '@lucide/vue'
+import { Dices, Lock, Play, X } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { teamsText } from '~/utils/setup/settings-summary'
@@ -207,8 +207,25 @@ function spinNoBan() {
   return send('POST', 'rounds/spin', { busy: spinningNoBan, screen: formatScreen(props.view.settings), done: () => (spinNoBanOpen.value = false) })
 }
 
+// „Bann-Zug abbrechen?“ (#1069, 25-pick-und-ban § Dialogs and toasts, frame E1): the confirm for the running turn; it keeps the turn it opened for, and if
+// that turn ends while it is open (all chose, the time ran out), it closes and says so. A cancel that crosses the end answers `turn_over` in the same words.
+const cancelTurnId = ref<string | null>(null)
+const cancelling = ref(false)
+const cancelKind = computed(() => t(props.view.pickBan?.turn?.kind === 'pick' ? 'pickBan.turnPick' : 'pickBan.turnBan'))
+watch(() => props.view.pickBan?.turn?.id ?? null, (id) => {
+  if (cancelTurnId.value === null || id === cancelTurnId.value) return
+  cancelTurnId.value = null
+  toast({ tone: 'info', text: t('error.turnOver') })
+})
+function cancelTurn() {
+  const id = cancelTurnId.value
+  if (id === null) return
+  return send('DELETE', `turns/${id}`, { busy: cancelling, done: () => (cancelTurnId.value = null), refused: () => (cancelTurnId.value = null) })
+}
+
 defineExpose({
   openSpinNoBan: () => (spinNoBanOpen.value = true),
+  openCancelTurn: () => (cancelTurnId.value = props.view.pickBan?.turn?.id ?? null),
   openDelete: () => (deleteOpen.value = true),
   openFinishEarly: () => (finishEarlyOpen.value = true),
   openConfirm,
@@ -277,6 +294,22 @@ defineExpose({
   >
     <p class="m-0">
       {{ t('dock.noBan.text', { parties: banWaiting }) }}
+    </p>
+  </ConfirmModal>
+
+  <ConfirmModal
+    :open="cancelTurnId !== null"
+    :title="t('pickBan.cancelDialog.title', { turn: cancelKind })"
+    :icon="X"
+    tone="hot"
+    :confirm-label="t('pickBan.cancelDialog.ok')"
+    :cancel-label="t('pickBan.cancelDialog.keep')"
+    :loading="cancelling"
+    @confirm="cancelTurn"
+    @cancel="cancelTurnId = null"
+  >
+    <p class="m-0">
+      {{ t('pickBan.cancelDialog.text') }}
     </p>
   </ConfirmModal>
 

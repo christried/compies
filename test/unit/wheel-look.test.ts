@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sliceSpans } from '../../app/utils/rounds/wheel'
-import { BULB_COUNT, bulbPoints, pinAngles, wheelPoint } from '../../app/utils/rounds/wheel-look'
+import { BULB_COUNT, WHEEL_FILLS, bulbPoints, miniSliceFill, pinAngles, wheelPoint } from '../../app/utils/rounds/wheel-look'
 
 // The Show-Rad's look as pure functions (#519, spec #503): where the pins and bulbs stand (which bulbs are lit: wheel-bulbs.test.ts). The pin
 // positions are worked out here once: the flapper's kicks (#522) and the pin ticks of 0.13.3 read them from the same function.
@@ -52,5 +52,15 @@ describe('wheelPoint', () => {
     expect(point.x).toBeCloseTo(300, 9)
     expect(point.y).toBeCloseTo(200, 9)
     expect(wheelPoint(0, 100)).toEqual({ x: 200, y: 100 })
+  })
+})
+
+// The mini Glücksrad of Pick & Ban (#1069, 25-pick-und-ban § GameWheel `size: mini`): the same four fills in turn, and the last slice of 5, 9 … takes the
+// third fill, so it never meets the first one's colour.
+describe('miniSliceFill', () => {
+  it('cycles the four fills and gives the last of five the third fill', () => {
+    expect([0, 1, 2, 3].map(index => miniSliceFill(index, 4))).toEqual([...WHEEL_FILLS])
+    expect([0, 1, 2, 3, 4].map(index => miniSliceFill(index, 5))).toEqual([...WHEEL_FILLS, WHEEL_FILLS[2]])
+    expect(miniSliceFill(0, 1)).toBe(WHEEL_FILLS[0])
   })
 })

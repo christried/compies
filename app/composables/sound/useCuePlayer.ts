@@ -1,7 +1,7 @@
 import { audioContextClass, createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
 import { viewWheelHidden } from '~/utils/event/event-page'
 import { reducedMotion } from '~/utils/common/motion'
-import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
+import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, pickBanCuePlan, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
 import type { EventView } from '~~/shared/event'
 import { partyVetoAllowances } from '~~/shared/settings'
 import { TOUR_CALM_MS, tourMayStart, tourStartInputOf } from '~~/shared/tour'
@@ -43,6 +43,8 @@ function groupInputOf(view: EventView | null | undefined, storedTourVersion: num
     tour: tourMayStart(tourStartInputOf(view, storedTourVersion, false, TOUR_CALM_MS)),
     // The Countdown (#958): every Member's read has it while a Session runs.
     countdown: view?.countdown != null,
+    // Pick & Ban (#1069): every Member's read of a running Event of the mode has it; whether a turn runs is no part of it.
+    pickBan: view?.pickBan != null,
   }
 }
 
@@ -78,6 +80,12 @@ function planOf(view: EventView): Cue[] {
     ...coinCuePlan({ toss: view.coin ? { startedAt: view.coin.startedAt, landsAt: view.coin.landsAt } : null, reducedMotion: reduced }),
     // The Countdown's zero (#958): its start and the time left only.
     ...countdownCuePlan({ countdown: view.countdown ? { startedAt: view.countdown.startedAt, remainingMs: view.countdown.remainingMs } : null, reducedMotion: reduced }),
+    // Pick & Ban (#1069): a turn's two instants and the latest reveal's draw, never a choice.
+    ...pickBanCuePlan({
+      turn: view.pickBan?.turn ? { startedAt: view.pickBan.turn.startedAt, endsAt: view.pickBan.turn.endsAt } : null,
+      draw: view.pickBan?.last?.outcome === 'revealed' && view.pickBan.last.draw ? { at: view.pickBan.last.at, draw: view.pickBan.last.draw } : null,
+      reducedMotion: reduced,
+    }),
   ]
 }
 

@@ -29,6 +29,14 @@ export function sliceFill(index: number, total: number): string {
   return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? WHEEL_COLOURS.paper : WHEEL_FILLS[index % WHEEL_FILLS.length]!
 }
 
+/**
+ * The fill of a slice of Pick & Ban's mini Glücksrad (#1069, 25-pick-und-ban § GameWheel `size: mini`): the fills in turn, and the last slice of 5, 9 … takes
+ * the third fill instead of the paper, so neighbours differ on a wheel that has no labels: the chips beside it carry the names in the slices' fills.
+ */
+export function miniSliceFill(index: number, total: number): string {
+  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? WHEEL_FILLS[2] : WHEEL_FILLS[index % WHEEL_FILLS.length]!
+}
+
 /** The disc's radius and the hub's, in the viewBox. */
 export const WHEEL_RADIUS = 180
 export const HUB_RADIUS = 22
