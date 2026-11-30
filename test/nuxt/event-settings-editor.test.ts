@@ -633,6 +633,25 @@ describe('the settings editor', () => {
       expect(patched.mock.calls[0]![0].settings).toEqual({ ...defaultSettings(), vetoAllowance: 0, poolPreview: false })
     })
 
+    // Pick & Ban (#1071, spec #1066 story 3): the turn time can change until the Finish, from the next turn on.
+    it('lets Pick & Ban’s „Zeit pro Zug“ change while the Selection mode is locked, and saves it', async () => {
+      const pickBan: EventSettings = { ...defaultSettings(), selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60 }
+      const { slug, patched } = setUp({ settings: pickBan, phase: 'running' })
+      const page = await mountEditor(slug)
+      await goTo(page, 'Auswahlmodus')
+
+      expect(page.text()).toContain(LOCKED)
+      expect(checked(page)).toEqual(['Pick & Ban'])
+      expect(button(page, 'Zeit pro Zug: mehr').attributes('aria-disabled')).toBeUndefined()
+      await button(page, 'Zeit pro Zug: mehr').trigger('click')
+      await goTo(page, 'Spielepool')
+      await settle(page)
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
+      expect(patched.mock.calls[0]![0].settings).toEqual({ ...pickBan, turnSeconds: 75 })
+    })
+
     it('lets the Game count change and shows no lock on that step', async () => {
       const { slug, patched } = setUp({ settings: wheel, phase: 'running' })
       const page = await mountEditor(slug)

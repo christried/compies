@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INFO_SECTIONS, INFO_TOPICS, infoSections } from '../../app/utils/setup/info-sections'
+import { INFO_SECTIONS, INFO_TOPICS, infoSections, pickBanHowLines } from '../../app/utils/setup/info-sections'
 import de from '~~/i18n/locales/de.json'
 
 // InfoSheet shows what the table lists, so a typo in de.json must fail here instead of silently dropping a section (D6).
@@ -17,6 +17,20 @@ describe('INFO_SECTIONS', () => {
         expect(textAt(`setup.info.${topic}.${part}`), `${topic}.${part}`).toEqual(expect.any(String))
       }
     }
+  })
+})
+
+// „So wird gespielt“ of Pick & Ban (#1071): five lines, the second in its free-for-all form without a team.
+describe('pickBanHowLines', () => {
+  it.each([false, true])('has five lines in de.json (free-for-all: %s)', (ffa) => {
+    const lines = pickBanHowLines(ffa)
+    expect(lines).toHaveLength(5)
+    for (const line of lines) expect(textAt(line), line).toEqual(expect.any(String))
+  })
+
+  it('names no team in free-for-all', () => {
+    for (const line of pickBanHowLines(true)) expect(textAt(line)).not.toMatch(/Team/)
+    expect(textAt(pickBanHowLines(false)[1]!)).toMatch(/Im Team/)
   })
 })
 

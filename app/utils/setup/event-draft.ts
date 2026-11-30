@@ -1,7 +1,7 @@
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, poolAlwaysShown, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, TURN_SECONDS_DEFAULT, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, poolAlwaysShown, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -41,6 +41,8 @@ export interface StepLocks {
 /**
  * The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them.
  * Loser's Advantage (`loserAdvantage`, #1063) stays inside: StepMode locks it and „Pseudo-Games“ against each other, and `settingsOf` sends it off without the wheel.
+ * The turn time (`turnSeconds`, #1071) stays inside too: null until the Host sets one (Pick & Ban then starts at TURN_SECONDS_DEFAULT), kept while another
+ * mode is chosen, and sent with Pick & Ban only.
  */
 export type DraftSettings = Omit<EventSettings, 'hiddenWheel' | 'vetoAllowance' | 'poolPreview'>
 
@@ -83,9 +85,20 @@ export function vetoAllowanceOf(draft: Pick<EventDraft, 'vetoAllowance' | 'hostP
   return draft.vetoAllowance ?? defaultVetoAllowance(draft.settings.format, draft.settings.teamSize)
 }
 
-/** The draft with the Veto allowance of the chosen Selection mode set; the other mode's stays as it was (#1049). */
+/** The draft with the Veto allowance of the chosen Selection mode set; the other mode's stays as it was (#1049). Pick & Ban has none (#1071): nothing changes. */
 export function withVetoAllowance(draft: EventDraft, allowance: number): EventDraft {
+  if (!knowsVetoes(draft.settings.selectionMode)) return draft
   return hasWheel(draft.settings.selectionMode) ? { ...draft, vetoAllowance: allowance } : { ...draft, hostPickVetoAllowance: allowance }
+}
+
+/** Pick & Ban's turn time (#1071, spec #1066 story 2): the Host's, or TURN_SECONDS_DEFAULT until they set one. */
+export function turnSecondsOf(draft: Pick<EventDraft, 'settings'>): number {
+  return draft.settings.turnSeconds ?? TURN_SECONDS_DEFAULT
+}
+
+/** The draft with Pick & Ban's turn time set; it stays while another mode is chosen. */
+export function withTurnSeconds(draft: EventDraft, seconds: number): EventDraft {
+  return { ...draft, settings: { ...draft.settings, turnSeconds: seconds } }
 }
 
 /**
@@ -104,15 +117,18 @@ export function withFormat(draft: EventDraft, format: Format, teamSize: number =
 }
 
 /**
- * The settings that are stored: only the Lucky Wheel has the Hidden wheel (#145); both modes have their Veto allowance (#1049).
+ * The settings that are stored: only the Lucky Wheel has the Hidden wheel (#145); the modes with Vetoes have their Veto allowance (#1049), Pick & Ban its turn time (#1071).
  * The Pool preview is the Host's choice, except under a Hidden wheel, where it is always off (#225).
  */
 export function settingsOf(draft: EventDraft): EventSettings {
   // Loser's Advantage (#1063) is an option of the Lucky Wheel like the Hidden wheel: kept in the draft while another mode is chosen, sent off there.
   // Loser's Pick sends the Pool preview on whatever the draft keeps for the other modes (#1064, `poolAlwaysShown`): the server refuses it off.
+  // Pick & Ban (#1071) sends its turn time and no Veto allowance or Handicap, which the server refuses there; every other mode sends no turn time.
   const mode = draft.settings.selectionMode
-  if (!hasWheelOptions(mode)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: poolAlwaysShown(mode) || draft.poolPreview }
-  return { ...draft.settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }
+  if (isPickBan(draft.settings)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: null, handicap: null, poolPreview: true, turnSeconds: turnSecondsOf(draft) }
+  const settings = { ...draft.settings, turnSeconds: null }
+  if (!hasWheelOptions(mode)) return { ...settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: poolAlwaysShown(mode) || draft.poolPreview }
+  return { ...settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }
 }
 
 /**

@@ -135,6 +135,50 @@ describe('HowWePlayCard (#148)', () => {
     })
   })
 
+  // Pick & Ban (#1071, spec #1066 story 6, decision 5): the Auswahl row names the turn time, there is no Vetos row, and the five numbered lines of
+  // the setup's „So wird gespielt“ follow the rows, the second without a team in free-for-all.
+  describe('under Pick & Ban', () => {
+    const pickBan: EventSettings = { ...defaultSettings(), selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60, gameCount: 5 }
+    const lines = (card: Awaited<ReturnType<typeof mountCard>>) => card.get('ol[aria-label="So wird gespielt"]').findAll('li').map(line => line.text())
+
+    it('names the mode with its turn time and has no Vetos row', async () => {
+      const card = await mountCard({ settings: { ...pickBan, turnSeconds: 120 }, pool: visiblePool })
+
+      const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
+      expect(rows).toEqual([
+        ['Format', '2 Teams à 3'],
+        ['Spiele', '5 Spiele'],
+        ['Auswahl', 'Pick & Ban · 120 s pro Zug'],
+        ['Punkte', 'Linear 1 / 0'],
+      ])
+    })
+
+    it('tells how it is played in five numbered lines, for Teams', async () => {
+      const card = await mountCard({ settings: pickBan, pool: visiblePool })
+
+      expect(lines(card)).toEqual([
+        '1Der Host startet einen Bann-Zug oder einen Pick-Zug, wann es passt. Dazwischen könnt ihr in Ruhe reden.',
+        '2Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. Im Team gilt, wer zuerst fertig hält.',
+        '3Am Ende des Zugs wird alles gleichzeitig aufgedeckt. Gebannte Spiele fliegen raus, gepickte warten aufs Spielen.',
+        '4Mehr neue Picks als freie Plätze? Dann zieht das Glücksrad, welche drankommen. Die anderen bleiben offen.',
+        '5Der Host entscheidet, welches wartende Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto.',
+      ])
+    })
+
+    it('tells the second line without a team in free-for-all', async () => {
+      const card = await mountCard({ settings: { ...pickBan, format: 'ffa', teamCount: 4, teamSize: 1, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } }, pool: visiblePool })
+
+      expect(lines(card)[1]).toBe('2Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. Deine Wahl gilt sofort.')
+      expect(card.text()).not.toContain('Team')
+    })
+
+    it('has no such lines in another mode', async () => {
+      const card = await mountCard({ settings: wheel, pool: visiblePool })
+
+      expect(card.find('ol').exists()).toBe(false)
+    })
+  })
+
   it('lists the games of the Game pool it is given, and no Tiebreaker pool (#279)', async () => {
     const card = await mountCard({ settings: wheel, pool: visiblePool })
 
