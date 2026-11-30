@@ -200,7 +200,7 @@ describe('EventPageHead', () => {
 
     it('names a free-for-all Winner by their Display name, never as a team (#1058)', async () => {
       const parties = ffaParties(['Kiki', LONG_NAME])
-      const state = eventPageState({ settings, sessions: [ended], missingDates: 0, setGame: null, wheel: null, countdown: null, coin: null, end: null, ...FINISHED })
+      const state = eventPageState({ settings, sessions: [ended], missingDates: 0, setGame: null, wheel: null, countdown: null, coin: null, end: null, event: { phase: 'finished', isHost: false } })
       const head = await mountSuspended(EventPageHead, { props: { state, isHost: false, winners: [2], teams: [...parties.teams], ffa: true }, attachTo: document.body, global: withParties(parties) })
 
       expect(head.get('h1').text()).toBe(`${LONG_NAME} gewinnt das Event`)

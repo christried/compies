@@ -295,13 +295,13 @@ describe('ceremonyModel', () => {
     it('names the rows by their Players, the viewer\'s own and a Deleted User\'s too', () => {
       const one = model([{ team: 3, rank: 1, points: 41 }, { team: 2, rank: 2, points: 35 }, { team: 4, rank: 3, points: 30 }])
 
-      expect(one.rows.map(row => [row.name, row.face.kind === 'player' && row.face.own])).toEqual([['Bo', true], ['Gelöschtes Konto', false]])
+      expect(one.rows.map(row => [row.name, row.face?.kind === 'player' && row.face.own])).toEqual([['Bo', true], ['Gelöschtes Konto', false]])
     })
 
     it('celebrates a Tie of two Players by their names', () => {
       const tie = model([{ team: 1, rank: 1, points: 28 }, { team: 2, rank: 1, points: 28 }, { team: 3, rank: 3, points: 21 }])
 
-      expect(tie.winners.map(winner => [winner.name, winner.people, winner.face.kind])).toEqual([['Kiki', [], 'player'], ['Bo', [], 'player']])
+      expect(tie.winners.map(winner => [winner.name, winner.people, winner.face?.kind])).toEqual([['Kiki', [], 'player'], ['Bo', [], 'player']])
       expect(tie.live).toBe('Unentschieden! Gewonnen haben Kiki und Bo mit je 28 Punkten.')
     })
 

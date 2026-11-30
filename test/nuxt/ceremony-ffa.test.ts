@@ -9,7 +9,7 @@ import { loadGsap } from '~/utils/common/gsap'
 import type { Translate } from '~/utils/setup/settings-summary'
 import type { Parties } from '~/utils/board/party-face'
 import { ceremonyTimeline } from '~~/shared/ceremony'
-import { restoreScreen, stubScreen } from './event-page'
+import { memberView, restoreScreen, stubScreen } from './event-page'
 import { EIGHT, ffaParties, LONG_NAME, teamWording } from './ffa-parties'
 
 // The Award ceremony of a finished free-for-all Event (#1058, spec #1053 stories 29 and 32, 23-alle-gegen-alle § E): the Winner is one Player with
@@ -29,7 +29,7 @@ const CEREMONY = { startsAt: '2090-10-30T20:00:01.500Z', endsAt: '2090-10-30T20:
 /** The model of a finished free-for-all Event with `names` on Seats 1, 2, …, the first `winners` of them on rank 1; `viewer` is the viewer's Seat. */
 function modelOf(names: readonly string[], winners: number, viewer = 0): CeremonyModel {
   const parties: Parties = ffaParties(names, viewer)
-  return ceremonyModel({ standings: standingsOf(names.length, winners), members: [...parties.members], teams: [...parties.teams], ceremony: CEREMONY }, t, parties)!
+  return ceremonyModel({ standings: standingsOf(names.length, winners), members: parties.members.map(member => memberView(member)), teams: [...parties.teams], ceremony: CEREMONY }, t, parties)!
 }
 
 async function mountStage(model: CeremonyModel, wide: boolean) {

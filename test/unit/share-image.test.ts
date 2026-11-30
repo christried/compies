@@ -669,7 +669,7 @@ describe('shareImageModel', () => {
 
     it('names every Player as the Party face does', () => {
       const built = wide({ points: [17, 9, 5], players: [{ name: 'Kiki' }, { name: 'Bo' }, { name: '', deleted: true }] })
-      const members = [{ name: 'Kiki', zone: 'team' as const, team: 1 }, { name: 'Bo', zone: 'team' as const, team: 2 }, { name: '', deleted: true, zone: 'team' as const, team: 3 }]
+      const members = [{ name: 'Kiki', zone: 'team' as const, team: 1 }, { name: 'Bo', zone: 'team' as const, team: 2 }, { name: '', deleted: true as const, zone: 'team' as const, team: 3 }]
 
       expect(winnerOf(built).name.lines.join(' ')).toBe(seatNameAt(members, 1, t))
       expect(built.standings!.rows.map(row => row.kind === 'party' && row.name)).toEqual([seatNameAt(members, 2, t), seatNameAt(members, 3, t)])
