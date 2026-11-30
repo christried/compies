@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ChevronDown, Pencil } from '@lucide/vue'
-import { teamNameAt } from '~/utils/board/board'
 import { joinNames } from '~/utils/common/list'
 import type { HistoryCorrections } from '~/utils/standings/history-corrections'
 import type { BoardTeam } from '~~/shared/event'
@@ -13,6 +12,8 @@ import type { ResultView, RoundView } from '~~/shared/stage'
 // Score. A row has no Price line: #338 put one under the name, #952 took it out again (game cards keep theirs). „korrigiert“ comes from `corrected`. With `corrections` (#275, the Host's, while the Event has not finished) every numbered row gets a
 // pencil at its end that opens the result sheet on that Result. The pencil sits in the `<li>`, outside `<details>`: interactive content inside a
 // `<summary>` is announced badly and its click fights the toggle. Without `corrections` nothing of it is in the DOM.
+// A Party is named and drawn as `useParties` says (#1057): in free-for-all the winners and every line of an opened Round are Players, with their
+// picture in the mark's place and „Du“ on the viewer's own line.
 const props = withDefaults(defineProps<{
   results: ResultView[]
   /** The open Rounds (the page's `rounds`), shown after the numbered ones. */
@@ -28,7 +29,13 @@ const { t } = useI18n()
 const ownId = useId()
 const headingId = computed(() => props.jumpId ?? ownId)
 
-const nameOf = (team: number) => teamNameAt(props.teams, team, t)
+const { faceOf, nameOf } = useParties(() => props.teams)
+
+/** The viewer's own free-for-all Party: its line carries „Du“. */
+function ownParty(team: number): boolean {
+  const face = faceOf(team)
+  return face.kind === 'player' && face.own
+}
 
 /** The Result whose sheet is open (#275): the button sets it, closing clears it. */
 const correctionFor = ref<string | null>(null)
@@ -117,11 +124,12 @@ const rows = computed(() => props.results.map((result) => {
               >
                 <span class="sr-only">{{ t('history.wonBy') }}</span>
                 <span class="flex flex-none -space-x-1.5 pt-px">
-                  <TeamMark
+                  <PartyMark
                     v-for="team in winners.slice(0, MARKS_MAX)"
                     :key="team"
-                    :team="team"
+                    :face="faceOf(team)"
                     :size="16"
+                    :picture="24"
                   />
                 </span>
                 <span
@@ -162,16 +170,20 @@ const rows = computed(() => props.results.map((result) => {
                 data-place
                 class="w-6 flex-none font-display text-[15px]"
               >{{ line.place }}.</span>
-              <TeamMark
-                :team="line.team"
+              <PartyMark
+                :face="faceOf(line.team)"
                 :size="20"
+                :picture="28"
               />
-              <CutText
-                as="b"
-                :text="nameOf(line.team)"
-                data-name
-                class="min-w-0 flex-1 truncate"
-              />
+              <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                <CutText
+                  as="b"
+                  :text="nameOf(line.team)"
+                  data-name
+                  class="min-w-0 truncate"
+                />
+                <YouTag v-if="ownParty(line.team)" />
+              </span>
               <span
                 data-earns
                 class="flex-none font-num text-ink-2"

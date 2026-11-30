@@ -10,6 +10,8 @@ import type { PointsTable } from '~~/shared/settings'
 import type { ResultLineView, ResultView, RoundView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'
 import { dialog } from './event-page'
+import type { Parties } from '~/utils/board/party-face'
+import { EIGHT, ffaParties, teamWording, withParties } from './ffa-parties'
 import { tooltipOf } from './tooltip'
 
 // The history (#274, 02-components § GameHistory): a numbered row per Result, in the order given, each opening to every Party's Place, points
@@ -464,5 +466,48 @@ describe('no Price in the history (#952)', () => {
     expect(text).not.toContain('Stand')
     expect(numbered()[1]!.text().split('korrigiert')).toHaveLength(2)
     expect(items()).toHaveLength(3)
+  })
+})
+
+// Free-for-all (#1057, spec #1053 story 22; 23-alle-gegen-alle § B): the winners and every Place of an opened Round are Players.
+describe('the history in free-for-all', () => {
+  const eight = ffaParties(EIGHT, 3)
+  /** Seats 1 and 2 share Place 1, then 3 to 8 in order. */
+  const eightPlaces = [line(1, 1, 7), line(2, 1, 7), line(3, 3, 5), line(4, 4, 4), line(5, 5, 3), line(6, 6, 2), line(7, 7, 1), line(8, 8, 0)]
+
+  async function mountFfa(parties: Parties, results: ResultView[]) {
+    page = await mountSuspended(GameHistory, { props: { results, open: [], teams: [...parties.teams] }, global: withParties(parties) })
+    return page
+  }
+
+  it('names the winners of a Shared place by their Display names, with their pictures', async () => {
+    await mountFfa(eight, [result(1, 'Halo', eightPlaces)])
+
+    expect(winners().get('[data-names]').text()).toContain('Kiki und Bo')
+    expect(winners().findAll('img').map(image => image.attributes('src'))).toEqual(['https://example.com/Kiki.png', 'https://example.com/Bo.png'])
+  })
+
+  it('lists all eight Players of an opened Round with their Places, the longest name whole, and „Du“ on the viewer\'s own line', async () => {
+    await mountFfa(eight, [result(1, 'Halo', eightPlaces)])
+
+    const lines = numbered()[0]!.findAll('details > ol > li')
+    expect(lines.map(item => item.get('[data-name]').text())).toEqual(EIGHT)
+    expect(lines.map(item => item.get('[data-place]').text())).toEqual(['1.', '1.', '3.', '4.', '5.', '6.', '7.', '8.'])
+    expect(lines.map(item => item.find('[data-you]').exists())).toEqual([false, false, true, false, false, false, false, false])
+    expect(lines.every(item => item.find('img').exists())).toBe(true)
+  })
+
+  it('shows two Players, and calls nobody a team', async () => {
+    await mountFfa(ffaParties(['Kiki', 'Bo']), [result(1, 'Halo', [line(2, 1, 1), line(1, 2, 0)])])
+
+    expect(winners().get('[data-names]').text()).toContain('Bo')
+    expect(teamWording(page!.text())).toEqual([])
+  })
+
+  it('stays as it is in Teams: marks, no pictures', async () => {
+    await mount()
+
+    expect(page!.find('img').exists()).toBe(false)
+    expect(page!.find('[data-you]').exists()).toBe(false)
   })
 })

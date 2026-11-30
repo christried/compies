@@ -614,6 +614,7 @@
     "down": "Nach unten: {team}",
     "nowPlace": "{team} jetzt Platz {n}.",
     "help": "Ordne die Parteien per Ziehen am Griff oder mit den Pfeil-Buttons. „gleichauf“ gibt zwei Parteien denselben Platz und die Punkte des besseren Platzes. Der Score ist freiwillig und zählt nicht.",
+    "helpFfa": "Sortiere mit den Pfeilen. „=“ setzt zwei gleichauf: Beide bekommen den besseren Platz und seine Punkte. Der Score ist freiwillig und zählt nicht.",
     "handle": "{team} verschieben",
     "place": "Platz {n}",
     "earns": "+{n} Punkt | +{n} Punkte",
