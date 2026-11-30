@@ -424,7 +424,7 @@ export const roundPlaces = pgTable('round_places', {
   check('round_places_place_check', sql`${table.place} >= 1`),
 ])
 
-// A Round's draws: a spin or a set; vetoed ones stay in their Round. `source` says where the game came from (a library game
+// A Round's draws: a spin, a set or a pick (Loser's Pick, #665: timed like a set, with its Party in `team`); vetoed ones stay in their Round. `source` says where the game came from (a library game
 // never returns to a pool). The instants: `committedAt` (the server drew or the Host set it), `spinStartAt` (a spin only: the
 // wheel starts a short lead after the commit), `stopAt` (the wheel's stop; for a set draw the commit itself; the clip starts
 // here) and `vetoEndsAt` (the end of the Veto window, null when no window opens; the Host's skip of the clip may move it earlier,

@@ -4,6 +4,7 @@ import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile, vetoStamp } from '~/utils/common/motion'
 import { clockText } from '~/utils/rounds/veto-bar'
 import { teamSurfaceStyle, teamVar } from '~/utils/common/team-style'
+import { stopsAtCommit } from '~~/shared/draw-timeline'
 import type { BoardTeam } from '~~/shared/event'
 import type { VetoView } from '~~/shared/stage'
 
@@ -69,8 +70,8 @@ const outcome = computed(() => {
   const game = draw.value?.game?.name ?? ''
   if (!vetoed.value) return t('veto.outcomeSet', { game })
   const list = joinNames(revealed.value.map(entry => nameOf(entry.team)))
-  // A vetoed spin flies off the wheel and the wheel spins again; a vetoed set game is chosen anew (#232).
-  return t(draw.value?.kind === 'set' ? 'veto.outcomeVetoSet' : 'veto.outcomeVeto', { list, game })
+  // A vetoed spin flies off the wheel and the wheel spins again; a vetoed set game is chosen anew (#232), and so is a vetoed pick (#665).
+  return t(draw.value && stopsAtCommit(draw.value.kind) ? 'veto.outcomeVetoSet' : 'veto.outcomeVeto', { list, game })
 })
 
 // The tiles turn over when the reveal arrives while the page is open, not when a reload shows a window that ended long ago.

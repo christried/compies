@@ -2,7 +2,7 @@ import { asc, desc, eq } from 'drizzle-orm'
 import { bans, bonusVetoes, coinTosses, draws, eventMembers, eventTeams, games, roundPlaces, rounds, users, vetoes } from '../db/schema'
 import { numberedSessions } from '../domain/session'
 import { countSeats, composeTeamNames, moveRejection, placeOf, teamChoiceOpen, type MoveRejection, type Place, type Zone } from '../../shared/board'
-import { banRejection, banTurn, type BanRejection, type BanTurn } from '../../shared/catchup'
+import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type BanRejection, type BanTurn, type HostSpinRejection, type PickRejection, type PickTurn, type RoundInput } from '../../shared/catchup'
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
 import { finishRejection, lastGameRejection, standingsAndEnd, trailingTeams, type FinishRejection, type FinishRequest, type LastGameRejection } from '../../shared/finish'
@@ -14,13 +14,11 @@ import {
   isBeingDrawn,
   roundsStarted,
   setRejection,
-  spinRejection,
   vetoRejection,
   vetoesLeftByParty,
   waitsForResult,
   type BonusVetoRejection,
   type SetRejection,
-  type SpinRejection,
   type VetoRejection,
 } from '../../shared/rounds'
 import { beforeFinish } from '../../shared/phase'
@@ -353,9 +351,17 @@ export function gamesLeftOf(state: EventState<'rounds' | 'pool'>): string[] {
   return gamesLeft(state.pool, state.draws, roundRowsOf(state))
 }
 
-/** Why the Host cannot spin the wheel now, or null (shared/rounds.ts spinRejection): the reasons of setting a game, then the wheel and the games left. Parts: sessions, members, rounds, pool. */
-export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>, isHost: boolean): SpinRejection | null {
-  return spinRejection({ isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, left: gamesLeftOf(state) })
+/** The facts the spin's rule and every catch-up turn run on (shared/catchup.ts RoundInput). Parts: sessions, members, rounds, pool. */
+function roundInputOf(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>): RoundInput {
+  return { settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, left: gamesLeftOf(state) }
+}
+
+/**
+ * Why the Host cannot spin the wheel now, or null (shared/catchup.ts hostSpinRejection): the reasons of setting a game, then the wheel and the
+ * games left, and under Loser's Pick the one Trailing Party whose turn it is to pick (#665). Parts: sessions, members, rounds, pool.
+ */
+export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>, isHost: boolean): HostSpinRejection | null {
+  return hostSpinRejection({ ...roundInputOf(state), isHost, trailing: trailingOf(state) })
 }
 
 /**
@@ -369,21 +375,29 @@ export function trailingOf(state: EventState<'rounds'>): number[] {
 
 /**
  * The ban turn of Loser's Advantage now (shared/catchup.ts banTurn, #666): which Round a ban is for, why none is open, and each Trailing Party with
- * what it did. The spin's own facts decide whether a new Round can be drawn, so the turn closes with whatever stops the spin. Parts: sessions,
- * members, rounds, pool, bans.
+ * what it did. The spin's own facts decide whether a new Round can be drawn, so the turn closes with whatever stops the spin, and it stays closed
+ * while a drawn game awaits its Result. Parts: sessions, members, rounds, pool, bans.
  */
 export function banTurnOf(state: EventState<'sessions' | 'members' | 'rounds' | 'pool' | 'bans'>): BanTurn {
-  return banTurn({
-    loserAdvantage: state.settings?.loserAdvantage ?? false,
-    round: { settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, left: gamesLeftOf(state) },
-    trailing: trailingOf(state),
-    bans: state.bans,
-  })
+  return banTurn({ loserAdvantage: state.settings?.loserAdvantage ?? false, round: roundInputOf(state), trailing: trailingOf(state), bans: state.bans })
 }
 
 /** Why `userId` cannot ban or pass now, or null (shared/catchup.ts banRejection): the rule the routes enforce and the Event read shows. Parts: sessions, members, rounds, pool, bans. */
 export function banReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool' | 'bans'>, userId: string): BanRejection | null {
   return banRejection(banTurnOf(state), partyOf(state, userId))
+}
+
+/**
+ * The pick turn of Loser's Pick now (shared/catchup.ts pickTurn, #665): which Round the game is for, why no turn is open, who trails and which
+ * Party picks, or that the wheel decides. Parts: sessions, members, rounds, pool.
+ */
+export function pickTurnOf(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>): PickTurn {
+  return pickTurn({ round: roundInputOf(state), trailing: trailingOf(state) })
+}
+
+/** Why `userId` cannot pick the next game now, or null (shared/catchup.ts pickRejection): the rule the route enforces and the Event read shows. Parts: sessions, members, rounds, pool. */
+export function pickReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>, userId: string): PickRejection | null {
+  return pickRejection(pickTurnOf(state), partyOf(state, userId))
 }
 
 /**
@@ -403,14 +417,14 @@ export function vetoesLeftOf(state: EventState<'vetoes' | 'bonus'>): number[] {
 
 /**
  * Why `userId` cannot cast a Veto on `draw` now, or null (shared/rounds.ts vetoRejection); `draw` null is a draw the Event does not have.
- * It depends on the User's own Party only (its cast on this draw, its Vetoes left), which the seal never changes: the Event read asks it too.
- * Parts: sessions, members, vetoes, bonus.
+ * It depends on the User's own Party only (its cast on this draw, its Vetoes left, and whether the draw is its own pick, #665), which the seal
+ * never changes: the Event read asks it too. Parts: sessions, members, vetoes, bonus.
  */
-export function vetoReason(state: EventState<'sessions' | 'members' | 'vetoes' | 'bonus'>, userId: string, draw: Pick<DrawRow, 'id' | 'stopAt' | 'vetoEndsAt' | 'outcome'> | null): VetoRejection | null {
+export function vetoReason(state: EventState<'sessions' | 'members' | 'vetoes' | 'bonus'>, userId: string, draw: Pick<DrawRow, 'id' | 'stopAt' | 'vetoEndsAt' | 'outcome' | 'team'> | null): VetoRejection | null {
   const viewerTeam = partyOf(state, userId)
   return vetoRejection({
     viewerTeam,
-    draw: draw && { stopAt: draw.stopAt, vetoEndsAt: draw.vetoEndsAt, outcome: draw.outcome },
+    draw: draw && { stopAt: draw.stopAt, vetoEndsAt: draw.vetoEndsAt, outcome: draw.outcome, team: draw.team },
     now: state.now,
     running: runningOf(state.sessions) !== undefined,
     castTeams: draw ? state.vetoes.filter(row => row.drawId === draw.id).map(row => row.team) : [],

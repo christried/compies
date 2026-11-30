@@ -122,6 +122,7 @@ describe('a finished Event is read-only', () => {
       { file: 'draws/[drawId]/veto.post.ts', name: 'cast a Veto', as: 'player', method: 'POST', path: `/api/e/${slug}/draws/${round}/veto`, body: {} },
       { file: 'bans/index.post.ts', name: 'ban a game', as: 'player', method: 'POST', path: `/api/e/${slug}/bans`, body: { gameId: kart } },
       { file: 'bans/pass.post.ts', name: 'pass the ban', as: 'player', method: 'POST', path: `/api/e/${slug}/bans/pass` },
+      { file: 'picks/index.post.ts', name: 'pick a game', as: 'player', method: 'POST', path: `/api/e/${slug}/picks`, body: { gameId: kart } },
       { file: 'clip/skip.post.ts', name: 'skip the clip', as: 'host', method: 'POST', path: `/api/e/${slug}/clip/skip` },
       { file: 'coin.post.ts', name: 'toss the coin', as: 'host', method: 'POST', path: `/api/e/${slug}/coin` },
       { file: 'countdown/index.put.ts', name: 'set the Countdown', as: 'host', method: 'PUT', path: `/api/e/${slug}/countdown`, body: { seconds: 60 } },

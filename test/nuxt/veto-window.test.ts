@@ -197,6 +197,14 @@ describe('the Veto window', () => {
     expect(text()).toContain('Veto von Team Rot. Halo fliegt raus, es wird neu gewählt.')
   })
 
+  it('says a vetoed pick is chosen anew: nothing was spun, so nothing flies off the wheel (#665)', async () => {
+    serverMs = END + 100
+    await mount(wheelOf({ left: [1, 2], own: { team: 1, cast: true, rejection: 'veto_window_closed' }, revealed: [{ team: 1 }] }, { kind: 'pick' }))
+
+    expect(text()).toContain('Veto von Team Rot. Halo fliegt raus, es wird neu gewählt.')
+    expect(text()).not.toContain('neu gedreht')
+  })
+
   it('says a set game is played when nobody vetoed it (#232)', async () => {
     serverMs = END + 100
     await mount(wheelOf({ left: [2, 2], own: { team: 1, cast: false, rejection: 'veto_window_closed' }, revealed: [] }, { kind: 'set' }))

@@ -11,7 +11,7 @@ import { isRecord } from './record'
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
  * which adds every type the Release writes (0.7: the six after `team_size_changed`, migration 0016, #226; 0.8: the three at the end,
  * migration 0022, #273; 0.28: `vetoes_changed`, migration 0050, #1051; 0.30: the six after it, migration 0051, #666: the ban's three, and
- * Loser's Pick's three, which #665 writes).
+ * Loser's Pick's three, #665).
  */
 export const ACTIVITY_TYPES = [
   'member_joined',
@@ -167,9 +167,11 @@ export type ActivityParams = CheckedParams<{
   ban_turn: { team: number, teamNames?: TeamNames } & NamedParties
   game_banned: { team: number, gameId: string, teamNames?: TeamNames } & NamedParties
   ban_passed: { team: number, teamNames?: TeamNames } & NamedParties
-  // 0.30 (#665): Loser's Pick. The types are in the enum with the ban's (one Activity enum migration per Release); #665 writes them and may
-  // still shape these params. `number` is the number the coming Round will be shown with („Spiel 3“). `pick_turn`: the one Trailing Party picks.
-  // `game_picked`: its pick, a Draw. `wheel_decides`: several Parties trail together, so the Lucky Wheel decides; it names no Party.
+  // 0.30 (#665): Loser's Pick. The types are in the enum with the ban's (one Activity enum migration per Release). None names a Player (story 37):
+  // no actor. `number` is the number the coming Round's game will be shown with („Spiel 3“). `pick_turn`: the one Trailing Party picks, written
+  // once per Party and Round (not again when its pick was vetoed and it picks anew). `game_picked`: its pick, a Draw that stops at its commit, so
+  // the game is named at once. `wheel_decides`: several Parties trail together, so the Lucky Wheel decides; it names no Party, and it is not
+  // written for the first game or while every Party is level.
   pick_turn: { team: number, number: number, teamNames?: TeamNames } & NamedParties
   game_picked: { roundId: string, drawId: string, gameId: string, team: number, teamNames?: TeamNames } & NamedParties
   wheel_decides: { number: number }

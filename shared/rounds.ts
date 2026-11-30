@@ -15,8 +15,8 @@ export const DRAW_SOURCES = ['pool', 'library'] as const
 export type DrawSource = (typeof DRAW_SOURCES)[number]
 
 /**
- * How a game was determined: the wheel spun it, the Host set it, or the Trailing Party picked it (`pick`, Loser's Pick: the value is in the
- * enum since migration 0051, #666; the rules that write it come with #665).
+ * How a game was determined: the wheel spun it, the Host set it, or the Trailing Party picked it (`pick`, Loser's Pick, #665; the value is in
+ * the enum since migration 0051). A pick is timed like a set (shared/draw-timeline.ts `stopsAtCommit`).
  */
 export const DRAW_KINDS = ['spin', 'set', 'pick'] as const
 export type DrawKind = (typeof DRAW_KINDS)[number]
@@ -190,9 +190,12 @@ export function vetoesLeftByParty({ allowances, bonusTeams, castTeams }: VetoLed
   return allowances.map((allowance, index) => Math.max(0, allowance + count(bonusTeams, index + 1) - count(castTeams, index + 1)))
 }
 
-/** Whether a draw opens a Veto window: some Party has at least one Veto left. Decided at the draw's commit. */
-export function opensWindow(left: readonly number[]): boolean {
-  return left.some(vetoes => vetoes >= 1)
+/**
+ * Whether a draw opens a Veto window: some Party has at least one Veto left. Decided at the draw's commit. For a pick (#665) `picker` is the
+ * picking Party's team, which casts no Veto on its own pick: only the other Parties' Vetoes count, and with none the pick is set at once.
+ */
+export function opensWindow(left: readonly number[], picker: number | null = null): boolean {
+  return left.some((vetoes, index) => vetoes >= 1 && index + 1 !== picker)
 }
 
 /** How a draw with a Veto window ends: any Veto rejects the game, none lets it stand. */
@@ -201,13 +204,13 @@ export function drawOutcome(vetoCount: number): DrawOutcome {
 }
 
 /** Why a Veto cannot be cast now, in the order they are checked. */
-export type VetoRejection = 'not_a_player' | 'no_running_session' | 'no_veto_window' | 'veto_window_closed' | 'veto_already_cast' | 'no_vetoes_left'
+export type VetoRejection = 'not_a_player' | 'no_running_session' | 'no_veto_window' | 'veto_window_closed' | 'own_pick' | 'veto_already_cast' | 'no_vetoes_left'
 
 export interface VetoInput {
   /** The viewer's Party; null for the Stands and a viewer without a Member. */
   viewerTeam: number | null
-  /** The draw the Veto is for; null when the Event has none by that id. */
-  draw: { stopAt: Instant, vetoEndsAt: Instant | null, outcome: DrawOutcome | null } | null
+  /** The draw the Veto is for; null when the Event has none by that id. `team` is the Party that picked its game (a `pick`, #665); null or absent for a spin and a set. */
+  draw: { stopAt: Instant, vetoEndsAt: Instant | null, outcome: DrawOutcome | null, team?: number | null } | null
   now: Instant
   /** Whether a Session is running: a Veto window does not outlive its Session (review 0.7, F15). */
   running: boolean
@@ -219,14 +222,15 @@ export interface VetoInput {
 
 /**
  * The reason the viewer cannot cast a Veto on the draw now, or null (#231): they are no Player, no Session runs, the draw has no window (or is
- * unknown), the window is closed (not windowOpen: from its end on, before the stop, or the draw settled), their Party cast on this draw already,
- * or their Party has no Veto left.
+ * unknown), the window is closed (not windowOpen: from its end on, before the stop, or the draw settled), their Party picked the game itself
+ * (#665, spec #1060 story 31), their Party cast on this draw already, or their Party has no Veto left.
  */
 export function vetoRejection({ viewerTeam, draw, now, running, castTeams, left }: VetoInput): VetoRejection | null {
   if (viewerTeam === null) return 'not_a_player'
   if (!running) return 'no_running_session'
   if (draw === null || draw.vetoEndsAt === null) return 'no_veto_window'
   if (draw.outcome !== null || !windowOpen(draw, now)) return 'veto_window_closed'
+  if (draw.team === viewerTeam) return 'own_pick'
   if (castTeams.includes(viewerTeam)) return 'veto_already_cast'
   return left < 1 ? 'no_vetoes_left' : null
 }

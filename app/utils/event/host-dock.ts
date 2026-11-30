@@ -1,7 +1,8 @@
 import { eventHasWheel } from '~~/shared/settings'
 import { coinRejection, type CoinRejection } from '~~/shared/coin'
 import { ceremonyRejection, type CeremonyRejection } from '~~/shared/ceremony'
-import type { SetRejection, SpinRejection } from '~~/shared/rounds'
+import type { HostSpinRejection } from '~~/shared/catchup'
+import type { SetRejection } from '~~/shared/rounds'
 import type { LastGameRejection } from '~~/shared/finish'
 import type { StartRejection } from '~~/shared/session-state'
 import type { EventView } from '~~/shared/event'
@@ -32,8 +33,8 @@ export interface HostDockState {
   startRejection: StartRejection | null
   /** Why the next game cannot be set now, or null when it can (or when no Session runs). */
   setRejection: SetRejection | null
-  /** Why the wheel cannot be spun now, or null when it can (or when the Event has no wheel). */
-  spinRejection: SpinRejection | null
+  /** Why the wheel cannot be spun now, or null when it can (or when the Event has no wheel). Under Loser's Pick also that the Trailing Party picks (#665). */
+  spinRejection: HostSpinRejection | null
   /** Why the last game cannot be added now (#278), or null when it can (or when no Tie stands: then nothing offers it). */
   lastGameRejection: LastGameRejection | null
   /**

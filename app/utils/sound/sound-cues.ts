@@ -3,6 +3,7 @@ import { ceremonyTimeline, type RunShape } from '~~/shared/ceremony'
 import { COIN_DURATION_MS, COIN_LAND_AT, COIN_SPIN_AT, type CoinToss } from '~~/shared/coin'
 import type { EmoteId } from '~~/shared/emote'
 import type { EventView } from '~~/shared/event'
+import { stopsAtCommit } from '~~/shared/draw-timeline'
 import { msOf } from '~~/shared/instant'
 import { countTicks } from '../common/count-up'
 import { pointsDelta, rankMoves } from '../standings/standings-news'
@@ -272,8 +273,8 @@ function endCues(end: number, reducedMotion: boolean): Cue[] {
 }
 
 /**
- * The cues of a Veto window, ascending by `at`: the opening of a spin's window at the stop (a set game's is an arrival cue, its window opens
- * as the read arrives), then from the end, when it is known, the clock's fifteen ticks, the drumroll and the reveal, and the Clip's close at
+ * The cues of a Veto window, ascending by `at`: the opening of a spin's window at the stop (a set game's and a picked game's is an arrival cue,
+ * their window opens as the read arrives: `stopsAtCommit`), then from the end, when it is known, the clock's fifteen ticks, the drumroll and the reveal, and the Clip's close at
  * the Clip's own end. A moved end (the Host skipped the Clip) is just the plan of the read that follows: new instants, no Clip. A cue that
  * would be before the stop is left out (a window is 30 s at least, so none is). It never holds `veto-seal`: the own Party's cast and the
  * stamps are arrival cues, so no plan, at any time, has a trace of any Party's Vetoes.
@@ -284,7 +285,7 @@ export function vetoCuePlan(input: VetoCueInput): Cue[] {
 
   const stop = msOf(draw.stopAt)
   const cues: Cue[] = []
-  if (draw.kind === 'spin') cues.push({ id: 'veto-open', at: stop })
+  if (!stopsAtCommit(draw.kind)) cues.push({ id: 'veto-open', at: stop })
   if (draw.vetoEndsAt !== null) {
     const end = msOf(draw.vetoEndsAt)
     cues.push(...endCues(end, reducedMotion))
@@ -382,7 +383,7 @@ export function revealedOnArrival(previous: VetoArrivalState | null, next: VetoA
 
 /**
  * The cues that the arrival of a read causes (#532, spec #504): the own Party's cast (`veto-seal`), the stamps of the reveal (one `veto-seal`
- * per Veto) and a set game's opening, which are no server time known ahead. A pure function of the page's previous read and its new one, so
+ * per Veto) and the opening of a set or a picked game (#665), which are no server time known ahead. A pure function of the page's previous read and its new one, so
  * a page's first read is the baseline (a reload, a late join and a page opened after the moment play nothing), a refetch of the same read
  * plays nothing again and a new draw starts a new baseline. `now` is the server's now in ms. Only `ownCast` of the viewer's own Party is read,
  * never another Party's data.
@@ -392,7 +393,7 @@ export function vetoArrivalCues(previous: VetoArrivalState | null, next: VetoArr
   const cues: ArrivalCue[] = []
   const sameDraw = previous.draw?.drawId === next.draw.drawId
 
-  if (next.draw.kind === 'set' && !sameDraw && now - msOf(next.draw.stopAt) <= ARRIVAL_LATE_MS) cues.push({ id: 'veto-open', delayMs: 0 })
+  if (stopsAtCommit(next.draw.kind) && !sameDraw && now - msOf(next.draw.stopAt) <= ARRIVAL_LATE_MS) cues.push({ id: 'veto-open', delayMs: 0 })
   if (sameDraw && !previous.ownCast && next.ownCast) cues.push({ id: 'veto-seal', delayMs: 0 })
   const stamps = revealedOnArrival(previous, next, now)
   for (let index = 0; index < stamps; index++) cues.push({ id: 'veto-seal', delayMs: index * STAMP_GAP_MS })

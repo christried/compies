@@ -596,6 +596,13 @@ describe('the stage follows the game (#441)', () => {
       expect(momentsOf({ wheel })).toEqual({ wheel: ago(10_000) })
     })
 
+    it('reads a picked game as a set one: its stop is its commit, and it is no spin (#665)', () => {
+      const picked = { drawId: 'd3', kind: 'pick', stopAt: at(ago(1000)), vetoEndsAt: at(ago(1000) + 60_000), game } as const
+
+      expect(momentsOf({ wheel: wheelWith({ draw: picked }) })).toEqual({ wheel: ago(1000) })
+      expect(momentsOf({ wheel: wheelWith({ spun: ago(10_000), draw: picked }) })).toEqual({ wheel: ago(1000) })
+    })
+
     it('takes the later of a spin and a set game for the wheel', () => {
       expect(momentsOf({ wheel: wheelWith({ spun: ago(10_000), set: ago(3000) }) })).toEqual({ wheel: ago(3000) })
       expect(momentsOf({ wheel: wheelWith({ spun: ago(3000), set: ago(10_000) }) })).toEqual({ wheel: ago(3000) })

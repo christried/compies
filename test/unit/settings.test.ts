@@ -4,6 +4,7 @@ import {
   GAME_COUNT_DEFAULT,
   LOCKED_WHEN_RUNNING,
   LOCKED_WHILE_DRAWN,
+  PLAYABLE_SELECTION_MODES,
   TEAM_COUNT_MAX,
   TEAM_COUNT_MIN,
   changedKeys,
@@ -15,6 +16,8 @@ import {
   defaultVetoAllowance,
   eventHasWheel,
   eventKnowsVetoes,
+  hasWheel,
+  hasWheelOptions,
   floorsAt,
   handicapFor,
   knowsVetoes,
@@ -502,7 +505,7 @@ describe('parseSettings', () => {
       expect(errorOf(payload({ selectionMode: 'bogus' }))).toBe('invalid_settings')
     })
 
-    it.each(['pick_ban', 'losers_pick'])('refuses %s as not available yet', (selectionMode) => {
+    it.each(['pick_ban'])('refuses %s as not available yet', (selectionMode) => {
       expect(errorOf(payload({ selectionMode }))).toBe('mode_unavailable')
     })
 
@@ -1346,6 +1349,94 @@ describe('Loser\'s Advantage (#666)', () => {
       expect(poolNeed({ ...lucky, gameCount: 1, loserAdvantage: true }).bans).toBe(0)
       expect(poolNeed({ ...lucky, loserAdvantage: false }).bans).toBe(0)
       expect(poolNeed(lucky).bans).toBe(0)
+    })
+  })
+})
+
+describe('Loser\'s Pick (#665)', () => {
+  const floors: SettingsFloors = { teamSize: 1, vetoAllowance: 0, handicap: [0, 0], gameCount: 0 }
+  const pick = (overrides: Record<string, unknown> = {}) => payload({ selectionMode: 'losers_pick', ...overrides })
+  const parsed = (input: unknown) => {
+    const result = parseSettings(input)
+    if (!result.ok) throw new Error(result.error)
+    return result.settings
+  }
+  const check = (change: unknown, from: EventSettings) => checkSettingsChange(from, change, { phase: 'poll', floors: () => floors, roundBeingDrawn: false })
+
+  describe('the mode', () => {
+    it('is a Selection mode the rules accept', () => {
+      expect(parsed(pick())).toMatchObject({ selectionMode: 'losers_pick', hiddenWheel: false, loserAdvantage: false, poolPreview: true })
+      expect([...PLAYABLE_SELECTION_MODES]).toEqual(['lucky_wheel', 'admin_pick', 'losers_pick'])
+    })
+
+    it('spins a wheel, without the Lucky Wheel\'s options', () => {
+      expect(hasWheel('losers_pick')).toBe(true)
+      expect(eventHasWheel({ selectionMode: 'losers_pick' })).toBe(true)
+      expect(hasWheelOptions('losers_pick')).toBe(false)
+      expect(hasWheelOptions('lucky_wheel')).toBe(true)
+      expect(hasWheelOptions('admin_pick')).toBe(false)
+    })
+
+    it('works in both Formats and with a Handicap', () => {
+      expect(parsed(pick({ format: 'ffa', teamCount: 5, teamSize: 1, pointsTable: { preset: 'linear', values: [4, 3, 2, 1, 0] } }))).toMatchObject({ format: 'ffa', selectionMode: 'losers_pick', vetoAllowance: 1 })
+      expect(parsed(pick({ handicap: [0, 4] }))).toMatchObject({ handicap: [0, 4] })
+    })
+  })
+
+  describe('the Game pool', () => {
+    it('is open to every Member: the Pool preview is fixed to on', () => {
+      expect(parsed(pick()).poolPreview).toBe(true)
+      expect(parsed(pick({ poolPreview: true })).poolPreview).toBe(true)
+      expect(errorOf(pick({ poolPreview: false }))).toBe('pool_preview_fixed')
+    })
+
+    it('refuses a Hidden wheel, and Loser\'s Advantage', () => {
+      expect(errorOf(pick({ hiddenWheel: true }))).toBe('wheel_options_without_wheel')
+      expect(errorOf(pick({ loserAdvantage: true }))).toBe('wheel_options_without_wheel')
+      expect(errorOf(pick({ hiddenWheel: false, loserAdvantage: false }))).toBeNull()
+    })
+
+    it('reads back from the row as it was stored: the wheel visible, the Pool preview on', () => {
+      const stored = parsed(pick())
+      const row = { ...stored, vetoAllowance: stored.vetoAllowance }
+
+      expect(settingsFromRow(row)).toEqual(stored)
+    })
+  })
+
+  describe('the Veto allowance', () => {
+    it('starts as the Lucky Wheel\'s: at least 3, or one per Player of a team; 1 in free-for-all', () => {
+      expect(parsed(pick()).vetoAllowance).toBe(3)
+      expect(parsed(pick({ teamSize: 5 })).vetoAllowance).toBe(5)
+      expect(parsed(pick({ format: 'ffa', teamCount: 3, teamSize: 1, pointsTable: { preset: 'linear', values: [2, 1, 0] } })).vetoAllowance).toBe(1)
+      expect(parsed(pick({ vetoAllowance: 0 })).vetoAllowance).toBe(0)
+    })
+
+    it('makes it a mode that knows Vetoes', () => {
+      expect(knowsVetoes('losers_pick')).toBe(true)
+      expect(poolNeed({ gameCount: 10, teamCount: 2, selectionMode: 'losers_pick', vetoAllowance: 3 })).toEqual({ games: 10, vetoes: 6, bans: 0, extra: 1 })
+    })
+  })
+
+  describe('changing to it', () => {
+    const hidden = parsed(payload({ selectionMode: 'lucky_wheel', hiddenWheel: true }))
+    const advantage = parsed(payload({ selectionMode: 'lucky_wheel', loserAdvantage: true }))
+    const quiet = parsed(payload({ selectionMode: 'admin_pick', poolPreview: false }))
+
+    it('drops a Hidden wheel, Loser\'s Advantage and a Pool preview that was off, each carried over from the mode before', () => {
+      expect(check({ selectionMode: 'losers_pick' }, hidden)).toMatchObject({ ok: true, settings: { selectionMode: 'losers_pick', hiddenWheel: false, poolPreview: true } })
+      expect(check({ selectionMode: 'losers_pick' }, advantage)).toMatchObject({ ok: true, settings: { loserAdvantage: false } })
+      expect(check({ selectionMode: 'losers_pick' }, quiet)).toMatchObject({ ok: true, settings: { poolPreview: true, vetoAllowance: 3 } })
+    })
+
+    it('refuses what the change itself asks against the mode', () => {
+      expect(check({ selectionMode: 'losers_pick', hiddenWheel: true }, quiet)).toEqual({ ok: false, error: 'wheel_options_without_wheel' })
+      expect(check({ selectionMode: 'losers_pick', poolPreview: false }, quiet)).toEqual({ ok: false, error: 'pool_preview_fixed' })
+      expect(check({ poolPreview: false }, parsed(pick()))).toEqual({ ok: false, error: 'pool_preview_fixed' })
+    })
+
+    it('keeps the Selection mode fixed once the first Session has started, as every mode', () => {
+      expect(checkSettingsChange(parsed(pick()), { selectionMode: 'lucky_wheel' }, { phase: 'running', floors: () => floors, roundBeingDrawn: false })).toEqual({ ok: false, error: 'setting_locked' })
     })
   })
 })

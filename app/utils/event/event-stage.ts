@@ -1,4 +1,4 @@
-import { settleAt, spinCommitAt, stopReached, windowEnded } from '~~/shared/draw-timeline'
+import { settleAt, spinCommitAt, stopReached, stopsAtCommit, windowEnded } from '~~/shared/draw-timeline'
 import { tossCommitAt } from '~~/shared/coin'
 import { datePollOpen, type EventView, SESSIONS_MAX } from '~~/shared/event'
 import { msOf } from '~~/shared/instant'
@@ -110,8 +110,8 @@ const PIECES: StagePiece[] = [
     block: 'wheel',
     at: { running: 4 },
     present: view => Boolean(view.wheel) || Boolean(view.vetoes?.draw),
-    // The latest Draw's commit with a Veto window (#441): a spin's, or a set game's stop (a set game stops at its commit). A set game without a window has no `vetoes.draw` and lifts nothing. The Veto casts feed no moment (sealed, #355).
-    moment: ({ wheel, vetoes }) => latest(wheel?.spin ? spinCommitAt(wheel.spin) : null, vetoes?.draw?.kind === 'set' ? msOf(vetoes.draw.stopAt) : null),
+    // The latest Draw's commit with a Veto window (#441): a spin's, or the stop of a set or a picked game (both stop at their commit, `stopsAtCommit`). Such a game without a window has no `vetoes.draw` and lifts nothing. The Veto casts feed no moment (sealed, #355).
+    moment: ({ wheel, vetoes }) => latest(wheel?.spin ? spinCommitAt(wheel.spin) : null, vetoes?.draw && stopsAtCommit(vetoes.draw.kind) ? msOf(vetoes.draw.stopAt) : null),
     instants: view => [
       ...(view.wheel?.spin ? [msOf(view.wheel.spin.stopAt)] : []),
       ...(view.vetoes?.draw ? [settleAt(view.vetoes.draw).getTime()] : []),

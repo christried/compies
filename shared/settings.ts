@@ -11,7 +11,7 @@ export const FORMATS = ['teams', 'ffa'] as const
 export type Format = (typeof FORMATS)[number]
 
 /**
- * Selection modes (GLOSSARY: Selection mode). 1.3 offers `lucky_wheel` and `admin_pick`; the rest are „Bald verfügbar“. Loser's Advantage is no mode:
+ * Selection modes (GLOSSARY: Selection mode). 1.3 offers `lucky_wheel` and `admin_pick`, 0.30 `losers_pick` (#665); `pick_ban` is „Bald verfügbar“. Loser's Advantage is no mode:
  * it is an option of the Lucky Wheel (`loserAdvantage`, #666), and migration 0051 took the unused value `losers_advantage` out of the enum.
  */
 export const SELECTION_MODES = ['lucky_wheel', 'admin_pick', 'pick_ban', 'losers_pick'] as const
@@ -45,8 +45,14 @@ export const VETO_ALLOWANCE_MIN = 0
 export const VETO_ALLOWANCE_MAX = 9
 /** Highest points one place can earn (UI sanity cap). */
 export const POINTS_MAX = 99
-/** Formats and Selection modes the rules accept; the others are „Bald verfügbar“. */
+/** Formats the rules accept; the others are „Bald verfügbar“. */
 export const AVAILABLE_FORMATS: readonly Format[] = ['teams', 'ffa']
+/** The Selection modes the rules accept (parseSettings): the built ones. Loser's Pick is one since #665. */
+export const PLAYABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick']
+/**
+ * The Selection modes the setup offers; the others show as „Bald verfügbar“ there. Loser's Pick is playable (the rules and the server, #665) and
+ * joins this list with its setup (#1064), which then needs one list only: until then the stepper keeps its card locked.
+ */
 export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick']
 
 /** An Event's settings once set up (all-null columns = not set up → `null` everywhere in code). */
@@ -59,7 +65,7 @@ export interface EventSettings {
   gameCount: number
   pointsTable: PointsTable
   selectionMode: SelectionMode
-  /** Only with `lucky_wheel`; false otherwise. */
+  /** Only with `lucky_wheel`; false otherwise (Loser's Pick spins a wheel too, and never a hidden one: its Game pool is open to every Member). */
   hiddenWheel: boolean
   /**
    * Loser's Advantage (#666, GLOSSARY: Loser's Advantage): before a Round is drawn, each Trailing Party may ban one game from the wheel. Only with
@@ -77,7 +83,7 @@ export interface EventSettings {
    * Party has is `partyVetoAllowances`, never one of the two keys alone. Null too in a viewer's read while the numbers are hidden (settingsForViewer).
    */
   handicap: number[] | null
-  /** Pool preview (#225): whether Members other than the Host see the pools before the games come up. Always false under a Hidden wheel. */
+  /** Pool preview (#225): whether Members other than the Host see the pools before the games come up. Always false under a Hidden wheel, and always true under Loser's Pick (#665). */
   poolPreview: boolean
 }
 
@@ -89,27 +95,43 @@ export type SettingsError
     | 'invalid_points' // wrong length (≠ team count), non-integer, negative, > POINTS_MAX, preset values don't match the preset
     | 'points_rising' // a place earns more than the place above
     | 'points_flat' // every place earns the same (#175)
-    | 'mode_unavailable' // pick_ban, losers_pick
+    | 'mode_unavailable' // pick_ban
     | 'veto_allowance_range'
     | 'wheel_options_without_wheel' // hiddenWheel or loserAdvantage true with a mode other than lucky_wheel (#816: the Veto allowance is no wheel option any more)
     | 'loser_advantage_hidden_wheel' // Loser's Advantage together with a Hidden wheel (#666): each locks the other, neither is switched off for the Host
     | 'pool_preview_hidden_wheel' // poolPreview true together with a Hidden wheel (#225)
+    | 'pool_preview_fixed' // poolPreview false under Loser's Pick (#665): the picking Party has to see what it picks
 
-/** Whether the Selection mode spins a Lucky Wheel: only then the Hidden wheel and spinning apply. Later modes add their own branches here. */
+/** The Selection modes in which a Lucky Wheel spins: the Lucky Wheel itself, and Loser's Pick, whose wheel decides while no single Party trails (#665). */
+const WHEEL_MODES: readonly SelectionMode[] = ['lucky_wheel', 'losers_pick']
+
+/**
+ * Whether a Lucky Wheel spins in the Selection mode: the Host may spin, the stage has a wheel, and the Veto allowance starts as the Lucky Wheel's.
+ * It says nothing of the wheel's options (the Hidden wheel, Loser's Advantage): those ask `hasWheelOptions`.
+ */
 export function hasWheel(mode: SelectionMode): boolean {
-  return mode === 'lucky_wheel'
+  return WHEEL_MODES.includes(mode)
 }
 
 /**
  * Whether the Selection mode has the Lucky Wheel's options (#666): the Hidden wheel and Loser's Advantage belong to the Lucky Wheel itself. It is
- * not `hasWheel`, which says that a wheel spins: a mode that spins one without these options (Loser's Pick, #665) joins there, not here.
+ * not `hasWheel`, which says that a wheel spins: Loser's Pick spins one without these options (#665).
  */
 export function hasWheelOptions(mode: SelectionMode): boolean {
   return mode === 'lucky_wheel'
 }
 
-/** The Selection modes that know Vetoes (#816): the Lucky Wheel and Host pick. A mode that is „Bald verfügbar“ joins when it is built. */
-const VETO_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick']
+/**
+ * Whether the Selection mode fixes the Pool preview to on (#665, GLOSSARY: Loser's Pick): the Trailing Party picks from the Game pool, so every
+ * Member sees it. The parser refuses to turn it off and refuses a Hidden wheel, so every stored row of the mode has the preview on: the readers
+ * of the columns (settingsFromRow, the image route's `gameEventsOf`) need no rule of their own.
+ */
+export function poolAlwaysShown(mode: SelectionMode): boolean {
+  return mode === 'losers_pick'
+}
+
+/** The Selection modes that know Vetoes (#816): the Lucky Wheel, Host pick and Loser's Pick (#665). A mode that is „Bald verfügbar“ joins when it is built. */
+const VETO_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick']
 
 /**
  * Whether the Selection mode knows Vetoes (#816): a Veto allowance, a Veto on a set game, Bonus Vetoes and their part of the pool warning.
@@ -300,8 +322,8 @@ function oneOf<T extends string>(list: readonly T[], value: unknown): value is T
 
 /**
  * Validates a full settings payload (create, and „Event einrichten“ in #147). Names the first broken rule, in
- * the order Format, teams (free-for-all's one Seat per Party with them), Game count, points table, Selection mode, wheel options (the Hidden wheel, then
- * Loser's Advantage), Veto allowance, Handicap.
+ * the order Format, teams (free-for-all's one Seat per Party with them), Game count, points table, Selection mode, wheel options (the Hidden wheel, the
+ * Pool preview, then Loser's Advantage), Veto allowance, Handicap.
  */
 export function parseSettings(input: unknown): Parsed {
   if (!isRecord(input)) return fail('invalid_settings')
@@ -336,7 +358,7 @@ export function parseSettings(input: unknown): Parsed {
   }
 
   if (!oneOf(SELECTION_MODES, selectionMode)) return fail('invalid_settings')
-  if (!oneOf(AVAILABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
+  if (!oneOf(PLAYABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
 
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, loserAdvantage, vetoAllowance, poolPreview } = input
@@ -347,6 +369,8 @@ export function parseSettings(input: unknown): Parsed {
   if (hiddenWheel !== undefined && typeof hiddenWheel !== 'boolean') return fail('invalid_settings')
   // A Hidden wheel has no Pool preview: asking for both is refused, leaving it out means off (#225).
   if (hiddenWheel === true && poolPreview === true) return fail('pool_preview_hidden_wheel')
+  // Loser's Pick has it fixed to on (#665): the picking Party has to see the Game pool. Turning it off is refused, leaving it out means on.
+  if (poolAlwaysShown(selectionMode) && poolPreview === false) return fail('pool_preview_fixed')
   const hidden = hiddenWheel ?? false
   const preview = hidden ? false : poolPreview ?? true
   // Loser's Advantage (#666) is the Lucky Wheel's option, as the Hidden wheel is, and the two exclude each other: under a Hidden wheel nobody
@@ -356,7 +380,8 @@ export function parseSettings(input: unknown): Parsed {
   if (loserAdvantage === true && hidden) return fail('loser_advantage_hidden_wheel')
   const advantage = loserAdvantage ?? false
 
-  // The Veto allowance belongs to every mode that knows Vetoes (#816); both built modes do. An absent or null one means „not chosen“: the mode's default applies.
+  // The Veto allowance belongs to every mode that knows Vetoes (#816); every built mode does. An absent or null one means „not chosen“: the mode's
+  // default applies, the Lucky Wheel's in every mode that spins one (Loser's Pick too, #665).
   const allowance = vetoAllowance ?? (wheel ? defaultVetoAllowance(format, teamSize) : HOST_PICK_VETO_ALLOWANCE)
   if (!isInt(allowance)) return fail('invalid_settings')
   if (allowance < VETO_ALLOWANCE_MIN || allowance > VETO_ALLOWANCE_MAX) return fail('veto_allowance_range')
@@ -381,7 +406,8 @@ export function storedHiddenWheel(stored: boolean | null): boolean {
 /**
  * The Pool preview of a stored row (#225). A Hidden wheel always has it off. Otherwise a null column is what the code
  * before 0.6 writes (it creates Events and changes settings without the column, ADR 0007), and that code showed the pools
- * whenever the wheel was not hidden: null reads as on.
+ * whenever the wheel was not hidden: null reads as on. A Loser's Pick row always holds a visible wheel and the preview on: the parser stores
+ * nothing else (`poolAlwaysShown`), and the mode did not exist before the column did.
  */
 export function storedPoolPreview(stored: boolean | null, hiddenWheel: boolean | null): boolean {
   if (storedHiddenWheel(hiddenWheel)) return false
@@ -522,11 +548,14 @@ export type SettingsChangeError = SettingsError | 'setting_locked' | 'locked_whi
  * off (#225); a change that itself sends `poolPreview: true` with a Hidden wheel stays and fails.
  * Loser's Advantage left over from the Lucky Wheel is dropped like the Hidden wheel when the mode leaves it (#666); one the change itself sends
  * stays and fails. It is never dropped for a Hidden wheel: the two lock each other, so that change is refused.
+ * A change to Loser's Pick (#665) drops the Hidden wheel as a change to Host pick does (every mode without the Lucky Wheel's options), and a Pool
+ * preview that was off: the mode fixes it to on. What the change itself sends against the mode stays and fails.
  */
 export function mergeSettings(current: EventSettings, change: Record<string, unknown>): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...current, ...change }
   if (change.hiddenWheel === true && !('poolPreview' in change)) delete merged.poolPreview
-  if (merged.selectionMode === 'admin_pick' && !('hiddenWheel' in change)) delete merged.hiddenWheel
+  if (merged.selectionMode !== 'lucky_wheel' && !('hiddenWheel' in change)) delete merged.hiddenWheel
+  if (merged.selectionMode === 'losers_pick' && !('poolPreview' in change)) delete merged.poolPreview
   if (merged.selectionMode !== 'lucky_wheel' && !('loserAdvantage' in change)) delete merged.loserAdvantage
   if (merged.format === 'ffa' && !('teamSize' in change)) merged.teamSize = FFA_TEAM_SIZE
   const freshVetoes = merged.selectionMode !== current.selectionMode || merged.format !== current.format

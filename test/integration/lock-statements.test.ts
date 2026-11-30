@@ -87,6 +87,13 @@ describe('statements under the Event row lock (#416)', () => {
     return { ev, open }
   }
 
+  /** `rich` with the open Round's Result in too: no drawn game awaits its Result, so a catch-up turn is open (team 2 trails). */
+  async function settled(settings: Record<string, unknown>) {
+    const { ev, open } = await rich(settings)
+    await hostEntersResult(rig, ev, open, [{ team: 1, place: 1 }, { team: 2, place: 2 }])
+    return { ev }
+  }
+
   /** The statements after the Event row's lock until the handler returned. */
   async function underLock(call: Call) {
     log.length = 0
@@ -116,18 +123,24 @@ describe('statements under the Event row lock (#416)', () => {
       await clockToStop(rig, drawId)
       return () => send('POST', `/api/e/${ev.slug}/draws/${drawId}/veto`, ev.players.a.cookie)
     }],
-    // A ban and a pass under Loser's Advantage (#666): the spin's parts and the bans, the row, and the entry with the Party's Team name. Team 2 trails after `rich`.
+    // A ban and a pass under Loser's Advantage (#666): the spin's parts and the bans, the row, and the entry with the Party's Team name. Team 2 trails after `settled`.
     ['POST bans', async () => {
-      const { ev } = await rich({ ...wheel, loserAdvantage: true })
+      const { ev } = await settled({ ...wheel, loserAdvantage: true })
       return () => send('POST', `/api/e/${ev.slug}/bans`, ev.players.c.cookie, { gameId: ev.games.G4.id })
     }],
     ['POST bans/pass', async () => {
-      const { ev } = await rich({ ...wheel, loserAdvantage: true })
+      const { ev } = await settled({ ...wheel, loserAdvantage: true })
       return () => send('POST', `/api/e/${ev.slug}/bans/pass`, ev.players.d.cookie)
+    }],
+    // A pick under Loser's Pick (#665): the spin's parts, the Vetoes for its window, the game's clip, the Round's Draw, and the entry with the
+    // Party's Team name. Team 2 trails after `settled`, and team 1 has Vetoes left, so the window opens: the heaviest pick.
+    ['POST picks', async () => {
+      const { ev } = await settled({ ...wheel, selectionMode: 'losers_pick' })
+      return () => send('POST', `/api/e/${ev.slug}/picks`, ev.players.c.cookie, { gameId: ev.games.G4.id })
     }],
     // The Host's set asks whether the game was banned with the game's own row: no statement more than without a ban.
     ['POST rounds (set, after a ban)', async () => {
-      const { ev } = await rich({ ...wheel, loserAdvantage: true })
+      const { ev } = await settled({ ...wheel, loserAdvantage: true })
       await ok(send('POST', `/api/e/${ev.slug}/bans`, ev.players.c.cookie, { gameId: ev.games.G4.id }))
       return () => send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.G5.id, vetoAllowed: true })
     }],

@@ -108,10 +108,19 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   // The ban's refusals (#666): each is reached by a race only (the Host span, a teammate was faster, the Standings changed), since the panel offers the ban to nobody else.
   no_loser_advantage: 'error.noLoserAdvantage',
   respin_waiting: 'error.respinWaiting',
+  result_awaited: 'error.resultAwaited',
   not_trailing: 'error.notTrailing',
   ban_already_made: 'error.banAlreadyMade',
   game_not_on_wheel: 'error.gameNotOnWheel',
   ban_empties_wheel: 'error.banEmptiesWheel',
+  // The pick's refusals (#665): reached by a race (a teammate was faster, the Standings changed, the Host set a game), since only the picking Party is offered the pick.
+  no_losers_pick: 'error.noLosersPick',
+  wheel_decides: 'error.wheelDecides',
+  not_picking: 'error.notPicking',
+  game_not_in_pool: 'error.gameNotInPool',
+  party_picks: 'dock.setBlocked.party_picks',
+  own_pick: 'error.ownPick',
+  pool_preview_fixed: 'error.poolPreviewFixed',
   no_wheel: 'dock.setBlocked.no_wheel',
   pool_empty: 'dock.setBlocked.pool_empty',
   bonus_veto_limit: 'error.bonusVetoLimit',
@@ -171,6 +180,8 @@ const SCREENS = {
     teams_uneven: 'dock.startBlocked.teams_emptyFfa',
     veto_already_cast: 'error.vetoUsedFfa',
     ban_already_made: 'error.banAlreadyMadeFfa',
+    not_picking: 'error.notPickingFfa',
+    party_picks: 'dock.setBlocked.party_picksFfa',
     not_a_player: 'error.notAPlayerFfa',
   },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>

@@ -221,7 +221,7 @@ describe('wheelCuePlan keeps the drawn game secret', () => {
 
 // The Veto window's plan (#532): from the viewer's own read, S = the window's stop, E = its end. Offsets below are from S.
 const CLOCK_OFFSETS_BEFORE_END = [10_000, 9000, 8000, 7000, 6000, 5000, 4500, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 500]
-const drawOf = (windowMs: number | null, kind: 'spin' | 'set' = 'spin'): NonNullable<VetoCueInput['draw']> => ({
+const drawOf = (windowMs: number | null, kind: 'spin' | 'set' | 'pick' = 'spin'): NonNullable<VetoCueInput['draw']> => ({
   drawId: 'd1', kind, stopAt: iso(START), vetoEndsAt: windowMs === null ? null : iso(START + windowMs),
 })
 const clipOf = (endsMs: number, drawId = 'd1'): NonNullable<VetoCueInput['clip']> => ({ drawId, endsAt: iso(START + endsMs) })
@@ -282,6 +282,16 @@ describe('vetoCuePlan, the Clip\'s close', () => {
 
     expect(offsets(cues, 'veto-clip-close')).toEqual([30_000])
     expect(offsets(cues, 'veto-reveal')).toEqual([30_000])
+  })
+})
+
+// A pick (Loser's Pick, #665) is known at its commit, as a set game: its cues are a set game's, never a spin's.
+describe('vetoCuePlan, a picked game', () => {
+  it('has no opening of its own either, and the plan of a set game', () => {
+    const cues = vetoPlan({ draw: drawOf(40_000, 'pick') })
+
+    expect(offsets(cues, 'veto-open')).toEqual([])
+    expect(cues).toEqual(vetoPlan({ draw: drawOf(40_000, 'set') }))
   })
 })
 
@@ -523,6 +533,13 @@ describe('vetoArrivalCues', () => {
 
     it('is not played again by a refetch of the same draw', () => {
       expect(cues(set(), set())).toEqual([])
+    })
+
+    it('is played for a picked game too: its window opens as the read arrives (#665)', () => {
+      const picked = (drawId = 'd1') => state({ draw: { ...drawOf(40_000, 'pick'), drawId } })
+
+      expect(cues(state({ draw: null }), picked())).toEqual([{ id: 'veto-open', delayMs: 0 }])
+      expect(cues(picked(), picked())).toEqual([])
     })
 
     it('is not played for a spin\'s draw: that opening is planned ahead', () => {
