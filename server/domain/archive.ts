@@ -1,10 +1,10 @@
 import type { ArchiveEntry, ArchiveWinner } from '../../shared/archive'
-import { composeTeamNames, type TeamMember } from '../../shared/board'
+import { composeTeamNames, seatedPlayers, type TeamMember, type Zone } from '../../shared/board'
 import { ceremonyRunning } from '../../shared/ceremony'
 import { leadersOf, standingsAndEnd } from '../../shared/finish'
 import type { Instant } from '../../shared/instant'
 import type { ResultPlace } from '../../shared/results'
-import { settingsFromRow } from '../../shared/settings'
+import { settingsFromRow, type Format } from '../../shared/settings'
 import { ceremonyShownOf, ceremonyViewOf, type CeremonyRow } from './ceremony'
 
 // Archive rules (#882, #883, spec #683). Pure functions: the read loads the rows and passes them in, and the clock with them (ADR 0013).
@@ -18,7 +18,12 @@ export interface ArchiveRow {
   teamCount: number | null
   teamSize: number | null
   team: number | null
+  /** The Event's Format column; null for an Event whose settings were never set. */
+  format?: Format | null
 }
+
+/** A Member as a free-for-all Party's Player needs them (#1058): their Seat and their name as a read shows it (`readPerson`). */
+export interface ArchivePerson { zone: Zone, team: number | null, name: string, deleted?: true }
 
 /** What a card may show of the result once it is open (#883): the Winners and the viewer's own rank. */
 export interface ArchiveResult { winners: ArchiveWinner[], rank: number | null }
@@ -30,7 +35,8 @@ export interface ArchiveResult { winners: ArchiveWinner[], rank: number | null }
 export type ArchiveResultRow = CeremonyRow & { ceremonyShown: boolean } & Pick<ArchiveRow, 'team'>
 
 /**
- * One entry of the Archive. `format` is set only when both settings columns are (an Event from before 1.3 has neither); `seated` is a
+ * One entry of the Archive. `format` is set only when both settings columns are (an Event from before 1.3 has neither), and says `ffa` for a
+ * free-for-all Event, whose card counts its Players (#1058); `seated` is a
  * team seat, which the schema ties to the zone `team`, so the legacy zone `bench` reads as the Stands. `result` is `archiveResult`'s: null
  * is a closed entry, which gets no `winners` and no `rank` key at all (#883, CODING_STANDARDS § Secrecy).
  */
@@ -45,7 +51,7 @@ export function archiveEntry({ row, gameCount, memberCount, viewerId, result }: 
     slug: row.slug,
     name: row.name,
     finishedAt: row.finishedAt?.toISOString() ?? null,
-    format: row.teamCount !== null && row.teamSize !== null ? { teamCount: row.teamCount, teamSize: row.teamSize } : null,
+    format: row.teamCount !== null && row.teamSize !== null ? { ...(row.format === 'ffa' && { format: 'ffa' as const }), teamCount: row.teamCount, teamSize: row.teamSize } : null,
     gameCount,
     memberCount,
     isHost: row.hostId === viewerId,
@@ -70,12 +76,15 @@ export function resultOpen({ shown, endsAt, now }: { shown: boolean, endsAt: Ins
  * `ceremonyViewOf`'s, from the Winner count of those Standings, so the card opens exactly when the page's ceremony has ended (#883). Nothing is
  * worked out for an Event whose ceremony was never started. With no settings or no Round with a Result there is nothing to show: every Party would
  * lead at 0 points, as the page's `leadingTeams` guards (`hasResults`), so the result is open and empty. `members` and `stored` are the
- * Event's Member rows and `event_teams` rows, for `composeTeamNames`.
+ * Event's Member rows and `event_teams` rows, for `composeTeamNames`. In free-for-all (#1058) a Winner is also named by its `player`: the Member
+ * on its Seat among `people` (`seatedPlayers`), who is whoever was in the Party at the Finish, since a finished Event's rows are frozen.
  */
-export function archiveResult({ row, groups, members, stored, now }: {
+export function archiveResult({ row, groups, members, people = [], stored, now }: {
   row: ArchiveResultRow
   groups: readonly (readonly Pick<ResultPlace, 'team' | 'place'>[])[]
   members: readonly TeamMember[]
+  /** The Members by their shown names, for a free-for-all Event's Winners. */
+  people?: readonly ArchivePerson[]
   stored: readonly { position: number, frozenName: string | null }[]
   now: Date
 }): ArchiveResult | null {
@@ -87,8 +96,13 @@ export function archiveResult({ row, groups, members, stored, now }: {
   if (!resultOpen({ shown, endsAt: ceremonyViewOf(row, leaders.length)?.endsAt ?? null, now })) return null
   if (settings === null || groups.length === 0) return { winners: [], rank: null }
   const names = composeTeamNames({ members, teamCount: settings.teamCount, stored })
+  const players = settings.format === 'ffa' ? seatedPlayers(people, settings.teamCount) : null
   return {
-    winners: leaders.map(position => ({ position, name: names.find(team => team.position === position)?.name ?? null })),
+    winners: leaders.map((position) => {
+      const winner = { position, name: names.find(team => team.position === position)?.name ?? null }
+      const seated = players?.find(seat => seat.position === position)?.member
+      return seated ? { ...winner, player: { name: seated.name, ...(seated.deleted && { deleted: true as const }) } } : winner
+    }),
     rank: standings.find(standing => standing.team === row.team)?.rank ?? null,
   }
 }
