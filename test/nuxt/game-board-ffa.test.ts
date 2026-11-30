@@ -193,6 +193,21 @@ describe('GameBoard in free-for-all', () => {
       await vi.waitFor(() => expect(shownToasts().map(toast => toast.text)).toContain('Larsi war schneller. Slot Rot ist weg.'))
     })
 
+    // A refusal the board did not foresee (a Seat the Host just removed) speaks of Slots too (spec #1053 story 28).
+    it('says a refusal the board did not foresee in the free-for-all words', async () => {
+      const { page } = await mountBoard({
+        members: [kittyAt(), larsiAt()],
+        answer: () => {
+          throw createError({ statusCode: 409, statusMessage: 'no_such_team' })
+        },
+      })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf Slot Rot').click()
+
+      await vi.waitFor(() => expect(shownToasts().map(toast => toast.text)).toContain('Diesen Slot gibt es nicht mehr.'))
+    })
+
     it('shows every free Seat as „Zu“ with the reason while no Session has a Date, and says when the Slotwahl opens', async () => {
       const { page } = await mountBoard({ teamChoiceOpen: false, pageKind: 'poll' })
 

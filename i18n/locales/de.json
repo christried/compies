@@ -259,7 +259,7 @@
       "full": "Team ist voll.",
       "leaveRunning": "Nur der Host kann dich aus dem Team holen.",
       "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg.",
-      "lostSeat": "{name} war schneller. Slot {color} ist weg.",
+      "lostSeat": "{name} war schneller. {team} ist weg.",
       "pollLockedFfa": "Die Slotwahl öffnet, sobald der Termin steht.",
       "runningLockedFfa": "Die Slots sind gesperrt, das Event läuft.",
       "fullFfa": "Auf dem Slot sitzt schon jemand."

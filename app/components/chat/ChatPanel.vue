@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, Crown, Send, Trash2 } from '@lucide/vue'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
-import { teamNameAt } from '~/utils/board/board'
+import { placeNameAt } from '~/utils/board/board'
 import { formatActivityTime } from '~/utils/common/berlin-time'
 import { groupMessages, markDeleted, mergeMessages, splitMessageText } from '~/utils/chat/chat'
 import { livingMemberIds, membershipEnded } from '~/utils/chat/members'
@@ -39,7 +39,8 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 /** The name of a writer's place in a team: the team's, or in free-for-all the Seat's. */
-const placeName = (team: number) => (props.ffa ? t('board.seat', { color: t(`team.colors.${team}`) }) : teamNameAt(props.teams, team, t))
+const { nameOf: partyName } = useParties(() => props.teams)
+const placeName = (team: number) => placeNameAt(team, props.ffa, partyName, t)
 
 /** Oldest first. */
 const messages = ref<Message[]>([])

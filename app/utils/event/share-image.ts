@@ -1,4 +1,5 @@
 import type { ShareFormat, ShareImageCopy } from '~~/shared/share-image'
+import { colourName } from '../board/board'
 import type { Translate } from '../setup/settings-summary'
 
 /** The file name of a downloaded or shared Share image (#313): the Event's slug and the format, nothing else. */
@@ -50,7 +51,7 @@ export function shareImageCopy(t: Translate): ShareImageCopy {
     },
     team: {
       defaultName: keep('team.defaultName', 'color'),
-      colors: Object.fromEntries(Array.from({ length: 8 }, (_, index) => [String(index + 1), t(`team.colors.${index + 1}`)])),
+      colors: Object.fromEntries(Array.from({ length: 8 }, (_, index) => [String(index + 1), colourName(index + 1, t)])),
     },
     common: { deletedUser: t('common.deletedUser') },
   }

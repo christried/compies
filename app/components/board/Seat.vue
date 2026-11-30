@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, Lock, Plus } from '@lucide/vue'
+import { colourName, seatStateLabel } from '~/utils/board/board'
 import { teamVar } from '~/utils/common/team-style'
 
 // One Seat of a free-for-all Party on the Game board (#1056, GLOSSARY: Seat, hand-off 23 § A): the pattern band of its position's Team colour,
@@ -21,8 +22,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const colour = computed(() => t(`team.colors.${props.position}`))
-const label = computed(() => (props.player === null ? t('board.seatFree', { color: colour.value }) : t('board.seatTaken', { color: colour.value, name: props.player })))
+const colour = computed(() => colourName(props.position, t))
+const label = computed(() => seatStateLabel(props.position, props.player, t))
 const state = computed(() => (props.player !== null ? (props.mine ? 'mine' : 'taken') : props.dropTarget ? 'target' : props.lockReason ? 'closed' : 'free'))
 const LOOK = {
   free: 'border-(length:--cp-bw) border-dashed border-line bg-surface-2',
