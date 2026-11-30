@@ -224,9 +224,9 @@ The **game board** is the heart of the lobby. All participants appear as **avata
   - Any member of a team can spend any of the team's vetoes. So one person can burn all of them on different games. That team dynamic is intended and funny.
   - With an allowance of 0 there is no veto window: the clip still plays, and the drawn game is set at once.
 - **Max 1 veto per party per drawn game.** Once a team member has pressed it, the button is locked for the rest of the team for that game.
-- **Veto window: 60 seconds**, starting the moment the game is determined.
-  - For the first 30 seconds the clip plays.
-  - Then the **clip closes automatically**, and 30 seconds remain.
+- **Veto window: the Clip plus the Veto time**, starting the moment the game is determined (0.31, #1123: the Host sets the Veto time, 15 to 180 seconds, 30 by default).
+  - First the clip plays, for the game's clip length.
+  - Then the **clip closes automatically**, and the Veto time remains; a game without a video has the Veto time alone.
   - The **veto button stays reachable the entire time**, also while the clip plays.
 - **Hidden until the end:**
   - Your own team sees its veto immediately.

@@ -142,6 +142,10 @@ const NEVER_ONE: Record<string, string> = {
   'share.image.datesMany': 'shown from 4 Termine on (#510)',
   'share.image.people': 'n counts the Players of a free-for-all Event, at least TEAM_COUNT_MIN (2) (#1058)',
   'library.shownOf': 'the status line shows only above one page of 40 cards (#369), so total is at least 41',
+  'setup.info.admin.how': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
+  'setup.info.wheel.how': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
+  'setup.info.wheel.howFfa': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
+  'setup.info.loserPick.how': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
 }
 
 describe('counted copy', () => {

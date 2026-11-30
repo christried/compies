@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, turnSecondsOf, vetoAllowanceOf, wheelPoolSize, withFormat, withTurnSeconds, withVetoAllowance, type EventDraft } from '../../app/utils/setup/event-draft'
+import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, turnSecondsOf, vetoAllowanceOf, wheelPoolSize, withFormat, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft } from '../../app/utils/setup/event-draft'
 import type { EventView } from '../../shared/event'
 import type { PoolGame } from '../../shared/game'
 import { defaultSettings, parseSettings, type EventSettings } from '../../shared/settings'
@@ -13,7 +13,7 @@ describe('newDraft', () => {
   it('starts with no name, the default settings and one empty Slot in a Date poll', () => {
     expect(newDraft()).toEqual({
       name: '',
-      settings: { format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] }, selectionMode: 'admin_pick', loserAdvantage: false, handicap: null, turnSeconds: null },
+      settings: { format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] }, selectionMode: 'admin_pick', loserAdvantage: false, handicap: null, turnSeconds: null, vetoSeconds: 30 },
       hiddenWheel: false,
       poolPreview: true,
       vetoAllowance: null,
@@ -188,6 +188,17 @@ describe('the stored settings', () => {
     })
   })
 
+  // The Veto time (#1123): one for every mode with Vetoes, 30 until the Host sets one.
+  it('sends the Veto time 30 until the Host sets one, then the one set, in every mode with Vetoes', () => {
+    expect(settingsOf(newDraft()).vetoSeconds).toBe(30)
+    const draft = withVetoSeconds(newDraft(), 120)
+    for (const selectionMode of ['admin_pick', 'lucky_wheel', 'losers_pick'] as const) {
+      const sent = settingsOf({ ...draft, settings: { ...draft.settings, selectionMode } })
+      expect(sent.vetoSeconds).toBe(120)
+      expect(parseSettings(sent)).toMatchObject({ ok: true, settings: { vetoSeconds: 120 } })
+    }
+  })
+
   // Pick & Ban (#1071, spec #1066 stories 2 and 4): a turn time of its own, 60 until the Host sets one, and no Vetoes, Handicap or wheel options.
   describe('under Pick & Ban', () => {
     const pickBan = (patch: Partial<EventDraft> = {}) => wheelDraft(patch, 'pick_ban')
@@ -209,6 +220,13 @@ describe('the stored settings', () => {
       expect(settingsOf(wheel).turnSeconds).toBeNull()
       expect(parseSettings(settingsOf(wheel)).ok).toBe(true)
       expect(settingsOf({ ...wheel, settings: { ...wheel.settings, selectionMode: 'pick_ban' } }).turnSeconds).toBe(90)
+    })
+
+    it('send no Veto time, and give the other modes back the one the Host set (#1123)', () => {
+      const draft = withVetoSeconds(pickBan(), 90)
+      expect(settingsOf(draft).vetoSeconds).toBeNull()
+      expect(parseSettings(settingsOf(draft)).ok).toBe(true)
+      for (const selectionMode of ['admin_pick', 'lucky_wheel', 'losers_pick'] as const) expect(settingsOf({ ...draft, settings: { ...draft.settings, selectionMode } }).vetoSeconds).toBe(90)
     })
 
     it('give the other modes back their own Vetoes and Handicap', () => {
@@ -366,6 +384,12 @@ describe('the editor draft', () => {
 
     const lucky = draftFromEvent(view({ ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 5 }))
     expect(vetoAllowanceOf({ ...lucky, settings: { ...lucky.settings, selectionMode: 'admin_pick' } })).toBe(0)
+  })
+
+  it('takes the Event’s Veto time, and a Pick & Ban Event’s none starts the other modes at 30 (#1123)', () => {
+    expect(settingsOf(draftFromEvent({ settings: { ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 2, vetoSeconds: 75 }, pool: [] })).vetoSeconds).toBe(75)
+    const pickBan = draftFromEvent({ settings: { ...defaultSettings(), selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60, vetoSeconds: null }, pool: [] })
+    expect(settingsOf({ ...pickBan, settings: { ...pickBan.settings, selectionMode: 'admin_pick' } }).vetoSeconds).toBe(30)
   })
 
   it('takes a Pick & Ban Event’s turn time, and starts the other modes as a new draft does (#1071)', () => {

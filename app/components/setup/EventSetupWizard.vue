@@ -12,7 +12,7 @@ import { apiErrorKey, type ReasonScreen } from '~/utils/common/api-error'
 import type { EventDraft, StepKey, StepLocks } from '~/utils/setup/event-draft'
 import { SLOTS_MAX } from '~~/shared/event'
 import type { InfoTopic } from '~/utils/setup/info-sections'
-import { isFfa, type SelectionMode } from '~~/shared/settings'
+import { isFfa, vetoSecondsOf, type SelectionMode } from '~~/shared/settings'
 
 // The Event setup wizard (#170): the one step chain that /neu (create, #144) and the settings editor (#147) run.
 // An entry page says which steps (`steps`, copy in `stepper.steps.<key>`), keeps the draft (`v-model`), what is locked
@@ -153,6 +153,7 @@ async function next() {
       <InfoSheet
         :topic="infoTopic"
         :ffa="isFfa(draft.settings)"
+        :veto-seconds="vetoSecondsOf(draft.settings)"
       />
     </template>
   </EventStepper>

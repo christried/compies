@@ -25,6 +25,8 @@ const DEFAULT_SETTINGS = {
   poolPreview: true,
   // Only Pick & Ban has a turn time (#664): every other mode sends none.
   turnSeconds: null,
+  // Every mode with Vetoes sends its Veto time, 30 until the Host sets one (#1123).
+  vetoSeconds: 30,
 }
 
 type Page = VueWrapper

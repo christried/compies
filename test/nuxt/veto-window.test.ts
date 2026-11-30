@@ -98,6 +98,26 @@ describe('the Veto window', () => {
     expect(page!.get('[role="timer"]').text()).toBe('Noch 0:01')
   })
 
+  // #1123: the Veto time sets the window's length; the clock and the bar read the stored end, so another time needs nothing of their own.
+  it('counts down a window with a Veto time of 15 s after a game without a video, and one of 180 s after a 30 s clip', async () => {
+    serverMs = STOP
+    await mount(wheelOf({ left: [2, 1], own: null, revealed: null }, { kind: 'set', vetoEndsAt: iso(STOP + 15_000) }))
+    expect(page!.get('[role="timer"]').text()).toBe('Noch 0:15')
+    expect(page!.get('[role="timer"]').classes()).not.toContain('text-error-fg')
+    page!.unmount()
+
+    serverMs = STOP + 5_000
+    await mount(wheelOf({ left: [2, 1], own: null, revealed: null }, { kind: 'set', vetoEndsAt: iso(STOP + 15_000) }))
+    expect(page!.get('[role="timer"]').text()).toBe('Noch 0:10')
+    expect(page!.get('[role="timer"]').classes()).toContain('text-error-fg')
+    page!.unmount()
+
+    serverMs = STOP + 30_000
+    await mount(wheelOf({ left: [2, 1], own: null, revealed: null }, { kind: 'set', vetoEndsAt: iso(STOP + 210_000) }))
+    expect(page!.get('[role="timer"]').text()).toBe('Noch 3:00')
+    expect(page!.get('.origin-left.bg-hot').attributes('style')).toContain('scaleX(0.857')
+  })
+
   it('turns the clock red from 0:10 on, and not at 0:11', async () => {
     const wheel = wheelOf({ left: [2, 1], own: null, revealed: null })
     serverMs = END - 11_000

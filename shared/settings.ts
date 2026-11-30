@@ -48,6 +48,14 @@ export const TURN_SECONDS_MIN = 15
 export const TURN_SECONDS_MAX = 180
 export const TURN_SECONDS_STEP = 15
 export const TURN_SECONDS_DEFAULT = 60
+/**
+ * The Veto time of every mode with Vetoes (#1123, GLOSSARY: Veto time): whole seconds from 15 to 180 in steps of 15, 30 by default, the 30 seconds every
+ * Veto window had before. The default is also what a Draw stored without a time of its own counts (shared/draw-timeline.ts, `windowVetoSeconds`).
+ */
+export const VETO_SECONDS_MIN = 15
+export const VETO_SECONDS_MAX = 180
+export const VETO_SECONDS_STEP = 15
+export const VETO_SECONDS_DEFAULT = 30
 /** Highest points one place can earn (UI sanity cap). */
 export const POINTS_MAX = 99
 /** Formats the rules accept; the others are „Bald verfügbar“. */
@@ -93,6 +101,11 @@ export interface EventSettings {
    * Null in a payload means „not chosen“: Pick & Ban starts at TURN_SECONDS_DEFAULT.
    */
   turnSeconds: number | null
+  /**
+   * The Veto time (#1123, GLOSSARY: Veto time): the seconds a Veto window stays open after the Clip, in every mode that knows Vetoes, null under Pick & Ban.
+   * Null in a payload means „not chosen“: a mode with Vetoes starts at VETO_SECONDS_DEFAULT. A change applies from the next Veto window: a Draw stores its own.
+   */
+  vetoSeconds: number | null
 }
 
 export type SettingsError
@@ -108,6 +121,8 @@ export type SettingsError
     | 'veto_allowance_without_vetoes' // a Veto allowance or a Handicap sent with a mode that knows no Vetoes: Pick & Ban (#664)
     | 'turn_time_range' // a turn time outside 15 to 180 seconds, or off the step of 15 (#664)
     | 'turn_time_without_turns' // a turn time sent with a mode other than Pick & Ban (#664)
+    | 'veto_time_range' // a Veto time outside 15 to 180 seconds, or off the step of 15 (#1123)
+    | 'veto_time_without_vetoes' // a Veto time sent with a mode that knows no Vetoes: Pick & Ban (#1123)
     | 'wheel_options_without_wheel' // hiddenWheel or loserAdvantage true with a mode other than lucky_wheel (#816: the Veto allowance is no wheel option any more)
     | 'loser_advantage_hidden_wheel' // Loser's Advantage together with a Hidden wheel (#666): each locks the other, neither is switched off for the Host
     | 'pool_preview_hidden_wheel' // poolPreview true together with a Hidden wheel (#225)
@@ -194,6 +209,14 @@ export function defaultVetoAllowance(format: Format, teamSize: number): number {
   return format === 'ffa' ? 1 : Math.max(3, teamSize)
 }
 
+/**
+ * The Veto time a new Veto window of the Event gets (#1123): the setting, read at the commit, so a change applies from the next window. A mode without Vetoes
+ * has none, and opens no window: its Draws are written with the default, which they ignore.
+ */
+export function vetoSecondsOf(settings: Pick<EventSettings, 'vetoSeconds'>): number {
+  return settings.vetoSeconds ?? VETO_SECONDS_DEFAULT
+}
+
 /** The Veto allowance Host pick starts with (#816): none, so Host pick without Vetoes stays the default. */
 export const HOST_PICK_VETO_ALLOWANCE = 0
 
@@ -257,7 +280,7 @@ export function isFlat(values: number[]): boolean {
   return values.length >= 2 && values.every(value => value === values[0])
 }
 
-/** Defaults for a new Event: 2 teams × 3 (a 3v3), Game count 10, linear, Host pick (`admin_pick`), visible wheel, no Veto allowance, Pool preview on, no turn time. */
+/** Defaults for a new Event: 2 teams × 3 (a 3v3), Game count 10, linear, Host pick (`admin_pick`), visible wheel, no Veto allowance, Pool preview on, no turn time, a Veto time of 30 s. */
 export function defaultSettings(): EventSettings {
   return {
     format: 'teams',
@@ -272,6 +295,7 @@ export function defaultSettings(): EventSettings {
     handicap: null,
     poolPreview: true,
     turnSeconds: null,
+    vetoSeconds: VETO_SECONDS_DEFAULT,
   }
 }
 
@@ -344,7 +368,7 @@ function isInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value)
 }
 
-/** A time in whole seconds from `min` to `max` on the step: the turn time's rule (#664). */
+/** A time in whole seconds from `min` to `max` on the step: the turn time's rule (#664) and the Veto time's (#1123). */
 function onSecondsStep(seconds: number, min: number, max: number, step: number): boolean {
   return seconds >= min && seconds <= max && (seconds - min) % step === 0
 }
@@ -356,7 +380,7 @@ function oneOf<T extends string>(list: readonly T[], value: unknown): value is T
 /**
  * Validates a full settings payload (create, and „Event einrichten“ in #147). Names the first broken rule, in
  * the order Format, teams (free-for-all's one Seat per Party with them), Game count, points table, Selection mode, wheel options (the Hidden wheel, the
- * Pool preview, then Loser's Advantage), Veto allowance, Handicap, turn time.
+ * Pool preview, then Loser's Advantage), Veto allowance, Handicap, turn time, Veto time.
  */
 export function parseSettings(input: unknown): Parsed {
   if (!isRecord(input)) return fail('invalid_settings')
@@ -441,7 +465,16 @@ export function parseSettings(input: unknown): Parsed {
     if (!isInt(seconds)) return fail('invalid_settings')
     if (!onSecondsStep(seconds, TURN_SECONDS_MIN, TURN_SECONDS_MAX, TURN_SECONDS_STEP)) return fail('turn_time_range')
   }
-  return { ok: true, settings: { ...base, hiddenWheel: hidden, loserAdvantage: advantage, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? partyAllowances : null, poolPreview: preview, turnSeconds: seconds } }
+
+  // The Veto time (#1123) belongs to every mode that knows Vetoes: absent or null is 30 there and none elsewhere, and one sent with Pick & Ban is refused.
+  const { vetoSeconds } = input
+  if (!vetoes && vetoSeconds !== undefined && vetoSeconds !== null) return fail('veto_time_without_vetoes')
+  const vetoTime = vetoes ? (vetoSeconds ?? VETO_SECONDS_DEFAULT) : null
+  if (vetoTime !== null) {
+    if (!isInt(vetoTime)) return fail('invalid_settings')
+    if (!onSecondsStep(vetoTime, VETO_SECONDS_MIN, VETO_SECONDS_MAX, VETO_SECONDS_STEP)) return fail('veto_time_range')
+  }
+  return { ok: true, settings: { ...base, hiddenWheel: hidden, loserAdvantage: advantage, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? partyAllowances : null, poolPreview: preview, turnSeconds: seconds, vetoSeconds: vetoTime } }
 }
 
 /** The Hidden wheel of a stored row: a null counts as hidden, so a row that lost the value never shows a pool it should hide (N11). */
@@ -467,7 +500,8 @@ export function storedPoolPreview(stored: boolean | null, hiddenWheel: boolean |
  * knowing them (ADR 0007), and no reader may meet a list of another length. Loser's Advantage that is not stored is off (#666): every row from
  * before 0.30, and what the previous deployment keeps writing; it counts only with the Selection mode it belongs to. A turn time that is not stored
  * reads as 60 under Pick & Ban (#664): what the previous deployment writes when it changes the settings (it does not know the column); another mode
- * has none, whatever the column holds.
+ * has none, whatever the column holds. A Veto time that is not stored reads as 30 in a mode with Vetoes (#1123): every row from before 0.31, and what the
+ * previous deployment writes; Pick & Ban has none, whatever the column holds.
  */
 export function settingsFromRow(row: {
   format: Format | null
@@ -482,6 +516,7 @@ export function settingsFromRow(row: {
   handicap?: number[] | null
   poolPreview: boolean | null
   turnSeconds?: number | null
+  vetoSeconds?: number | null
 }): EventSettings | null {
   const { format, teamCount, teamSize, gameCount, pointsTable, selectionMode } = row
   if (format === null || teamCount === null || teamSize === null || gameCount === null || pointsTable === null || selectionMode === null) return null
@@ -490,7 +525,8 @@ export function settingsFromRow(row: {
   const handicap = vetoes && row.handicap ? handicapFor(teamCount, vetoAllowance ?? 0, row.handicap) : null
   const loserAdvantage = hasWheelOptions(selectionMode) && row.loserAdvantage === true
   const turnSeconds = isPickBan(row) ? (row.turnSeconds ?? TURN_SECONDS_DEFAULT) : null
-  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), loserAdvantage, vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel), turnSeconds }
+  const vetoSeconds = vetoes ? (row.vetoSeconds ?? VETO_SECONDS_DEFAULT) : null
+  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), loserAdvantage, vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel), turnSeconds, vetoSeconds }
 }
 
 // Changing the settings of an Event that exists (#147).
@@ -601,6 +637,7 @@ export type SettingsChangeError = SettingsError | 'setting_locked' | 'locked_whi
  * A change to Loser's Pick (#665) drops the Hidden wheel as a change to Host pick does (every mode without the Lucky Wheel's options), and a Pool
  * preview that was off: the mode fixes it to on. What the change itself sends against the mode stays and fails. A change to Pick & Ban (#664) does the
  * same, and drops the Veto allowance and the Handicap with the mode before (it has none). A change from Pick & Ban drops its turn time.
+ * The Veto time (#1123) stays while the mode knows Vetoes, from one such mode to another too; a change to Pick & Ban drops it, so a change back starts at 30.
  */
 export function mergeSettings(current: EventSettings, change: Record<string, unknown>): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...current, ...change }
@@ -608,6 +645,7 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
   if (merged.selectionMode !== 'lucky_wheel' && !('hiddenWheel' in change)) delete merged.hiddenWheel
   if (oneOf(SELECTION_MODES, merged.selectionMode) && poolAlwaysShown(merged.selectionMode) && !('poolPreview' in change)) delete merged.poolPreview
   if (isPickBan(current) && !isPickBan(merged) && !('turnSeconds' in change)) delete merged.turnSeconds
+  if (oneOf(SELECTION_MODES, merged.selectionMode) && !knowsVetoes(merged.selectionMode) && !('vetoSeconds' in change)) delete merged.vetoSeconds
   if (merged.selectionMode !== 'lucky_wheel' && !('loserAdvantage' in change)) delete merged.loserAdvantage
   if (merged.format === 'ffa' && !('teamSize' in change)) merged.teamSize = FFA_TEAM_SIZE
   const freshVetoes = merged.selectionMode !== current.selectionMode || merged.format !== current.format

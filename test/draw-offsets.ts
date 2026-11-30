@@ -8,7 +8,7 @@ import { SPIN_MIN_MS, drawInstants } from '../shared/draw-timeline'
 // test/integration/setup.ts, so `SPIN` is the shortest spin and `spinLengthMs` names another.
 export const offsetsFor = (kind: 'spin' | 'set', clipLength: number | null, spinLengthMs = SPIN_MIN_MS) => {
   const draw = kind === 'spin' ? { kind, spinLengthMs } : { kind }
-  const instants = drawInstants({ ...draw, commitAt: 0, windowOpens: true, clipLength })
+  const instants = drawInstants({ ...draw, commitAt: 0, windowOpens: true, vetoSeconds: 30, clipLength })
   return { lead: instants.spinStartAt?.getTime() ?? 0, stop: instants.stopAt.getTime(), end: instants.vetoEndsAt!.getTime() }
 }
 

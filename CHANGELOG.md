@@ -5,6 +5,7 @@
 ### Neu
 
 - Pick & Ban: Beim Auswahlmodus „Pick & Ban“ bannen und picken alle Parteien die Spiele des Abends gleichzeitig, in Zügen, die du als Host startest. Jede Partei wählt in jedem Zug geheim ein offenes Spiel, unter „Zeit pro Zug“ legst du beim Erstellen und in den Einstellungen fest, wie lange ein Zug höchstens dauert, und ist der Spielepool kleiner als die Anzahl Spiele, sagt es dir der Schritt „Spielepool“ ([#1071](https://github.com/christried/compies/issues/1071))
+- Veto-Zeit: Beim Glücksrad, bei Host-Wahl und bei Loser’s Pick legst du beim Erstellen und in den Einstellungen fest, wie lange das Veto-Fenster nach dem Clip offen bleibt, 15 bis 180 Sekunden. Eine Änderung gilt ab dem nächsten Veto-Fenster, und ohne Änderung bleibt es bei 30 Sekunden ([#1123](https://github.com/christried/compies/issues/1123))
 
 ### Geändert
 

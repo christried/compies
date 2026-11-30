@@ -59,8 +59,9 @@ const wheelColumns = {
   vetoAllowance: 2,
   handicap: null,
   turnSeconds: null,
+  vetoSeconds: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -110,6 +111,7 @@ const draw = (id: string, roundId: string, fields: Partial<DrawRow> = {}): DrawR
   resultIndex: null,
   resultOffset: null,
   team: null,
+  vetoSeconds: null,
   ...fields,
 })
 type GameRow = typeof games.$inferSelect

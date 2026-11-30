@@ -635,7 +635,7 @@ describe('the settings editor', () => {
 
     // Pick & Ban (#1071, spec #1066 story 3): the turn time can change until the Finish, from the next turn on.
     it('lets Pick & Ban’s „Zeit pro Zug“ change while the Selection mode is locked, and saves it', async () => {
-      const pickBan: EventSettings = { ...defaultSettings(), selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60 }
+      const pickBan: EventSettings = { ...defaultSettings(), selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60, vetoSeconds: null }
       const { slug, patched } = setUp({ settings: pickBan, phase: 'running' })
       const page = await mountEditor(slug)
       await goTo(page, 'Auswahlmodus')
@@ -650,6 +650,24 @@ describe('the settings editor', () => {
 
       await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
       expect(patched.mock.calls[0]![0].settings).toEqual({ ...pickBan, turnSeconds: 75 })
+    })
+
+    // The Veto time (#1123, spec #1066 story 36): it changes until the Finish, from the next Veto window on, under Host pick too.
+    it('lets „Veto-Zeit“ change while the Selection mode is locked, and saves it', async () => {
+      const { slug, patched } = setUp({ settings: { ...defaultSettings(), vetoSeconds: 45 }, phase: 'running' })
+      const page = await mountEditor(slug)
+      await goTo(page, 'Auswahlmodus')
+
+      expect(page.text()).toContain(LOCKED)
+      expect(spin(page, 'Veto-Zeit').attributes('aria-valuenow')).toBe('45')
+      expect(button(page, 'Veto-Zeit: mehr').attributes('aria-disabled')).toBeUndefined()
+      await button(page, 'Veto-Zeit: mehr').trigger('click')
+      await goTo(page, 'Spielepool')
+      await settle(page)
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
+      expect(patched.mock.calls[0]![0].settings).toEqual({ ...defaultSettings(), vetoAllowance: 0, vetoSeconds: 60 })
     })
 
     it('lets the Game count change and shows no lock on that step', async () => {
@@ -866,6 +884,17 @@ describe('the settings editor during a draw', () => {
     // The read before the stop still says so: only the page's read at the stop (+ INSTANT_MARGIN_MS) can lift it.
     expect(page.text()).toContain(DRAWING)
     await vi.waitFor(() => expect(page.text()).not.toContain(DRAWING), { timeout: 4000 })
+  })
+
+  // The Veto time is not locked while a game is drawn (#1123): a running window keeps its own, so a change only reaches the next one.
+  it('leaves „Veto-Zeit“ open while a game is drawn', async () => {
+    const { slug } = serveDraw({ stopAt: Date.now() + 60_000 })
+    const page = await mountEditor(slug)
+    await goTo(page, 'Auswahlmodus')
+
+    expect(page.text()).toContain(DRAWING)
+    expect(button(page, 'Veto-Zeit: mehr').attributes('aria-disabled')).toBeUndefined()
+    expect(button(page, 'Veto-Zeit: weniger').attributes('aria-disabled')).toBeUndefined()
   })
 
   // Loser's Advantage is locked while a game is drawn (#666 LOCKED_WHILE_DRAWN, #1063), with the same reason as „Pseudo-Games“.
