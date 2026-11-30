@@ -146,7 +146,10 @@ async function next() {
       v-if="infoTopic"
       #info
     >
-      <InfoSheet :topic="infoTopic" />
+      <InfoSheet
+        :topic="infoTopic"
+        :ffa="draft.settings.format === 'ffa'"
+      />
     </template>
   </EventStepper>
 </template>

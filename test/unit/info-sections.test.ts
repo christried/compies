@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INFO_SECTIONS, INFO_TOPICS } from '../../app/utils/setup/info-sections'
+import { INFO_SECTIONS, INFO_TOPICS, infoSections } from '../../app/utils/setup/info-sections'
 import de from '~~/i18n/locales/de.json'
 
 // InfoSheet shows what the table lists, so a typo in de.json must fail here instead of silently dropping a section (D6).
@@ -17,5 +17,26 @@ describe('INFO_SECTIONS', () => {
         expect(textAt(`setup.info.${topic}.${part}`), `${topic}.${part}`).toEqual(expect.any(String))
       }
     }
+  })
+})
+
+// Free-for-all (#1057, spec #1053 story 28): a paragraph that speaks of a team has a form without one.
+describe('infoSections in free-for-all', () => {
+  it('is the table itself in Teams', () => {
+    for (const topic of INFO_TOPICS) expect(infoSections(topic, false)).toEqual(INFO_SECTIONS[topic])
+  })
+
+  it.each(INFO_TOPICS)('has every paragraph of „%s“ in de.json, and none that names a team', (topic) => {
+    for (const { parts } of infoSections(topic, true)) {
+      for (const part of parts) {
+        const text = textAt(`setup.info.${topic}.${part}`)
+        expect(text, `${topic}.${part}`).toEqual(expect.any(String))
+        if (topic !== 'teams') expect(text, `${topic}.${part}`).not.toMatch(/Team/)
+      }
+    }
+  })
+
+  it('explains the Lucky Wheel\'s Vetoes without „Im Team“', () => {
+    expect(infoSections('wheel', true)[0]).toEqual({ section: 'how', parts: ['howFfa', 'vetoHidden'] })
   })
 })

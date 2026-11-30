@@ -18,6 +18,18 @@ const BASICS: InfoSectionParts[] = [
   { section: 'warn', parts: ['warn'] },
 ]
 
+/** The paragraphs that speak of a team, with their free-for-all form (#1057, spec #1053 story 28): `setup.info.<topic>.<form>`. */
+const FFA_PARTS: Partial<Record<InfoTopic, Record<string, string>>> = {
+  wheel: { how: 'howFfa' },
+}
+
+/** What InfoSheet shows for a topic: the table's sections, and in a free-for-all Event each paragraph in its free-for-all form where it has one. */
+export function infoSections(topic: InfoTopic, ffa: boolean): InfoSectionParts[] {
+  const forms = ffa ? FFA_PARTS[topic] : undefined
+  if (!forms) return INFO_SECTIONS[topic]
+  return INFO_SECTIONS[topic].map(({ section, parts }) => ({ section, parts: parts.map(part => forms[part] ?? part) }))
+}
+
 export const INFO_SECTIONS: Record<InfoTopic, InfoSectionParts[]> = {
   teams: BASICS,
   ffa: BASICS,
