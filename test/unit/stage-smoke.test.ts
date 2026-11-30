@@ -36,7 +36,7 @@ function wheelView(spin: { spinStartAt: number, stopAt: number } | null, vetoEnd
       left: [],
       own: null,
       revealed: null,
-      draw: vetoEndsAt === 'no-draw' ? null : { drawId: 'd1', kind: 'spin', stopAt: iso(T), vetoEndsAt: vetoEndsAt === null ? null : iso(vetoEndsAt), game: null },
+      draw: vetoEndsAt === 'no-draw' ? null : { drawId: 'd1', kind: 'spin', team: null, stopAt: iso(T), vetoEndsAt: vetoEndsAt === null ? null : iso(vetoEndsAt), game: null },
     },
   }
 }

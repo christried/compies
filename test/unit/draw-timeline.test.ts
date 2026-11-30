@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SPIN_MAX_MS, SPIN_MIN_MS, clipEnded, clipLengthOf, clipRunning, clipStartAt, clipStarted, clipWindow, drawGameKnown, drawInstants, isDue, settleAt, spinCommitAt, stopReached, vetoEndAfterSkip, vetoEndCap, vetoesSealed, windowEnded, windowFraction, windowOpen, type DrawInstants } from '../../shared/draw-timeline'
+import { SPIN_MAX_MS, SPIN_MIN_MS, clipEnded, clipLengthOf, clipRunning, clipStartAt, clipStarted, clipWindow, drawGameKnown, drawInstants, isDue, settleAt, spinCommitAt, stopReached, stopsAtCommit, vetoEndAfterSkip, vetoEndCap, vetoesSealed, windowEnded, windowFraction, windowOpen, type DrawInstants } from '../../shared/draw-timeline'
 
 // The Draw's timeline (#414, ADR 0013 amendment 2026-10-31): a Draw's instants and what each decides at `now`. Every comparison
 // keeps its edge, pinned here at the four boundary milliseconds (stop - 1, stop, end - 1, end); nothing may move them silently.
@@ -57,6 +57,24 @@ describe('drawInstants', () => {
     expect(instants.spinStartAt).toBeNull()
     expect(ms(instants.stopAt)).toBe(C)
     expect(ms(instants.vetoEndsAt)).toBe(C + 60_000)
+  })
+
+  // A pick (Loser's Pick, #665) is timed like a set: its game is known at the commit, so nothing spins and nothing waits.
+  it('a pick stops at the commit as a set does, with the same window, and its Clip starts at the stop', () => {
+    const pick = drawInstants({ kind: 'pick', commitAt: C, windowOpens: true, clipLength: 30 })
+    expect(pick).toEqual(drawInstants({ kind: 'set', commitAt: C, windowOpens: true, clipLength: 30 }))
+    expect(ms(pick.stopAt)).toBe(C)
+    expect(ms(pick.vetoEndsAt)).toBe(C + 60_000)
+    expect(drawInstants({ kind: 'pick', commitAt: C, windowOpens: false, clipLength: 30 }).vetoEndsAt).toBeNull()
+    expect(clipStartAt({ kind: 'pick', stopAt: C })).toBe(C)
+    expect(clipStartAt({ kind: 'set', stopAt: C })).toBe(C)
+    expect(clipStartAt({ kind: 'spin', stopAt: C })).toBe(C + 1500)
+  })
+
+  it('only a spin does not stop at its commit', () => {
+    expect(stopsAtCommit('spin')).toBe(false)
+    expect(stopsAtCommit('set')).toBe(true)
+    expect(stopsAtCommit('pick')).toBe(true)
   })
 
   it('a set draw without a window has no end, whatever the clip length', () => {

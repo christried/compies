@@ -63,6 +63,14 @@
   },
   "dock": {
     "label": "Host-Steuerung",
+    "spinNoBan": "Ohne Ban drehen",
+    "waitBan": "{parties} bannen noch",
+    "waitBanFfa": "{parties} bannt noch",
+    "noBan": {
+      "title": "Ohne Ban drehen?",
+      "text": "Noch nicht gebannt: {parties}. Drehst du jetzt, verfällt der Ban für dieses Spiel. Vor dem nächsten Spiel darf wieder bannen, wer dann hinten liegt.",
+      "ok": "Trotzdem drehen"
+    },
     "delete": "Event löschen",
     "deleteBlocked": "Geht erst, wenn keine Session läuft.",
     "setDate": "Termin fixieren",
@@ -107,6 +115,8 @@
       "game_count_reached": "Alle Spiele dieses Events sind schon gestartet.",
       "round_being_drawn": "Gerade wird ein Spiel gezogen.",
       "no_wheel": "Geht nur mit dem Glücksrad.",
+      "party_picks": "Gerade sucht das Team aus, das hinten liegt.",
+      "party_picksFfa": "Gerade sucht aus, wer hinten liegt.",
       "pool_empty": "Auf dem Rad ist kein Spiel mehr. Mit „Nächstes Spiel setzen“ kannst du eines aus der Bibliothek setzen."
     },
     "shortcut": "Taste H: Host-Steuerung",
@@ -381,10 +391,6 @@
         "name": "Loser’s Pick",
         "desc": "Wer hinten liegt, sucht aus."
       },
-      "loserAdv": {
-        "name": "Glücksrad – Loser’s Advantage",
-        "desc": "Der Letzte bannt vor jedem Dreh."
-      },
       "vetoes": "Vetos pro Partei",
       "vetoesHelp": "Jede Partei hat ihre Vetos für das ganze Event.",
       "vetoesMin": "Mindestens 0 Vetos.",
@@ -400,9 +406,15 @@
       "goodFor": "Gut für",
       "hideWheel": "Pseudo-Games",
       "hideWheelHelp": "Erfundene Namen, bis das Rad stoppt.",
+      "hideWheelLocked": "Geht nicht mit Loser’s Advantage: Wer bannt, muss sehen, was auf dem Rad ist.",
+      "loserAdv": "Loser’s Advantage",
+      "loserAdvHelp": "Wer hinten liegt, bannt vor jedem neuen Spiel eins vom Rad. Ab dem zweiten Spiel.",
+      "loserAdvLocked": "Geht nicht mit Pseudo-Games: Wer bannt, muss sehen, was auf dem Rad ist.",
       "poolPreview": "Pool vorher zeigen",
       "poolPreviewHelp": "Die Teilnehmenden sehen den Spielepool schon vorher.",
       "poolPreviewHidden": "Mit Pseudo-Games sieht niemand den Pool von Spielen.",
+      "poolPreviewFixed": "Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.",
+      "loserPickNote": "Pseudo-Games gibt es bei Loser’s Pick nicht: Wer aussucht, muss die echten Spiele sehen. Liegt niemand oder liegen mehrere gleichauf hinten, dreht das Glücksrad mit dem Pool.",
       "spinDuration": "Drehdauer",
       "seconds": "{n} s"
     },
@@ -432,7 +444,8 @@
         "how": "So läuft’s",
         "good": "Gut für",
         "warn": "Achtung",
-        "hideWheel": "Pseudo-Games"
+        "hideWheel": "Pseudo-Games",
+        "loserAdv": "Loser’s Advantage"
       },
       "ffa": {
         "title": "Alle gegen alle (FFA)",
@@ -460,6 +473,8 @@
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "hideWheel": "Die Teilnehmenden sehen statt der echten Spiele nur Platzhalter oder erfundene Namen. Erst wenn das Rad stoppt, zeigt sich, was es wirklich ist.",
         "hostSees": "Du als Host siehst bei Pseudo-Games die echten Spiele trotzdem, auch wenn du mitspielst.",
+        "loserAdv": "Wer nach dem letzten Ergebnis hinten liegt, darf vor dem nächsten Spiel eins vom Glücksrad bannen, ab dem zweiten Spiel. Liegen mehrere gleichauf hinten, bannt jede dieser Parteien eins; liegen alle gleichauf, bannt niemand. Wer nicht bannen will, wählt „Kein Ban“. Ein gebanntes Spiel ist für das ganze Event raus. Drehst du, bevor gebannt ist, verfällt der Ban für dieses Spiel.",
+        "loserAdvLocked": "Mit Pseudo-Games geht Loser’s Advantage nicht: Wer bannt, muss sehen, was auf dem Rad ist.",
         "good": "Maximale Spannung und Chaos.",
         "warn": "Leg genug Spiele aufs Rad. Alles, was ausgelost wird, fliegt runter, auch per Veto abgelehnte Spiele. Wird es knapp, warnt dich die App, die Teilnehmenden merken nichts davon."
       },
@@ -475,21 +490,109 @@
         "warn": "Es läuft keine Uhr. Du sorgst dafür, dass es vorangeht. Der Pool muss mindestens so groß sein wie alle Bans plus die Anzahl Spiele."
       },
       "loserPick": {
-        "title": "Loser's Pick",
-        "how": "Das erste Spiel bestimmt das Glücksrad. Danach darf immer die Partei auf dem letzten Platz das nächste Spiel aussuchen. Die anderen können im Veto-Fenster ein Veto einlegen, dann muss neu gewählt werden. Teilen sich mehrere den letzten Platz, entscheidet das Glücksrad.",
+        "title": "Loser’s Pick",
+        "how": "Das erste Spiel bestimmt das Glücksrad. Danach sucht die Partei, die hinten liegt, das nächste Spiel aus dem Spielepool aus, den alle sehen. Die anderen Parteien können es während des Clips und noch 30 Sekunden danach mit einem Veto ablehnen, die wählende Partei nicht. Gibt es ein Veto, sucht dieselbe Partei neu aus. Liegt niemand oder liegen mehrere gleichauf hinten, drehst du das Glücksrad.",
+        "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "good": "Aufholjagden. Wer hinten liegt, spielt sein Lieblingsspiel.",
-        "warn": "Vetos funktionieren wie beim Glücksrad."
-      },
-      "loserAdv": {
-        "title": "Glücksrad – Loser's Advantage",
-        "how": "Wie Glücksrad, mit einem Bonus für die Letzten: Vor jedem Dreh (außer dem ersten) darf die Partei auf dem letzten Platz ein Spiel vom Rad bannen. Dann wird gedreht, und danach läuft wie gewohnt das Veto-Fenster.",
-        "good": "Zufall mit einem kleinen Vorteil für die, die hinten liegen.",
-        "warn": "Hier gibt es keine Pseudo-Games, sonst wüsste niemand, was gebannt wird."
+        "warn": "Es läuft keine Uhr. Du kannst jederzeit selbst das nächste Spiel setzen, auch während eine Partei aussucht."
       }
+    }
+  },
+  "catchup": {
+    "kicker": {
+      "ban": "Loser’s Advantage",
+      "pick": "Loser’s Pick"
+    },
+    "announce": "{kicker}: {title}",
+    "hostSpins": "{host} dreht",
+    "youSpin": "du drehst",
+    "thenHostSpins": "dreht {host}",
+    "thenYouSpin": "drehst du",
+    "thinking": "{names} überlegt | {names} überlegen",
+    "ban": {
+      "weTitle": "Ihr dürft bannen",
+      "weTitleFfa": "Du darfst bannen",
+      "weText": "Werft ein Spiel vom Rad, bevor {spins}. Oder lasst alle drauf.",
+      "weTextFfa": "Wirf ein Spiel vom Rad, bevor {spins}. Oder lass alle drauf.",
+      "weTied": "Ihr und {parties} liegt gleichauf hinten und werft jeweils ein Spiel vom Rad. Danach {thenSpins}.",
+      "weTiedFfa": "Du und {parties} liegt gleichauf hinten und werft jeweils ein Spiel vom Rad. Danach {thenSpins}.",
+      "theyTitle": "{party} bannen",
+      "theyTitleFfa": "{party} bannt",
+      "theyText": "{party} liegen hinten und dürfen ein Spiel vom Rad werfen. Danach {thenSpins}.",
+      "theyTextFfa": "{party} liegt hinten und darf ein Spiel vom Rad werfen. Danach {thenSpins}.",
+      "tiedTitle": "{parties} bannen",
+      "tiedText": "Wer gleichauf hinten liegt, wirft jeweils ein Spiel vom Rad. Danach {thenSpins}.",
+      "stands": "Du schaust von der Tribüne zu. Bannen darf nur, wer hinten liegt.",
+      "gridAria": "Spiel zum Bannen",
+      "hold": "{game} bannen",
+      "holdEmpty": "Erst ein Spiel antippen",
+      "pass": "Kein Ban",
+      "out": "Gebannt",
+      "doneTitle": "{games} ist raus | {games} sind raus",
+      "passedTitle": "Kein Ban",
+      "left": "Noch {n} Spiel auf dem Rad. | Noch {n} Spiele auf dem Rad.",
+      "next": "{host} dreht gleich.",
+      "nextYou": "Du kannst drehen.",
+      "by": "Gebannt von {party}",
+      "passedBy": "Entschieden von {party}",
+      "keep": "{n} Spiel bleibt auf dem Rad | {n} Spiele bleiben auf dem Rad",
+      "stamp": "Gebannt",
+      "stampPass": "Kein Ban",
+      "rowBanned": "hat {game} gebannt",
+      "rowPassed": "bannt nicht"
+    },
+    "pick": {
+      "attempt": "{n}. Pick",
+      "weTitle": "Ihr sucht Spiel {n} aus",
+      "weTitleFfa": "Du suchst Spiel {n} aus",
+      "weText": "Ihr liegt hinten. Die anderen können danach ein Veto einlegen, ihr nicht.",
+      "weTextFfa": "Du liegst hinten. Die anderen können danach ein Veto einlegen, du nicht.",
+      "weTextNoVeto": "Ihr liegt hinten. Die anderen haben keine Vetos mehr: Was ihr wählt, wird gespielt.",
+      "weTextNoVetoFfa": "Du liegst hinten. Die anderen haben keine Vetos mehr: Was du wählst, wird gespielt.",
+      "againTitle": "Sucht nochmal aus",
+      "againTitleFfa": "Such nochmal aus",
+      "againText": "Gegen euren Pick kam ein Veto, das Spiel ist raus. Sucht ein anderes aus.",
+      "againTextFfa": "Gegen deinen Pick kam ein Veto, das Spiel ist raus. Such ein anderes aus.",
+      "theyTitle": "{party} suchen aus",
+      "theyTitleFfa": "{party} sucht aus",
+      "theyAgainTitle": "{party} suchen nochmal aus",
+      "theyAgainTitleFfa": "{party} sucht nochmal aus",
+      "theyText": "{party} liegen hinten und bestimmen Spiel {n}.",
+      "theyTextFfa": "{party} liegt hinten und bestimmt Spiel {n}.",
+      "theyAgainText": "Nach einem Veto suchen {party} ein anderes Spiel aus.",
+      "theyAgainTextFfa": "Nach einem Veto sucht {party} ein anderes Spiel aus.",
+      "afterOwn": "Danach habt ihr Zeit für ein Veto.",
+      "afterOwnFfa": "Danach hast du Zeit für ein Veto.",
+      "afterOthers": "Danach können die anderen Parteien ein Veto einlegen.",
+      "stands": "Von der Tribüne aus schaust du zu. Vetos haben nur Parteien.",
+      "gridAria": "Spielepool",
+      "hold": "{game} wählen",
+      "holdEmpty": "Erst ein Spiel antippen",
+      "stampPlayed": "Gespielt",
+      "stampVetoed": "Veto",
+      "ariaPlayed": "{game}, gespielt",
+      "ariaVetoed": "{game}, Veto",
+      "chosenWeTitle": "Ihr habt gewählt",
+      "chosenWeTitleFfa": "Du hast gewählt",
+      "chosenTitle": "{party} haben gewählt",
+      "chosenTitleFfa": "{party} hat gewählt",
+      "chosenWe": "Die anderen können jetzt ein Veto einlegen. Bei eurem eigenen Pick habt ihr keins.",
+      "chosenWeFfa": "Die anderen können jetzt ein Veto einlegen. Bei deinem eigenen Pick hast du keins.",
+      "chosenOther": "Gefällt’s euch nicht? Ihr könnt jetzt ein Veto einlegen.",
+      "chosenOtherFfa": "Gefällt’s dir nicht? Du kannst jetzt ein Veto einlegen.",
+      "chosenStands": "Die anderen Parteien können jetzt ein Veto einlegen.",
+      "by": "gewählt von {party}",
+      "wheelTitle": "Diesmal dreht das Rad",
+      "wheelFirst": "Noch liegt niemand hinten: Das erste Spiel bestimmt das Glücksrad. Danach sucht aus, wer hinten liegt.",
+      "wheelLevel": "Alle liegen gleichauf, also sucht niemand allein aus: Das Glücksrad bestimmt Spiel {n} aus dem Pool. Vetos wie immer, für alle.",
+      "wheelTied": "{parties} liegen gleichauf hinten, also sucht niemand allein aus: Das Glücksrad bestimmt Spiel {n} aus dem Pool. Vetos wie immer, für alle.",
+      "points": "{n} Punkt | {n} Punkte"
     }
   },
   "wheel": {
     "title": "Glücksrad",
+    "waitBan": "Wartet auf den Ban | Wartet auf die Bans",
+    "readyBan": "Bereit zum Drehen",
     "spinning": "Das Rad dreht …",
     "where": "Wo bleibt es stehen?",
     "says": "Das Glücksrad sagt",
@@ -572,6 +675,12 @@
     "tileSpared": "Vetos gespart",
     "outcomeVeto": "Veto von {list}. {game} fliegt vom Rad, es wird neu gedreht.",
     "outcomeVetoSet": "Veto von {list}. {game} fliegt raus, es wird neu gewählt.",
+    "outcomeVetoPick": "Veto von {list}. {game} fliegt raus, {party} suchen neu aus.",
+    "outcomeVetoPickFfa": "Veto von {list}. {game} fliegt raus, {party} sucht neu aus.",
+    "picked": "{party} haben gewählt",
+    "pickedFfa": "{party} hat gewählt",
+    "ownPick": "Euer Pick, kein Veto",
+    "ownPickFfa": "Dein Pick, kein Veto",
     "outcomeSet": "Kein Veto. {game} wird gespielt. Viel Glück!",
     "parties": "Vetos der Parteien"
   },
@@ -659,6 +768,11 @@
   },
   "table": {
     "title": "Tabelle",
+    "catchup": {
+      "bans": "Bannt",
+      "banned": "Hat gebannt",
+      "picks": "Sucht aus"
+    },
     "empty": "Noch kein Ergebnis. Sobald der Host eins einträgt, steht hier die Tabelle.",
     "colRank": "Rang",
     "colParty": "Partei",
@@ -748,6 +862,11 @@
     "coin": "Münzwurf: {side}",
     "veto": "Veto von {list}",
     "ban": "{team} hat {game} gebannt",
+    "banTurn": "{team} liegt hinten und darf bannen",
+    "banPassed": "{team} bannt nicht",
+    "pickTurn": "{team} liegt hinten und sucht Spiel {n} aus",
+    "picked": "{team} hat {game} gewählt",
+    "wheelDecides": "Gleichauf hinten: Das Glücksrad bestimmt Spiel {n}",
     "fix": "{name} hat Spiel {n} korrigiert",
     "hostSet": "{name} hat {game} gesetzt",
     "gamePutBack": "{name} hat {game} zurückgelegt",
@@ -1580,7 +1699,7 @@
       },
       "events": {
         "heading": "11. Events, Terminvorschläge und Stimmen",
-        "text": "Ein Host legt ein Event mit Namen an und schlägt Termine vor oder legt direkt einen Termin fest. Zu jedem Event speichern wir, wer es angelegt hat, seinen Namen und seine Terminvorschläge. Ein Event besteht aus einer oder mehreren Sessions, jede mit eigenem Termin: zu jeder Session speichern wir ihren Termin sowie einen früheren, wieder aufgehobenen Termin. Stellt der Host während einer Session einen Countdown, kann er ihm einen Titel geben; alle Mitglieder des Events sehen ihn, und er wird mit dem Countdown gelöscht, sobald die Session endet. Zu deiner Mitgliedschaft speichern wir, wann du beigetreten bist; zu jeder deiner Stimmen (Ja, Meh, Nein), zu welchem Terminvorschlag sie gehört und wann du sie zuletzt geändert hast, sowie eine kurze Anmerkung dazu, wenn du eine schreibst.\n\nZu jedem Event gehört ein Spielbrett. Zu deiner Mitgliedschaft speichern wir deshalb auch, wo du sitzt (Tribüne oder ein Team), seit wann du in deinem Team bist und dein Teamwort, wenn du eins abgibst. Zu jeder Session speichern wir, wann der Host sie gestartet und beendet hat. Zu jeder Runde eines Events speichern wir das gezogene oder gesetzte Spiel und, sobald der Host es einträgt, das Ergebnis: die Platzierung jedes Teams und, wenn angegeben, seinen Score. Zu jedem Veto speichern wir, welches Team es eingelegt hat und wer aus dem Team, zu jedem Bonus-Veto, welches Team es bekam, und zu jedem Münzwurf, wer geworfen hat. Zum Event selbst speichern wir, wann der Host es abgeschlossen hat und wann er zuletzt die Siegerehrung gestartet hat. Außerdem führt Compies zu jedem Event einen Aktivitäts-Feed. Er hält fest, wer wann beigetreten ist, wen der Host aus dem Event entfernt hat, wer den Platz gewechselt hat oder von wem verschoben wurde, wer Termine festgelegt, verschoben oder aufgehoben hat, wer Sessions hinzugefügt, entfernt, gestartet oder beendet hat, wer die Anzahl der Spiele oder die Teamgröße geändert hat und wer einen Teamnamen zurückgesetzt hat, welche Spiele gezogen, gesetzt oder zurückgelegt wurden, welches Team ein Veto eingelegt hat, welches Team ein Bonus-Veto bekam, wie ein Münzwurf ausging, welche Ergebnisse eingetragen oder korrigiert wurden und wie das Event endete. Zu jedem Eintrag, der ein Team nennt, speichert der Feed den Namen, den das Team in diesem Moment hatte, und damit die Teamwörter darin. Bei „Alle gegen alle“ speichert er stattdessen, welche Person in diesem Moment auf dem Slot saß, und zeigt deren aktuellen Anzeigenamen. Dein Teamwort bleibt in diesen Einträgen deshalb stehen, solange das Event besteht, auch wenn du dein Team verlässt oder dein Teamwort änderst.\n\nName, Terminvorschläge und die Termine der Sessions eines Events, das Spielbrett mit Plätzen, Teamwörtern und Teamnamen, die Runden mit ihren Ergebnissen, die Tabelle und der Aktivitäts-Feed sowie Anzeigename, Profilbild, Stimmen und Anmerkungen ihrer Mitglieder sind für alle Mitglieder dieses Events sichtbar. Dass ein Team ein Veto eingelegt hat, sieht bis zum Aufdecken nur dieses Team; welcher Spieler es war, erfährt niemand. Bei „Alle gegen alle“ ist jede Person ihre eigene Partei: Dass sie ein Veto eingelegt hat, sieht bis zum Aufdecken nur sie, danach alle mit ihrem Namen. Wer den Einladungslink eines Events erhält, kann ihm nach der Anmeldung beitreten; ohne Anmeldung zeigt der Link nur den Namen des Events sowie Anzeigename und Profilbild des Hosts. Teile Einladungslinks daher nur mit Personen, die mitmachen sollen. Der Host kann den Link jederzeit erneuern; der alte Link funktioniert dann nicht mehr. Der Host kann ein Event jederzeit löschen, nur nicht, solange eine Session läuft. Ein gelöschtes Event ist für alle Mitglieder sofort nicht mehr erreichbar: nicht auf der Startseite, nicht über den Link zum Event und nicht über den Einladungslink. Dort steht dann nur, dass das Event gelöscht wurde.\n\nJedes Event hat einen Chat. Jedes Mitglied, auch auf der Tribüne, kann dort Nachrichten mit bis zu 500 Zeichen schreiben, bis das Event abgeschlossen ist; danach bleibt der Chat lesbar. Zu jeder Nachricht speichern wir ihren Text, wer sie geschrieben hat und wann. Gelesen werden die Nachrichten von allen Mitgliedern des Events, mit Anzeigename und Profilbild der Person, die sie geschrieben hat; andere sehen sie nicht. Im Aktivitäts-Feed stehen sie nicht. Die Person, die eine Nachricht geschrieben hat, und der Host des Events können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Eine Internetadresse in einer Nachricht öffnet sich auf Klick in einem neuen Tab; Compies ruft sie nicht selbst ab und zeigt keine Vorschau. Ab dem Öffnen gelten die Datenschutzbestimmungen der fremden Seite. Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).\n\nIst ein Event abgeschlossen und die Siegerehrung gestartet, kann jedes Mitglied ein Ergebnisbild herunterladen oder teilen. Es zeigt Namen und Datum des Events, wie viele Leute mitgespielt haben, die Tabelle mit Teamnamen und Punkten und die gespielten Spiele, aber keine Profilbilder. Anzeigenamen stehen nur bei „Alle gegen alle“ darin: Dort nennt die Tabelle sie anstelle der Teamnamen. Compies erzeugt das Bild bei jedem Abruf neu und speichert es nicht. Teilst du es über die Teilen-Funktion deines Geräts, gibt dein Gerät es an die App weiter, die du wählst; ab dann gelten deren Datenschutzbestimmungen.\n\nJeder Host hat außerdem eine eigene Spielebibliothek. Zu jedem Spiel speichern wir, in wessen Bibliothek es liegt, seine Angaben, ob und seit wann es archiviert ist, und seine Notizen: freien Text, den der Host schreibt, etwa zu Einstellungen, Aufwärmen und Hausregeln, auf Wunsch formatiert und mit Links. Zu einem Spiel in einem Event kann der Host dieses Events außerdem Notizen nur für dieses Event schreiben. Notizen können deshalb auch andere Personen nennen. Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht. Gelöscht wird ein Spiel nicht: Der Host kann es archivieren und jederzeit zurückholen. Zu den Angaben eines Spiels kann ein Link zum Shop gehören, den der Host einträgt; die Mitglieder eines Events sehen ihn als „Zum Shop“ dort, wo sie auch den Preis des Spiels sehen, und unter dem Spiel einer Runde, solange diese noch kein Ergebnis hat. Öffnest du einen Link aus Notizen oder „Zum Shop“, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.\n\nMit „Spiele teilen“ kann ein Host Spiele seiner Bibliothek anderen Hosts anbieten. Dazu speichern wir, wer teilt und wann, welche Spiele dazugehören und eine Kennung, die sich nicht erraten lässt und im Link steht. Wer den Link öffnet, angemeldet ist und die Host-Berechtigung hat, sieht Anzeigename und Profilbild des Hosts, der teilt, und die angebotenen Spiele mit den Angaben und Bildern, die auch die Mitglieder eines Events sehen, ohne Notizen und ohne Tags; archivierte Spiele zeigt der Link nicht. Wer keine Host-Berechtigung hat, sieht weder Spiele noch Anzeigename und Profilbild. Hat der Host, der teilt, keine Host-Berechtigung mehr, zeigt der Link nichts. Teile den Link daher nur mit Hosts, die die Spiele bekommen sollen. Wer den Link geöffnet oder sich Spiele daraus geholt hat, speichert Compies nicht; auch der Host, der teilt, erfährt es nicht. Solange er die Host-Berechtigung hat, kann er den Link jederzeit beenden; danach führt er ins Leere. Holt sich ein Host Spiele aus dem Link, legt Compies Kopien in seiner eigenen Bibliothek an, ohne Notizen und ohne Tags. Die Kopien gehören von da an ihm: Was einer von beiden später ändert, erreicht den anderen nicht, und die Kopien bleiben, auch wenn der Link endet oder der Host, der geteilt hat, sein Nutzerkonto löscht (Abschnitt 16).\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.\n\nAuf der Admin-Seite (Abschnitt 6) sehen wir eine Liste aller Events, auch der gelöschten: zu jedem Event seinen Namen, den Anzeigenamen des Hosts, seine Phase, die Zahl der Mitglieder und der Sessions und wann es angelegt und wann es abgeschlossen oder gelöscht wurde. Wer Mitglied ist, die Teamnamen, den Chat, die Stimmen, Anmerkungen und Notizen und die Spiele eines Events zeigt sie nicht; öffnen können wir ein Event nur, wenn wir selbst Mitglied sind. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem Überblick über den Betrieb, etwa um gelöschte Events auf Anfrage endgültig zu entfernen)."
+        "text": "Ein Host legt ein Event mit Namen an und schlägt Termine vor oder legt direkt einen Termin fest. Zu jedem Event speichern wir, wer es angelegt hat, seinen Namen und seine Terminvorschläge. Ein Event besteht aus einer oder mehreren Sessions, jede mit eigenem Termin: zu jeder Session speichern wir ihren Termin sowie einen früheren, wieder aufgehobenen Termin. Stellt der Host während einer Session einen Countdown, kann er ihm einen Titel geben; alle Mitglieder des Events sehen ihn, und er wird mit dem Countdown gelöscht, sobald die Session endet. Zu deiner Mitgliedschaft speichern wir, wann du beigetreten bist; zu jeder deiner Stimmen (Ja, Meh, Nein), zu welchem Terminvorschlag sie gehört und wann du sie zuletzt geändert hast, sowie eine kurze Anmerkung dazu, wenn du eine schreibst.\n\nZu jedem Event gehört ein Spielbrett. Zu deiner Mitgliedschaft speichern wir deshalb auch, wo du sitzt (Tribüne oder ein Team), seit wann du in deinem Team bist und dein Teamwort, wenn du eins abgibst. Zu jeder Session speichern wir, wann der Host sie gestartet und beendet hat. Zu jeder Runde eines Events speichern wir das gezogene, gesetzte oder gewählte Spiel und, sobald der Host es einträgt, das Ergebnis: die Platzierung jedes Teams und, wenn angegeben, seinen Score. Zu jedem Veto speichern wir, welches Team es eingelegt hat und wer aus dem Team, zu jedem Bonus-Veto, welches Team es bekam, und zu jedem Münzwurf, wer geworfen hat. Bei Loser’s Advantage speichern wir zu jedem Ban, welches Team welches Spiel gebannt hat, und zu jedem „Kein Ban“, welches Team verzichtet hat; bei Loser’s Pick, welches Team ein Spiel gewählt hat. Wer aus dem Team gedrückt hat, speichern wir nicht. Zum Event selbst speichern wir, wann der Host es abgeschlossen hat und wann er zuletzt die Siegerehrung gestartet hat. Außerdem führt Compies zu jedem Event einen Aktivitäts-Feed. Er hält fest, wer wann beigetreten ist, wen der Host aus dem Event entfernt hat, wer den Platz gewechselt hat oder von wem verschoben wurde, wer Termine festgelegt, verschoben oder aufgehoben hat, wer Sessions hinzugefügt, entfernt, gestartet oder beendet hat, wer die Anzahl der Spiele oder die Teamgröße geändert hat und wer einen Teamnamen zurückgesetzt hat, welche Spiele gezogen, gesetzt oder zurückgelegt wurden, welches Team ein Veto eingelegt hat, welches Team ein Spiel gebannt oder gewählt oder auf einen Ban verzichtet hat, welches Team mit Bannen oder Wählen an der Reihe war, wann das Glücksrad entschieden hat, weil mehrere Teams gleichauf hinten lagen, welches Team ein Bonus-Veto bekam, wie ein Münzwurf ausging, welche Ergebnisse eingetragen oder korrigiert wurden und wie das Event endete. Zu jedem Eintrag, der ein Team nennt, speichert der Feed den Namen, den das Team in diesem Moment hatte, und damit die Teamwörter darin. Bei „Alle gegen alle“ speichert er stattdessen, welche Person in diesem Moment auf dem Slot saß, und zeigt deren aktuellen Anzeigenamen. Dein Teamwort bleibt in diesen Einträgen deshalb stehen, solange das Event besteht, auch wenn du dein Team verlässt oder dein Teamwort änderst.\n\nName, Terminvorschläge und die Termine der Sessions eines Events, das Spielbrett mit Plätzen, Teamwörtern und Teamnamen, die Runden mit ihren Ergebnissen, die Tabelle und der Aktivitäts-Feed sowie Anzeigename, Profilbild, Stimmen und Anmerkungen ihrer Mitglieder sind für alle Mitglieder dieses Events sichtbar. Dass ein Team ein Veto eingelegt hat, sieht bis zum Aufdecken nur dieses Team; welcher Spieler es war, erfährt niemand. Bei „Alle gegen alle“ ist jede Person ihre eigene Partei: Dass sie ein Veto eingelegt hat, sieht bis zum Aufdecken nur sie, danach alle mit ihrem Namen. Wer den Einladungslink eines Events erhält, kann ihm nach der Anmeldung beitreten; ohne Anmeldung zeigt der Link nur den Namen des Events sowie Anzeigename und Profilbild des Hosts. Teile Einladungslinks daher nur mit Personen, die mitmachen sollen. Der Host kann den Link jederzeit erneuern; der alte Link funktioniert dann nicht mehr. Der Host kann ein Event jederzeit löschen, nur nicht, solange eine Session läuft. Ein gelöschtes Event ist für alle Mitglieder sofort nicht mehr erreichbar: nicht auf der Startseite, nicht über den Link zum Event und nicht über den Einladungslink. Dort steht dann nur, dass das Event gelöscht wurde.\n\nJedes Event hat einen Chat. Jedes Mitglied, auch auf der Tribüne, kann dort Nachrichten mit bis zu 500 Zeichen schreiben, bis das Event abgeschlossen ist; danach bleibt der Chat lesbar. Zu jeder Nachricht speichern wir ihren Text, wer sie geschrieben hat und wann. Gelesen werden die Nachrichten von allen Mitgliedern des Events, mit Anzeigename und Profilbild der Person, die sie geschrieben hat; andere sehen sie nicht. Im Aktivitäts-Feed stehen sie nicht. Die Person, die eine Nachricht geschrieben hat, und der Host des Events können sie jederzeit löschen, auch nach dem Abschluss des Events. Ihr Text wird dann entfernt, und im Chat bleibt eine Zeile, die zeigt, dass die Nachricht gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Eine Internetadresse in einer Nachricht öffnet sich auf Klick in einem neuen Tab; Compies ruft sie nicht selbst ab und zeigt keine Vorschau. Ab dem Öffnen gelten die Datenschutzbestimmungen der fremden Seite. Emotes, die Mitglieder auf der Event-Seite senden, speichert Compies nicht (Abschnitt 21).\n\nIst ein Event abgeschlossen und die Siegerehrung gestartet, kann jedes Mitglied ein Ergebnisbild herunterladen oder teilen. Es zeigt Namen und Datum des Events, wie viele Leute mitgespielt haben, die Tabelle mit Teamnamen und Punkten und die gespielten Spiele, aber keine Profilbilder. Anzeigenamen stehen nur bei „Alle gegen alle“ darin: Dort nennt die Tabelle sie anstelle der Teamnamen. Compies erzeugt das Bild bei jedem Abruf neu und speichert es nicht. Teilst du es über die Teilen-Funktion deines Geräts, gibt dein Gerät es an die App weiter, die du wählst; ab dann gelten deren Datenschutzbestimmungen.\n\nJeder Host hat außerdem eine eigene Spielebibliothek. Zu jedem Spiel speichern wir, in wessen Bibliothek es liegt, seine Angaben, ob und seit wann es archiviert ist, und seine Notizen: freien Text, den der Host schreibt, etwa zu Einstellungen, Aufwärmen und Hausregeln, auf Wunsch formatiert und mit Links. Zu einem Spiel in einem Event kann der Host dieses Events außerdem Notizen nur für dieses Event schreiben. Notizen können deshalb auch andere Personen nennen. Die Notizen eines Spiels liest und ändert nur der Host, in dessen Bibliothek es liegt, die Notizen für ein Event nur der Host dieses Events; andere Hosts, Admins und die Mitglieder eines Events sehen sie nicht. Gelöscht wird ein Spiel nicht: Der Host kann es archivieren und jederzeit zurückholen. Zu den Angaben eines Spiels kann ein Link zum Shop gehören, den der Host einträgt; die Mitglieder eines Events sehen ihn als „Zum Shop“ dort, wo sie auch den Preis des Spiels sehen, und unter dem Spiel einer Runde, solange diese noch kein Ergebnis hat. Öffnest du einen Link aus Notizen oder „Zum Shop“, gelangst du auf eine fremde Seite; ab dann gelten deren Datenschutzbestimmungen.\n\nMit „Spiele teilen“ kann ein Host Spiele seiner Bibliothek anderen Hosts anbieten. Dazu speichern wir, wer teilt und wann, welche Spiele dazugehören und eine Kennung, die sich nicht erraten lässt und im Link steht. Wer den Link öffnet, angemeldet ist und die Host-Berechtigung hat, sieht Anzeigename und Profilbild des Hosts, der teilt, und die angebotenen Spiele mit den Angaben und Bildern, die auch die Mitglieder eines Events sehen, ohne Notizen und ohne Tags; archivierte Spiele zeigt der Link nicht. Wer keine Host-Berechtigung hat, sieht weder Spiele noch Anzeigename und Profilbild. Hat der Host, der teilt, keine Host-Berechtigung mehr, zeigt der Link nichts. Teile den Link daher nur mit Hosts, die die Spiele bekommen sollen. Wer den Link geöffnet oder sich Spiele daraus geholt hat, speichert Compies nicht; auch der Host, der teilt, erfährt es nicht. Solange er die Host-Berechtigung hat, kann er den Link jederzeit beenden; danach führt er ins Leere. Holt sich ein Host Spiele aus dem Link, legt Compies Kopien in seiner eigenen Bibliothek an, ohne Notizen und ohne Tags. Die Kopien gehören von da an ihm: Was einer von beiden später ändert, erreicht den anderen nicht, und die Kopien bleiben, auch wenn der Link endet oder der Host, der geteilt hat, sein Nutzerkonto löscht (Abschnitt 16).\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.\n\nAuf der Admin-Seite (Abschnitt 6) sehen wir eine Liste aller Events, auch der gelöschten: zu jedem Event seinen Namen, den Anzeigenamen des Hosts, seine Phase, die Zahl der Mitglieder und der Sessions und wann es angelegt und wann es abgeschlossen oder gelöscht wurde. Wer Mitglied ist, die Teamnamen, den Chat, die Stimmen, Anmerkungen und Notizen und die Spiele eines Events zeigt sie nicht; öffnen können wir ein Event nur, wenn wir selbst Mitglied sind. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem Überblick über den Betrieb, etwa um gelöschte Events auf Anfrage endgültig zu entfernen)."
       },
       "calendar": {
         "heading": "12. Kalenderdatei",
@@ -1600,7 +1719,7 @@
       },
       "retention": {
         "heading": "16. Speicherdauer",
-        "text": "Kontodaten, Events, Terminvorschläge, Stimmen und Anmerkungen werden gespeichert, solange dein Nutzerkonto besteht bzw. bis sie gelöscht werden. Plätze, Teamwörter, Runden mit ihren Vetos und Ergebnissen, Münzwürfe und der Aktivitäts-Feed eines Events bleiben gespeichert, solange das Event besteht. Die Nachrichten des Chats bleiben ebenfalls gespeichert, solange das Event besteht. Löschst du eine Nachricht oder löscht der Host sie, wird ihr Text sofort in der Datenbank überschrieben und ist in Compies nirgends mehr gespeichert; es bleiben nur, wer die Nachricht geschrieben hat, wann sie geschrieben und wann sie gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Auf einem Gerät, das die Löschung nicht sofort erreicht, bleibt der Text bis zum nächsten Laden der Seite sichtbar. Die Daten eines gelöschten Events bleiben zunächst gespeichert, als gelöscht markiert, aber in Compies für niemanden mehr abrufbar. Auf Anfrage an die unter Abschnitt 1 genannte Adresse entfernen wir sie aus der Datenbank. Eine automatische Löschung gibt es nicht. Ein Teamwort wird gelöscht, sobald du dein Team verlässt; im aktuellen Namen des Teams steht es dann nicht mehr. Ausgenommen sind die Einträge des Aktivitäts-Feeds: Sie behalten den Teamnamen von damals, das Wort bleibt dort, solange das Event besteht (Abschnitt 11). In Events, die vor Version 0.12 abgeschlossen wurden, bleibt außerdem der Teamname gespeichert, der beim Start der ersten Session eingefroren wurde, mit den Teamwörtern darin, solange das Event besteht. Spiele der Bibliothek bleiben mit ihren Notizen gespeichert, auch archiviert; ihre Notizen kann der Host jederzeit ändern oder leeren. Ein Link, mit dem ein Host Spiele teilt, bleibt gespeichert, bis der Host ihn beendet; von selbst läuft er nicht ab. Die Notizen eines Hosts für ein Event bleiben gespeichert, solange das Event besteht. Ein Spielbild bleibt gespeichert, solange ein Spiel es nutzt (Abschnitt 5). Entfernt ein Host einen Terminvorschlag, werden die Stimmen und Anmerkungen dazu mitgelöscht. Entfernt der Host dich aus einem Event, werden deine Mitgliedschaft mit Platz und Teamwort sowie deine Stimmen und Anmerkungen in diesem Event gelöscht. Deine Nachrichten im Chat und die Einträge des Aktivitäts-Feeds, die dich nennen, bleiben gespeichert, solange das Event besteht. Anmeldesitzungen werden mit ihrem Ablauf bzw. beim Abmelden gelöscht. Missbrauchszähler gelten nur für kurze Zeitfenster (Abschnitt 10). Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten und danach automatisch gelöscht. Dein Nutzerkonto löschst du selbst auf der Seite „Profil“ („Konto löschen“); kannst du dich nicht mehr anmelden, genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Wir löschen dein Nutzerkonto dann für dich, mit derselben Wirkung. Die Löschung gilt sofort und lässt sich nicht rückgängig machen. Gelöscht werden: dein Name, deine E-Mail-Adresse, dein Anzeigename, dein Profilbild, deine Verknüpfung mit Discord bzw. Twitch und deine Anmeldesitzungen; alle Events, die du als Host angelegt hast, mit allem, was dazugehört, auch für die anderen Mitglieder und auch die abgeschlossenen; deine Bibliothek mit ihren Spielen, Notizen und Bildern (ein Bild erst, wenn keine Kopie eines anderen Hosts es mehr nutzt, Abschnitt 5) und die Links, mit denen du Spiele teilst; der Text deiner Nachrichten im Chat; deine Stimmen und Anmerkungen; dein Teamwort im aktuellen Teamnamen. Kopien deiner Spiele, die sich andere Hosts über einen solchen Link geholt haben, gehören ihnen und bleiben. Es bleibt ein leerer Eintrag ohne Namen, der nur festhält, wann das Konto gelöscht wurde. An ihm hängt, was in Events anderer Hosts nicht dir allein gehört: dein Platz in einem abgeschlossenen Event, die Vetos deines Teams und die Einträge des Aktivitäts-Feeds über dich; statt deines Namens steht dort „Gelöschtes Konto“. Die Einträge des Aktivitäts-Feeds behalten den Teamnamen von damals und damit auch dein Teamwort darin (Abschnitt 11). Aus Events anderer Hosts, die noch nicht abgeschlossen sind, scheidest du aus. Meldest du dich danach wieder an, entsteht ein neues Nutzerkonto ohne Verbindung zum alten. In den Wiederherstellungsdaten unseres Datenbankanbieters (Abschnitt 4) bleiben gelöschte Daten noch bis zu 6 Stunden enthalten."
+        "text": "Kontodaten, Events, Terminvorschläge, Stimmen und Anmerkungen werden gespeichert, solange dein Nutzerkonto besteht bzw. bis sie gelöscht werden. Plätze, Teamwörter, Runden mit ihren Vetos und Ergebnissen, Bans, Münzwürfe und der Aktivitäts-Feed eines Events bleiben gespeichert, solange das Event besteht. Die Nachrichten des Chats bleiben ebenfalls gespeichert, solange das Event besteht. Löschst du eine Nachricht oder löscht der Host sie, wird ihr Text sofort in der Datenbank überschrieben und ist in Compies nirgends mehr gespeichert; es bleiben nur, wer die Nachricht geschrieben hat, wann sie geschrieben und wann sie gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Auf einem Gerät, das die Löschung nicht sofort erreicht, bleibt der Text bis zum nächsten Laden der Seite sichtbar. Die Daten eines gelöschten Events bleiben zunächst gespeichert, als gelöscht markiert, aber in Compies für niemanden mehr abrufbar. Auf Anfrage an die unter Abschnitt 1 genannte Adresse entfernen wir sie aus der Datenbank. Eine automatische Löschung gibt es nicht. Ein Teamwort wird gelöscht, sobald du dein Team verlässt; im aktuellen Namen des Teams steht es dann nicht mehr. Ausgenommen sind die Einträge des Aktivitäts-Feeds: Sie behalten den Teamnamen von damals, das Wort bleibt dort, solange das Event besteht (Abschnitt 11). In Events, die vor Version 0.12 abgeschlossen wurden, bleibt außerdem der Teamname gespeichert, der beim Start der ersten Session eingefroren wurde, mit den Teamwörtern darin, solange das Event besteht. Spiele der Bibliothek bleiben mit ihren Notizen gespeichert, auch archiviert; ihre Notizen kann der Host jederzeit ändern oder leeren. Ein Link, mit dem ein Host Spiele teilt, bleibt gespeichert, bis der Host ihn beendet; von selbst läuft er nicht ab. Die Notizen eines Hosts für ein Event bleiben gespeichert, solange das Event besteht. Ein Spielbild bleibt gespeichert, solange ein Spiel es nutzt (Abschnitt 5). Entfernt ein Host einen Terminvorschlag, werden die Stimmen und Anmerkungen dazu mitgelöscht. Entfernt der Host dich aus einem Event, werden deine Mitgliedschaft mit Platz und Teamwort sowie deine Stimmen und Anmerkungen in diesem Event gelöscht. Deine Nachrichten im Chat und die Einträge des Aktivitäts-Feeds, die dich nennen, bleiben gespeichert, solange das Event besteht. Anmeldesitzungen werden mit ihrem Ablauf bzw. beim Abmelden gelöscht. Missbrauchszähler gelten nur für kurze Zeitfenster (Abschnitt 10). Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten und danach automatisch gelöscht. Dein Nutzerkonto löschst du selbst auf der Seite „Profil“ („Konto löschen“); kannst du dich nicht mehr anmelden, genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Wir löschen dein Nutzerkonto dann für dich, mit derselben Wirkung. Die Löschung gilt sofort und lässt sich nicht rückgängig machen. Gelöscht werden: dein Name, deine E-Mail-Adresse, dein Anzeigename, dein Profilbild, deine Verknüpfung mit Discord bzw. Twitch und deine Anmeldesitzungen; alle Events, die du als Host angelegt hast, mit allem, was dazugehört, auch für die anderen Mitglieder und auch die abgeschlossenen; deine Bibliothek mit ihren Spielen, Notizen und Bildern (ein Bild erst, wenn keine Kopie eines anderen Hosts es mehr nutzt, Abschnitt 5) und die Links, mit denen du Spiele teilst; der Text deiner Nachrichten im Chat; deine Stimmen und Anmerkungen; dein Teamwort im aktuellen Teamnamen. Kopien deiner Spiele, die sich andere Hosts über einen solchen Link geholt haben, gehören ihnen und bleiben. Es bleibt ein leerer Eintrag ohne Namen, der nur festhält, wann das Konto gelöscht wurde. An ihm hängt, was in Events anderer Hosts nicht dir allein gehört: dein Platz in einem abgeschlossenen Event, die Vetos deines Teams und die Einträge des Aktivitäts-Feeds über dich; statt deines Namens steht dort „Gelöschtes Konto“. Die Einträge des Aktivitäts-Feeds behalten den Teamnamen von damals und damit auch dein Teamwort darin (Abschnitt 11). Aus Events anderer Hosts, die noch nicht abgeschlossen sind, scheidest du aus. Meldest du dich danach wieder an, entsteht ein neues Nutzerkonto ohne Verbindung zum alten. In den Wiederherstellungsdaten unseres Datenbankanbieters (Abschnitt 4) bleiben gelöschte Daten noch bis zu 6 Stunden enthalten."
       },
       "obligation": {
         "heading": "17. Pflicht zur Bereitstellung und automatisierte Entscheidungen",
@@ -1879,7 +1998,12 @@
       "hintWheelLast": "{games} Spiele plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
       "hintWheelOneLast": "1 Spiel plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | 1 Spiel plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
       "hintAdminLast": "Für {games} Spiele plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool ist {have}. | Für {games} Spiele plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool sind {have}.",
-      "hintAdminOneLast": "Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool ist {have}. | Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool sind {have}."
+      "hintAdminOneLast": "Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool ist {have}. | Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool sind {have}.",
+      "hintBans": "{games} Spiele plus bis zu {vetoes} Vetos und {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos und {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "hintBansLast": "{games} Spiele plus bis zu {vetoes} Vetos und {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos und {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "hintBansOnly": "{games} Spiele plus bis zu {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "hintBansOnlyLast": "{games} Spiele plus bis zu {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "bans": "{n} Ban | {n} Bans"
     },
     "heading": "Neues Event",
     "nav": "Schritte",
@@ -1893,6 +2017,7 @@
       "ffa": "Alle gegen alle mit {n} Spielenden",
       "games": "{n} Spiel | {n} Spiele",
       "hidden": "{mode} (verdeckt)",
+      "withAdvantage": "{mode} · Loser’s Advantage",
       "previewOffWheel": "{mode}, Spiele erst am Rad",
       "previewOffPick": "{mode}, Spiele erst beim Setzen",
       "sentence": "{teams}, {mode}, {games}.",
@@ -1999,6 +2124,8 @@
   },
   "nextGame": {
     "title": "Nächstes Spiel setzen",
+    "interruptsPick": "{party} suchen gerade aus. Setzt du ein Spiel, ist ihr Pick für Spiel {n} vorbei.",
+    "interruptsPickFfa": "{party} sucht gerade aus. Setzt du ein Spiel, ist der Pick für Spiel {n} vorbei.",
     "pool": "Aus dem Pool",
     "poolCount": "Aus dem Pool: noch {n}",
     "poolList": "Spiele, die im Pool noch übrig sind",
@@ -2033,6 +2160,7 @@
     "imageUnsupported": "Das Bild hat nicht die richtige Größe oder ist animiert.",
     "poolsInvalid": "Die Spieleauswahl stimmt nicht.",
     "poolPreviewHiddenWheel": "Mit Pseudo-Games sieht niemand den Pool.",
+    "loserAdvantageHiddenWheel": "Loser’s Advantage geht nicht mit Pseudo-Games: Wer bannt, muss sehen, was auf dem Rad ist.",
     "unknownGame": "Ein Spiel aus dem Pool gibt es nicht mehr.",
     "shareGamesInvalid": "Ein Spiel deiner Auswahl ist nicht mehr in der Bibliothek. Lade die Seite neu und wähl noch mal.",
     "shareGamesGone": "Ein Spiel davon wird nicht mehr angeboten. Lade die Seite neu und wähl noch mal.",
@@ -2050,6 +2178,22 @@
     "gameCountBelowStarted": "So wenige geht nicht: Es sind schon mehr Spiele gestartet.",
     "roundNotFound": "Dieses Spiel ist nicht mehr dran.",
     "gameAlreadyDrawn": "Dieses Spiel wurde in diesem Event schon gezogen oder gesetzt.",
+    "gameBanned": "Dieses Spiel wurde in diesem Event gebannt.",
+    "noLosersPick": "Dieses Event läuft ohne Loser’s Pick.",
+    "wheelDecides": "Dieses Spiel entscheidet das Glücksrad.",
+    "notPicking": "Gerade sucht ein anderes Team aus.",
+    "notPickingFfa": "Gerade sucht jemand anderes aus.",
+    "gameNotInPool": "Dieses Spiel ist nicht mehr im Pool.",
+    "ownPick": "Gegen die eigene Wahl gibt es kein Veto.",
+    "poolPreviewFixed": "Bei Loser’s Pick sehen alle den Pool.",
+    "noLoserAdvantage": "Dieses Event läuft ohne Loser’s Advantage.",
+    "respinWaiting": "Vor dem neuen Dreh nach einem Veto gibt es keinen Ban.",
+    "resultAwaited": "Erst muss das Ergebnis des laufenden Spiels eingetragen sein.",
+    "notTrailing": "Bannen darf nur, wer hinten liegt.",
+    "banAlreadyMade": "Euer Team hat für dieses Spiel schon entschieden.",
+    "banAlreadyMadeFfa": "Du hast für dieses Spiel schon entschieden.",
+    "gameNotOnWheel": "Dieses Spiel ist nicht mehr auf dem Rad.",
+    "banEmptiesWheel": "Das letzte Spiel bleibt auf dem Rad.",
     "noClip": "Gerade läuft kein Clip.",
     "noCountdown": "Es läuft kein Countdown.",
     "countdownRunning": "Der Countdown läuft schon.",

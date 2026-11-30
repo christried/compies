@@ -32,7 +32,7 @@ const button = (page: Page, label: string) => page.get(`button[aria-label="${lab
 const radios = (page: Page) => page.findAll('[role="radio"]')
 const checked = (page: Page) => radios(page).map(radio => radio.attributes('aria-checked'))
 const stepItems = (page: Page) => page.get('nav[aria-label="Schritte"]').findAll('li')
-const switchOf = (page: Page, label: string) => page.findAll('[role="switch"]').find(sw => sw.text().includes(label))
+const switchOf = (page: Page, label: string) => page.findAll('[role="switch"]').find(sw => sw.get('b').text() === label)
 const hideSwitch = (page: Page) => switchOf(page, 'Pseudo-Games')!
 const previewSwitch = (page: Page) => switchOf(page, 'Pool vorher zeigen')
 const vetoStepper = (page: Page) => page.findAll('[role="spinbutton"]').find(stepper => stepper.attributes('aria-label') === 'Vetos pro Partei')
@@ -84,7 +84,8 @@ describe('the Selection mode step', () => {
     expect(stepItems(page).map(item => item.text())).toEqual(['✓ Name', '✓ Format', '✓ Anzahl Spiele', '✓ Punkte', '5 Auswahlmodus', '6 Spielepool', '7 Termin'])
   })
 
-  it('offers all five modes in the design’s order, with Host-Wahl chosen', async () => {
+  // Loser's Advantage is no mode any more (#666): it is an option of the Lucky Wheel, and its card went with the Selection mode's value.
+  it('offers all four modes in the design’s order, with Host-Wahl chosen', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
@@ -93,32 +94,103 @@ describe('the Selection mode step', () => {
       'Glücksrad',
       'Pick & Ban',
       'Loser’s Pick',
-      'Glücksrad – Loser’s Advantage',
     ])
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
-  it('locks Pick & Ban, Loser’s Pick and Loser’s Advantage as „Bald verfügbar“', async () => {
+  // Loser's Pick is open since #1064 (spec #1060 story 22); Pick & Ban stays „Bald verfügbar“.
+  it('locks Pick & Ban alone as „Bald verfügbar“', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
-    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', 'true', 'true'])
-    expect(radios(page).slice(2).every(radio => radio.text().includes('Bald verfügbar'))).toBe(true)
+    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', undefined])
+    expect(radios(page)[2]!.text()).toContain('Bald verfügbar')
+    expect(radios(page)[3]!.text()).not.toContain('Bald verfügbar')
 
     await radios(page)[2]!.trigger('click')
-    await radios(page)[4]!.trigger('click')
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
-  it('skips the locked modes with the arrow keys', async () => {
+  it('skips the locked mode with the arrow keys', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
     await radios(page)[0]!.trigger('keydown', { key: 'ArrowDown' })
-    expect(checked(page)).toEqual(['false', 'true', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['false', 'true', 'false', 'false'])
 
     await radios(page)[1]!.trigger('keydown', { key: 'ArrowDown' })
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['false', 'false', 'false', 'true'])
+  })
+
+  // Loser's Pick (#1064, spec #1060 stories 22 to 24 and 39): the Game pool is open to every Member, so „Pool vorher zeigen“ is on and locked and
+  // „Pseudo-Games“ is not offered, each with its reason; the Vetoes start as the Glücksrad's.
+  describe('Loser’s Pick', () => {
+    async function toLoserPick(page: Page) {
+      await toModeStep(page)
+      await radios(page)[3]!.trigger('click')
+    }
+
+    it('opens the card and chooses it', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(checked(page)).toEqual(['false', 'false', 'false', 'true'])
+    })
+
+    it('keeps „Pool vorher zeigen“ on and locked, with the reason', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(previewSwitch(page)!.attributes('aria-checked')).toBe('true')
+      expect(previewSwitch(page)!.attributes('aria-disabled')).toBe('true')
+      expect(previewSwitch(page)!.text()).toContain('Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.')
+      await previewSwitch(page)!.trigger('click')
+      expect(previewSwitch(page)!.attributes('aria-checked')).toBe('true')
+    })
+
+    it('offers no „Pseudo-Games“ and no „Loser’s Advantage“, and says why', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(switchOf(page, 'Pseudo-Games')).toBeUndefined()
+      expect(switchOf(page, 'Loser’s Advantage')).toBeUndefined()
+      expect(page.text()).toContain('Pseudo-Games gibt es bei Loser’s Pick nicht: Wer aussucht, muss die echten Spiele sehen.')
+    })
+
+    it('starts the Vetoes as the Glücksrad does', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('3')
+    })
+
+    it('sends the mode with the Pool preview on, even after the Host turned it off for another mode, and without the wheel’s options', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+      await hideSwitch(page).trigger('click')
+      await radios(page)[3]!.trigger('click')
+      await toLastStep(page)
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'losers_pick', poolPreview: true, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 3 }) }))
+      expect(page.text()).toContain('Loser’s Pick')
+    })
+
+    it('explains the mode in the info column, without „letzten Platz“', async () => {
+      const page = await mountCreate()
+      await toLoserPick(page)
+
+      const aside = page.get('aside[aria-label="Erklärung"]').text()
+      expect(aside).toContain('Loser’s Pick')
+      expect(aside).toContain('Das erste Spiel bestimmt das Glücksrad.')
+      expect(aside).toContain('Danach sucht die Partei, die hinten liegt, das nächste Spiel aus dem Spielepool aus')
+      expect(aside).not.toContain('letzten Platz')
+      expect(aside).not.toContain('Pseudo-Games')
+    })
   })
 
   // The locked modes carry „Bald verfügbar“ on their cards; the note that explained them is gone (#174).
@@ -212,7 +284,7 @@ describe('the Selection mode step', () => {
       await toModeStep(page)
       await radios(page)[1]!.trigger('click')
 
-      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Pool vorher zeigen', 'Handicap'])
+      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Loser’s Advantage', 'Pool vorher zeigen', 'Handicap'])
       expect(hideSwitch(page).element.parentElement).toBe(previewSwitch(page)!.element.parentElement)
     })
 
@@ -290,6 +362,99 @@ describe('the Selection mode step', () => {
 
       await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
       expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'lucky_wheel', hiddenWheel: false, poolPreview: true }) }))
+    })
+  })
+
+  // Loser's Advantage (#1063, spec #1060 stories 4 and 5): a switch of the Glücksrad beside „Pseudo-Games“. The two lock each other with the reason,
+  // and neither is switched off by the other (decision 7).
+  describe('Loser’s Advantage', () => {
+    const advantageSwitch = (page: Page) => switchOf(page, 'Loser’s Advantage')
+
+    it('is a switch of the Glücksrad only, off by default, right after „Pseudo-Games“', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      expect(advantageSwitch(page)).toBeUndefined()
+
+      await radios(page)[1]!.trigger('click')
+
+      expect(page.findAll('[role="switch"]').map(sw => sw.get('b').text())).toEqual(['Pseudo-Games', 'Loser’s Advantage', 'Pool vorher zeigen', 'Handicap'])
+      expect(advantageSwitch(page)!.attributes('aria-checked')).toBe('false')
+      expect(advantageSwitch(page)!.text()).toContain('Wer hinten liegt, bannt vor jedem neuen Spiel eins vom Rad. Ab dem zweiten Spiel.')
+    })
+
+    it('locks „Pseudo-Games“ with the reason while it is on, and frees it again when it is off', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+
+      await advantageSwitch(page)!.trigger('click')
+
+      expect(advantageSwitch(page)!.attributes('aria-checked')).toBe('true')
+      expect(hideSwitch(page).attributes('aria-disabled')).toBe('true')
+      expect(hideSwitch(page).text()).toContain('Geht nicht mit Loser’s Advantage: Wer bannt, muss sehen, was auf dem Rad ist.')
+      await hideSwitch(page).trigger('click')
+      expect(hideSwitch(page).attributes('aria-checked')).toBe('false')
+
+      await advantageSwitch(page)!.trigger('click')
+
+      expect(hideSwitch(page).attributes('aria-disabled')).toBeUndefined()
+      expect(hideSwitch(page).text()).not.toContain('Geht nicht mit')
+    })
+
+    it('is locked with the reason while „Pseudo-Games“ is on, and stays off', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+
+      await hideSwitch(page).trigger('click')
+
+      expect(advantageSwitch(page)!.attributes('aria-disabled')).toBe('true')
+      expect(advantageSwitch(page)!.text()).toContain('Geht nicht mit Pseudo-Games: Wer bannt, muss sehen, was auf dem Rad ist.')
+      await advantageSwitch(page)!.trigger('click')
+      expect(advantageSwitch(page)!.attributes('aria-checked')).toBe('false')
+      expect(hideSwitch(page).attributes('aria-checked')).toBe('true')
+    })
+
+    it('is sent with the Glücksrad, says so in the summary, and is not sent with Host-Wahl', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+      await advantageSwitch(page)!.trigger('click')
+      await toLastStep(page)
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'lucky_wheel', hiddenWheel: false, loserAdvantage: true }) }))
+      expect(page.text()).toContain('Glücksrad · Loser’s Advantage')
+    })
+
+    it('stays in the draft under Host-Wahl but is sent off there', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+      await advantageSwitch(page)!.trigger('click')
+      await radios(page)[0]!.trigger('click')
+      expect(advantageSwitch(page)).toBeUndefined()
+      await toLastStep(page)
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'admin_pick', loserAdvantage: false }) }))
+    })
+
+    it('is explained in the Glücksrad’s info column', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+
+      const aside = page.get('aside[aria-label="Erklärung"]').text()
+      expect(aside).toContain('Loser’s Advantage')
+      expect(aside).toContain('Wer nach dem letzten Ergebnis hinten liegt, darf vor dem nächsten Spiel eins vom Glücksrad bannen')
+      expect(aside).not.toContain('letzten Platz')
     })
   })
 

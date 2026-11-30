@@ -11,7 +11,6 @@ const MODE_NAME: Record<SelectionMode, string> = {
   admin_pick: 'setup.mode.admin.name',
   pick_ban: 'setup.mode.pickBan.name',
   losers_pick: 'setup.mode.loserPick.name',
-  losers_advantage: 'setup.mode.loserAdv.name',
 }
 
 const PRESET_NAME: Record<PointsPreset, string> = {
@@ -27,11 +26,13 @@ export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'
 }
 
 /**
- * „Glücksrad (verdeckt)“, „Glücksrad, Spiele erst am Rad“, „Host-Wahl, Spiele erst beim Setzen“, „Host-Wahl“ (#225).
+ * „Glücksrad (verdeckt)“, „Glücksrad · Loser’s Advantage“, „Glücksrad, Spiele erst am Rad“, „Host-Wahl, Spiele erst beim Setzen“, „Host-Wahl“ (#225).
  * A Hidden wheel is told apart from a Pool preview that is off: the pool is always unseen under it.
  */
-export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hiddenWheel' | 'poolPreview'>, t: Translate): string {
-  const mode = t(MODE_NAME[settings.selectionMode])
+export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hiddenWheel' | 'poolPreview'> & Partial<Pick<EventSettings, 'loserAdvantage'>>, t: Translate): string {
+  // Loser's Advantage (#1063) is named with the wheel: „Glücksrad · Loser’s Advantage“. It never comes with a Hidden wheel.
+  const name = t(MODE_NAME[settings.selectionMode])
+  const mode = settings.loserAdvantage === true ? t('stepper.summary.withAdvantage', { mode: name }) : name
   if (hasWheel(settings.selectionMode) && settings.hiddenWheel) return t('stepper.summary.hidden', { mode })
   if (settings.poolPreview) return mode
   return t(hasWheel(settings.selectionMode) ? 'stepper.summary.previewOffWheel' : 'stepper.summary.previewOffPick', { mode })
@@ -71,7 +72,7 @@ export function summaryRows(
   const rows: SummaryRow[] = [
     { key: 'format', label: t('stepper.summary.format'), value: teamsText(settings, t), settings: ['format', 'teamCount', 'teamSize'] },
     { key: 'games', label: t('stepper.summary.gamesLabel'), value: t('stepper.summary.games', { n: settings.gameCount }, settings.gameCount), settings: ['gameCount'] },
-    { key: 'mode', label: t('stepper.summary.mode'), value: modeText(settings, t), settings: ['selectionMode', 'hiddenWheel', 'poolPreview'] },
+    { key: 'mode', label: t('stepper.summary.mode'), value: modeText(settings, t), settings: ['selectionMode', 'hiddenWheel', 'loserAdvantage', 'poolPreview'] },
   ]
   // The Lucky Wheel and Host pick have Vetoes (#145, #1049), „Keine“ at 0. A viewer who may not know the number yet reads that it comes at the start (#453).
   // Under a Handicap the row says that the Parties have different numbers and gives none (#1050); a viewer who may not know the numbers has no Handicap in the read.

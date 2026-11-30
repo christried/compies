@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Play } from '@lucide/vue'
+import { Lock, Play } from '@lucide/vue'
 import type { ClipReopen } from '~/composables/rounds/useClipReopen'
 import { clockTick } from '~/utils/common/motion'
 import { clockText, vetoActionShown, vetoBarState } from '~/utils/rounds/veto-bar'
@@ -45,7 +45,7 @@ const title = computed(() => {
   if (state.value === 'cast' && own.value) return ffa.value ? t('veto.byPartyFfa') : t('veto.byParty', { team: nameOf(own.value.team) })
   return t(props.solo || ffa.value ? 'veto.soloLeft' : 'veto.partyLeft', left.value)
 })
-const sub = computed(() => ({ ready: t('veto.hint'), cast: t(ffa.value ? 'veto.hintSealedFfa' : 'veto.hintSealed'), none: '' })[state.value])
+const sub = computed(() => ({ ready: t('veto.hint'), cast: t(ffa.value ? 'veto.hintSealedFfa' : 'veto.hintSealed'), none: '', ownPick: '' })[state.value])
 
 /** The last ten seconds turn red and tick once a second (04-motion § Veto window); a reduced-motion page does not pulse. */
 const urgent = computed(() => secondsLeft.value <= 10)
@@ -101,7 +101,21 @@ watch(secondsLeft, () => {
       </AppButton>
       <!-- The column takes the locked pill's width at md (#218): a fixed 260 px cut its label to „Vet…“ beside the stamp. The ready hold keeps its 260 px minimum. -->
       <div class="w-full flex-none md:w-auto md:min-w-[260px]">
+        <!-- The picking Party's own pick (#1064, 24-aufholjagd § VetoWindow): the locked look with its reason, dashed on paper-2, no hold. -->
+        <div
+          v-if="state === 'ownPick'"
+          data-testid="veto-own-pick"
+          aria-disabled="true"
+          class="flex h-control-lg w-full items-center gap-2.5 rounded-pill border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2 px-5 font-extrabold text-ink-2 sideways:gap-1.5 sideways:px-2.5"
+        >
+          <AppIcon
+            :icon="Lock"
+            :size="18"
+          />
+          <span class="min-w-0 truncate">{{ t(ffa ? 'veto.ownPickFfa' : 'veto.ownPick') }}</span>
+        </div>
         <VetoButton
+          v-else
           :own="own"
           :open="open"
           :cast="() => cast(vetoes.draw!.drawId)"

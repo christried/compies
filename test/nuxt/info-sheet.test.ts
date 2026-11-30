@@ -35,10 +35,13 @@ describe('InfoSheet', () => {
     expect(page.text()).toContain('Teilen sich am Ende mehrere Parteien Platz 1, entscheidest du')
   })
 
-  it('adds the hidden wheel option for the Glücksrad', async () => {
+  // The Glücksrad's two options (#145, #1063): Pseudo-Games, then Loser's Advantage, whose text moved here from its mode card.
+  it('adds the hidden wheel option and Loser’s Advantage for the Glücksrad', async () => {
     const page = await mountSuspended(InfoSheet, { props: { topic: 'wheel' } })
 
-    expect(page.findAll('h3').map(heading => heading.text())).toEqual(['So läuft’s', 'Pseudo-Games', 'Gut für', 'Achtung'])
+    expect(page.findAll('h3').map(heading => heading.text())).toEqual(['So läuft’s', 'Pseudo-Games', 'Loser’s Advantage', 'Gut für', 'Achtung'])
+    expect(page.text()).toContain('Ein gebanntes Spiel ist für das ganze Event raus.')
+    expect(page.text()).toContain('Mit Pseudo-Games geht Loser’s Advantage nicht')
   })
 
   it('tells the Host that they see the hidden wheel’s games too, under the hidden wheel option (#145)', async () => {

@@ -3,6 +3,8 @@ import type { games, roundPlaces } from '../../server/db/schema'
 import { GAME_COUNT_MAX } from '../../shared/settings'
 import type { CoinRow } from '../../server/utils/coin'
 import {
+  banReason,
+  banTurnOf,
   bonusCountsOf,
   bonusVetoReason,
   coinReason,
@@ -12,14 +14,18 @@ import {
   gamesLeftOf,
   lastGameReason,
   moveReason,
+  pickReason,
+  pickTurnOf,
   roundBeingDrawnOf,
   setReason,
   spinReason,
   startOf,
   teamChoiceOf,
   teamNamesOf,
+  trailingOf,
   vetoReason,
   vetoesLeftOf,
+  type BanRow,
   type MemberRow,
   type StatePart,
   type StateRows,
@@ -43,11 +49,12 @@ const wheelColumns = {
   pointsTable: { preset: 'linear', values: [1, 0] },
   selectionMode: 'lucky_wheel',
   hiddenWheel: false,
+  loserAdvantage: null,
   poolPreview: true,
   vetoAllowance: 2,
   handicap: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, poolPreview: null, vetoAllowance: null, handicap: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -95,6 +102,7 @@ const draw = (id: string, roundId: string, fields: Partial<DrawRow> = {}): DrawR
   sliceLabels: null,
   resultIndex: null,
   resultOffset: null,
+  team: null,
   ...fields,
 })
 type GameRow = typeof games.$inferSelect
@@ -113,9 +121,11 @@ function played(id: string, number: number, places: [number, number][]): JoinedR
 const vetoRow = (drawId: string, team: number, drawVetoEndsAt: Date | null = at(-5)): VetoRow => ({ drawId, team, userId: `u${team}`, castAt: at(-12), drawVetoEndsAt })
 const toss = (landsAt: Date): CoinRow => ({ id: 't1', eventId: 'e1', sessionId: 's1', side: 'heads', tossedBy: 'host', startedAt: at(-1), landsAt })
 
-/** All eight parts, a running Event of two seated teams and a pool of three games; each case overrides what it is about. */
+const banRow = (team: number, forRound: number, gameId: string | null): BanRow => ({ id: `b-${team}-${forRound}`, eventId: 'e1', team, forRound, gameId, madeAt: at(-8) })
+
+/** All nine parts, a running Event of two seated teams and a pool of three games; each case overrides what it is about. */
 function state(overrides: Partial<StateRows<StatePart>> = {}, row: EventRow = eventRow()) {
-  const rows: StateRows<StatePart> = { sessions: [running()], members: seated(), teams: [], rounds: [], vetoes: [], bonus: [], pool: ['g1', 'g2', 'g3'], toss: null, ...overrides }
+  const rows: StateRows<StatePart> = { sessions: [running()], members: seated(), teams: [], rounds: [], vetoes: [], bonus: [], pool: ['g1', 'g2', 'g3'], toss: null, bans: [], ...overrides }
   return eventStateOf(row, NOW, rows)
 }
 const manyRounds = (count: number): JoinedRow[] => Array.from({ length: count }, (_, index) => joined(round(`r${index}`), { draw: draw(`d${index}`, `r${index}`) }))
@@ -233,6 +243,94 @@ describe('spinReason', () => {
   })
 })
 
+describe('trailingOf, banTurnOf and banReason (#666)', () => {
+  const advantage = eventRow({ loserAdvantage: true })
+  /** One Round played: team 1 won it, team 2 trails. */
+  const afterOne = played('r1', 1, [[1, 1], [2, 2]])
+
+  it('names nobody before the first Result, while all are level and without settings', () => {
+    expect(trailingOf(state())).toEqual([])
+    expect(trailingOf(state({ rounds: played('r1', 1, [[1, 1], [2, 1]]) }))).toEqual([])
+    expect(trailingOf(state({ rounds: afterOne }, eventRow(noSettings)))).toEqual([])
+  })
+
+  it('names the Party on the last rank once a Result is in', () => {
+    expect(trailingOf(state({ rounds: afterOne }))).toEqual([2])
+  })
+
+  it('opens the turn for the Trailing Party, for the Round drawn next', () => {
+    expect(banTurnOf(state({ rounds: afterOne }, advantage))).toEqual({ forRound: 2, closed: null, parties: [{ team: 2, state: 'open', gameId: null }], banned: [] })
+    expect(banReason(state({ rounds: afterOne }, advantage), 'c')).toBeNull()
+    expect(banReason(state({ rounds: afterOne }, advantage), 'a')).toBe('not_trailing')
+    expect(banReason(state({ rounds: afterOne }, advantage), 'host')).toBe('not_a_player')
+  })
+
+  it('reads the option from the Event row: a null column is off', () => {
+    expect(banTurnOf(state({ rounds: afterOne })).closed).toBe('no_loser_advantage')
+    expect(banReason(state({ rounds: afterOne }), 'c')).toBe('no_loser_advantage')
+  })
+
+  it('closes the turn with whatever stops the spin, and while a Round waits for a respin', () => {
+    expect(banReason(state({ rounds: afterOne, sessions: [] }, advantage), 'c')).toBe('no_running_session')
+    expect(banReason(state({ rounds: afterOne, pool: [] }, advantage), 'c')).toBe('pool_empty')
+    const spinning = [...afterOne, joined(drawn('r2'), { draw: draw('d2', 'r2', { outcome: null, settledAt: null }) })]
+    expect(banReason(state({ rounds: spinning }, advantage), 'c')).toBe('round_being_drawn')
+    const waiting = [...afterOne, joined(drawn('r2'), { draw: draw('d2', 'r2', { outcome: 'vetoed' }) })]
+    expect(banReason(state({ rounds: waiting }, advantage), 'c')).toBe('respin_waiting')
+  })
+
+  it('counts the Party\'s ban or pass for the coming Round, and none for an earlier one', () => {
+    expect(banTurnOf(state({ rounds: afterOne, bans: [banRow(2, 2, 'g2')] }, advantage)).parties).toEqual([{ team: 2, state: 'banned', gameId: 'g2' }])
+    expect(banReason(state({ rounds: afterOne, bans: [banRow(2, 2, null)] }, advantage), 'd')).toBe('ban_already_made')
+    // The second Round's game awaits its Result: no turn is open (decision 25). With the Result the turn is the third Round's, and the old ban does not count.
+    const awaited = [...afterOne, joined(round('r2'), { draw: draw('d2', 'r2') })]
+    expect(banReason(state({ rounds: awaited, bans: [banRow(2, 2, 'g3')] }, advantage), 'd')).toBe('result_awaited')
+    const second = [...afterOne, ...played('r2', 2, [[1, 1], [2, 2]])]
+    expect(banReason(state({ rounds: second, bans: [banRow(2, 2, 'g3')] }, advantage), 'd')).toBeNull()
+  })
+})
+
+describe('pickTurnOf, pickReason and the spin under Loser\'s Pick (#665)', () => {
+  const picking = eventRow({ selectionMode: 'losers_pick' })
+  /** One Round played: team 1 won it, team 2 trails alone. */
+  const afterOne = played('r1', 1, [[1, 1], [2, 2]])
+
+  it('gives the turn to the one Trailing Party, and refuses the Host\'s spin while it is open', () => {
+    const open = state({ rounds: afterOne }, picking)
+
+    expect(pickTurnOf(open)).toEqual({ forRound: 2, closed: null, trailing: [2], picker: 2 })
+    expect(pickReason(open, 'c')).toBeNull()
+    expect(pickReason(open, 'a')).toBe('not_picking')
+    expect(pickReason(open, 'host')).toBe('not_a_player')
+    expect(spinReason(open, true)).toBe('party_picks')
+    expect(spinReason(open, false)).toBe('not_host')
+    // The Host's direct set is open at any time.
+    expect(setReason(open, true)).toBeNull()
+  })
+
+  it('leaves the game to the wheel before the first Result and while the Parties are level', () => {
+    expect(pickTurnOf(state({}, picking))).toEqual({ forRound: 1, closed: null, trailing: [], picker: null })
+    expect(pickReason(state({}, picking), 'c')).toBe('wheel_decides')
+    expect(spinReason(state({}, picking), true)).toBeNull()
+    const level = state({ rounds: played('r1', 1, [[1, 1], [2, 1]]) }, picking)
+    expect(pickReason(level, 'c')).toBe('wheel_decides')
+    expect(spinReason(level, true)).toBeNull()
+  })
+
+  it('has no pick turn in another Selection mode, whoever trails', () => {
+    expect(pickTurnOf(state({ rounds: afterOne })).closed).toBe('no_losers_pick')
+    expect(pickReason(state({ rounds: afterOne }), 'c')).toBe('no_losers_pick')
+    expect(spinReason(state({ rounds: afterOne }), true)).toBeNull()
+  })
+
+  it('closes the turn while a drawn game awaits its Result, and lets the Host spin then', () => {
+    const awaited = state({ rounds: [...afterOne, joined(round('r2'), { draw: draw('d2', 'r2') })] }, picking)
+
+    expect(pickReason(awaited, 'c')).toBe('result_awaited')
+    expect(spinReason(awaited, true)).toBeNull()
+  })
+})
+
 describe('gamesLeftOf', () => {
   it('is the pool minus every game taken, in the pool order', () => {
     expect(gamesLeftOf(state({ pool: ['g-r0', 'g2', 'g3'], rounds: manyRounds(1) }))).toEqual(['g2', 'g3'])
@@ -272,6 +370,14 @@ describe('vetoesLeftOf and vetoReason', () => {
     expect(vetoReason(withWindow(), 'host', windowDraw)).toBe('not_a_player')
     expect(vetoReason(withWindow({ members: [member('x', 'stands')] }), 'x', windowDraw)).toBe('not_a_player')
     expect(vetoReason(withWindow(), 'stranger', windowDraw)).toBe('not_a_player')
+  })
+
+  it('refuses the picking Party on its own pick: the draw\'s team is that Party (#665)', () => {
+    const picked = { ...windowDraw, kind: 'pick' as const, team: 2 }
+
+    expect(vetoReason(withWindow(), 'c', picked)).toBe('own_pick')
+    expect(vetoReason(withWindow(), 'd', picked)).toBe('own_pick')
+    expect(vetoReason(withWindow(), 'a', picked)).toBeNull()
   })
 
   it('asks for a Running Session, then a draw with a window', () => {

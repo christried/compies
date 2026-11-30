@@ -767,7 +767,7 @@ describe('the settings editor', () => {
   })
 
   describe('the pool warning of a running Event (#234)', () => {
-    const live = (poolWarning: SetGameView['poolWarning']): SetGameView => ({ rejection: null, spinRejection: null, respin: false, left: [], poolWarning })
+    const live = (poolWarning: SetGameView['poolWarning']): SetGameView => ({ rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning })
 
     it('shows the live warning under the Game pool instead of the setup hint', async () => {
       const { slug } = setUp({ settings: wheel, phase: 'running', setGame: live({ needed: 14, have: 4 }) })
@@ -847,6 +847,17 @@ describe('the settings editor during a draw', () => {
     // The read before the stop still says so: only the page's read at the stop (+ INSTANT_MARGIN_MS) can lift it.
     expect(page.text()).toContain(DRAWING)
     await vi.waitFor(() => expect(page.text()).not.toContain(DRAWING), { timeout: 4000 })
+  })
+
+  // Loser's Advantage is locked while a game is drawn (#666 LOCKED_WHILE_DRAWN, #1063), with the same reason as „Pseudo-Games“.
+  it('locks „Loser’s Advantage“ with the reason while a game is drawn', async () => {
+    const { slug } = serveDraw({ stopAt: Date.now() + 60_000 })
+    const page = await mountEditor(slug)
+    await goTo(page, 'Auswahlmodus')
+
+    const advantage = page.findAll('[role="switch"]').find(sw => sw.get('b').text() === 'Loser’s Advantage')!
+    expect(advantage.attributes('aria-disabled')).toBe('true')
+    expect(advantage.text()).toContain(DRAWING)
   })
 
   it('reads nothing again for a Member, who gets the Construction page', async () => {

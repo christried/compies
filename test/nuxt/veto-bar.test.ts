@@ -20,7 +20,7 @@ const iso = (ms: number) => new Date(ms).toISOString()
 const halo = { id: 'g1', name: 'Halo', imageUrl: null, youtubeId: null, clipStart: 0, clipLength: 30, playersMin: 2, playersMax: 4, suitabilities: [], price: null, storeUrl: null }
 const teams: BoardTeam[] = [{ position: 1, name: null }, { position: 2, name: null }]
 const spin: SpinView = { roundId: 'r1', drawId: 'd1', spinStartAt: iso(STOP - 6000), stopAt: iso(STOP), slices: 4, resultIndex: 0, resultOffset: 0.5, labels: null, game: halo, current: true }
-const windowOf = (fields: Partial<VetoDrawView> = {}): VetoDrawView => ({ drawId: 'd1', kind: 'spin', stopAt: iso(STOP), vetoEndsAt: iso(END), game: halo, ...fields })
+const windowOf = (fields: Partial<VetoDrawView> = {}): VetoDrawView => ({ drawId: 'd1', kind: 'spin', team: null, stopAt: iso(STOP), vetoEndsAt: iso(END), game: halo, ...fields })
 const own = (fields: Partial<OwnVetoView> = {}): OwnVetoView => ({ team: 1, cast: false, rejection: null, ...fields })
 const wheelOf = (vetoes: Partial<VetoView> = {}): WheelView => ({ count: 3, slices: null, spin, vetoes: { left: [2, 2], own: own(), revealed: null, draw: windowOf(), ...vetoes } })
 
@@ -100,6 +100,24 @@ describe('who gets the bar and when', () => {
 
     await mount(wheelOf({ own: null }))
     expect(page!.emitted('shown')?.at(-1)).toEqual([false])
+  })
+
+  // Loser's Pick (#1064, spec #1060 story 31, 24-aufholjagd § VetoWindow): the picking Party gets the bar with the locked reason, never a hold.
+  it('shows the picking Party its own pick locked, with the reason and no hold', async () => {
+    const picked = wheelOf({ own: own({ team: 2, rejection: 'own_pick' }), draw: windowOf({ kind: 'pick', team: 2 }) })
+    await mount(picked)
+
+    expect(bar().exists()).toBe(true)
+    expect(page!.get('[data-testid="veto-own-pick"]').text()).toBe('Euer Pick, kein Veto')
+    expect(page!.get('[data-testid="veto-own-pick"]').attributes('aria-disabled')).toBe('true')
+    expect(page!.find('[data-testid="veto-hold"]').exists()).toBe(false)
+    expect(text()).not.toContain('Gedrückt halten')
+    page!.unmount()
+
+    page = await mountSuspended(VetoBar, { props: { vetoes: picked.vetoes, teams: ffaParties(['Kiki', 'Bo'], 2).teams, serverNow: () => serverMs, cast: () => Promise.resolve(true) }, global: withParties(ffaParties(['Kiki', 'Bo'], 2)) })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(page!.get('[data-testid="veto-own-pick"]').text()).toBe('Dein Pick, kein Veto')
+    expect(teamWording(text())).toEqual([])
   })
 
   it('gives the Stands and a Host outside the teams no bar: they have no own Party', async () => {
@@ -224,7 +242,7 @@ describe('who gets the bar and when', () => {
   it('casts on the draw of the window, not on the latest spin (#232)', async () => {
     serverMs = STOP + 1000
     const cast = vi.fn((_drawId: string) => Promise.resolve(true))
-    await mount(wheelOf({ draw: windowOf({ drawId: 'set-draw', kind: 'set' }) }), { cast })
+    await mount(wheelOf({ draw: windowOf({ drawId: 'set-draw', kind: 'set', team: null }) }), { cast })
 
     await page!.get('button').trigger('pointerdown')
     await vi.advanceTimersByTimeAsync(1000)

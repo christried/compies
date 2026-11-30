@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { endOf, finishRejection, lastGameRejection, leadersOf, leadingTeams, outcomeOf, standingsAndEnd } from '../../shared/finish'
+import { endOf, finishRejection, lastGameRejection, leadersOf, leadingTeams, outcomeOf, standingsAndEnd, trailingTeams } from '../../shared/finish'
 import { standingsOf } from '../../shared/results'
 import { GAME_COUNT_MAX } from '../../shared/settings'
 
@@ -60,6 +60,39 @@ describe('leadingTeams', () => {
 
   it('is empty without standings', () => {
     expect(leadingTeams([], 'running', true)).toEqual([])
+  })
+})
+
+// The Trailing Party (#1062, GLOSSARY: Trailing Party): the Parties on the last rank, once a Result exists and not all share one rank.
+describe('trailingTeams', () => {
+  it('lists the one Party behind of two', () => {
+    expect(trailingTeams(standingsOf([3, 1]), true)).toEqual([2])
+  })
+
+  it('is empty before the first Result, whatever the standings say', () => {
+    expect(trailingTeams(standingsOf([3, 1]), false)).toEqual([])
+  })
+
+  it('is empty while all Parties share one rank', () => {
+    expect(trailingTeams(standingsOf([2, 2, 2]), true)).toEqual([])
+  })
+
+  it('lists the one Party last of eight', () => {
+    expect(trailingTeams(standingsOf([8, 7, 6, 1, 5, 4, 3, 2]), true)).toEqual([4])
+  })
+
+  it('lists two Parties that share the last rank, in team order', () => {
+    expect(trailingTeams(standingsOf([1, 4, 3, 1]), true)).toEqual([1, 4])
+  })
+
+  it('lists all the others when one Party is ahead and the rest are level', () => {
+    const standings = standingsOf([0, 3, 0, 0])
+    expect(leadingTeams(standings, 'running', true)).toEqual([2])
+    expect(trailingTeams(standings, true)).toEqual([1, 3, 4])
+  })
+
+  it('is empty without standings', () => {
+    expect(trailingTeams([], true)).toEqual([])
   })
 })
 

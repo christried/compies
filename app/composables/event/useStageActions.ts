@@ -35,6 +35,18 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   /** Spins the Lucky Wheel for the next game (#229). */
   const spin = () => send('POST', 'rounds/spin', { screen: screen() })
 
+  /**
+   * Bans a game from the wheel for the viewer's Party under Loser's Advantage (#1063, route of #666), or passes with „Kein Ban“; the panel learns whether the
+   * server took it. A teammate who was faster makes the server answer `ban_already_made`, which is toasted in the Format's words and names nobody (story 37).
+   */
+  const ban = (gameId: string) => send('POST', 'bans', { body: { gameId }, screen: screen() })
+  const passBan = () => send('POST', 'bans/pass', { screen: screen() })
+  /**
+   * Picks the next game for the viewer's Party under Loser's Pick (#1064, route of #665); the panel learns whether the server took it. A teammate who was
+   * faster makes the server answer `round_being_drawn` or `result_awaited`, which is toasted and names nobody (decision 6); `not_picking` has its ffa words.
+   */
+  const pick = (gameId: string) => send('POST', 'picks', { body: { gameId }, screen: screen() })
+
   /** Tosses the coin for the Session (#235). */
   const toss = () => send('POST', 'coin')
   /** Starts the Award ceremony of the finished Event (#309). Not quiet: a refused double start shows „Die Siegerehrung läuft noch.“ */
@@ -69,5 +81,5 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   /** Removes a Session, whose Slot goes back to the poll (#55). */
   const removeSession = (sessionId: string) => send('DELETE', `sessions/${sessionId}`)
 
-  return { castVeto, skipClip, putBackRound, enterResult, saveEventNotes, spin, toss, startCeremony, countdown, endSession, finish, lastGame, uncover, reopenSession, removeSession }
+  return { castVeto, skipClip, putBackRound, enterResult, saveEventNotes, spin, ban, passBan, pick, toss, startCeremony, countdown, endSession, finish, lastGame, uncover, reopenSession, removeSession }
 }

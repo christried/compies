@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="./tokens/compies-tokens.css">
+<script src="./tokens/lucide-subset.js"></script>
+<style>body{margin:0;background:#fff3df}a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:var(--cp-focus)}button{font:inherit;color:inherit}</style>
+</helmet>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ff4f4f"></rect><circle cx="50" cy="50" r="26" fill="#ffd23f" stroke="#151515" stroke-width="5"></circle><path d="M32 68 68 32" stroke="#151515" stroke-width="7"></path></svg></template>
+<div data-theme="light" lang="de" style="width:max-content;min-width:100%;box-sizing:border-box;padding:80px;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-weight:500;font-size:16px;line-height:1.45;display:flex;flex-direction:column;gap:110px">
+
+  <section style="display:flex;flex-direction:column;gap:28px;max-width:1880px">
+    <span style="font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cp-ink-2)">Reference · Event page · Loser's Advantage + Loser's Pick</span>
+    <h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:96px;line-height:.92">Aufholjagd</h1>
+    <p style="margin:0;max-width:92ch;font-size:19px;text-wrap:pretty">Both catch-up rules on today's stage. The Trailing Party gets one block, <b>Aufholjagd</b>, that stands beside the Lucky Wheel (Loser's Advantage) or in the wheel's place (Loser's Pick). Every state at 1440 and 390, Hell and Dunkel, for the four viewers, in Teams and Alle gegen alle. Hand-off: <b>24-aufholjagd.md</b>. No new token, no new Compibert art. Every name, picture and game is made up.</p>
+    <div role="radiogroup" aria-label="Teil" style="display:flex;flex-wrap:wrap;gap:10px">
+      <sc-for list="{{ toc }}" as="t" hint-placeholder-count="6"><button type="button" role="radio" aria-checked="{{ t.on }}" onClick="{{ t.pick }}" style="display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 6px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ t.bg }};color:{{ t.fg }};font-size:16px;font-weight:800;cursor:pointer" style-focus="outline:3px solid var(--cp-focus);outline-offset:3px"><span style="display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line);font-family:var(--cp-font-num);font-size:14px;box-sizing:border-box">{{ t.no }}</span>{{ t.n }}</button></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <sc-for list="{{ dec }}" as="d" hint-placeholder-count="6">
+        <div style="flex:0 0 300px;display:flex;flex-direction:column;gap:8px;padding:18px 20px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+          <b style="font-family:var(--cp-font-display);font-weight:400;font-size:24px;line-height:1">{{ d.t }}</b>
+          <span style="font-size:15px;text-wrap:pretty">{{ d.b }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;padding:18px 22px;border:var(--cp-bw) solid var(--cp-line);border-radius:20px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm);align-self:flex-start">
+      <sc-for list="{{ ctrls }}" as="g" hint-placeholder-count="3">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ g.n }}</span>
+        <div role="radiogroup" aria-label="{{ g.n }}" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--cp-line);background:{{ o.bg }};color:{{ o.fg }};font-size:14px;font-weight:800;cursor:pointer" style-focus="outline:3px solid var(--cp-focus);outline-offset:3px">{{ o.n }}</button></sc-for>
+        </div>
+      </div>
+      </sc-for>
+      <span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">?theme=both|light|dark · ?fmt=teams|ffa · ?role=acting|other|stands|host · ?sec=A…E|all · ?sec=A3</span>
+    </div>
+  </section>
+
+  <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="2">
+  <section id="{{ sec.id }}" style="display:flex;flex-direction:column;gap:40px">
+    <div style="display:flex;gap:22px;align-items:flex-start;max-width:1600px">
+      <span style="flex:none;display:grid;place-items:center;min-width:64px;height:64px;box-sizing:border-box;padding:0 12px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-sm);font-family:var(--cp-font-num);font-size:24px">{{ sec.no }}</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:52px;line-height:1">{{ sec.title }}</h2>
+        <ul style="margin:0;padding-left:22px;max-width:1180px;font-size:18px;line-height:1.5;display:flex;flex-direction:column;gap:4px;text-wrap:pretty">
+          <sc-for list="{{ sec.notes }}" as="n" hint-placeholder-count="3"><li>{{ n }}</li></sc-for>
+        </ul>
+      </div>
+    </div>
+
+    <sc-for list="{{ sec.frames }}" as="f" hint-placeholder-count="2">
+    <div id="{{ f.id }}" style="display:flex;flex-direction:column;gap:14px;scroll-margin-top:40px">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;max-width:1500px"><a href="{{ f.href }}" style="display:inline-grid;place-items:center;min-width:44px;height:32px;box-sizing:border-box;padding:0 10px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-family:var(--cp-font-mono);font-size:15px;font-weight:700;text-decoration:none" style-hover="color:var(--cp-paper)">{{ f.id }}</a><b style="font-size:22px;font-weight:800">{{ f.cap }}</b><span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;border:2px solid var(--cp-line);font-size:13px;font-weight:800">{{ f.who }}</span><span style="flex-basis:100%;font-size:16px;color:var(--cp-ink-2);text-wrap:pretty;max-width:120ch">{{ f.sub }}</span></div>
+      <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+      <sc-for list="{{ f.renders }}" as="r" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ r.label }}</span>
+        <div data-theme="{{ r.theme }}" lang="de" style="box-sizing:border-box;border:3px solid #151515;border-radius:20px;overflow:hidden;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-size:15px;line-height:1.45">
+        <div style="zoom:{{ r.z }}">
+        <div style="position:relative;width:{{ r.W }}px;height:{{ r.H }};box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column">
+
+          <sc-if value="{{ r.shell }}" hint-placeholder-val="{{ true }}">
+          <header style="flex:none;height:{{ r.hh }}px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 {{ r.hpad }}px;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+            <span style="flex:none;display:flex;align-items:center;gap:8px"><img src="./assets/compibert/compibert-head.svg" alt="COMPIES" width="{{ r.logoS }}" height="{{ r.logoS }}" style="display:block"><sc-if value="{{ r.desk }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font-family:var(--cp-font-display);font-size:22px;text-transform:uppercase;line-height:1">Compies</span></sc-if></span>
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap"><b style="font-size:15px;white-space:nowrap">Freitags-Zocken</b><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:2px solid var(--cp-line);background:{{ r.pillBg }};color:{{ r.pillFg }};font-size:12px;font-weight:800;white-space:nowrap"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:{{ r.pillDot }};border:1.5px solid var(--cp-line)"></span>{{ r.pill }}</span></div>
+            <span aria-hidden="true" style="position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ r.meAv.tint }};font-weight:800;font-size:14px;color:#151515">{{ r.meAv.ini }}<sc-if value="{{ r.host }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="crown" size="{{ 10 }}" hint-size="10px,10px"></dc-import></span></sc-if></span>
+          </header>
+          </sc-if>
+
+          <div style="flex:1;min-height:0;display:flex">
+            <div style="position:relative;flex:1;min-width:0;overflow:hidden">
+              <main style="width:100%;max-width:{{ r.mainMax }};margin:0 auto;box-sizing:border-box;padding:{{ r.pad }};display:flex;flex-direction:column;gap:{{ r.gap }}">
+
+                <sc-if value="{{ r.hasHead }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ r.kicker }}</span><h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ r.h1 }};line-height:1">{{ r.title }}</h1></div></sc-if>
+
+                <sc-for list="{{ r.rows }}" as="row" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:{{ row.cols }};gap:{{ r.gap }};align-items:start">
+                <sc-for list="{{ row.cells }}" as="b" hint-placeholder-count="1">
+                <div style="min-width:0;display:flex;flex-direction:column">
+
+                  <sc-if value="{{ b.isRounds }}" hint-placeholder-val="{{ false }}"><div role="region" aria-label="Offene Runden" style="display:flex;flex-direction:column;gap:4px;padding:12px 16px 8px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+                    <div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:18px;font-weight:800">Offene Runden</h2><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2)">{{ b.meta }}</span></div>
+                    <div style="display:flex;align-items:center;gap:12px;min-height:52px">
+                      <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-paper-2);font-family:var(--cp-font-num);font-size:15px">{{ b.no }}</span>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3"><b style="font-size:15px">{{ b.name }}</b><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.line }}</span></div>
+                    </div>
+                  </div></sc-if>
+
+                  <sc-if value="{{ b.isWheel }}" hint-placeholder-val="{{ false }}"><section aria-label="Glücksrad" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:{{ b.pad }};border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-card)">
+                    <div style="display:grid;place-items:center;width:{{ b.boxW }}px"><dc-import name="GameWheel" skin="show" size="{{ b.size }}" games="{{ b.games }}" controls="{{ false }}" can-spin="{{ b.hub }}" muted="{{ true }}" motion="reduced" hint-size="280px,280px"></dc-import></div>
+                    <span style="display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 12px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ b.stBg }};color:{{ b.stFg }};font-size:13px;font-weight:800;text-align:center"><dc-import name="Icon" icon="{{ b.stIcon }}" size="{{ 14 }}" hint-size="14px,14px"></dc-import>{{ b.status }}</span>
+                    <sc-if value="{{ b.spin }}" hint-placeholder-val="{{ false }}"><span role="button" style="display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 26px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="ferris-wheel" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Drehen</span></sc-if>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isPanel }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="Aufholjagd" style="flex:1;display:flex;flex-direction:column;gap:14px;padding:{{ b.pad }};border:{{ b.bd }};border-radius:16px;background:var(--cp-surface);box-shadow:{{ b.sh }}">
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                      <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ b.icBg }};color:{{ b.icFg }}"><dc-import name="Icon" icon="{{ b.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                        <div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.kick }}</span><sc-if value="{{ b.hasPill }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:12px;font-weight:800;white-space:nowrap">{{ b.pill }}</span></sc-if></div>
+                        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1.02;text-wrap:balance;overflow-wrap:anywhere">{{ b.title }}</h2>
+                        <p style="margin:0;font-size:15px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.sub }}</p>
+                      </div>
+                    </div>
+
+                    <sc-if value="{{ b.hasSteps }}" hint-placeholder-val="{{ false }}"><ol aria-label="Reihenfolge der Bans" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:{{ b.stepCols }};gap:8px">
+                      <sc-for list="{{ b.steps }}" as="s" hint-placeholder-count="2"><li aria-current="{{ s.cur }}" style="display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;box-sizing:border-box;border:{{ s.bd }};border-radius:12px;background:{{ s.bg }}">
+                        <span style="flex:none;font-family:var(--cp-font-num);font-size:14px">{{ s.no }}</span>
+                        <span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ s.mark.s }}px;height:{{ s.mark.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ s.mark.bg }}"><svg viewBox="0 0 24 24" width="{{ s.mark.is }}" height="{{ s.mark.is }}" style="display:block"><path d="{{ s.mark.d }}" fill="{{ s.mark.fg }}"></path></svg></span>
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:14px;font-weight:800;overflow-wrap:anywhere">{{ s.name }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ s.line }}</span></span>
+                        <sc-if value="{{ s.done }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--cp-success);color:var(--cp-on-success);border:2px solid var(--cp-line);box-sizing:border-box"><dc-import name="Icon" icon="check" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span></sc-if>
+                      </li></sc-for>
+                    </ol></sc-if>
+
+                    <sc-if value="{{ b.hasChips }}" hint-placeholder-val="{{ false }}"><div role="radiogroup" aria-label="Spiel zum Bannen" style="display:grid;grid-template-columns:{{ b.chipCols }};gap:8px">
+                      <sc-for list="{{ b.chips }}" as="c" hint-placeholder-count="8"><div role="radio" aria-checked="{{ c.sel }}" aria-disabled="{{ c.out }}" style="position:relative;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 10px 6px 12px;box-sizing:border-box;border:{{ c.bd }};border-radius:12px;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.sh }}">
+                        <span aria-hidden="true" style="flex:none;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:{{ c.dotBd }};background:{{ c.dot }}"></span>
+                        <span style="flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.2;text-decoration:{{ c.td }};hyphens:auto;overflow-wrap:break-word">{{ c.n }}</span>
+                        <sc-if value="{{ c.hasAv }}" hint-placeholder-val="{{ false }}"><span title="{{ c.avTitle }}" aria-label="{{ c.avTitle }}" style="flex:none;display:grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ c.av.tint }};color:#151515;font-size:12px;font-weight:800">{{ c.av.ini }}</span></sc-if>
+                        <sc-if value="{{ c.hasTag }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font-size:12px;font-weight:800;color:var(--cp-ink-2)">{{ c.tag }}</span></sc-if>
+                        <sc-if value="{{ c.banIc }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--cp-surface);color:var(--cp-ink);border:2px solid var(--cp-line);box-sizing:border-box"><dc-import name="Icon" icon="ban" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span></sc-if>
+                      </div></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasCards }}" hint-placeholder-val="{{ false }}"><div role="radiogroup" aria-label="Spielepool" style="display:grid;grid-template-columns:{{ b.cardCols }};gap:12px">
+                      <sc-for list="{{ b.cards }}" as="k" hint-placeholder-count="8"><div role="radio" aria-checked="{{ k.sel }}" aria-disabled="{{ k.dis }}" style="position:relative;display:flex;flex-direction:column;border:{{ k.bd }};border-radius:14px;background:{{ k.bg }};box-shadow:{{ k.sh }}">
+                        <div aria-hidden="true" style="height:{{ b.coverH }}px;border-radius:11px 11px 0 0;background:{{ k.cover }};border-bottom:2px solid var(--cp-line);display:grid;place-items:center;font-family:var(--cp-font-display);font-size:{{ b.coverF }}px;line-height:1;color:#151515;opacity:{{ k.op }}">{{ k.ini }}</div>
+                        <div style="display:flex;flex-direction:column;gap:1px;padding:7px 10px 9px;opacity:{{ k.op }}"><b style="font-size:14px;font-weight:800;line-height:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">{{ k.n }}</b><span style="font-size:12px;font-weight:600;color:var(--cp-ink-2)">{{ k.meta }}</span></div>
+                        <sc-if value="{{ k.hasStamp }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:50%;top:{{ b.stampTop }}px;transform:translate(-50%,-50%) rotate(-8deg);display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;box-sizing:border-box;border-radius:8px;border:2.5px solid var(--cp-line);background:{{ k.stampBg }};color:{{ k.stampFg }};font-family:var(--cp-font-display);font-size:17px;white-space:nowrap;box-shadow:var(--cp-shadow-sm)">{{ k.stamp }}</span></sc-if>
+                        <sc-if value="{{ k.sel }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;right:-9px;top:-9px;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="check" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span></sc-if>
+                        <sc-if value="{{ k.hasAv }}" hint-placeholder-val="{{ false }}"><span title="{{ k.avTitle }}" aria-label="{{ k.avTitle }}" style="position:absolute;left:8px;top:8px;display:grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ k.av.tint }};color:#151515;font-size:12px;font-weight:800">{{ k.av.ini }}</span></sc-if>
+                      </div></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasWait }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--cp-line);border-radius:14px;background:var(--cp-paper-2)">
+                      <span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ b.wait.mark.s }}px;height:{{ b.wait.mark.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ b.wait.mark.bg }}"><svg viewBox="0 0 24 24" width="{{ b.wait.mark.is }}" height="{{ b.wait.mark.is }}" style="display:block"><path d="{{ b.wait.mark.d }}" fill="{{ b.wait.mark.fg }}"></path></svg></span>
+                      <div style="display:flex">
+                        <sc-for list="{{ b.wait.avs }}" as="a" hint-placeholder-count="2"><span aria-hidden="true" style="display:grid;place-items:center;width:36px;height:36px;margin-right:-6px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ a.tint }};box-shadow:{{ a.ring }};color:#151515;font-size:15px;font-weight:800">{{ a.ini }}</span></sc-for>
+                      </div>
+                      <span style="flex:1;min-width:140px;display:flex;align-items:center;gap:8px;padding-left:8px;font-size:14px;font-weight:800">{{ b.wait.line }}<span aria-hidden="true" style="display:inline-flex;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:var(--cp-ink)"></span><span style="width:7px;height:7px;border-radius:50%;background:var(--cp-ink);opacity:.6"></span><span style="width:7px;height:7px;border-radius:50%;background:var(--cp-ink);opacity:.3"></span></span></span>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasRes }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:14px;padding:12px;border:2px solid var(--cp-line);border-radius:14px;background:var(--cp-paper-2)">
+                      <span aria-hidden="true" style="position:relative;flex:none;display:grid;place-items:center;width:{{ b.res.w }}px;height:{{ b.res.h }}px;box-sizing:border-box;border-radius:12px;border:2.5px solid var(--cp-line);background:{{ b.res.cover }};font-family:var(--cp-font-display);font-size:28px;color:#151515;opacity:{{ b.res.op }}">{{ b.res.ini }}</span>
+                      <div style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                        <b style="font-size:18px;font-weight:800;text-decoration:{{ b.res.td }};overflow-wrap:anywhere">{{ b.res.n }}</b>
+                        <span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.res.line }}</span>
+                      </div>
+                      <sc-if value="{{ b.res.hasStamp }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;box-sizing:border-box;border-radius:8px;border:2.5px solid var(--cp-line);background:{{ b.res.stampBg }};color:{{ b.res.stampFg }};font-family:var(--cp-font-display);font-size:19px;transform:rotate(-8deg);box-shadow:var(--cp-shadow-sm)"><dc-import name="Icon" icon="{{ b.res.stampIc }}" size="{{ 16 }}" hint-size="16px,16px"></dc-import>{{ b.res.stamp }}</span></sc-if>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2);text-wrap:pretty">{{ b.note }}</span></sc-if>
+
+                    <sc-if value="{{ b.hasHold }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-top:2px">
+                      <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:6px">
+                        <span role="button" aria-disabled="{{ b.hold.dis }}" style="position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:{{ b.hold.bd }};background:{{ b.hold.bg }};color:{{ b.hold.fg }};box-shadow:{{ b.hold.sh }};font-size:16px;font-weight:800"><span aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:{{ b.hold.pct }};background:var(--cp-shadow-ink);opacity:.24"></span><span style="position:relative;display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><dc-import name="Icon" icon="{{ b.hold.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ b.hold.label }}</span></span>
+                        <span style="padding-left:20px;font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.hold.help }}</span>
+                      </div>
+                      <sc-if value="{{ b.hasPass }}" hint-placeholder-val="{{ false }}"><span role="button" style="flex:none;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="x" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Kein Ban</span></sc-if>
+                    </div></sc-if>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isNote }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="Aufholjagd" style="flex:1;display:flex;flex-direction:column;gap:14px;padding:{{ b.pad }};border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+                    <div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-paper-2)"><dc-import name="Icon" icon="ferris-wheel" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span><span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">Loser's Pick</span></div>
+                    <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1.02">{{ b.title }}</h2>
+                    <p style="margin:0;font-size:15px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.sub }}</p>
+                    <sc-if value="{{ b.hasParties }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+                      <sc-for list="{{ b.parties }}" as="p" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;box-sizing:border-box;border:2px solid var(--cp-line);border-radius:12px;background:var(--cp-paper-2)"><span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ p.mark.s }}px;height:{{ p.mark.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ p.mark.bg }}"><svg viewBox="0 0 24 24" width="{{ p.mark.is }}" height="{{ p.mark.is }}" style="display:block"><path d="{{ p.mark.d }}" fill="{{ p.mark.fg }}"></path></svg></span><b style="flex:1;font-size:15px">{{ p.n }}</b><span style="font-family:var(--cp-font-num);font-size:15px">{{ p.pts }}</span></div></sc-for>
+                    </div></sc-if>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isTable }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="Tabelle" style="display:flex;flex-direction:column;gap:10px;padding:{{ b.pad }};border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+                    <div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-paper-2)"><dc-import name="Icon" icon="trophy" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1">Tabelle</h2><span style="margin-left:auto;font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.meta }}</span></div>
+                    <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px">
+                      <sc-for list="{{ b.rows }}" as="x" hint-placeholder-count="4"><li aria-label="{{ x.aria }}" style="display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 10px;box-sizing:border-box;border-radius:12px;background:{{ x.bg }};border:{{ x.bd }}">
+                        <span style="flex:none;width:28px;font-family:var(--cp-font-num);font-size:17px;text-align:center">{{ x.place }}</span>
+                        <span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ x.mark.s }}px;height:{{ x.mark.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ x.mark.bg }}"><svg viewBox="0 0 24 24" width="{{ x.mark.is }}" height="{{ x.mark.is }}" style="display:block"><path d="{{ x.mark.d }}" fill="{{ x.mark.fg }}"></path></svg></span>
+                        <span style="flex:1;min-width:0;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap"><b style="font-size:15px;font-weight:800;overflow-wrap:anywhere">{{ x.n }}</b><sc-if value="{{ x.own }}" hint-placeholder-val="{{ false }}"><span style="display:grid;place-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:11px;font-weight:800">{{ x.ownL }}</span></sc-if><sc-if value="{{ x.hasTrail }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 7px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ x.tBg }};color:{{ x.tFg }};font-size:12px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="{{ x.tIc }}" size="{{ 13 }}" hint-size="13px,13px"></dc-import>{{ x.tL }}</span></sc-if></span>
+                        <span style="flex:none;font-family:var(--cp-font-num);font-size:17px">{{ x.pts }}</span>
+                      </li></sc-for>
+                    </ol>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isSetup }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:18px">
+                    <nav aria-label="Schritte" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <sc-for list="{{ b.steps }}" as="s" hint-placeholder-count="8"><span aria-current="{{ s.cur }}" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 {{ s.px }} 0 4px;box-sizing:border-box;border-radius:999px;border:2px solid {{ s.bc }};background:{{ s.bg }};color:{{ s.fg }};font-size:13px;font-weight:800;white-space:nowrap"><span style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:{{ s.nbg }};color:{{ s.nfg }};font-family:var(--cp-font-num);font-size:11px">{{ s.no }}</span>{{ s.n }}</span></sc-for>
+                    </nav>
+                    <div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1">Wie wird das nächste Spiel bestimmt?</h2><span style="font-size:15px;font-weight:600;color:var(--cp-ink-2)">Du kannst in jedem Modus jederzeit selbst das nächste Spiel setzen.</span></div>
+                    <div role="radiogroup" aria-label="Auswahlmodus" style="display:grid;grid-template-columns:{{ b.modeCols }};gap:12px">
+                      <sc-for list="{{ b.modes }}" as="m" hint-placeholder-count="4"><div role="radio" aria-checked="{{ m.on }}" style="display:flex;align-items:flex-start;gap:12px;padding:14px;box-sizing:border-box;border:{{ m.bd }};border-radius:14px;background:var(--cp-surface);box-shadow:{{ m.sh }}">
+                        <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ m.icBg }};color:{{ m.icFg }}"><dc-import name="Icon" icon="{{ m.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px;font-weight:800">{{ m.n }}</b><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ m.d }}</span></span>
+                        <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-surface)"><span style="width:12px;height:12px;border-radius:50%;background:{{ m.dot }}"></span></span>
+                      </div></sc-for>
+                    </div>
+                    <div role="group" aria-label="{{ b.optAria }}" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+                      <b style="font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.optHead }}</b>
+                      <div style="display:grid;grid-template-columns:{{ b.optCols }};gap:12px">
+                        <sc-for list="{{ b.opts }}" as="o" hint-placeholder-count="3"><div style="display:flex;align-items:flex-start;gap:14px;padding:12px 14px;box-sizing:border-box;border:{{ o.bd }};border-radius:12px;background:{{ o.bg }}">
+                          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px;font-weight:800;color:{{ o.tfg }}">{{ o.t }}</b><sc-if value="{{ o.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:11px;font-weight:800">{{ o.badge }}</span></sc-if></span><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ o.h }}</span><sc-if value="{{ o.hasReason }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;font-weight:700;color:var(--cp-ink);text-wrap:pretty"><span style="flex:none;padding-top:2px"><dc-import name="Icon" icon="lock" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span>{{ o.reason }}</span></sc-if></span>
+                          <sc-if value="{{ o.isToggle }}" hint-placeholder-val="{{ true }}"><span role="switch" aria-checked="{{ o.on }}" aria-disabled="{{ o.dis }}" aria-label="{{ o.t }}" style="position:relative;flex:none;width:56px;height:32px;box-sizing:border-box;border-radius:999px;border:{{ o.swBd }};background:{{ o.swBg }}"><span style="position:absolute;top:3px;left:{{ o.knob }};display:grid;place-items:center;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink)"><sc-if value="{{ o.dis }}" hint-placeholder-val="{{ false }}"><dc-import name="Icon" icon="lock" size="{{ 11 }}" hint-size="11px,11px"></dc-import></sc-if></span></span></sc-if>
+                          <sc-if value="{{ o.isStep }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:inline-flex;align-items:center;height:44px;box-sizing:border-box;border:2px solid var(--cp-line);border-radius:999px;overflow:hidden"><span style="display:grid;place-items:center;width:40px;height:100%"><dc-import name="Icon" icon="minus" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><b style="min-width:44px;text-align:center;font-family:var(--cp-font-num);font-size:15px">{{ o.val }}</b><span style="display:grid;place-items:center;width:40px;height:100%"><dc-import name="Icon" icon="plus" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span></span></sc-if>
+                        </div></sc-for>
+                      </div>
+                      <sc-if value="{{ b.hasOptNote }}" hint-placeholder-val="{{ false }}"><span role="status" style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--cp-paper-2);font-size:14px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:2px"><dc-import name="Icon" icon="info" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span>{{ b.optNote }}</span></sc-if>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;gap:10px">
+                      <span role="button" style="display:flex;align-items:center;gap:6px;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="chevron-left" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Zurück</span>
+                      <span role="button" style="display:flex;align-items:center;gap:6px;height:52px;padding:0 22px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800">Weiter<dc-import name="Icon" icon="chevron-right" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+                    </div>
+                  </div></sc-if>
+
+                </div>
+                </sc-for>
+                </div>
+                </sc-for>
+              </main>
+
+              <sc-if value="{{ r.hasVeto }}" hint-placeholder-val="{{ false }}"><div role="region" aria-label="Veto" style="position:absolute;left:0;right:0;bottom:{{ r.vetoBottom }}px;z-index:46;display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;padding:{{ r.vetoPad }};border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+                <div style="display:flex;align-items:baseline;gap:8px"><b style="font-family:var(--cp-font-timer);font-weight:400;font-size:34px;line-height:1">{{ r.veto.timer }}</b><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">für Vetos</span></div>
+                <div style="flex:1;min-width:150px;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px">{{ r.veto.game }}</b><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ r.veto.line }}</span></div>
+                <div style="flex:{{ r.vetoBtnFlex }};display:flex;flex-direction:column;gap:4px;min-width:0">
+                  <span role="button" aria-disabled="{{ r.veto.hold.dis }}" style="display:flex;align-items:center;justify-content:center;gap:8px;height:{{ r.holdH }}px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:{{ r.veto.hold.bd }};background:{{ r.veto.hold.bg }};color:{{ r.veto.hold.fg }};box-shadow:{{ r.veto.hold.sh }};font-size:16px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="{{ r.veto.hold.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ r.veto.hold.label }}<sc-if value="{{ r.veto.hold.aside }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;opacity:.85">· {{ r.veto.hold.aside }}</span></sc-if></span>
+                </div>
+              </div></sc-if>
+
+              <sc-if value="{{ r.hasDock }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:50%;bottom:{{ r.dockBottom }}px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px">
+                <sc-if value="{{ r.dockReason }}" hint-placeholder-val="{{ false }}"><span role="tooltip" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;box-sizing:border-box;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:13px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="clock" size="{{ 13 }}" hint-size="13px,13px"></dc-import>{{ r.dockReason }}</span></sc-if>
+                <div role="toolbar" aria-label="Host-Steuerung" style="display:flex;align-items:center;gap:6px;padding:6px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-surface);box-shadow:var(--cp-shadow-card);white-space:nowrap">
+                  <span aria-hidden="true" style="display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line)"><dc-import name="Icon" icon="crown" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                  <sc-for list="{{ r.dock }}" as="d" hint-placeholder-count="3"><span role="button" aria-disabled="{{ d.dis }}" style="display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:{{ d.bd }};background:{{ d.bg }};color:{{ d.fg }};font-size:15px;font-weight:800"><dc-import name="Icon" icon="{{ d.icon }}" size="{{ 16 }}" hint-size="16px,16px"></dc-import>{{ d.l }}</span></sc-for>
+                </div>
+              </div></sc-if>
+            </div>
+
+            <sc-if value="{{ r.hasSide }}" hint-placeholder-val="{{ false }}"><aside aria-label="Seitenleiste" style="flex:none;width:340px;box-sizing:border-box;border-left:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;flex-direction:column">
+              <div role="tablist" style="display:flex;padding:10px 14px 0;border-bottom:2px solid var(--cp-line-soft)"><span role="tab" aria-selected="true" style="height:42px;display:flex;align-items:center;padding:0 6px;border-bottom:4px solid var(--cp-ink);font-size:15px;font-weight:800">Aktivität</span></div>
+              <ol style="margin:0;padding:12px 14px;list-style:none;display:flex;flex-direction:column;gap:12px">
+                <sc-for list="{{ r.feed }}" as="e" hint-placeholder-count="3"><li style="display:flex;gap:10px;align-items:flex-start"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ e.bg }};color:{{ e.fg }}"><dc-import name="Icon" icon="{{ e.icon }}" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-size:14px;font-weight:700;text-wrap:pretty">{{ e.t }}</span><span style="font-size:12px;font-weight:600;color:var(--cp-ink-2)">{{ e.at }}</span></span></li></sc-for>
+              </ol>
+            </aside></sc-if>
+          </div>
+
+          <sc-if value="{{ r.hasBar }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:{{ r.barBottom }}px;z-index:20;display:flex;flex-direction:column;gap:6px;padding:10px 14px 8px;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+            <div style="display:flex;gap:8px">
+              <sc-if value="{{ r.bar.pass }}" hint-placeholder-val="{{ false }}"><span role="button" style="flex:none;display:inline-flex;align-items:center;gap:6px;height:56px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800">Kein Ban</span></sc-if>
+              <span role="button" aria-disabled="{{ r.bar.hold.dis }}" style="position:relative;overflow:hidden;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 14px;box-sizing:border-box;border-radius:999px;border:{{ r.bar.hold.bd }};background:{{ r.bar.hold.bg }};color:{{ r.bar.hold.fg }};box-shadow:{{ r.bar.hold.sh }};font-size:16px;font-weight:800"><span aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:{{ r.bar.hold.pct }};background:var(--cp-shadow-ink);opacity:.24"></span><span style="position:relative;display:inline-flex;align-items:center;gap:8px;min-width:0"><dc-import name="Icon" icon="{{ r.bar.hold.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.bar.hold.label }}</span></span></span>
+            </div>
+            <span style="text-align:center;font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ r.bar.hold.help }}</span>
+          </div></sc-if>
+
+          <sc-if value="{{ r.hasCrown }}" hint-placeholder-val="{{ false }}"><span role="button" aria-label="Host-Steuerung" style="position:absolute;right:14px;bottom:{{ r.crownBottom }}px;z-index:30;display:grid;place-items:center;width:56px;height:56px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn)"><dc-import name="Icon" icon="crown" size="{{ 24 }}" hint-size="24px,24px"></dc-import></span></sc-if>
+
+          <sc-if value="{{ r.hasTabs }}" hint-placeholder-val="{{ false }}"><nav aria-label="Event" style="position:absolute;left:0;right:0;bottom:0;z-index:25;height:64px;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+            <span aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:800"><span style="display:grid;place-items:center;width:52px;height:28px;border-radius:999px;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line);box-sizing:border-box"><dc-import name="Icon" icon="calendar" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span>Event</span>
+            <span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:800;color:var(--cp-ink-2)"><span style="display:grid;place-items:center;width:52px;height:28px"><dc-import name="Icon" icon="bell" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>Aktivität</span>
+          </nav></sc-if>
+
+          <sc-if value="{{ r.hasModal }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:50;display:flex;align-items:{{ r.modalAlign }};justify-content:center;background:var(--cp-overlay)">
+            <div role="dialog" aria-modal="true" aria-label="{{ r.modal.t }}" style="width:{{ r.modalW }};box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:{{ r.modalPad }};border:var(--cp-bw) solid var(--cp-line);border-radius:{{ r.modalR }};background:var(--cp-surface);box-shadow:var(--cp-shadow-modal)">
+              <div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="{{ r.modal.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:28px;line-height:1">{{ r.modal.t }}</h2></div>
+              <p style="margin:0;font-size:15px;font-weight:600;text-wrap:pretty">{{ r.modal.b }}</p>
+              <sc-if value="{{ r.modal.hasList }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px">
+                <span style="display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;box-sizing:border-box;border:2px solid var(--cp-line);border-radius:12px;background:var(--cp-paper-2);font-size:15px;font-weight:600;color:var(--cp-ink-2)"><dc-import name="Icon" icon="search" size="{{ 16 }}" hint-size="16px,16px"></dc-import>Spiel suchen</span>
+                <div role="radiogroup" aria-label="Spielepool" style="display:flex;flex-direction:column;gap:4px">
+                  <sc-for list="{{ r.modal.list }}" as="g" hint-placeholder-count="5"><div role="radio" aria-checked="{{ g.sel }}" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 10px;box-sizing:border-box;border-radius:12px;border:{{ g.bd }};background:{{ g.bg }}"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:8px;border:2px solid var(--cp-line);background:{{ g.cover }};font-family:var(--cp-font-display);font-size:15px;color:#151515">{{ g.ini }}</span><b style="flex:1;font-size:15px">{{ g.n }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ g.meta }}</span></div></sc-for>
+                </div>
+              </div></sc-if>
+              <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+                <span role="button" style="display:inline-flex;align-items:center;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800">Abbrechen</span>
+                <span role="button" style="display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 22px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800">{{ r.modal.ok }}</span>
+              </div>
+            </div>
+          </div></sc-if>
+
+          <sc-if value="{{ r.hasSheet }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:40;display:flex;align-items:flex-end;background:var(--cp-overlay)">
+            <div role="dialog" aria-label="Host-Steuerung" style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:10px 14px 18px;border-top:var(--cp-bw) solid var(--cp-line);border-radius:20px 20px 0 0;background:var(--cp-surface)">
+              <span aria-hidden="true" style="align-self:center;width:44px;height:5px;border-radius:999px;background:var(--cp-ink-3);margin-bottom:8px"></span>
+              <div style="display:flex;align-items:center;gap:10px;padding:0 4px 8px"><span aria-hidden="true" style="display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line)"><dc-import name="Icon" icon="crown" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><b style="font-family:var(--cp-font-display);font-weight:400;font-size:24px">Host-Steuerung</b></div>
+              <sc-for list="{{ r.sheet }}" as="d" hint-placeholder-count="4"><div role="button" aria-disabled="{{ d.dis }}" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;box-sizing:border-box;border-radius:14px;border:{{ d.bd }};background:{{ d.bg }};color:{{ d.fg }}"><dc-import name="Icon" icon="{{ d.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import><span style="flex:1;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px;font-weight:800">{{ d.l }}</b><sc-if value="{{ d.sub }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ d.sub }}</span></sc-if></span></div></sc-for>
+            </div>
+          </div></sc-if>
+
+        </div>
+        </div>
+        </div>
+      </div>
+      </sc-for>
+      </div>
+    </div>
+    </sc-for>
+  </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = (() => { const q = new URLSearchParams(location.search); return { theme: q.get('theme') || 'both', fmt: q.get('fmt') || 'auto', role: q.get('role') || 'auto', sec: (q.get('sec') || 'A').toUpperCase() }; })();
+  renderVals() {
+    const S = this.state, set = o => this.setState(o);
+    const PATH = ['M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16Z','M12 3.5 21 19.5H3Z','M5 5h14v14H5Z','M12 2.5 21.5 12 12 21.5 2.5 12Z','M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z','M3 8.5h18v7H3Z','M3 17a9 9 0 0 1 18 0Z','M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z'];
+    const TINT = { Kiki: '#f6d3c4', Tilo: '#d6ecec', Sanne: '#f6e3a8', Bo: '#cfe9da', Jojo: '#d2e3f3', Fee: '#e3d8f6', Mats: '#e9dcc8', Ronja: '#f3d0e1', Pia: '#cfe9da', Ole: '#e3d8f6' };
+    const FILL = ['var(--cp-primary)', 'var(--cp-mint)', 'var(--cp-pop)', 'var(--cp-cobalt)'];
+    const WHEEL = ['Pixel Panik', 'Turmbau Turbo', 'Laser-Lama', 'Schneckensprint', 'Bananen-Bowling', 'Funkturm 3000', 'Kissenschlacht', 'Mondbasis Mia'];
+    const POOL = ['Laser-Lama', 'Pixel Panik', 'Kartoffelkart', 'Turmbau Turbo', 'Schneckensprint', 'Nebelhafen', 'Bananen-Bowling', 'Würfelwerk', 'Funkturm 3000', 'Kissenschlacht', 'Tintenfisch-Tennis', 'Mondbasis Mia'];
+    const PLAYED = ['Kartoffelkart', 'Nebelhafen', 'Würfelwerk'];
+    const META = { 'Laser-Lama': '2–8 · 15 min', 'Pixel Panik': '2–6 · 10 min', 'Kartoffelkart': '2–8 · 20 min', 'Turmbau Turbo': '2–4 · 25 min', 'Schneckensprint': '3–8 · 10 min', 'Nebelhafen': '4–8 · 30 min', 'Bananen-Bowling': '2–8 · 15 min', 'Würfelwerk': '2–6 · 20 min', 'Funkturm 3000': '2–5 · 30 min', 'Kissenschlacht': '2–8 · 5 min', 'Tintenfisch-Tennis': '2–4 · 10 min', 'Mondbasis Mia': '3–6 · 40 min' };
+    const ini = n => n.split(/[\s-]/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    const cov = n => FILL[POOL.indexOf(n) % 4];
+    const mk = (c, s) => ({ s, is: Math.round(s * .56), d: PATH[c - 1], bg: `var(--cp-team-${c})`, fg: `var(--cp-team-${c}-ink)` });
+    const av = (n, c) => ({ ini: n[0], tint: TINT[n] || '#e9dcc8', ring: c ? `0 0 0 2px var(--cp-team-${c}), 0 0 0 4px var(--cp-line)` : 'none' });
+    const SOLID = 'var(--cp-bw) solid var(--cp-line)', DASH = 'var(--cp-bw) dashed var(--cp-ink-3)';
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const ROLE_N = { acting: 'Player of the acting Party', other: 'Player of another Party', stands: 'Member on the Stands', host: 'Host', hostActing: 'Host in the acting Party' };
+    const ME = { acting: ['Mats', 'Pia'], other: ['Kiki', 'Kiki'], stands: ['Ole', 'Ole'], host: ['Sanne', 'Sanne'], hostActing: ['Mats', 'Pia'] };
+
+    const ctxOf = (fmt, tie, none) => {
+      const T = fmt === 'teams';
+      const L = T ? [['eulen', 'Nacht Eulen', 8, 9, ['Kiki', 'Tilo']], ['socken', 'Rote Socken', 1, 7, ['Sanne', 'Bo']], ['hunde', 'Himmelhunde', 4, tie ? 3 : 5, ['Jojo', 'Fee']], ['gurken', 'Wilde Gurken', 5, 3, ['Mats', 'Ronja']]]
+        : [['kiki', 'Kiki', 1, 9, ['Kiki']], ['sanne', 'Sanne', 2, 7, ['Sanne']], ['bo', 'Bo', 3, 6, ['Bo']], ['jojo', 'Jojo', 4, tie ? 2 : 4, ['Jojo']], ['pia', 'Pia', 5, 2, ['Pia']]];
+      const P = L.map(([id, n, c, pts, m]) => ({ id, n, c, pts: none ? 0 : pts, m }));
+      P.sort((a, b) => b.pts - a.pts || a.c - b.c);
+      P.forEach(p => p.rank = 1 + P.filter(q => q.pts > p.pts).length);
+      const min = Math.min(...P.map(p => p.pts));
+      const trail = none ? [] : P.filter(p => p.pts === min).sort((a, b) => a.c - b.c);
+      return { T, P, trail };
+    };
+
+    // hold button looks
+    const HOLD = {
+      hot: (label, pct, icon) => ({ label: pct ? 'Halten …' : label, pct: (pct || 0) + '%', icon: icon || 'ban', bd: SOLID, bg: 'var(--cp-hot)', fg: 'var(--cp-on-hot)', sh: 'var(--cp-shadow-btn)', dis: false, help: '1 Sekunde halten' }),
+      pri: (label, pct) => ({ label: pct ? 'Halten …' : label, pct: (pct || 0) + '%', icon: 'check', bd: SOLID, bg: 'var(--cp-primary)', fg: 'var(--cp-on-primary)', sh: 'var(--cp-shadow-btn)', dis: false, help: '1 Sekunde halten' }),
+      off: (label, icon, help) => ({ label, pct: '0%', icon, bd: DASH, bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink-2)', sh: 'none', dis: true, help: help || '' })
+    };
+
+    const build = (spec, vp, theme) => {
+      const desk = vp === 'desk', mob = !desk;
+      const fmt = S.fmt === 'auto' ? spec.fmt : S.fmt;
+      const role = (S.role !== 'auto' && spec.roleFree) ? (S.role === 'host' && spec.mode ? 'host' : S.role) : spec.role;
+      const st = spec.st, mode = spec.mode;
+      const tie = st === 'tie', none = st === 'none';
+      const { T, P, trail } = ctxOf(fmt, tie, none);
+      const meN = ME[role][T ? 0 : 1];
+      const myP = P.find(p => p.m.includes(meN)) || null;
+      const isHost = role === 'host' || role === 'hostActing';
+      const host = role === 'hostActing' ? meN : 'Sanne';
+      const A = trail.length ? trail[trail.length - 1] : null;
+      const mine = p => myP && p && p.id === myP.id;
+      const acting = mode === 'la' ? mine(A) : (trail.length === 1 && mine(A));
+      const F = (p, f) => mine(p) ? (T ? `ihr ${f[3]}` : `du ${f[2]}`) : `${p.n} ${T ? f[1] : f[0]}`;
+      const BAN = ['bannt', 'bannen', 'bannst', 'bannt'], LIEG = ['liegt', 'liegen', 'liegst', 'liegt'], HAB = ['hat', 'haben', 'hast', 'habt'], SUCH = ['sucht', 'suchen', 'suchst', 'sucht'], LASS = ['lässt', 'lassen', 'lässt', 'lasst'];
+      const hostDreht = isHost ? 'du drehst' : `${host} dreht`, dannDreht = isHost ? 'drehst du' : `dreht ${host}`;
+      const nm = p => mine(p) ? (T ? 'Ihr' : 'Du') : p.n;
+      const r = { theme, label: (desk ? '1440' : '390') + ' · ' + (theme === 'light' ? 'Hell' : 'Dunkel') + ' · ' + (T ? 'Teams' : 'Alle gegen alle') + ' · ' + ROLE_N[role], desk, host: isHost,
+        W: desk ? 1440 : 390, H: (desk ? 1000 : 844) + 'px', z: desk ? .55 : .8, shell: true, hh: desk ? 64 : 56, hpad: desk ? 24 : 14, logoS: desk ? 34 : 30,
+        pill: 'Läuft · Session 1 von 2', pillBg: 'var(--cp-primary)', pillFg: 'var(--cp-on-primary)', pillDot: 'var(--cp-hot)', meAv: av(meN),
+        mainMax: '1100px', pad: desk ? '24px 24px 140px' : '16px 14px 200px', gap: desk ? '22px' : '16px', hasHead: true, h1: desk ? '44px' : '34px',
+        kicker: 'Session 1 von 2 läuft seit 20:34', title: 'Session 1 läuft', rows: [], hasSide: desk, hasTabs: mob, holdH: desk ? 52 : 56,
+        hasVeto: false, hasDock: false, hasBar: false, hasCrown: false, hasModal: false, hasSheet: false, feed: [], dock: [], sheet: [], dockReason: '' };
+      const h2 = desk ? '30px' : '26px', pad = desk ? '20px 22px' : '16px';
+
+      if (mode === 'setup') {
+        Object.assign(r, { hasSide: false, hasTabs: false, pill: 'Session erstellen', pillBg: 'var(--cp-surface-2)', pillFg: 'var(--cp-ink)', pillDot: 'var(--cp-ink-3)', mainMax: '880px', pad: desk ? '28px 24px 40px' : '16px 14px 28px', kicker: 'Neue Session · Freitags-Zocken', title: 'Session erstellen', h1: desk ? '44px' : '32px' });
+        const NAMES = ['Name', 'Format', 'Spiele', 'Punkte', 'Auswahlmodus', 'Spielepool', 'Tiebreaker', 'Termin'];
+        const steps = NAMES.map((n, i) => { const cur = i === 4, done = i < 4, show = desk || cur; return { n: show ? n : '', no: done ? '✓' : String(i + 1), cur: cur ? 'step' : 'false', px: show ? '12px' : '4px', bc: cur ? 'var(--cp-line)' : 'var(--cp-line-soft)', bg: cur ? 'var(--cp-primary)' : 'var(--cp-surface)', fg: cur ? 'var(--cp-on-primary)' : 'var(--cp-ink-2)', nbg: cur ? 'var(--cp-surface)' : done ? 'var(--cp-success)' : 'var(--cp-paper-2)', nfg: cur ? 'var(--cp-ink)' : done ? 'var(--cp-on-success)' : 'var(--cp-ink-2)' }; });
+        const lp = st === 'lp';
+        const MODES = [['admin', 'Admin-Wahl', 'crown', 'Du bestimmst jedes Spiel selbst.'], ['wheel', 'Lucky Wheel', 'ferris-wheel', 'Das Glücksrad entscheidet, danach 60 s für Vetos.'], ['pickban', 'Pick & Ban', 'ban', 'Erst bannen, dann picken.'], ['loserpick', 'Loser’s Pick', 'users', 'Wer hinten liegt, sucht aus.']];
+        const modes = MODES.map(([k, n, icon, d]) => { const on = lp ? k === 'loserpick' : k === 'wheel'; return { n, icon, d, on, bd: on ? '3px solid var(--cp-line)' : SOLID, sh: on ? 'var(--cp-shadow-card)' : 'none', icBg: on ? 'var(--cp-primary)' : 'var(--cp-paper-2)', icFg: on ? 'var(--cp-on-primary)' : 'var(--cp-ink)', dot: on ? 'var(--cp-ink)' : 'transparent' }; });
+        const tg = (t, h, on, o = {}) => ({ t, h, on, dis: !!o.dis, isToggle: true, isStep: false, hasBadge: !!o.badge, badge: o.badge || '', hasReason: !!o.reason, reason: o.reason || '', bd: o.dis ? DASH : '2px solid var(--cp-line)', bg: o.dis ? 'var(--cp-paper-2)' : 'var(--cp-surface)', tfg: 'var(--cp-ink)', swBd: o.dis ? '2px dashed var(--cp-ink-2)' : '2px solid var(--cp-line)', swBg: on ? 'var(--cp-success)' : 'var(--cp-paper-2)', knob: on ? '27px' : '3px' });
+        const stp = (t, h, val) => ({ t, h, val, isToggle: false, isStep: true, hasBadge: false, hasReason: false, bd: '2px solid var(--cp-line)', bg: 'var(--cp-surface)', tfg: 'var(--cp-ink)' });
+        let opts, optNote = '', optHead, optAria;
+        if (!lp) {
+          const la = st === 'laOn';
+          optHead = 'Lucky Wheel'; optAria = 'Optionen Lucky Wheel';
+          opts = [tg('Pseudo-Games', 'Erfundene Namen, bis das Rad stoppt.', !la, la ? { dis: true, reason: 'Geht nicht mit Loser’s Advantage: Wer bannt, muss sehen, was auf dem Rad ist.' } : {}),
+            tg('Loser’s Advantage', 'Wer hinten liegt, bannt vor jedem Dreh ein Spiel vom Rad. Ab dem zweiten Spiel.', la, { badge: 'Aufholjagd' }), stp('Drehdauer', 'Wie lange das Rad dreht.', '6 s')];
+          if (la) optNote = 'Pseudo-Games ist jetzt aus. Schaltest du Loser’s Advantage wieder aus, kannst du sie wieder einschalten.';
+        } else {
+          optHead = 'Loser’s Pick'; optAria = 'Optionen Loser’s Pick';
+          opts = [tg('Pool-Vorschau', 'Alle sehen den Spielepool schon vor dem Start.', true, { dis: true, reason: 'Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.' }), stp('Vetos pro Partei', 'Wie beim Lucky Wheel.', '2')];
+          optNote = 'Liegt niemand oder liegen mehrere gleichauf hinten, dreht das Glücksrad mit dem Pool. Bans gibt es dabei nicht: Loser’s Advantage gehört zum Lucky Wheel.';
+        }
+        r.rows = [{ cols: 'minmax(0,1fr)', cells: [{ isSetup: true, h2: desk ? '30px' : '24px', steps, modes, modeCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', opts, optCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', optHead, optAria, hasOptNote: !!optNote, optNote }] }];
+        r.hasHead = true;
+        return r;
+      }
+
+      if (mode === 'comp') {
+        Object.assign(r, { shell: false, hasSide: false, hasTabs: false, hasHead: false, W: desk ? 560 : 390, H: 'auto', z: 1, pad: desk ? '24px' : '16px 14px', mainMax: 'none' });
+      }
+
+      // ---------- blocks ----------
+      const roundsB = () => {
+        const b = { isRounds: true, meta: none ? 'Spiel 1 von 6' : 'Spiel 4 von 6', no: none ? '1' : '4', name: 'Noch kein Spiel', line: '' };
+        if (mode === 'la') b.line = st === 'tie' ? `${trail.map(nm).join(' und ')} bannen nacheinander, dann wird gedreht.` : (st === 'ban' ? `${cap(F(A, BAN))}, dann wird gedreht.` : 'Das Rad ist bereit.');
+        else if (st === 'veto') { b.name = 'Laser-Lama'; b.line = 'Veto-Fenster läuft'; }
+        else if (st === 'tie' || none) b.line = 'Das Glücksrad bestimmt das Spiel.';
+        else b.line = `${cap(F(A, SUCH))} aus.`;
+        return b;
+      };
+      let wheelGames = WHEEL.slice();
+      if (mode === 'la' && st === 'tie') wheelGames = WHEEL.filter(g => g !== 'Turmbau Turbo');
+      if (mode === 'la' && st === 'banned') wheelGames = WHEEL.filter(g => g !== 'Pixel Panik');
+      if (mode === 'lp') wheelGames = none ? POOL.slice() : POOL.filter(g => !PLAYED.includes(g));
+      const wheelB = () => {
+        const size = desk ? 380 : 300;
+        const b = { isWheel: true, pad, h2, size, boxW: size + 30, games: wheelGames, hub: isHost, count: `${wheelGames.length} Spiele auf dem Rad`, spin: false, stIcon: 'ferris-wheel', stBg: 'var(--cp-paper-2)', stFg: 'var(--cp-ink)', status: 'Bereit zum Drehen' };
+        if (mode === 'la' && (st === 'ban' || st === 'tie')) Object.assign(b, { stIcon: 'clock', status: st === 'tie' ? 'Wartet auf den zweiten Ban' : 'Wartet auf den Ban' });
+        b.hub = isHost && ((mode === 'la' && (st === 'banned' || st === 'passed')) || (mode === 'lp' && (tie || none)));
+        if (b.hub) Object.assign(b, { stIcon: 'crown', status: 'Du drehst: Mitte antippen oder Dock' });
+        return b;
+      };
+      const tableB = (noMark) => {
+        const right = !noMark && ((mode === 'la' && (st === 'ban' || st === 'tie')) || (mode === 'lp' && (st === 'pick' || st === 'again')));
+        const rows = P.map(p => { const tr = right && trail.some(t => t.id === p.id); const done = tr && mode === 'la' && st === 'tie' && p.id !== A.id;
+          const tL = mode === 'la' ? (done ? 'Hat gebannt' : 'Bannt') : 'Sucht aus';
+          return { place: String(p.rank), mark: mk(p.c, 28), n: p.n, pts: String(p.pts), own: mine(p), ownL: T ? 'Ihr' : 'Du', hasTrail: tr, tL, tIc: done ? 'check' : mode === 'la' ? 'ban' : 'check', tBg: done ? 'var(--cp-paper-2)' : 'var(--cp-ink)', tFg: done ? 'var(--cp-ink-2)' : 'var(--cp-paper)', bg: mine(p) ? 'var(--cp-paper-2)' : 'transparent', bd: mine(p) ? '2px solid var(--cp-line)' : '2px solid transparent', aria: `Platz ${p.rank}, ${p.n}, ${p.pts} Punkte${tr ? ', ' + tL : ''}` }; });
+        return { isTable: true, pad, h2: desk ? '26px' : '24px', meta: none ? 'Noch kein Spiel gespielt' : 'nach 3 von 6 Spielen', rows };
+      };
+      const panel = o => Object.assign({ isPanel: true, pad, h2: desk ? '32px' : '28px', bd: SOLID, sh: 'var(--cp-shadow-sm)', icon: mode === 'la' ? 'ban' : 'check', icBg: 'var(--cp-paper-2)', icFg: 'var(--cp-ink)', kick: mode === 'la' ? 'Loser’s Advantage' : 'Loser’s Pick', hasPill: false, pill: '', sub: '', hasSteps: false, hasChips: false, hasCards: false, hasWait: false, hasRes: false, hasNote: false, hasHold: false, hasPass: false, coverH: desk ? 74 : 64, coverF: desk ? 30 : 26, stampTop: desk ? 37 : 32, chipCols: desk ? 'repeat(2,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', cardCols: desk ? 'repeat(4,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', stepCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)' }, o);
+      const wait = p => ({ mark: mk(p.c, 36), avs: p.m.map(n => av(n, p.c)), line: T ? `${p.m.join(' und ')} überlegen` : `${p.n} überlegt` });
+      const mate = myP && T ? myP.m.find(n => n !== meN) : null;
+      let bar = null;
+
+      let pnl = null, note = null;
+      if (mode === 'la') {
+        const selG = spec.sel || 'Pixel Panik';
+        if (st === 'ban' || st === 'tie') {
+          if (acting) {
+            const out = tie ? ['Turmbau Turbo'] : [];
+            const chips = wheelGames.map((n, i) => { const sel = n === selG, mk2 = sel && mate && spec.mark !== false; return { n, sel, banIc: sel && desk && !mk2, out: false, dot: FILL[i % 4], dotBd: '2px solid var(--cp-line)', td: 'none', hasAv: !!mk2, av: mk2 ? av(mate) : null, avTitle: mk2 ? `${mate} hat das markiert` : '', hasTag: false, tag: '', bd: sel ? '3px solid var(--cp-line)' : '2px solid var(--cp-line)', bg: sel ? 'var(--cp-hot)' : 'var(--cp-surface)', fg: sel ? 'var(--cp-on-hot)' : 'var(--cp-ink)', sh: sel ? 'var(--cp-shadow-btn)' : 'none' }; })
+              .concat(out.map(n => ({ n, sel: false, out: true, dot: 'transparent', dotBd: '2px dashed var(--cp-ink-3)', td: 'line-through', hasAv: false, hasTag: true, tag: 'Gebannt', bd: '2px dashed var(--cp-ink-3)', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink-2)', sh: 'none' })));
+            const hold = HOLD.hot(`${selG} bannen`, spec.pct);
+            pnl = panel({ bd: '3px solid var(--cp-line)', sh: 'var(--cp-shadow-card)', icBg: 'var(--cp-hot)', icFg: 'var(--cp-on-hot)', hasPill: true, pill: tie ? 'Gleichauf hinten · 2 von 2' : 'Letzter Platz',
+              title: T ? 'Ihr dürft bannen' : 'Du darfst bannen',
+              sub: tie ? (T ? `Ihr und ${trail[0].n} liegt gleichauf hinten. Jede Partei wirft ein Spiel vom Rad, in der Reihenfolge der Teams. Danach ${dannDreht}.` : `Du und ${trail[0].n} liegt gleichauf hinten. Jede:r wirft ein Spiel vom Rad, in der Reihenfolge der Plätze. Danach ${dannDreht}.`)
+                : (T ? `Werft ein Spiel vom Rad, bevor ${hostDreht}. Oder lasst alle drauf.` : `Wirf ein Spiel vom Rad, bevor ${hostDreht}. Oder lass alle drauf.`),
+              hasSteps: tie, steps: tie ? trail.map((p, i) => ({ no: String(i + 1), mark: mk(p.c, 26), name: nm(p), line: i === 0 ? 'Turmbau Turbo gebannt' : 'Jetzt dran', done: i === 0, cur: i === 1 ? 'step' : 'false', bd: i === 1 ? '3px solid var(--cp-line)' : '2px solid var(--cp-line-soft)', bg: i === 1 ? 'var(--cp-surface)' : 'var(--cp-paper-2)' })) : [],
+              hasChips: true, chips, hasNote: !!mate, note: mate ? `${mate} hat ${selG} markiert. Wer von euch hält, bannt für alle.` : '',
+              hasHold: desk, hold, hasPass: desk });
+            if (mob) bar = { pass: true, hold };
+          } else {
+            const both = tie;
+            pnl = panel({ hasPill: true, pill: both ? 'Gleichauf hinten' : 'Letzter Platz', title: both ? `${trail.map(p => p.n).join(' und ')} bannen` : `${A.n} ${T ? 'bannen' : 'bannt'}`,
+              sub: both ? `Beide liegen gleichauf hinten. Jede Partei wirft ein Spiel vom Rad, nacheinander. Danach ${dannDreht}.` : `${cap(F(A, LIEG))} hinten und ${T ? 'dürfen' : 'darf'} ein Spiel vom Rad werfen. Danach ${dannDreht}.`,
+              hasSteps: both, steps: both ? trail.map((p, i) => ({ no: String(i + 1), mark: mk(p.c, 26), name: p.n, line: i === 0 ? 'Turmbau Turbo gebannt' : 'Jetzt dran', done: i === 0, cur: i === 1 ? 'step' : 'false', bd: i === 1 ? '3px solid var(--cp-line)' : '2px solid var(--cp-line-soft)', bg: i === 1 ? 'var(--cp-surface)' : 'var(--cp-paper-2)' })) : [],
+              hasWait: true, wait: wait(A), hasNote: role === 'stands', note: 'Du schaust von der Tribüne zu. Bannen dürfen nur die Letzten.' });
+          }
+        } else if (st === 'banned') {
+          pnl = panel({ icBg: 'var(--cp-hot)', icFg: 'var(--cp-on-hot)', title: 'Pixel Panik ist raus', sub: `${cap(F(A, HAB))} gebannt. Noch ${wheelGames.length} Spiele auf dem Rad. ${isHost ? 'Du kannst drehen.' : host + ' dreht gleich.'}`,
+            hasRes: true, res: { n: 'Pixel Panik', ini: 'PP', cover: cov('Pixel Panik'), w: 64, h: 64, op: .55, td: 'line-through', line: `Gebannt von ${A.n}${T ? ' · ' + A.m[1] : ''}`, hasStamp: true, stamp: 'Gebannt', stampIc: 'ban', stampBg: 'var(--cp-hot)', stampFg: 'var(--cp-on-hot)' } });
+        } else if (st === 'passed') {
+          pnl = panel({ icon: 'check', title: 'Kein Ban', sub: `${cap(F(A, LASS))} alle ${wheelGames.length} Spiele drauf. ${isHost ? 'Du kannst drehen.' : host + ' dreht gleich.'}`,
+            hasRes: true, res: { n: `${wheelGames.length} Spiele bleiben auf dem Rad`, ini: '8', cover: 'var(--cp-paper)', w: 64, h: 64, op: 1, td: 'none', line: `Entschieden von ${nm(A)}`, hasStamp: true, stamp: 'Kein Ban', stampIc: 'check', stampBg: 'var(--cp-surface)', stampFg: 'var(--cp-ink)' } });
+        }
+      } else if (mode === 'lp') {
+        const vetoed = st === 'again' ? ['Laser-Lama'] : [];
+        const selG = st === 'again' ? null : (spec.sel || 'Laser-Lama');
+        const cards = () => POOL.map(n => { const pl = PLAYED.includes(n), ve = vetoed.includes(n), sel = n === selG, dis = pl || ve, mk2 = sel && mate;
+          return { n, ini: ini(n), meta: META[n], cover: cov(n), sel, dis, op: dis ? .45 : 1, hasStamp: dis, stamp: ve ? 'Veto' : 'Gespielt', stampBg: ve ? 'var(--cp-hot)' : 'var(--cp-surface)', stampFg: ve ? 'var(--cp-on-hot)' : 'var(--cp-ink)', hasAv: !!mk2, av: mk2 ? av(mate) : null, avTitle: mk2 ? `${mate} hat das markiert` : '',
+            bd: sel ? '3px solid var(--cp-focus)' : dis ? '2px dashed var(--cp-ink-3)' : '2px solid var(--cp-line)', bg: dis ? 'var(--cp-paper-2)' : 'var(--cp-surface)', sh: sel ? 'var(--cp-shadow-card)' : dis ? 'none' : 'var(--cp-shadow-sm)' }; });
+        if (st === 'pick' || st === 'again') {
+          if (acting) {
+            const hold = selG ? HOLD.pri(`${selG} wählen`, spec.pct) : HOLD.off('Erst ein Spiel antippen', 'check', 'Dann 1 Sekunde halten');
+            const again = st === 'again', vby = T ? 'Nacht Eulen haben' : 'Kiki hat';
+            pnl = panel({ bd: '3px solid var(--cp-line)', sh: 'var(--cp-shadow-card)', icBg: 'var(--cp-primary)', icFg: 'var(--cp-on-primary)', hasPill: true, pill: again ? '2. Pick' : 'Letzter Platz',
+              title: again ? (T ? 'Sucht nochmal aus' : 'Such nochmal aus') : (T ? 'Ihr sucht Spiel 4 aus' : 'Du suchst Spiel 4 aus'),
+              sub: again ? `${vby} ein Veto eingelegt. Laser-Lama fliegt aus dem Pool. ${T ? 'Ihr wählt' : 'Du wählst'} wieder, die anderen können wieder vetoen.` : (T ? 'Ihr liegt hinten. Die anderen haben danach 60 Sekunden für ein Veto, ihr nicht.' : 'Du liegst hinten. Die anderen haben danach 60 Sekunden für ein Veto, du nicht.'),
+              hasCards: true, cards: cards(), hasNote: !!(mate && selG), note: mate && selG ? `${mate} hat ${selG} markiert. Wer von euch hält, wählt für alle.` : '', hasHold: desk, hold });
+            if (mob) bar = { pass: false, hold };
+          } else {
+            const again = st === 'again';
+            pnl = panel({ hasPill: true, pill: again ? '2. Pick' : 'Letzter Platz', title: `${A.n} ${T ? 'suchen' : 'sucht'} ${again ? 'nochmal ' : ''}aus`,
+              sub: again ? `Veto von ${T ? 'Nacht Eulen' : 'Kiki'}. Laser-Lama ist raus.` : `${cap(F(A, LIEG))} hinten und ${T ? 'bestimmen' : 'bestimmt'} Spiel 4. ` + (role === 'stands' ? 'Danach haben die anderen Parteien 60 Sekunden für ein Veto.' : (T ? 'Danach habt ihr 60 Sekunden für ein Veto.' : 'Danach hast du 60 Sekunden für ein Veto.')),
+              hasWait: true, wait: wait(A), hasNote: role === 'stands', note: 'Von der Tribüne aus schaust du zu. Vetos haben nur Parteien.' });
+          }
+        } else if (st === 'veto') {
+          pnl = panel({ icBg: 'var(--cp-primary)', icFg: 'var(--cp-on-primary)', title: `${cap(F(A, HAB))} gewählt`,
+            sub: acting ? (T ? 'Jetzt haben die anderen 60 Sekunden für ein Veto. Bei eurem eigenen Pick habt ihr keins.' : 'Jetzt haben die anderen 60 Sekunden für ein Veto. Bei deinem eigenen Pick hast du keins.') : role === 'stands' ? 'Die anderen Parteien haben 60 Sekunden für ein Veto.' : (T ? 'Gefällt’s euch nicht? Ihr habt 60 Sekunden für ein Veto.' : 'Gefällt’s dir nicht? Du hast 60 Sekunden für ein Veto.'),
+            hasRes: true, res: { n: 'Laser-Lama', ini: 'LL', cover: cov('Laser-Lama'), w: desk ? 112 : 84, h: desk ? 72 : 56, op: 1, td: 'none', line: META['Laser-Lama'] + ` · gewählt von ${nm(A)}${T ? ' · ' + A.m[1] : ''}`, hasStamp: false } });
+          const vh = acting ? HOLD.off(T ? 'Euer Pick, kein Veto' : 'Dein Pick, kein Veto', 'lock') : role === 'stands' ? HOLD.off('Von der Tribüne kein Veto', 'eye') : Object.assign(HOLD.hot('Veto halten'), { aside: '1 von 2 übrig' });
+          r.hasVeto = true; r.veto = { timer: '0:24', game: 'Laser-Lama', line: `${cap(F(A, HAB))} gewählt`, hold: Object.assign({ aside: '' }, vh) };
+          r.vetoBottom = desk ? 0 : 64; r.vetoPad = desk ? '14px 24px' : '10px 14px 12px'; r.vetoBtnFlex = desk ? '0 0 auto' : '1 1 100%';
+        } else if (tie || none) {
+          note = { isNote: true, pad, h2: desk ? '32px' : '28px', title: 'Diesmal dreht das Rad',
+            sub: none ? 'Noch liegt niemand hinten. Das erste Spiel bestimmt das Glücksrad, danach sucht immer aus, wer auf dem letzten Platz steht.' : `${trail.map(nm).join(' und ')} ${T || trail.some(mine) ? 'liegen' : 'liegen'} gleichauf hinten. Dann sucht niemand allein aus: das Glücksrad bestimmt Spiel 4 aus dem Pool. Vetos wie immer, für alle.`,
+            hasParties: tie, parties: tie ? trail.map(p => ({ mark: mk(p.c, 26), n: p.n, pts: String(p.pts) })) : [] };
+        }
+      }
+
+      if (mode === 'comp') {
+        r.rows = [{ cols: 'minmax(0,1fr)', cells: [tableB(spec.noMark)] }];
+        return r;
+      }
+
+      // ---------- layout ----------
+      const one = b => ({ cols: 'minmax(0,1fr)', cells: [b] });
+      const rows = [one(roundsB())];
+      if (mode === 'la') {
+        if (desk) rows.push({ cols: '440px minmax(0,1fr)', cells: [wheelB(), pnl] });
+        else { rows.push(one(pnl)); rows.push(one(wheelB())); }
+      } else if (note) {
+        if (desk) rows.push({ cols: '440px minmax(0,1fr)', cells: [wheelB(), note] });
+        else { rows.push(one(note)); rows.push(one(wheelB())); }
+      } else rows.push(one(pnl));
+      rows.push(one(tableB()));
+      r.rows = rows;
+
+      // mobile action bar
+      if (bar) { r.hasBar = true; r.bar = bar; r.barBottom = 64; }
+
+      // feed
+      const fe = (icon, t, at, hot) => ({ icon, t, at, bg: hot ? 'var(--cp-hot)' : 'var(--cp-paper-2)', fg: hot ? 'var(--cp-on-hot)' : 'var(--cp-ink)' });
+      const feed = [fe('trophy', `${T ? 'Nacht Eulen gewinnen' : 'Kiki gewinnt'} Spiel 3`, '21:52')];
+      if (none) feed.splice(0, 1, fe('play', 'Sanne hat die Session gestartet', '20:34'));
+      if (mode === 'la') {
+        if (tie) { feed.push(fe('ban', `${trail[0].n} ${T ? 'haben' : 'hat'} Turmbau Turbo gebannt`, '21:53', true)); }
+        else feed.push(fe('ban', `${A.n} ${T ? 'liegen' : 'liegt'} hinten und ${T ? 'dürfen' : 'darf'} bannen`, '21:52'));
+        if (st === 'banned') feed.push(fe('ban', `${A.n} ${T ? 'haben' : 'hat'} Pixel Panik gebannt`, '21:54', true));
+        if (st === 'passed') feed.push(fe('check', `${A.n} ${T ? 'bannen' : 'bannt'} nicht`, '21:54'));
+      } else if (mode === 'lp') {
+        if (tie) feed.push(fe('ferris-wheel', 'Gleichauf hinten: das Glücksrad bestimmt Spiel 4', '21:52'));
+        else if (!none) feed.push(fe('check', `${A.n} ${T ? 'suchen' : 'sucht'} Spiel 4 aus`, '21:52'));
+        if (st === 'veto') feed.push(fe('check', `${A.n} ${T ? 'haben' : 'hat'} Laser-Lama gewählt`, '21:54'));
+        if (st === 'again') { feed.push(fe('check', `${A.n} ${T ? 'haben' : 'hat'} Laser-Lama gewählt`, '21:54')); feed.push(fe('ban', `Veto von ${T ? 'Nacht Eulen' : 'Kiki'}`, '21:55', true)); }
+      }
+      r.feed = feed.reverse();
+
+      // host controls
+      if (isHost) {
+        const D = (l, icon, o = {}) => ({ l, icon, dis: !!o.dis, sub: o.sub || '', bd: o.primary ? (o.dis ? '2px dashed var(--cp-ink-3)' : '2px solid var(--cp-line)') : '2px solid transparent', bg: o.primary ? (o.dis ? 'var(--cp-paper-2)' : 'var(--cp-primary)') : 'transparent', fg: o.dis ? 'var(--cp-ink-2)' : o.primary ? 'var(--cp-on-primary)' : 'var(--cp-ink)' });
+        let acts = [], reason = '';
+        if (mode === 'la' && (st === 'ban' || st === 'tie')) { reason = `${nm(A)} ${mine(A) ? (T ? 'bannt' : 'bannst') : (T ? 'bannen' : 'bannt')} noch`; acts = [D('Drehen', 'ferris-wheel', { primary: true, dis: true, sub: reason }), D('Ohne Ban drehen', 'ferris-wheel'), D('Mehr', 'chevron-up')]; }
+        else if (mode === 'la') acts = [D('Drehen', 'ferris-wheel', { primary: true }), D('Spiel direkt setzen', 'plus'), D('Mehr', 'chevron-up')];
+        else if (st === 'pick' || st === 'again') { reason = ''; acts = [D('Nächstes Spiel setzen', 'plus', { primary: true, sub: `${nm(A)} ${T ? 'suchen' : 'sucht'} gerade aus` }), D('Mehr', 'chevron-up')]; }
+        else if (st === 'veto') { reason = 'Noch 24 s'; acts = [D('Veto-Fenster läuft', 'clock', { primary: true, dis: true, sub: 'Noch 24 Sekunden' }), D('Nächstes Spiel setzen', 'plus'), D('Mehr', 'chevron-up')]; }
+        else acts = [D('Drehen', 'ferris-wheel', { primary: true }), D('Nächstes Spiel setzen', 'plus'), D('Mehr', 'chevron-up')];
+        if (desk) { r.hasDock = true; r.dock = acts; r.dockReason = reason; r.dockBottom = r.hasVeto ? 96 : 24; }
+        else { r.hasCrown = !spec.sheet; r.crownBottom = (r.hasVeto ? 64 + 132 : r.hasBar ? 64 + 96 : 64) + 14; if (spec.sheet) { r.hasSheet = true; r.sheet = acts.filter(a => a.l !== 'Mehr').concat([D('Einladen', 'link'), D('Einstellungen', 'settings')]); } }
+      }
+
+      // modals
+      if (spec.modal === 'nospin') { r.hasModal = true; r.modal = { icon: 'ferris-wheel', t: 'Ohne Ban drehen?', b: `${A.n} ${T ? 'haben' : 'hat'} noch nicht gebannt. Drehst du jetzt, verfällt ${T ? 'ihr' : (A.n === 'Pia' ? 'ihr' : 'sein')} Ban für diesen Dreh. Beim nächsten Dreh darf wieder bannen, wer dann hinten liegt.`, ok: 'Trotzdem drehen', hasList: false }; }
+      if (spec.modal === 'setgame') { r.hasModal = true; r.modal = { icon: 'plus', t: 'Nächstes Spiel setzen', b: `${A.n} ${T ? 'suchen' : 'sucht'} gerade aus. Setzt du ein Spiel, ist ${T ? 'ihr' : 'ihr'} Pick für Spiel 4 vorbei. Vetos gibt es danach nicht.`, ok: 'Spiel setzen', hasList: true,
+        list: POOL.filter(g => !PLAYED.includes(g)).slice(0, desk ? 6 : 4).map((n, i) => ({ n, ini: ini(n), cover: cov(n), meta: META[n], sel: i === 2, bd: i === 2 ? '3px solid var(--cp-focus)' : '2px solid transparent', bg: i === 2 ? 'var(--cp-paper-2)' : 'transparent' })) }; }
+      if (r.hasModal) { r.modalAlign = desk ? 'center' : 'flex-end'; r.modalW = desk ? '520px' : '100%'; r.modalPad = desk ? '24px' : '20px 16px 22px'; r.modalR = desk ? '20px' : '20px 20px 0 0'; }
+      return r;
+    };
+
+    // ---------- frames ----------
+    const Fr = (id, cap, sub, spec) => ({ id, cap, sub, spec });
+    const LA = 'la', LP = 'lp';
+    const SECS = [
+      { id: 'A', no: 'A', title: 'Loser’s Advantage: the ban', notes: [
+        'Block „Aufholjagd“ (LoserBanPanel) stands right of the Lucky Wheel on desktop, in one row, same height. On a phone it sits directly above the wheel. Order on the stage: Kopf · Offene Runden · [Glücksrad | Aufholjagd] · Tabelle · Spielbrett · Karten.',
+        'Offene Runden stays where it is (thin, never moves); it only says who bans next. The Tabelle comes right after the pair because it explains why this Party bans.',
+        'The acting Party picks a game (radio chips in the wheel’s slice colours, the marked one in Glut) and holds „{Spiel} bannen“ 1 s. „Kein Ban“ is a plain button. No clock: the Host keeps it moving, like Pick & Ban.',
+        'In Teams every member of the Party can mark and hold. The mark is shared live inside the Party (the mate’s avatar on the chip) and never shown to anyone else.',
+        'Banned: the slice leaves the wheel with the existing „slice removing“ motion, the block turns into the result, the Host spins. A banned game is out for the Session, like a vetoed one.'
+      ], frames: [
+        Fr('A1', '„Wir bannen“', 'Ronja has marked Pixel Panik; Mats sees it and can hold. Phone: the hold and „Kein Ban“ move into the action bar above the tab bar.', { mode: LA, st: 'ban', role: 'acting', fmt: 'teams', roleFree: true }),
+        Fr('A2', '„Ich banne“, holding', 'Alle gegen alle: Pia is her own Party, no mate mark. The fill sweeps for 1 s; the label reads „Halten …“.', { mode: LA, st: 'ban', role: 'acting', fmt: 'ffa', pct: 60, roleFree: true }),
+        Fr('A3', '„Sie bannen“', 'Everyone else sees who bans, not what they have marked.', { mode: LA, st: 'ban', role: 'other', fmt: 'teams', roleFree: true }),
+        Fr('A4', '„Sie bannt“ from the Stands', 'Same block; one line tells the Member that only the last place bans.', { mode: LA, st: 'ban', role: 'stands', fmt: 'ffa', roleFree: true }),
+        Fr('A5', 'Two Trailing Parties, the second bans', 'Tied on last place: each bans one game, in Team order (Seat order in Alle gegen alle). The first ban is already off the wheel.', { mode: LA, st: 'tie', role: 'acting', fmt: 'teams', sel: 'Kissenschlacht', roleFree: true }),
+        Fr('A6', 'Two Trailing Parties, seen by another Player', 'The order strip shows done and now.', { mode: LA, st: 'tie', role: 'other', fmt: 'ffa', roleFree: true }),
+        Fr('A7', 'Gebannt', 'The slice is gone (7 left), the stamp is GameCard’s ban stamp. The Host spins next.', { mode: LA, st: 'banned', role: 'other', fmt: 'teams', roleFree: true }),
+        Fr('A8', 'Kein Ban', 'The Party passed; all 8 stay on the wheel.', { mode: LA, st: 'passed', role: 'acting', fmt: 'ffa', roleFree: true })
+      ] },
+      { id: 'B', no: 'B', title: 'Loser’s Pick: the pick', notes: [
+        'In Loser’s Pick there is no wheel on the stage while a Party picks. Block „Aufholjagd“ (LoserPickPanel) takes the wheel’s place: Kopf · Offene Runden · Aufholjagd · Tabelle · Spielbrett · Karten.',
+        'The acting Party sees the Game pool as a grid of GameCards (4 columns at 1440, 2 at 390). Played games stay in the grid, dashed with „Gespielt“, so the pool reads complete. Tap marks, „{Spiel} wählen“ held 1 s picks.',
+        'After the pick the usual VetoWindow runs (Clip first, 60 s). The picking Party gets the locked state „Euer Pick, kein Veto“; Members on the Stands get „Von der Tribüne kein Veto“.',
+        'A Veto sends the pick back to the same Party; the vetoed game is out of the pool (stamp „Veto“), as on the wheel. Vetos are limited per Party, so this always ends.',
+        'Several Parties last together, or nobody yet (game 1): the wheel spins with the remaining pool. The block then explains why, beside the wheel.'
+      ], frames: [
+        Fr('B1', '„Wir suchen aus“', 'Ronja has marked Laser-Lama. Phone: grid in the block, hold in the action bar.', { mode: LP, st: 'pick', role: 'acting', fmt: 'teams', roleFree: true }),
+        Fr('B2', '„Ich suche aus“', 'Alle gegen alle.', { mode: LP, st: 'pick', role: 'acting', fmt: 'ffa', roleFree: true }),
+        Fr('B3', '„Sie suchen aus“', 'Others wait; the marks stay inside the picking Party.', { mode: LP, st: 'pick', role: 'other', fmt: 'teams', roleFree: true }),
+        Fr('B4', '„Sie sucht aus“ from the Stands', '', { mode: LP, st: 'pick', role: 'stands', fmt: 'ffa', roleFree: true }),
+        Fr('B5', 'Veto window, another Party', 'VetoWindow unchanged; shown after the Clip was closed.', { mode: LP, st: 'veto', role: 'other', fmt: 'teams', roleFree: true }),
+        Fr('B6', 'Veto window, the picking Party', 'Locked hold with the reason. No Veto on the own pick.', { mode: LP, st: 'veto', role: 'acting', fmt: 'teams', roleFree: true }),
+        Fr('B7', 'Veto window, the Stands', '', { mode: LP, st: 'veto', role: 'stands', fmt: 'ffa', roleFree: true }),
+        Fr('B8', '„Nochmal aussuchen“ after a Veto', 'Laser-Lama is out with the Veto stamp; nothing is marked yet, so the hold waits.', { mode: LP, st: 'again', role: 'acting', fmt: 'teams', roleFree: true }),
+        Fr('B9', 'The wheel’s turn: tied on last place', 'Himmelhunde and Wilde Gurken both have 3. Nobody picks alone.', { mode: LP, st: 'tie', role: 'other', fmt: 'teams', roleFree: true }),
+        Fr('B10', 'The wheel’s turn: nobody is last yet', 'Game 1 of the Session.', { mode: LP, st: 'none', role: 'acting', fmt: 'ffa', roleFree: true })
+      ] },
+      { id: 'C', no: 'C', title: 'The Host’s side', notes: [
+        'HostDock keeps max 3 + „Mehr“, exactly one primary. While a Party bans, the primary „Drehen“ is aria-disabled with the reason („Wilde Gurken bannen noch“) above the dock; „Ohne Ban drehen“ is secondary and asks once.',
+        'While a Party picks, the primary is „Nächstes Spiel setzen“: it opens NextGamePicker with one line on what it ends. During the Veto window the primary is the existing status „Veto-Fenster läuft“.',
+        'Phone: the crown (56) sits above whatever bar is at the bottom (tab bar, action bar, Veto bar). The sheet lists the same actions, the disabled one with its reason as sub line.',
+        'A Host inside the acting Party sees the „we“ block and the dock; nothing is merged.'
+      ], frames: [
+        Fr('C1', 'A Party bans', 'Desktop: dock with the reason. Phone: the Host sheet, open.', { mode: LA, st: 'ban', role: 'host', fmt: 'teams', sheet: true }),
+        Fr('C2', '„Ohne Ban drehen?“', 'One confirm; the right is lost only for this spin.', { mode: LA, st: 'ban', role: 'host', fmt: 'teams', modal: 'nospin' }),
+        Fr('C3', 'Banned: the Host spins', 'Primary „Drehen“ is live; the wheel’s #controls slot shows it too.', { mode: LA, st: 'banned', role: 'host', fmt: 'ffa' }),
+        Fr('C4', 'Host in the acting Party', 'Mats hosts tonight and is last.', { mode: LA, st: 'ban', role: 'hostActing', fmt: 'teams' }),
+        Fr('C5', 'A Party picks', 'Primary „Nächstes Spiel setzen“. Phone: sheet open.', { mode: LP, st: 'pick', role: 'host', fmt: 'teams', sheet: true }),
+        Fr('C6', '„Nächstes Spiel setzen“ during a pick', 'NextGamePicker unchanged except the warning line.', { mode: LP, st: 'pick', role: 'host', fmt: 'ffa', modal: 'setgame' }),
+        Fr('C7', 'The wheel’s turn, Host', '', { mode: LP, st: 'tie', role: 'host', fmt: 'teams' })
+      ] },
+      { id: 'D', no: 'D', title: 'Setup: step „Auswahlmodus“', notes: [
+        'Loser’s Advantage is no longer a mode card. It becomes a switch in the Lucky Wheel options, beside „Pseudo-Games“; the old planned card „Loser’s Advantage“ goes.',
+        'Loser’s Advantage and Pseudo-Games exclude each other (you cannot ban what you cannot read). Turning Loser’s Advantage on turns Pseudo-Games off and locks it with the reason.',
+        'Loser’s Advantage and Loser’s Pick exclude each other by structure: the switch exists only under Lucky Wheel, Loser’s Pick is its own card. Loser’s Pick shows „Pool-Vorschau“ fixed to on.',
+        'Desktop options in two columns, phone one column; RadioCardGroup 2 / 1 columns as today.'
+      ], frames: [
+        Fr('D1', 'Lucky Wheel, Loser’s Advantage off', '', { mode: 'setup', st: 'laOff', role: 'host', fmt: 'teams' }),
+        Fr('D2', 'Loser’s Advantage on', 'Pseudo-Games locked with the reason; one status line tells what changed.', { mode: 'setup', st: 'laOn', role: 'host', fmt: 'teams' }),
+        Fr('D3', 'Loser’s Pick', 'Pool-Vorschau on and locked.', { mode: 'setup', st: 'lp', role: 'host', fmt: 'teams' })
+      ] },
+      { id: 'E', no: 'E', title: 'The mark in the Standings', notes: [
+        'Recommendation: yes, a mark, but only while the right is open. A pill after the name says what the Party does now: „Bannt“ or „Sucht aus“ (ink on paper, the same weight as „Du“). It is a verb, not a label like „Letzter“: it reads as a chance, not as shame.',
+        'It goes away when the ban or pick is made (or passed); two Trailing Parties both get it, the one that is done turns to „Hat gebannt“. No row tint: team colours stay identity, and Glut stays for Veto/Ban actions.',
+        'E2 is the alternative without a mark: calmer, but on a phone the Tabelle and the block are a scroll apart and the reason for the ban is lost.'
+      ], frames: [
+        Fr('E1', 'Recommended: pill while the right is open', 'Loser’s Advantage.', { mode: 'comp', st: 'ban', role: 'other', fmt: 'teams', roleFree: true, comp: LA }),
+        Fr('E2', 'Two Trailing Parties', '', { mode: 'comp', st: 'tie', role: 'other', fmt: 'ffa', roleFree: true, comp: LA }),
+        Fr('E3', 'Loser’s Pick', '', { mode: 'comp', st: 'pick', role: 'acting', fmt: 'teams', roleFree: true, comp: LP }),
+        Fr('E4', 'Alternative: no mark', 'Not recommended.', { mode: 'comp', st: 'ban', role: 'other', fmt: 'teams', roleFree: true, comp: LA, noMark: true })
+      ] }
+    ];
+    const themes = S.theme === 'both' ? ['light', 'dark'] : [S.theme];
+    const allS = S.sec === 'ALL';
+    const secF = allS ? '' : S.sec.replace(/\d+$/, '');
+    const sections = SECS.filter(s => !secF || s.id === secF).map(s => ({ ...s, frames: s.frames.filter(f => allS || S.sec.length === 1 || f.id === S.sec).map(f => {
+      const sp = f.spec.mode === 'comp' ? { ...f.spec, mode: f.spec.comp, _comp: true } : f.spec;
+      const renders = [];
+      themes.forEach(th => ['desk', 'mob'].forEach(vp => {
+        let r;
+        if (sp._comp) { r = build({ ...sp, mode: 'comp' }, vp, th); const r2 = build(sp, vp, th); r.rows = [{ cols: 'minmax(0,1fr)', cells: [r2.rows[r2.rows.length - 1].cells[0]] }]; if (sp.noMark) r.rows[0].cells[0].rows.forEach(x => x.hasTrail = false); r.label = r.label.replace('1440', 'Leaderboard 560').replace(/^390/, 'Leaderboard 390'); }
+        else r = build(sp, vp, th);
+        renders.push(r);
+      }));
+      const fmt = S.fmt === 'auto' ? f.spec.fmt : S.fmt, role = (S.role !== 'auto' && f.spec.roleFree) ? S.role : f.spec.role;
+      return { id: f.id, cap: f.cap, sub: f.sub, href: '?sec=' + f.id, who: (fmt === 'teams' ? 'Teams' : 'Alle gegen alle') + ' · ' + ROLE_N[role], renders };
+    }) }));
+
+    const opt = (key, list) => list.map(([v, n]) => ({ n, on: S[key] === v, pick: () => set({ [key]: v }), bg: S[key] === v ? 'var(--cp-ink)' : 'var(--cp-surface)', fg: S[key] === v ? 'var(--cp-paper)' : 'var(--cp-ink)' }));
+    const ctrls = [
+      { n: 'Theme', opts: opt('theme', [['both', 'Hell + Dunkel'], ['light', 'Hell'], ['dark', 'Dunkel']]) },
+      { n: 'Format', opts: opt('fmt', [['auto', 'Wie gezeigt'], ['teams', 'Teams'], ['ffa', 'Alle gegen alle']]) },
+      { n: 'Rolle', opts: opt('role', [['auto', 'Wie gezeigt'], ['acting', 'Bannt / wählt'], ['other', 'Andere Partei'], ['stands', 'Tribüne'], ['host', 'Host']]) }
+    ];
+    const curS = allS ? 'ALL' : secF;
+    const toc = SECS.map(s => ({ id: s.id, no: s.id, n: s.title.includes(': ') ? s.title.split(': ')[1] : s.title })).concat([{ id: 'ALL', no: '∗', n: 'Alles (langsam)' }])
+      .map(t => ({ ...t, on: curS === t.id, pick: () => set({ sec: t.id }), bg: curS === t.id ? 'var(--cp-ink)' : 'var(--cp-surface)', fg: curS === t.id ? 'var(--cp-paper)' : 'var(--cp-ink)' }));
+    const dec = [
+      { t: 'Ein Block', b: '„Aufholjagd“ is one stage block for both rules: beside the wheel for the ban, in the wheel’s place for the pick.' },
+      { t: 'Wer handelt, sieht Glut', b: 'The marked ban chip and the ban hold are Glut (hot), the pick hold is Sonne. Waiting Parties get a calm paper block.' },
+      { t: 'Halten, nicht tippen', b: 'Ban and pick are HoldToConfirmButton, 1 s. „Kein Ban“ is a plain button.' },
+      { t: 'Keine Uhr', b: 'Like Pick & Ban: the Host keeps it moving with „Ohne Ban drehen“ or „Nächstes Spiel setzen“.' },
+      { t: 'Markierung bleibt intern', b: 'In Teams the mark is shared live inside the Party. Nobody else sees it before the hold.' },
+      { t: 'Verb in der Tabelle', b: '„Bannt“ / „Sucht aus“ after the name, only while the right is open.' }
+    ];
+    return { toc, dec, ctrls, sections };
+  }
+}
+</script>
+</body>
+</html>

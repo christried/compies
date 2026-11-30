@@ -281,18 +281,92 @@ describe('dockLayout reads the closing decision (#285)', () => {
 
 describe('the primary of a running Session (#228)', () => {
   it('is Nächstes Spiel setzen under Host pick, with the reason the rule gives', () => {
-    expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: null, spinRejection: null, respin: false, left: [], poolWarning: null } }))).toMatchObject({ kind: 'running', primary: 'setGame', setRejection: null })
-    expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: 'teams_uneven', spinRejection: 'teams_uneven', respin: false, left: [], poolWarning: null } }))).toMatchObject({ primary: 'setGame', setRejection: 'teams_uneven' })
+    expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ kind: 'running', primary: 'setGame', setRejection: null })
+    expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: 'teams_uneven', spinRejection: 'teams_uneven', respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ primary: 'setGame', setRejection: 'teams_uneven' })
   })
 
   it('is Rad drehen in the Lucky Wheel, with the reason the spin rule gives, where setting waits in Mehr (#229)', () => {
-    expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { rejection: null, spinRejection: null, respin: false, left: [], poolWarning: null } }))).toMatchObject({ kind: 'running', primary: 'spin', spinRejection: null })
-    expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { rejection: null, spinRejection: 'pool_empty', respin: false, left: [], poolWarning: null } }))).toMatchObject({ primary: 'spin', spinRejection: 'pool_empty' })
-    expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { rejection: 'round_being_drawn', spinRejection: 'round_being_drawn', respin: false, left: [], poolWarning: null } }))).toMatchObject({ primary: 'spin', spinRejection: 'round_being_drawn', setRejection: 'round_being_drawn' })
+    expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ kind: 'running', primary: 'spin', spinRejection: null })
+    expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { rejection: null, spinRejection: 'pool_empty', respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ primary: 'spin', spinRejection: 'pool_empty' })
+    expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { rejection: 'round_being_drawn', spinRejection: 'round_being_drawn', respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ primary: 'spin', spinRejection: 'round_being_drawn', setRejection: 'round_being_drawn' })
+  })
+
+  // Loser's Advantage (#1063, decision 8, 24-aufholjagd § HostDock C1): while a Trailing Party may still ban, the spin waits with that reason and
+  // „Ohne Ban drehen“ sits beside it; the server never refuses the spin for it, so the spin rule's own reason stays the rule's.
+  describe('while a ban is open', () => {
+    const SET = { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null }
+    const bans = (states: ('open' | 'banned' | 'passed')[]) => ({ forRound: 2, closed: null, parties: states.map((state, index) => ({ team: index + 2, state, game: null })), own: null })
+
+    it('names the Parties that still ban', () => {
+      expect(hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['open']) }))).toMatchObject({ primary: 'spin', spinRejection: null, banWaiting: [2] })
+      expect(hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['banned', 'open']) }))).toMatchObject({ banWaiting: [3] })
+    })
+
+    it('waits for nobody once every Party decided, without a turn, or while the spin rule refuses anyway', () => {
+      expect(hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['banned', 'passed']) }))).toMatchObject({ banWaiting: [] })
+      expect(hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: null }))).toMatchObject({ banWaiting: [] })
+      expect(hostDockState(input({ settings, sessions: RUNNING, setGame: { ...SET, spinRejection: 'pool_empty' }, bans: bans(['open']) }))).toMatchObject({ banWaiting: [] })
+    })
+
+    it('puts „Ohne Ban drehen“ beside the spin, and Einladen into Mehr', () => {
+      const state = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['open']) }))
+
+      expect(dockLayout(state, { pollOpen: false, bonusVetoOpen: false })).toEqual({ primary: ['spin'], secondary: ['spinNoBan', 'end'], more: ['setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    // 24-aufholjagd § HostDock, row „Banned / passed“: once every Trailing Party decided, the spin with „Spiel direkt setzen“ beside it.
+    it('puts the set beside the spin once every Party banned or passed', () => {
+      const state = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['banned', 'passed']) }))
+
+      expect(state).toMatchObject({ primary: 'spin', banWaiting: [] })
+      expect(dockLayout(state, { pollOpen: false, bonusVetoOpen: false })).toEqual({ primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('keeps the plain spin layout while nobody trails or the turn is closed', () => {
+      const nobody = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans([]) }))
+      const closed = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: { forRound: 2, closed: 'result_awaited', parties: [], own: null } }))
+
+      for (const state of [nobody, closed]) expect(dockLayout(state, { pollOpen: false, bonusVetoOpen: false }).secondary).toEqual(['end', 'invite'])
+    })
+
+    it('keeps the closing layout while a ban would be open', () => {
+      const state = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['open']) }))
+
+      expect(dockLayout({ ...state, closing: 'finish' }, { pollOpen: false, bonusVetoOpen: false }).secondary).not.toContain('spinNoBan')
+    })
+  })
+
+  // Loser's Pick (#1064, spec #1060 story 34, 24-aufholjagd § HostDock C5 and C7): „Nächstes Spiel setzen“ stays in the dock throughout. While a Party
+  // picks it is the primary (the spin is refused then); while the wheel decides the spin is, with the set beside it.
+  describe('under Loser’s Pick', () => {
+    const losersPick = { ...settings, selectionMode: 'losers_pick' } as DockInput['settings']
+    const SET = { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null }
+    const open = { pollOpen: false, bonusVetoOpen: false }
+
+    it('offers the set as the primary while a Party picks, and no spin', () => {
+      const state = hostDockState(input({ settings: losersPick, sessions: RUNNING, setGame: { ...SET, spinRejection: 'party_picks' } }))
+
+      expect(state).toMatchObject({ kind: 'running', primary: 'setGame', setRejection: null })
+      expect(dockLayout(state, open)).toEqual({ primary: ['setGame'], secondary: ['end', 'invite'], more: ['coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('offers the spin while the wheel decides, with the set beside it', () => {
+      const state = hostDockState(input({ settings: losersPick, sessions: RUNNING, setGame: SET }))
+
+      expect(state).toMatchObject({ primary: 'spin', spinRejection: null })
+      expect(dockLayout(state, open)).toEqual({ primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('keeps the set beside the spin while the spin waits for a Veto window', () => {
+      const state = hostDockState(input({ settings: losersPick, sessions: RUNNING, setGame: { ...SET, rejection: 'round_being_drawn', spinRejection: 'round_being_drawn' } }))
+
+      expect(state).toMatchObject({ primary: 'spin', spinRejection: 'round_being_drawn' })
+      expect(dockLayout(state, open).secondary).toEqual(['setGame', 'end'])
+    })
   })
 
   it('has no spin reason under Host pick: the wheel is not there', () => {
-    expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: null, spinRejection: 'no_wheel', respin: false, left: [], poolWarning: null } }))).toMatchObject({ primary: 'setGame', spinRejection: null })
+    expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: null, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ primary: 'setGame', spinRejection: null })
   })
 })
 

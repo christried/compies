@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import { draws, events, games, rounds, vetoes } from '../db/schema'
+import { draws, games, rounds, vetoes } from '../db/schema'
 import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
@@ -8,10 +8,10 @@ import { knowsVetoes } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
-import type { ChangeCore, EventChange, EventRow } from './event-access'
+import { writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
 import { dueDraws } from './draw-timeline'
 import { gamesLeftOf, partyOf, readEventState, roundRowsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
-import { notArchived, ownedBy } from './library'
+import { bannedIn, notArchived, ownedBy } from './library'
 import { settleDue } from './settle'
 
 // The Event's Rounds (GLOSSARY: Round, #228): the changes the Host makes, setting the next game, spinning the wheel and putting a Round
@@ -27,17 +27,14 @@ export type DrawRow = typeof draws.$inferSelect
  */
 export async function settleBeforeRead(db: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
   if ((await dueDraws(db, eventRow.id, now).limit(1)).length === 0) return
-  await db.transaction(async (tx) => {
-    await tx.select({ id: events.id }).from(events).where(eq(events.id, eventRow.id)).for('update')
-    await settleDue(tx, eventRow, now)
-  })
+  await writeBeforeRead(db, eventRow.id, tx => settleDue(tx, eventRow, now))
 }
 
 /**
  * The Round a new draw belongs to (#231, #259): the one that waits for a respin (all its draws vetoed) takes the draw itself, else a new Round
  * starts at `now`. `patch` is what the Round takes at once (the set game); `{}` when the draw settles later.
  */
-async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRow[], drawRows: readonly DrawRow[], now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
+export async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRow[], drawRows: readonly DrawRow[], now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
   const waiting = roundRows.find(round => waitsForRespin(round, drawRows))
   if (waiting) {
     if (Object.keys(patch).length > 0) await tx.update(rounds).set(patch).where(eq(rounds.id, waiting.id))
@@ -48,7 +45,7 @@ async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRo
 }
 
 /** Stores one draw of a Round, committed at `now`; answers its id. */
-async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeof draws.$inferInsert, 'roundId' | 'committedAt'>): Promise<string> {
+export async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeof draws.$inferInsert, 'roundId' | 'committedAt'>): Promise<string> {
   const [draw] = await tx.insert(draws).values({ ...fields, roundId, committedAt: now }).returning({ id: draws.id })
   return draw!.id
 }
@@ -60,6 +57,7 @@ async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeo
  * now, the Round gets no game until it settles (settleDue), and everyone sees the game from now on. Both the Lucky Wheel and Host pick
  * take „Veto erlauben“ (#816); a Veto allowed in a Selection mode that knows no Vetoes is `no_vetoes`. A Round that waits for a respin takes
  * the game itself (#231). Refused with the reason of setReason, `no_vetoes`, or `unknown_game`; an Archived game answers as an absent one (#725).
+ * A game a Party banned in this Event is gone for the whole Event (#666, GLOSSARY: Ban): `game_banned`, read with the game's own row.
  */
 export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCore, gameId: string, vetoAllowed: boolean): Promise<{ roundId: string }> {
   const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
@@ -67,8 +65,9 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings.
   if (vetoAllowed && !knowsVetoes(state.settings!.selectionMode)) throw apiError('no_vetoes')
-  const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
+  const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength, banned: bannedIn(tx, eventRow.id).mapWith(Boolean) }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
   if (!game) throw apiError('unknown_game')
+  if (game.banned) throw apiError('game_banned')
   const roundRows = roundRowsOf(state)
   // A retried „Setzen“ would open a second Round of the same game, and a vetoed game stays vetoed, library or pool (review 0.7, F14).
   if (gameTaken(game.id, state.draws, roundRows)) throw apiError('game_already_drawn')
@@ -95,7 +94,8 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
  * at the commit (opensWindow), the draw gets a Veto window that ends the drawn game's clip length plus 30 s after the stop (#231, #505), and settles at its
  * end; otherwise it settles at the stop (settleDue). A Round that waits for a respin takes the draw itself; otherwise a Round
  * starts. The feed's entry waits for the stop (`at`, not published). The room hears `event.changed` only; the clients refetch the
- * Event read, which shows the wheel per viewer (#258). Refused with the reason of spinReason.
+ * Event read, which shows the wheel per viewer (#258). Refused with the reason of spinReason: under Loser's Pick that is also `party_picks`,
+ * while the one Trailing Party's turn to pick is open (#665).
  */
 export async function spinWheel({ tx, eventRow, user, publish, now }: ChangeCore, randomInt: (n: number) => number): Promise<RoundSpun> {
   const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])

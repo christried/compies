@@ -134,7 +134,7 @@ function splitName(text: string): [first: string, rest: string] {
   return space < 0 ? [text, ''] : [text.slice(0, space), text.slice(space)]
 }
 
-const TONE = { primary: 'bg-primary text-on-primary', surface: 'bg-surface text-ink', success: 'bg-success text-on-success' }
+const TONE = { primary: 'bg-primary text-on-primary', surface: 'bg-surface text-ink', success: 'bg-success text-on-success', hot: 'bg-hot text-on-hot' }
 
 /** The entries with their sentence in pieces (names in bold) and their icon; an entry no ticket has a sentence for yet is left out. */
 const shown = computed(() => entries.value.flatMap((entry) => {

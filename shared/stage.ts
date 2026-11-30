@@ -2,10 +2,11 @@
 // the Coin flip and the Bonus Vetoes, and what the stage's actions answer. shared/event.ts reads them into EventView.
 import type { RoundGame } from './game'
 import type { NotesDoc } from './notes-doc'
-import type { BonusVetoRejection, PoolWarning, SetRejection, SpinRejection, VetoRejection } from './rounds'
+import type { BonusVetoRejection, DrawKind, PoolWarning, SetRejection, VetoRejection } from './rounds'
 import type { EndFacts, FinishRejection, LastGameRejection } from './finish'
 import type { Standing } from './results'
 import type { CeremonyGag } from './ceremony'
+import type { BanRejection, BanState, BanTurn, HostSpinRejection, PickRejection, PickTurn } from './catchup'
 
 /**
  * An open Round on the stage (#228, GLOSSARY: Round): its game is set, it was not put back and it has no Result yet. It has no number:
@@ -25,11 +26,16 @@ export interface RoundView {
  */
 export interface SetGameView {
   rejection: SetRejection | null
-  /** Why the wheel cannot be spun now, or null (#229): the dock's „Rad drehen“. A Selection mode without a wheel says `no_wheel`. */
-  spinRejection: SpinRejection | null
+  /**
+   * Why the wheel cannot be spun now, or null (#229): the dock's „Rad drehen“. A Selection mode without a wheel says `no_wheel`; under Loser's Pick
+   * `party_picks` says that the one Trailing Party picks this game (#665), while the Host's set (`rejection`) stays open.
+   */
+  spinRejection: HostSpinRejection | null
   /** Whether a Round waits for a respin (#231): every draw of it was vetoed. The dock then says „Neu drehen“, and the next spin or set goes into that Round. */
   respin: boolean
   left: string[]
+  /** The games a ban took out of this Event for good (#1063, decision 26, Loser's Advantage): the picker of the next game leaves them out, as `setNextGame` refuses them. Empty without the option. */
+  banned: string[]
   /** The live pool warning (#234): for the Host of a running Event only; null when the games left cover the worst case, and in every other Phase. */
   poolWarning: PoolWarning | null
 }
@@ -61,7 +67,7 @@ export interface VetoCastView { team: number }
 /**
  * The viewer's own Party in the Veto window (#231): its team, whether the Party has cast (the Party's Players learn it at once, nobody
  * else before the end of the window, and nobody ever learns which Player cast it, #355), and why the Party cannot cast on the window's
- * draw (VetoView.draw) now, or null when it may.
+ * draw (VetoView.draw) now, or null when it may. On a pick (#665) the picking Party reads `own_pick`: it casts no Veto on its own pick.
  * Only a Player of a Party gets it: the Stands and a Host outside the teams get `own: null`.
  */
 export interface OwnVetoView { team: number, cast: boolean, rejection: VetoRejection | null }
@@ -83,15 +89,18 @@ export interface VetoView {
 
 /**
  * The draw a Veto window belongs to (#232). `stopAt` is where the window opens (the wheel's stop for a `spin`, the set instant for a
- * `set`, so everybody sees a set game at once) and `vetoEndsAt` where it ends (ISO): the drawn game's clip length plus 30 s after the
+ * `set` and the pick's instant for a `pick`, Loser's Pick, #665: everybody sees such a game at once, and nothing spins for it; `stopsAtCommit` in
+ * shared/draw-timeline.ts tells the kinds apart) and `vetoEndsAt` where it ends (ISO): the drawn game's clip length plus 30 s after the
  * stop (#505), or 30 s after the Host's skip of the clip when that is sooner (#506); first sent with the read that follows the stop,
  * as the game is (null for a Member before it; the Host's always).
  * `game` is the drawn or set game's card: the Host's always, everybody else's from `stopAt` on; a set draw reveals only that game
  * (Hidden wheel, story 54).
+ * `team` is the Party that picked a `pick` (Loser's Pick, #1064: its block on the stage says who picked, never the Player, story 37); null for a spin and a set.
  */
 export interface VetoDrawView {
   drawId: string
-  kind: 'spin' | 'set'
+  kind: DrawKind
+  team: number | null
   stopAt: string
   vetoEndsAt: string | null
   game: RoundGame | null
@@ -160,6 +169,51 @@ export type CeremonyStarted = CeremonyView
 export interface BonusVetoView { granted: number[], rejection: BonusVetoRejection | null }
 /** What `POST /api/e/:slug/bonus-vetoes` returns: the Party and its Bonus Vetoes after the grant (#233). */
 export interface BonusVetoGranted { team: number, granted: number }
+
+/**
+ * The ban turn of Loser's Advantage as a Member reads it (#666, spec #1060 § Loser's Advantage; GLOSSARY: Ban): the same for every Member but `own`.
+ * `forRound` is the Round the bans are for (`comingRound` in shared/catchup.ts): it changes with every Round that begins, so the page can tell one
+ * turn from the next. `closed` is why no ban is open for anyone now (the wheel spins or a Veto window runs, a Round waits for a respin, a drawn
+ * game awaits its Result, the Game count is reached, …), null while the turn is open; a screen must not depend on which code it is. `parties` are the Trailing Parties while it is open, ascending by team, each with what it
+ * did: `open` (it may still ban), `banned` with the game, or `passed`; every Trailing Party's turn is open at the same time. Empty while the turn
+ * is closed, before the first Result and while every Party is level. A banned game comes with its id and name only: its picture is the pool's
+ * (`EventView.pool`), for a viewer who may see the pool. No Player is named: a ban is its Party's (story 37).
+ * `own` is the viewer's own Party and why they cannot ban or pass now (null when they may); null on the Stands and for a Host outside the teams.
+ */
+export interface BanView {
+  forRound: number
+  closed: BanTurn['closed']
+  parties: { team: number, state: BanState, game: { id: string, name: string } | null }[]
+  own: { team: number, rejection: BanRejection | null } | null
+}
+/** What `POST /api/e/:slug/bans` and `POST /api/e/:slug/bans/pass` return (#666): the Party, the Round the ban is for and the banned game, null for a pass. */
+export interface BanMade { team: number, forRound: number, gameId: string | null }
+
+/**
+ * The pick turn of Loser's Pick as a Member reads it (#665, spec #1060 § Loser's Pick; GLOSSARY: Loser's Pick): the same for every Member but `own`.
+ * Non-null for every Member, the Stands and the Host included, while a Session runs in an Event of the mode; null otherwise.
+ * `closed` is why no turn is open now (a Draw is open, a drawn game awaits its Result, the Game count is reached, …), null while it is open; a
+ * screen must not depend on which code it is. While it is open, `trailing` are the Trailing Parties, ascending by team, and `picker` the one of
+ * them that picks: null when the Lucky Wheel decides, which is before the first Result and while every Party is level (`trailing` empty) and while
+ * several trail together (`trailing` holds them). While it is closed both are empty.
+ * `forRound` is the Round the game is for (pickTurn in shared/catchup.ts): it stays the same when a pick was vetoed and the Party picks again, and
+ * `vetoed` counts the Draws of that Round that were vetoed so far (0 for a Round that has not begun). `number` is the number that game will be
+ * shown with („Spiel 3“); it is exact while the turn is open.
+ * The games that can be picked are the wheel's slices (`EventView.wheel.slices`: the games left in the Game pool, which every Member reads in this
+ * mode), their cards the pool's (`EventView.pool`). No Player is named: a pick is its Party's (story 37).
+ * `own` is the viewer's own Party and why they cannot pick now (null when they may); null on the Stands and for a Host outside the teams.
+ */
+export interface PickView {
+  forRound: number
+  number: number
+  closed: PickTurn['closed']
+  trailing: number[]
+  picker: number | null
+  vetoed: number
+  own: { team: number, rejection: PickRejection | null } | null
+}
+/** What `POST /api/e/:slug/picks` returns (#665): the Round the pick went into, its Draw and the Party that picked. */
+export interface GamePicked { roundId: string, drawId: string, team: number }
 
 /** What `POST /api/e/:slug/rounds` returns: the Round that was opened (#228). */
 export interface RoundSet { roundId: string }

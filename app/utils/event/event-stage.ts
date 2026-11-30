@@ -1,4 +1,4 @@
-import { settleAt, spinCommitAt, stopReached, windowEnded } from '~~/shared/draw-timeline'
+import { settleAt, spinCommitAt, stopReached, stopsAtCommit, windowEnded } from '~~/shared/draw-timeline'
 import { tossCommitAt } from '~~/shared/coin'
 import { datePollOpen, type EventView, SESSIONS_MAX } from '~~/shared/event'
 import { msOf } from '~~/shared/instant'
@@ -33,6 +33,17 @@ export const RISE_DELAY_MS = 500
 
 /** The stage's column (#594): one place for the width, the side padding and the top padding that the block group and the „Ton aktivieren“ notice above it share, so the notice stays on the stage's edges (a fact of the device, no block: `EventStage.vue`). */
 export const STAGE_COLUMN_CLASS = 'mx-auto w-full max-w-[1100px] px-3.5 pt-4 md:px-6 md:pt-6'
+
+/**
+ * The room the stage keeps under its last block (an element of its own, #541): what covers the bottom of the page must never cover the last block.
+ * The Veto bar's on every width (F4); the catch-up action bar's on a phone only, where the hold of a Party that bans or picks sits in a bar above the
+ * tab bar, and above the Host's crown when there is one (24-aufholjagd § EventPage, `CatchupActionBar`); else the crown's or the tab bar's.
+ */
+export function stageRoomClass({ vetoBar, actionBar, host }: { vetoBar: boolean, actionBar: boolean, host: boolean }): string {
+  if (vetoBar) return 'h-[230px] md:h-[190px]'
+  if (actionBar) return host ? 'h-[230px] md:h-10' : 'h-[160px] md:h-10'
+  return host ? 'h-[92px] md:h-10' : 'h-7 md:h-10'
+}
 
 /**
  * The games still to start (#278): the Game count less the Results and the open Rounds, which each take one game. Never below 0:
@@ -110,8 +121,8 @@ const PIECES: StagePiece[] = [
     block: 'wheel',
     at: { running: 4 },
     present: view => Boolean(view.wheel) || Boolean(view.vetoes?.draw),
-    // The latest Draw's commit with a Veto window (#441): a spin's, or a set game's stop (a set game stops at its commit). A set game without a window has no `vetoes.draw` and lifts nothing. The Veto casts feed no moment (sealed, #355).
-    moment: ({ wheel, vetoes }) => latest(wheel?.spin ? spinCommitAt(wheel.spin) : null, vetoes?.draw?.kind === 'set' ? msOf(vetoes.draw.stopAt) : null),
+    // The latest Draw's commit with a Veto window (#441): a spin's, or the stop of a set or a picked game (both stop at their commit, `stopsAtCommit`). Such a game without a window has no `vetoes.draw` and lifts nothing. The Veto casts feed no moment (sealed, #355).
+    moment: ({ wheel, vetoes }) => latest(wheel?.spin ? spinCommitAt(wheel.spin) : null, vetoes?.draw && stopsAtCommit(vetoes.draw.kind) ? msOf(vetoes.draw.stopAt) : null),
     instants: view => [
       ...(view.wheel?.spin ? [msOf(view.wheel.spin.stopAt)] : []),
       ...(view.vetoes?.draw ? [settleAt(view.vetoes.draw).getTime()] : []),

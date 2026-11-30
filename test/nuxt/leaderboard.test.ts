@@ -3,6 +3,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Leaderboard from '~/components/standings/Leaderboard.vue'
+import { CATCHUP_PILL_TRANSITION } from '~/utils/rounds/catchup-motion'
 import type { StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
@@ -19,7 +20,7 @@ const three = named(['Wilde Gurken', 'Die Füchse', null])
 const end = (played: number, gameCount = 6): EndView => ({ played, gameCount, complete: played >= gameCount, tie: null, decided: false, finish: null, lastGame: null })
 const standing = (team: number, rank: number, points: number): StandingView => ({ team, rank, points })
 
-type Props = { standings?: StandingView[], end?: EndView, teams?: BoardTeam[], framed?: boolean, celebrate?: boolean, news?: StandingsNews | null, hold?: boolean, labelledBy?: string }
+type Props = { standings?: StandingView[], end?: EndView, teams?: BoardTeam[], framed?: boolean, celebrate?: boolean, news?: StandingsNews | null, hold?: boolean, labelledBy?: string, catchup?: Partial<Record<number, 'bans' | 'banned' | 'picks'>> }
 let page: VueWrapper | undefined
 
 async function mount(props: Props = {}) {
@@ -37,6 +38,46 @@ afterEach(() => {
 })
 
 describe('the Standings', () => {
+  // Loser's Advantage (#1063, decision 1, 24-aufholjagd § Leaderboard): a pill after the name while the Party's ban is open, „Hat gebannt“ while the other still bans.
+  describe('the catch-up pill', () => {
+    it('says „Bannt“ after the name of the Party that bans, and nothing on the others', async () => {
+      await mount({ catchup: { 3: 'bans' } })
+
+      const pills = page!.findAll('[data-catchup]')
+      expect(pills.map(pill => pill.text())).toEqual(['Bannt'])
+      expect(rows()[2]!.find('[data-catchup]').exists()).toBe(true)
+    })
+
+    it('says „Hat gebannt“ for a Party that is done while the other bans', async () => {
+      await mount({ catchup: { 1: 'banned', 3: 'bans' } })
+
+      expect(rows()[1]!.get('[data-catchup]').text()).toBe('Hat gebannt')
+      expect(rows()[2]!.get('[data-catchup]').text()).toBe('Bannt')
+    })
+
+    // Loser's Pick (#1064, 24-aufholjagd E3): the Party that picks.
+    it('says „Sucht aus“ after the name of the Party that picks', async () => {
+      await mount({ catchup: { 3: 'picks' } })
+
+      expect(page!.findAll('[data-catchup]').map(pill => pill.text())).toEqual(['Sucht aus'])
+      expect(rows()[2]!.get('[data-catchup]').text()).toBe('Sucht aus')
+    })
+
+    it('has no pill without a turn', async () => {
+      await mount()
+
+      expect(page!.findAll('[data-catchup]')).toHaveLength(0)
+    })
+
+    // 24-aufholjagd § 04-motion addition „Leaderboard pill“: in and out with its opacity and a scale from .9 (catchup-motion.test.ts pins the classes).
+    it('comes and goes with the pill’s transition', async () => {
+      await mount({ catchup: { 3: 'bans' } })
+
+      const transition = page!.findAllComponents({ name: 'Transition' }).find(found => found.find('[data-catchup]').exists())!
+      expect(transition.props()).toMatchObject(CATCHUP_PILL_TRANSITION)
+    })
+  })
+
   it('names the game it stands after, under a heading that names the table', async () => {
     await mount({ end: end(7, 10) })
 
@@ -426,7 +467,8 @@ describe('the Standings in motion (#276)', () => {
       await mount({ standings: BEFORE })
       await receives(newsOf())
 
-      const leave = page!.findAllComponents({ name: 'Transition' }).filter(transition => transition.props('leaveActiveClass'))
+      // The catch-up pill's own in and out is not the celebration's (24-aufholjagd § 04-motion addition).
+      const leave = page!.findAllComponents({ name: 'Transition' }).filter(transition => transition.props('leaveActiveClass') && transition.props('leaveActiveClass') !== CATCHUP_PILL_TRANSITION.leaveActiveClass)
       expect(leave.length).toBeGreaterThan(0)
       for (const transition of leave) {
         expect(String(transition.props('leaveActiveClass')).split(' ')).toEqual(expect.arrayContaining(['transition-opacity', 'dur-fast']))

@@ -7,6 +7,7 @@ import { ZONES } from '../../shared/board'
 import { PRICE_SOURCES, STORE_URL_MAX, SUITABILITIES } from '../../shared/game'
 import type { NotesDoc } from '../../shared/notes-doc'
 import { COIN_SIDES, DRAW_KINDS, DRAW_OUTCOMES, DRAW_SOURCES } from '../../shared/rounds'
+import { TURN_KINDS } from '../../shared/catchup'
 import { CEREMONY_GAGS } from '../../shared/ceremony'
 import { FORMATS, SELECTION_MODES, type PointsTable } from '../../shared/settings'
 
@@ -108,6 +109,9 @@ export const events = pgTable('events', {
   pointsTable: jsonb('points_table').$type<PointsTable>(),
   selectionMode: selectionMode('selection_mode'),
   hiddenWheel: boolean('hidden_wheel'),
+  // 0051 (#666): Loser's Advantage, an option of the Lucky Wheel. Null = off: every row from before 0.30, and what the previous deployment keeps writing (it does
+  // not know the column, ADR 0007); settingsFromRow reads it.
+  loserAdvantage: boolean('loser_advantage'),
   // Pool preview (#225): null only for Events not set up and rows the code before 0.6 wrote (storedPoolPreview reads it as on unless the wheel is hidden).
   poolPreview: boolean('pool_preview'),
   vetoAllowance: integer('veto_allowance'),
@@ -420,7 +424,7 @@ export const roundPlaces = pgTable('round_places', {
   check('round_places_place_check', sql`${table.place} >= 1`),
 ])
 
-// A Round's draws: a spin or a set; vetoed ones stay in their Round. `source` says where the game came from (a library game
+// A Round's draws: a spin, a set or a pick (Loser's Pick, #665: timed like a set, with its Party in `team`); vetoed ones stay in their Round. `source` says where the game came from (a library game
 // never returns to a pool). The instants: `committedAt` (the server drew or the Host set it), `spinStartAt` (a spin only: the
 // wheel starts a short lead after the commit), `stopAt` (the wheel's stop; for a set draw the commit itself; the clip starts
 // here) and `vetoEndsAt` (the end of the Veto window, null when no window opens; the Host's skip of the clip may move it earlier,
@@ -447,7 +451,12 @@ export const draws = pgTable('draws', {
   sliceLabels: text('slice_labels').array(),
   resultIndex: integer('result_index'),
   resultOffset: doublePrecision('result_offset'),
+  // 0051 (#666, for #665): the Party that picked the game, on a `pick` draw and on no other. A team number, never a Player (spec #1060 story 37).
+  team: integer('team'),
 }, table => [
+  // The kind is compared as text: migration 0051 adds the value `pick` and this check in one transaction, and Postgres refuses a new enum value there.
+  check('draws_pick_team_check', sql`(${table.kind}::text = 'pick') = (${table.team} IS NOT NULL)`),
+  check('draws_team_check', sql`${table.team} IS NULL OR ${table.team} >= 1`),
   check('draws_settled_check', sql`(${table.outcome} IS NULL) = (${table.settledAt} IS NULL)`),
   check('draws_instants_check', sql`${table.stopAt} >= ${table.committedAt} AND (${table.spinStartAt} IS NULL OR (${table.spinStartAt} >= ${table.committedAt} AND ${table.stopAt} >= ${table.spinStartAt})) AND (${table.vetoEndsAt} IS NULL OR ${table.vetoEndsAt} >= ${table.stopAt})`),
   // A spin has its slices and its result, a set has none of them; the result slice is the drawn game.
@@ -470,6 +479,49 @@ export const vetoes = pgTable('vetoes', {
 }, table => [
   primaryKey({ columns: [table.drawId, table.team] }),
   check('vetoes_team_check', sql`${table.team} >= 1`),
+])
+
+// A Party's ban or pass under Loser's Advantage (GLOSSARY: Ban, Loser's Advantage; 0051, #666): one row per Party and Round. `forRound` is the Round it was made
+// for, which does not exist yet: the Rounds the Event had begun, put-back ones too, plus one (`comingRound` in shared/catchup.ts), so never the first. `gameId` is
+// the banned game, null for a pass („Kein Ban“). A banned game is out of the Game pool for the whole Event (`readPool` leaves it out), also when Loser's Advantage
+// is switched off later; a ban cannot be withdrawn, so there is no update and no delete. No Player is stored: a ban names its Party only (spec #1060 story 37),
+// so a User's deletion finds nothing here. Two Parties may ban the same game for one Round (both rows stand). The game's row goes with its game, which only
+// leaves with its Host's library, and that takes the Event too.
+export const bans = pgTable('bans', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  team: integer('team').notNull(),
+  forRound: integer('for_round').notNull(),
+  gameId: uuid('game_id').references(() => games.id, { onDelete: 'cascade' }),
+  madeAt: timestamp('made_at', { withTimezone: true }).notNull(),
+}, table => [
+  check('bans_team_check', sql`${table.team} >= 1`),
+  check('bans_for_round_check', sql`${table.forRound} >= 2`),
+  // One ban or pass per Party and Round: the second Player of a Party is refused under the Event lock, and this is the backstop. It serves every read by Event.
+  uniqueIndex('bans_event_id_for_round_team_idx').on(table.eventId, table.forRound, table.team),
+  // The Game pool leaves out a banned game (readPool), and the feed names one (namedGames): both look a ban up by its game.
+  index('bans_game_id_idx').on(table.gameId),
+])
+
+// A catch-up turn the Activity feed has announced (0051, #666): one row per turn, so its entry („… dürfen bannen“) is written once per Party and Round however often
+// the turn closes and opens again. `kind` is one of TURN_KINDS: a Party's ban turn (#666), and for Loser's Pick (#665) a Party's pick turn and the wheel's turn while
+// several Parties trail together, which has no Party (`team` null). `forRound` counts as on `bans`. A turn is derived from the Standings and never stored: this table
+// only remembers what the feed has said.
+export const catchupTurns = pgTable('catchup_turns', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  forRound: integer('for_round').notNull(),
+  kind: text('kind', { enum: TURN_KINDS }).notNull(),
+  team: integer('team'),
+  openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
+}, table => [
+  // Raw because a CHECK takes no parameters, safe because the list is our own constant (as the Appearance's list).
+  check('catchup_turns_kind_check', sql`${table.kind} IN (${sql.raw(TURN_KINDS.map(kind => `'${kind}'`).join(', '))})`),
+  check('catchup_turns_team_check', sql`(${table.kind} = 'wheel') = (${table.team} IS NULL) AND (${table.team} IS NULL OR ${table.team} >= 1)`),
+  check('catchup_turns_for_round_check', sql`${table.forRound} >= 1`),
+  // Once per Party and Round, and the wheel's turn once per Round: two partial indexes, since a null team never clashes with another in a plain one.
+  uniqueIndex('catchup_turns_party_idx').on(table.eventId, table.forRound, table.kind, table.team).where(sql`${table.team} IS NOT NULL`),
+  uniqueIndex('catchup_turns_wheel_idx').on(table.eventId, table.forRound, table.kind).where(sql`${table.team} IS NULL`),
 ])
 
 // A Veto the Host granted a Party on top of the Veto allowance (GLOSSARY: Bonus Veto), at most 9 per Party over the Event

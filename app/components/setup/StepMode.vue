@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { Crown, FerrisWheel, Hand, Lock, Scale, Swords } from '@lucide/vue'
+import { Crown, FerrisWheel, Hand, Lock, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { vetoAllowanceOf, withVetoAllowance, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
-import { AVAILABLE_SELECTION_MODES, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheel, type SelectionMode } from '~~/shared/settings'
+import { AVAILABLE_SELECTION_MODES, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheelOptions, poolAlwaysShown, type SelectionMode } from '~~/shared/settings'
 
-// The Selection mode (#145). The Lucky Wheel (Glücksrad) and Host-Wahl are open; the other three are shown as „Bald
-// verfügbar“ on their cards, so the Host knows what is coming (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
+// The Selection mode (#145). The Lucky Wheel (Glücksrad), Host-Wahl and Loser's Pick are open; Pick & Ban is shown as „Bald
+// verfügbar“ on its card, so the Host knows what is coming (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
 // kept in the draft while Host-Wahl is chosen. Both modes have „Pool vorher zeigen“ (#225) and the Veto allowance (#1049), each
 // mode its own number (`vetoAllowanceOf`): the Lucky Wheel's follows the Team size until the Host sets it, Host-Wahl's starts at 0.
 // The step never blocks. In the settings editor (#147) `locks.reason` locks the mode (the Event
 // is running; Pseudo-Games, Pool vorher zeigen and the Veto allowance stay open), `locks.drawing` locks Pseudo-Games and the
 // Veto allowance while a game is being drawn (#231), and `locks.floors` keeps the Veto allowance from going below what a Party
 // has spent. The Handicap's switch and its numbers per team sit below the Veto allowance (HandicapField, #1050).
+// Loser's Pick (#1064, spec #1060 stories 22 to 24) is open too: it has the Lucky Wheel's Vetoes (`vetoAllowanceOf` asks `hasWheel`) but not its options,
+// and „Pool vorher zeigen“ is on and locked with its reason (`poolAlwaysShown`); a line says why „Pseudo-Games“ is not there.
+// Loser's Advantage (#1063, spec #1060 stories 4 and 5) is a switch of the Lucky Wheel right after „Pseudo-Games“; the two lock each other with the
+// reason (a ban needs the games the wheel shows), and neither turns the other off. `locks.drawing` locks it too (LOCKED_WHILE_DRAWN).
 const props = defineProps<{ locks?: StepLocks }>()
 const draft = defineModel<EventDraft>({ required: true })
 const blocker = defineModel<string | null>('blocker', { default: null })
@@ -25,24 +29,34 @@ const options = computed<{ value: SelectionMode, label: string, desc: string, ic
   { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: FerrisWheel },
   { value: 'pick_ban', label: t('setup.mode.pickBan.name'), desc: t('setup.mode.pickBan.desc'), icon: Swords },
   { value: 'losers_pick', label: t('setup.mode.loserPick.name'), desc: t('setup.mode.loserPick.desc'), icon: Hand },
-  { value: 'losers_advantage', label: t('setup.mode.loserAdv.name'), desc: t('setup.mode.loserAdv.desc'), icon: Scale },
 ] as const).map(option => ({ ...option, locked: !AVAILABLE_SELECTION_MODES.includes(option.value) })))
 
 function choose(value: SelectionMode) {
-  if (value === 'lucky_wheel' || value === 'admin_pick') draft.value = { ...draft.value, settings: { ...draft.value.settings, selectionMode: value } }
+  if (AVAILABLE_SELECTION_MODES.includes(value)) draft.value = { ...draft.value, settings: { ...draft.value.settings, selectionMode: value } }
 }
 
 const vetoMin = computed(() => Math.max(VETO_ALLOWANCE_MIN, props.locks?.floors?.vetoAllowance ?? VETO_ALLOWANCE_MIN))
 const vetoMinReason = computed(() => (vetoMin.value > VETO_ALLOWANCE_MIN ? t('setup.mode.vetoesFloor', { n: vetoMin.value }) : t('setup.mode.vetoesMin')))
 
-const wheel = computed(() => hasWheel(draft.value.settings.selectionMode))
+/** The Lucky Wheel's own options (Pseudo-Games, Loser's Advantage): Loser's Pick spins a wheel too, but without them (#665, #1064). */
+const wheel = computed(() => hasWheelOptions(draft.value.settings.selectionMode))
+/** Loser's Pick fixes „Pool vorher zeigen“ to on (#1064, spec #1060 story 23): the picking Party has to see what it picks. */
+const poolFixed = computed(() => poolAlwaysShown(draft.value.settings.selectionMode))
 const veto = computed(() => vetoAllowanceOf(draft.value))
 
 // „Pool vorher zeigen“ (#225) is always off under „Pseudo-Games“. Turning „Pseudo-Games“ on turns it off; turning it off
 // leaves it off until the Host turns it on, so nothing is revealed by surprise (also not a value kept from Host-Wahl).
 const hiddenWheel = computed(() => wheel.value && draft.value.hiddenWheel)
+const advantage = computed(() => wheel.value && draft.value.settings.loserAdvantage)
+const hideWheelHelp = computed(() => props.locks?.drawing ?? t(advantage.value ? 'setup.mode.hideWheelLocked' : 'setup.mode.hideWheelHelp'))
+const advantageHelp = computed(() => props.locks?.drawing ?? t(hiddenWheel.value ? 'setup.mode.loserAdvLocked' : 'setup.mode.loserAdvHelp'))
+
+function setAdvantage(on: boolean) {
+  draft.value = { ...draft.value, settings: { ...draft.value.settings, loserAdvantage: on } }
+}
+
 const poolPreview = computed({
-  get: () => draft.value.poolPreview && !hiddenWheel.value,
+  get: () => poolFixed.value || (draft.value.poolPreview && !hiddenWheel.value),
   set: (value) => {
     draft.value = { ...draft.value, poolPreview: value }
   },
@@ -76,16 +90,31 @@ function hideWheel(hidden: boolean) {
         v-if="wheel"
         :model-value="draft.hiddenWheel"
         :label="t('setup.mode.hideWheel')"
-        :help="locks?.drawing ?? t('setup.mode.hideWheelHelp')"
-        :disabled="locks?.drawing !== undefined"
+        :help="hideWheelHelp"
+        :disabled="locks?.drawing !== undefined || advantage"
         @update:model-value="hideWheel"
+      />
+      <ToggleSwitch
+        v-if="wheel"
+        :model-value="draft.settings.loserAdvantage"
+        :label="t('setup.mode.loserAdv')"
+        :help="advantageHelp"
+        :disabled="locks?.drawing !== undefined || hiddenWheel"
+        @update:model-value="setAdvantage"
       />
       <ToggleSwitch
         v-model="poolPreview"
         :label="t('setup.mode.poolPreview')"
-        :help="hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
-        :disabled="hiddenWheel"
+        :help="poolFixed ? t('setup.mode.poolPreviewFixed') : hiddenWheel ? t('setup.mode.poolPreviewHidden') : t('setup.mode.poolPreviewHelp')"
+        :disabled="hiddenWheel || poolFixed"
       />
+      <!-- Loser's Pick (#1064): no „Pseudo-Games“, and the line says why; the wheel that decides a tie spins over the open pool. -->
+      <p
+        v-if="poolFixed"
+        class="m-0 text-[13px] font-semibold text-pretty text-ink-2"
+      >
+        {{ t('setup.mode.loserPickNote') }}
+      </p>
       <!-- The one field while the Handicap is off; on, HandicapField shows a number per team instead (#1050). -->
       <div
         v-if="draft.settings.handicap === null"

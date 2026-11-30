@@ -42,6 +42,13 @@ const NAMED: Record<ActivityType, { params: unknown, people: string[], games: st
   member_removed: { params: { userId: 'u1' }, people: ['u1'], games: [], teams: [] },
   // 0.28 (#1051): changed Vetoes name their Party only when exactly one Party's number changed.
   vetoes_changed: { params: { handicap: true, parties: [{ team: 3, vetoes: 4 }] }, people: [], games: [], teams: [3] },
+  // 0.30 (#666, #665): a ban, a pass and a pick name their Party and never the Player who pressed; the wheel's turn names nobody.
+  ban_turn: { params: { team: 3 }, people: [], games: [], teams: [3] },
+  game_banned: { params: { team: 3, gameId: 'g1' }, people: [], games: ['g1'], teams: [3] },
+  ban_passed: { params: { team: 3 }, people: [], games: [], teams: [3] },
+  pick_turn: { params: { team: 3, number: 4 }, people: [], games: [], teams: [3] },
+  game_picked: { params: { roundId: 'r', drawId: 'd', gameId: 'g1', team: 3 }, people: [], games: ['g1'], teams: [3] },
+  wheel_decides: { params: { number: 4 }, people: [], games: [], teams: [] },
 }
 
 describe('ACTIVITY_NAMES', () => {
@@ -77,8 +84,8 @@ describe('the teams of an entry (#440)', () => {
     expect(activityTeams('game_set', { roundId: 'r', gameId: 'g1' })).toEqual([])
   })
 
-  it('lists exactly the seven kinds that store a Team name, and every one of them names teams in its sample', () => {
-    expect([...TEAM_NAMING_TYPES].sort()).toEqual(['bonus_veto_granted', 'event_finished', 'member_moved', 'result_entered', 'team_name_reset', 'vetoes_changed', 'vetoes_revealed'])
+  it('lists exactly the twelve kinds that store a Team name, and every one of them names teams in its sample', () => {
+    expect([...TEAM_NAMING_TYPES].sort()).toEqual(['ban_passed', 'ban_turn', 'bonus_veto_granted', 'event_finished', 'game_banned', 'game_picked', 'member_moved', 'pick_turn', 'result_entered', 'team_name_reset', 'vetoes_changed', 'vetoes_revealed'])
     expect(ACTIVITY_TYPES.filter(type => NAMED[type].teams.length > 0).sort()).toEqual([...TEAM_NAMING_TYPES].sort())
   })
 })

@@ -163,6 +163,7 @@
   --animate-clip-in: cp-clip-in var(--cp-dur-slow) var(--cp-ease-out) both;     /* the synced clip opens (04-motion § Clip overlay) */
   --animate-backdrop-in: cp-fade-in var(--cp-dur-slow) var(--cp-ease-out) both;  /* the Clip's backdrop fades in with the Clip (#587): opacity only, a full-viewport layer scaled to .96 would show a strip of page at its edge */
   --animate-veto-in: cp-veto-in var(--cp-dur-slow) var(--cp-ease-out) both;     /* the Veto bar rises from the bottom (04-motion § Veto window) */
+  --animate-bar-in: cp-veto-in var(--cp-dur-base) var(--cp-ease-out) both;      /* the catch-up action bar rises on a phone (24-aufholjagd § 04-motion addition); instant under reduced motion */
   --animate-sheet-in: cp-sheet-in var(--cp-dur-slow) var(--cp-ease-out) both;
   --animate-bounce-back: cp-bounce-back var(--cp-dur-slower) var(--cp-ease-spring) both;
   --animate-tick: cp-tick var(--cp-dur-base) var(--cp-ease-pop);
@@ -182,10 +183,10 @@
 /* every animate-* class has a calm twin under reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .animate-clip-in, .animate-backdrop-in, .animate-veto-in, .animate-sheet-in, .animate-bounce-back { animation: cp-fade-in var(--cp-dur-fast) linear both; }
-  .animate-tick, .animate-wiggle, .animate-live { animation: none; }
+  .animate-tick, .animate-wiggle, .animate-live, .animate-bar-in { animation: none; }
 }
 [data-motion=reduced] .animate-clip-in, [data-motion=reduced] .animate-backdrop-in, [data-motion=reduced] .animate-veto-in, [data-motion=reduced] .animate-sheet-in, [data-motion=reduced] .animate-bounce-back { animation: cp-fade-in var(--cp-dur-fast) linear both; }
-[data-motion=reduced] .animate-tick, [data-motion=reduced] .animate-wiggle, [data-motion=reduced] .animate-live { animation: none; }
+[data-motion=reduced] .animate-tick, [data-motion=reduced] .animate-wiggle, [data-motion=reduced] .animate-live, [data-motion=reduced] .animate-bar-in { animation: none; }
 
 /* The stage smoke (#675, note 19): each shape drifts up and to one side and swells a little, there and back (`alternate`). Transform and
    opacity only; StageSmoke.vue names them in its inline `animation`, the still frame under reduced motion is `animation: none`. */

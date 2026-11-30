@@ -40,6 +40,22 @@ afterEach(() => {
   page = undefined
 })
 
+// Loser's Pick (#1064, 24-aufholjagd § NextGamePicker C6, decision 9): while a Party picks, one line says what the Host's set ends.
+describe('the line about a pick the set ends', () => {
+  it('stands under the title while a Party picks', async () => {
+    page = await mountSuspended(NextGamePicker, { props: { open: true, pool: [halo], busy: false, interrupts: 'Wilde Gurken suchen gerade aus.' }, global: eventNotesContext({ notes: null }).global })
+    await flushPromises()
+
+    expect(dialog()!.textContent).toContain('Wilde Gurken suchen gerade aus.')
+  })
+
+  it('is not there otherwise', async () => {
+    await mount()
+
+    expect(dialog()!.querySelector('[data-interrupts]')).toBeNull()
+  })
+})
+
 describe('the Veto switch of the picker', () => {
   it('is off by default, named „Veto erlauben“ with the 60 seconds as its help', async () => {
     await mount({ vetoSwitch: true })
@@ -486,5 +502,30 @@ describe('the Notes button of a game in the picker (#436)', () => {
       expect(notesSheet.textContent).toContain('Settings: 3 Runden')
       expect(notesSheet.textContent).not.toContain('Bearbeiten')
     })
+  })
+})
+
+// A game a ban took out of the Event (#1063, decision 26, Loser's Advantage): the library lists it, but the picker offers no way to set it, as the server refuses it.
+describe('a banned game in the library list (#1063)', () => {
+  const kart = libraryGame(1, 'Kart')
+  const chess = libraryGame(2, 'Schach')
+
+  beforeEach(async () => {
+    signInAs({ ...kitty, canHost: true })
+    await clearNuxtData('games')
+    useState('game-library').value = null
+    libraryGames = [kart, chess]
+    libraryTags = []
+  })
+
+  it('has no select button and says „Gebannt“ instead, and the other games keep theirs', async () => {
+    const { global } = eventNotesContext({ notes: null })
+    page = await mountSuspended(NextGamePicker, { props: { open: true, pool: [halo], busy: false, banned: [kart.id] }, global })
+    await vi.waitFor(() => expect(dialog()!.querySelectorAll('ul[aria-label="Bibliothek"] li')).toHaveLength(2))
+
+    expect(dialog()!.querySelector('button[aria-label="Kart auswählen"]')).toBeNull()
+    expect(dialog()!.querySelector('button[aria-label="Schach auswählen"]')).not.toBeNull()
+    const card = [...dialog()!.querySelectorAll('ul[aria-label="Bibliothek"] li')].find(item => item.textContent!.includes('Kart'))!
+    expect(card.textContent).toContain('Gebannt')
   })
 })
