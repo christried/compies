@@ -131,7 +131,7 @@ The view of an Event's teams and its Stands, where Members take their place; Pla
 _Avoid_: Lobby, board view, waiting room
 
 **Team choice**:
-The time in which Players may join and leave teams themselves, or in free-for-all take and give up a Seat: from when the Event has its settings and a Session has a Date until the first Session starts.
+The time in which Players may join and leave teams themselves, or in free-for-all take and give up a Seat: from when the Event has its settings and a Session has a Date until the first Session starts (UI: Slotwahl in free-for-all).
 _Avoid_: Team selection, draft, lock-in
 
 **Team colour**:
