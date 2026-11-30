@@ -10,7 +10,7 @@ import { teamsText } from '~/utils/setup/settings-summary'
 import { countSeats, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
-import type { EventSettings } from '~~/shared/settings'
+import { isFfa, type EventSettings } from '~~/shared/settings'
 
 // The Game board (#160, GLOSSARY: Game board, 02-components § GameBoard, 11-event-seite § GameBoard): the teams and the
 // Stands (one zone, #437), and where everybody sits. A Player moves themselves, the Host anyone: by dragging (pointer events,
@@ -55,7 +55,7 @@ const started = computed(() => startedIn(props.pageKind))
 const phase = computed<'setup' | 'poll' | 'open' | 'running'>(() => (props.settings === null ? 'setup' : started.value ? 'running' : props.teamChoiceOpen ? 'open' : 'poll'))
 
 /** Free-for-all (#1056): Parties of one Player, each on its Seat. */
-const ffa = computed(() => props.settings?.format === 'ffa')
+const ffa = computed(() => isFfa(props.settings))
 /** The screen the refusals are worded for: free-for-all has its own words for Seats (api-error.ts). */
 const screen = computed(() => formatScreen(props.settings))
 const colourOf = (position: number) => colourName(position, t)

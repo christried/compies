@@ -1,6 +1,6 @@
 import type { ArchiveWinner } from '~~/shared/archive'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
-import type { Format } from '~~/shared/settings'
+import { isFfa, type Format } from '~~/shared/settings'
 import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
 import { colourName, seatNameAt, teamName, teamNameAt } from './board'
@@ -31,8 +31,8 @@ export type PartyFace
 
 /** The face of the Party at `position`. */
 export function partyFace(position: number, parties: Parties, t: Translate): PartyFace {
-  if (parties.format !== 'ffa') return { kind: 'team', position, name: teamNameAt(parties.teams, position, t) }
-  // The name is `seatNameAt`'s, the one rule for a free-for-all Party's name (the setup's Handicap list asks it too).
+  if (!isFfa(parties)) return { kind: 'team', position, name: teamNameAt(parties.teams, position, t) }
+  // The name is `seatNameAt`'s, the one rule for a free-for-all Party's name.
   const name = seatNameAt(parties.members, position, t)
   const player = parties.members.find(member => member.zone === 'team' && member.team === position)
   if (!player) return { kind: 'free', position, name }

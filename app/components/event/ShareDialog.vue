@@ -2,6 +2,7 @@
 import { Download, Share2 } from '@lucide/vue'
 import { shareFileName, shareImageCopy } from '~/utils/event/share-image'
 import type { EventView } from '~~/shared/event'
+import { isFfa } from '~~/shared/settings'
 import { shareImageModel, sharePlayers, type ShareFormat } from '~~/shared/share-image'
 
 // „Bild teilen“ (#313, spec #308, 02-components § ShareDialog): the Share image of a finished Event as the sheet's preview, in the format the
@@ -30,7 +31,7 @@ const fileName = computed(() => shareFileName(props.view.event.slug, format.valu
 // In free-for-all the model names each Party by its Player, as the server's source does (#1058).
 const source = computed(() => {
   const settings = props.view.settings
-  return settings?.format === 'ffa' ? { ...props.view, players: sharePlayers(props.view.members, settings.teamCount) } : props.view
+  return isFfa(settings) ? { ...props.view, players: sharePlayers(props.view.members, settings.teamCount) } : props.view
 })
 const alt = computed(() => shareImageModel(source.value, format.value, shareImageCopy(t))?.alt ?? '')
 /** The preview keeps the picture's shape before it loads, so nothing jumps. */

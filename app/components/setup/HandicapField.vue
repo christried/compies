@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { seatNameAt, teamNameAt } from '~/utils/board/board'
+import { partyFace, type Parties } from '~/utils/board/party-face'
 import { withHandicap, withTeamVetoes, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
-import { VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN } from '~~/shared/settings'
+import { isFfa, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN } from '~~/shared/settings'
 
 // The Handicap (#1050, spec #1048 stories 16 to 21, GLOSSARY: Handicap): the switch beside „Vetos pro Partei“ in the Selection mode step,
 // for every Selection mode that knows Vetoes. On, it shows one number per team, each beside its Team chip: the colour's name in the setup,
@@ -16,13 +16,15 @@ const draft = defineModel<EventDraft>({ required: true })
 const { t } = useI18n()
 
 const on = computed(() => draft.value.settings.handicap !== null)
-const ffa = computed(() => draft.value.settings.format === 'ffa')
-// The Players of the saved Event keep their Seats through the save only when it stays free-for-all.
-const seated = computed(() => (props.locks?.format === 'ffa' ? props.locks.members ?? [] : []))
-
-function partyName(position: number): string {
-  return ffa.value ? seatNameAt(seated.value, position, t) : teamNameAt(props.locks?.teams ?? [], position, t)
-}
+const ffa = computed(() => isFfa(draft.value.settings))
+// The Party face of the draft's Format (`partyFace`; the settings page has no `provideParties`): the saved Event's teams and Members, whose
+// Players keep their Seats through the save only when it stays free-for-all. Nobody's own Party is marked here.
+const parties = computed((): Parties => ({
+  format: draft.value.settings.format,
+  teams: props.locks?.teams ?? [],
+  members: isFfa(props.locks) ? props.locks.members ?? [] : [],
+  viewerId: null,
+}))
 
 function toggle(value: boolean) {
   draft.value = withHandicap(draft.value, value, props.locks?.floors?.vetoAllowance ?? 0)
@@ -30,7 +32,7 @@ function toggle(value: boolean) {
 
 const rows = computed(() => (draft.value.settings.handicap ?? []).map((allowance, index) => {
   const position = index + 1
-  const name = partyName(position)
+  const name = partyFace(position, parties.value, t).name
   // floorsAt gives each saved team's floor ready (the Vetoes it has cast, never below 0); a team the Format step just added has none.
   const floor = props.locks?.floors?.handicap[index] ?? VETO_ALLOWANCE_MIN
   return {

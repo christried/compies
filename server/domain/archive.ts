@@ -4,7 +4,7 @@ import { ceremonyRunning } from '../../shared/ceremony'
 import { leadersOf, standingsAndEnd } from '../../shared/finish'
 import type { Instant } from '../../shared/instant'
 import type { ResultPlace } from '../../shared/results'
-import { settingsFromRow, type Format } from '../../shared/settings'
+import { isFfa, settingsFromRow, type Format } from '../../shared/settings'
 import { ceremonyShownOf, ceremonyViewOf, type CeremonyRow } from './ceremony'
 
 // Archive rules (#882, #883, spec #683). Pure functions: the read loads the rows and passes them in, and the clock with them (ADR 0013).
@@ -96,7 +96,7 @@ export function archiveResult({ row, groups, members, people = [], stored, now }
   if (!resultOpen({ shown, endsAt: ceremonyViewOf(row, leaders.length)?.endsAt ?? null, now })) return null
   if (settings === null || groups.length === 0) return { winners: [], rank: null }
   const names = composeTeamNames({ members, teamCount: settings.teamCount, stored })
-  const players = settings.format === 'ffa' ? seatedPlayers(people, settings.teamCount) : null
+  const players = isFfa(settings) ? seatedPlayers(people, settings.teamCount) : null
   return {
     winners: leaders.map((position) => {
       const winner = { position, name: names.find(team => team.position === position)?.name ?? null }

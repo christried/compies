@@ -1,4 +1,5 @@
 import { readPerson } from '../../shared/auth'
+import { isFfa } from '../../shared/settings'
 import { sharePlayers, type ShareImageSource } from '../../shared/share-image'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
@@ -16,7 +17,7 @@ import { resultsSection } from './stage-read'
 export async function shareImageSource(db: Db, eventRow: EventRow, viewer: Viewer, now: Date): Promise<ShareImageSource> {
   const [state, polls] = await Promise.all([readEventState(db, eventRow, now, ['sessions', 'members', 'teams', 'rounds']), readPollRows(db, eventRow)])
   const { results, standings } = await resultsSection({ state, viewer, now })
-  const players = state.settings?.format === 'ffa'
+  const players = isFfa(state.settings)
     ? sharePlayers(state.members.map(member => ({ zone: member.zone, team: member.team, ...readPerson(member) })), state.settings.teamCount)
     : undefined
   return {

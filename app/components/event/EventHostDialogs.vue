@@ -104,8 +104,10 @@ const editableSlots = computed(() => props.view.slots.map(slot => ({
 const startOpen = ref(false)
 const starting = ref(false)
 const firstStart = computed(() => !hasStarted(props.view.sessions))
+// The Parties below the page (`useParties`): the Format's texts (free-for-all: the start locks Slots, not teams) and the early Finish's Leading Party.
+const parties = useParties(() => props.view.teams)
+const ffa = parties.ffa
 /** Free-for-all (#1056): the start locks Slots, not teams, and a refused start or set game speaks of Slots. */
-const ffa = computed(() => props.view.settings?.format === 'ffa')
 
 const startLabel = computed(() => {
   const number = props.view.start?.number ?? null
@@ -172,7 +174,6 @@ function deleteEvent() {
 // The early Finish (#953): the sheet names the sole Leading Party and the games not played, and its hold sends the regular finish with the
 // Parties on Place 1 the page shows (review 0.8 S2), so a Correction meanwhile is refused. It closes once the server took it; the page then reads finished.
 const finishEarlyOpen = ref(false)
-const parties = useParties(() => props.view.teams)
 const finishEarlyFacts = computed(() => {
   const [leader] = leadersOf(props.view.standings ?? [])
   const { end } = props.view

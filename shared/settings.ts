@@ -116,7 +116,7 @@ export function eventHasWheel(settings: Pick<EventSettings, 'selectionMode'> | n
  * Whether an Event's settings are free-for-all (#663, ADR 0021): every Player is their own Party. The one spelling of the check on settings (an Event
  * read's, a draft's, an Archive entry's, the state's); without settings an Event is Teams. Below the Event page a component asks `useParties().ffa`.
  */
-export function isFfa<S extends { format?: Format }>(settings: S | null | undefined): settings is S & { format: 'ffa' } {
+export function isFfa<S extends { format?: Format | null }>(settings: S | null | undefined): settings is S & { format: 'ffa' } {
   return settings?.format === 'ffa'
 }
 

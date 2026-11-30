@@ -2,8 +2,9 @@ import { and, desc, eq, inArray, lte, notInArray, or, sql } from 'drizzle-orm'
 import { activity, draws, eventMembers, events, games, rounds, users } from '../db/schema'
 import { readPerson } from '../../shared/auth'
 import { INSTANT_ACTIVITY_TYPES, activityGames, activityPeople, type ActivityEntry, type ActivityPage, type ActivityParams, type ActivityType, type InstantActivityType, type PartyPlayers, type TeamNames, type TeamNamingType } from '../../shared/activity'
-import { composeTeamName } from '../../shared/board'
+import { composeTeamName, seatedPlayers } from '../../shared/board'
 import type { RoomMessage } from '../../shared/realtime'
+import { isFfa } from '../../shared/settings'
 import type { Db } from './db'
 import { stoppedDraws } from './draw-timeline'
 import { apiError } from './errors'
@@ -63,15 +64,17 @@ export async function feedParties(db: Db, eventId: string, positions: readonly n
   const distinct = [...new Set(positions)]
   if (distinct.length === 0) return { teamNames: {} }
   const rows = await db
-    .select({ format: events.format, userId: eventMembers.userId, team: eventMembers.team, teamWord: eventMembers.teamWord, teamJoinedAt: eventMembers.teamJoinedAt })
+    .select({ format: events.format, userId: eventMembers.userId, zone: eventMembers.zone, team: eventMembers.team, teamWord: eventMembers.teamWord, teamJoinedAt: eventMembers.teamJoinedAt })
     .from(events)
     .leftJoin(eventMembers, and(eq(eventMembers.eventId, events.id), inArray(eventMembers.team, distinct)))
     .where(eq(events.id, eventId))
   // An Event without a seated Member at these positions is one row with the Member's columns null.
-  const members = rows.flatMap(row => (row.userId === null ? [] : [{ userId: row.userId, team: row.team, teamWord: row.teamWord, teamJoinedAt: row.teamJoinedAt }]))
+  const members = rows.flatMap(row => (row.userId === null || row.zone === null ? [] : [{ userId: row.userId, zone: row.zone, team: row.team, teamWord: row.teamWord, teamJoinedAt: row.teamJoinedAt }]))
   const teamNames = Object.fromEntries(distinct.map(position => [String(position), composeTeamName(members, position)]))
-  if (rows[0]?.format !== 'ffa') return { teamNames }
-  return { teamNames, partyPlayers: Object.fromEntries(distinct.map(position => [String(position), members.find(member => member.team === position)?.userId ?? null])) }
+  if (!isFfa(rows[0])) return { teamNames }
+  // The Player on each Seat is `seatedPlayers`' rule, as for the Archive and the Share image; the positions are the Event's, so the highest bounds them.
+  const seated = new Map(seatedPlayers(members, Math.max(...distinct)).map(({ position, member }) => [position, member.userId]))
+  return { teamNames, partyPlayers: Object.fromEntries(distinct.map(position => [String(position), seated.get(position) ?? null])) }
 }
 
 /**
