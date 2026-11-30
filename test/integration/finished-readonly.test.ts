@@ -3,7 +3,7 @@ import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { activity, bans, catchupTurns, countdowns, eventGameNotes, events, messages, rounds, sessions } from '../../server/db/schema'
+import { activity, bans, catchupTurns, countdowns, eventGameNotes, eventPoolGames, events, messages, pickbanTurns, rounds, sessions } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import { notesFromLines } from '../../shared/notes-doc'
@@ -123,6 +123,12 @@ describe('a finished Event is read-only', () => {
       { file: 'bans/index.post.ts', name: 'ban a game', as: 'player', method: 'POST', path: `/api/e/${slug}/bans`, body: { gameId: kart } },
       { file: 'bans/pass.post.ts', name: 'pass the ban', as: 'player', method: 'POST', path: `/api/e/${slug}/bans/pass` },
       { file: 'picks/index.post.ts', name: 'pick a game', as: 'player', method: 'POST', path: `/api/e/${slug}/picks`, body: { gameId: kart } },
+      // The turns of Pick & Ban (#1068): the turn's id is made up, the refusal comes before any rule reads it.
+      { file: 'turns/index.post.ts', name: 'start a turn', as: 'host', method: 'POST', path: `/api/e/${slug}/turns`, body: { kind: 'pick' } },
+      { file: 'turns/[id].delete.ts', name: 'cancel a turn', as: 'host', method: 'DELETE', path: `/api/e/${slug}/turns/${round}` },
+      { file: 'turns/[id]/choice.post.ts', name: 'choose in a turn', as: 'player', method: 'POST', path: `/api/e/${slug}/turns/${round}/choice`, body: { gameId: kart } },
+      // „Herausnehmen“ (#1070): the game sits in the pool of this wheel Event, so only the Event's refusal can answer wrong_phase.
+      { file: 'waiting-picks/[gameId].delete.ts', name: 'take out a waiting pick', as: 'host', method: 'DELETE', path: `/api/e/${slug}/waiting-picks/${kart}` },
       { file: 'clip/skip.post.ts', name: 'skip the clip', as: 'host', method: 'POST', path: `/api/e/${slug}/clip/skip` },
       { file: 'coin.post.ts', name: 'toss the coin', as: 'host', method: 'POST', path: `/api/e/${slug}/coin` },
       { file: 'countdown/index.put.ts', name: 'set the Countdown', as: 'host', method: 'PUT', path: `/api/e/${slug}/countdown`, body: { seconds: 60 } },
@@ -142,18 +148,20 @@ describe('a finished Event is read-only', () => {
   const STILL_TAKEN = new Set(['rotate.post.ts', 'ceremony.post.ts', 'messages/[id].delete.ts', 'uncover.post.ts'])
   const WRITES_NOTHING = new Set(['room.post.ts'])
 
-  /** What a refused write must leave as it was: the Event row, its Sessions, its open and drawn Rounds, its Countdown and the feed. */
+  /** What a refused write must leave as it was: the Event row, its Sessions, its open and drawn Rounds, its Game pool, its Countdown and the feed. */
   async function stateOf(eventId: string) {
     return {
       event: await testDb.db.select().from(events).where(eq(events.id, eventId)),
       sessions: await testDb.db.select().from(sessions).where(eq(sessions.eventId, eventId)),
       rounds: await testDb.db.select().from(rounds).where(eq(rounds.eventId, eventId)),
+      pool: await testDb.db.select().from(eventPoolGames).where(eq(eventPoolGames.eventId, eventId)),
       countdowns: await testDb.db.select().from(countdowns).where(eq(countdowns.eventId, eventId)),
       activity: await testDb.db.select().from(activity).where(eq(activity.eventId, eventId)),
       eventGameNotes: await testDb.db.select().from(eventGameNotes).where(eq(eventGameNotes.eventId, eventId)),
       messages: await testDb.db.select().from(messages).where(eq(messages.eventId, eventId)),
       bans: await testDb.db.select().from(bans).where(eq(bans.eventId, eventId)),
       catchupTurns: await testDb.db.select().from(catchupTurns).where(eq(catchupTurns.eventId, eventId)),
+      pickbanTurns: await testDb.db.select().from(pickbanTurns).where(eq(pickbanTurns.eventId, eventId)),
     }
   }
 

@@ -1,11 +1,11 @@
 import { asc, desc, eq } from 'drizzle-orm'
-import { bans, bonusVetoes, coinTosses, draws, eventMembers, eventTeams, games, roundPlaces, rounds, users, vetoes } from '../db/schema'
+import { bans, bonusVetoes, coinTosses, draws, eventMembers, eventTeams, games, pickbanChoices, pickbanTurns, roundPlaces, rounds, users, vetoes } from '../db/schema'
 import { numberedSessions } from '../domain/session'
 import { countSeats, composeTeamNames, moveRejection, placeOf, teamChoiceOpen, type MoveRejection, type Place, type Zone } from '../../shared/board'
 import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type BanRejection, type BanTurn, type HostSpinRejection, type PickRejection, type PickTurn, type RoundInput } from '../../shared/catchup'
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
-import { finishRejection, lastGameRejection, standingsAndEnd, trailingTeams, type FinishRejection, type FinishRequest, type LastGameRejection } from '../../shared/finish'
+import { finishRejection, lastGameRejection, standingsAndEnd, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
 import {
   bonusVetoCounts,
   bonusVetoRejection,
@@ -22,15 +22,17 @@ import {
   type VetoRejection,
 } from '../../shared/rounds'
 import { beforeFinish } from '../../shared/phase'
+import { choiceRejection, lastGameSpinRejection, openGames, freePlaces, runningTurn, seatedParties, takeOutRejection, tieGamePending, turnStartRejection, waitingPicks, type ChoiceRejection, type PickBanKind, type TakeOutRejection, type TurnStartRejection, type WaitingPick } from '../../shared/pick-ban'
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
-import { partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
+import { eventKnowsVetoes, isPickBan, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
+import type { LastGameRefusal } from '../../shared/stage'
 import type { CoinRow } from './coin'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
 import { unbannedPoolGames } from './library'
 import type { DrawRow, RoundRow } from './rounds'
-import { eventSessions, type SessionRow } from './sessions'
+import { eventSessions, type SessionRow } from './session-rows'
 import type { VetoRow } from './vetoes'
 
 // The Event state (#416): the facts every rule of an Event runs on, read in parts, and each rule's reason for a User at
@@ -45,7 +47,7 @@ import type { VetoRow } from './vetoes'
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void ? I : never
 
-export type StatePart = 'sessions' | 'members' | 'teams' | 'rounds' | 'vetoes' | 'bonus' | 'pool' | 'toss' | 'bans'
+export type StatePart = 'sessions' | 'members' | 'teams' | 'rounds' | 'vetoes' | 'bonus' | 'pool' | 'toss' | 'bans' | 'turns'
 
 /** A Member of the Event with their profile, in the order they joined. */
 export interface MemberRow { id: string, name: string, displayName: string | null, image: string | null, profileImageKey: string | null, deletedAt: Date | null, zone: Zone, team: number | null, teamWord: string | null, teamJoinedAt: Date | null }
@@ -53,6 +55,10 @@ export type GameRow = typeof games.$inferSelect
 type PlaceRow = typeof roundPlaces.$inferSelect
 /** A Party's ban or pass (#666): the Party, the Round it was made for and the banned game, null for a pass. */
 export type BanRow = typeof bans.$inferSelect
+/** A turn of Pick & Ban (#1068): a Ban turn or a Pick turn, running or ended. */
+export type TurnRow = typeof pickbanTurns.$inferSelect
+/** A Party's choice in a turn of Pick & Ban (#1068). `userId` is who chose, the writer's truth: no read sends it, and it is null once the turn is revealed. */
+export type ChoiceRow = typeof pickbanChoices.$inferSelect
 /** A Round with a Result (#274): its game and its Places by place, then team. */
 export interface ResultEntry { round: RoundRow, game: GameRow | null, places: { team: number, place: number, score: string | null }[] }
 
@@ -84,6 +90,8 @@ interface PartFacts {
   toss: { toss: CoinRow | null }
   /** Every ban and pass of the Event (#666), in the order they were made. */
   bans: { bans: BanRow[] }
+  /** Every turn of Pick & Ban in the Event (#1068), in start order, and every choice made in them, by turn and Party. A cancelled or discarded turn has no choices left. */
+  turns: { turns: TurnRow[], choices: ChoiceRow[] }
 }
 
 /** What every state holds, whatever parts it has read: the locked or loaded Event row, its settings (null when not set up) and the request's clock. */
@@ -101,11 +109,12 @@ interface PartRows {
   pool: string[]
   toss: CoinRow | null
   bans: BanRow[]
+  turns: { turn: TurnRow, choice: ChoiceRow | null }[]
 }
 export type StateRows<P extends StatePart> = { [K in P]: PartRows[K] }
 
 /** The key a part leaves in the state, to tell which parts a state has. */
-const PART_KEY = { sessions: 'sessions', members: 'members', teams: 'teams', rounds: 'rounds', vetoes: 'vetoes', bonus: 'bonusTeams', pool: 'pool', toss: 'toss', bans: 'bans' } as const satisfies Record<StatePart, string>
+const PART_KEY = { sessions: 'sessions', members: 'members', teams: 'teams', rounds: 'rounds', vetoes: 'vetoes', bonus: 'bonusTeams', pool: 'pool', toss: 'toss', bans: 'bans', turns: 'turns' } as const satisfies Record<StatePart, string>
 
 /** Whether the state has read these parts (a type guard: the state keeps what it had and gains what they hold). */
 export function hasParts<S extends BaseState, P extends StatePart>(state: S, parts: readonly P[]): state is S & EventState<P> {
@@ -157,6 +166,11 @@ function factsOf(settings: EventSettings | null, rows: Partial<PartRows>): Parti
   if (rows.pool) facts.pool = rows.pool
   if (rows.toss !== undefined) facts.toss = rows.toss
   if (rows.bans) facts.bans = rows.bans
+  if (rows.turns) {
+    // The joined statement repeats a turn once per choice: each turn once, in the statement's order.
+    facts.turns = [...new Map(rows.turns.map(row => [row.turn.id, row.turn])).values()]
+    facts.choices = rows.turns.flatMap(row => (row.choice ? [row.choice] : []))
+  }
   return facts
 }
 
@@ -189,6 +203,7 @@ async function readRows<P extends StatePart>(db: Db, eventRow: EventRow, parts: 
   if (wanted.has('pool')) reads.pool = run(readPool(db, eventRow))
   if (wanted.has('toss')) reads.toss = (reads.sessions ?? Promise.resolve(known!)).then(sessions => readToss(db, sessions))
   if (wanted.has('bans')) reads.bans = run(db.select().from(bans).where(eq(bans.eventId, eventRow.id)).orderBy(asc(bans.madeAt), asc(bans.forRound), asc(bans.team)))
+  if (wanted.has('turns')) reads.turns = run(readTurns(db, eventRow.id))
   const found: Partial<PartRows> = {}
   await Promise.all([
     reads.sessions?.then((rows) => { found.sessions = rows }),
@@ -200,6 +215,7 @@ async function readRows<P extends StatePart>(db: Db, eventRow: EventRow, parts: 
     reads.pool?.then((rows) => { found.pool = rows }),
     reads.toss?.then((row) => { found.toss = row }),
     reads.bans?.then((rows) => { found.bans = rows }),
+    reads.turns?.then((rows) => { found.turns = rows }),
   ])
   return found
 }
@@ -219,6 +235,27 @@ export async function withParts<S extends BaseState, P extends StatePart>(db: Db
   const missing = parts.filter(part => !(PART_KEY[part] in state))
   const rows = await readRows(db, state.eventRow, missing, hasParts(state, ['sessions']) ? state.sessions : undefined)
   return { ...state, ...factsOf(state.settings, rows) } as unknown as S & EventState<P>
+}
+
+/**
+ * The state of a change that wrote its own Event row (#1070: „Letztes Spiel“ raises the Game count, then spins on the raised one): the settings are
+ * read from the new row and the Standings counted again under them, so no rule sees the row from before; nothing is read again.
+ */
+export function withEventRow<S extends BaseState>(state: S, eventRow: EventRow): S {
+  const settings = settingsFromRow(eventRow)
+  const results = (state as Partial<EventState<'rounds'>>).results
+  const standing = results === undefined ? {} : { standing: settings === null ? null : standingsAndEnd(results.map(entry => entry.places), settings) }
+  return { ...state, eventRow, settings, ...standing }
+}
+
+/** One statement for the turns of Pick & Ban and their choices (#1068): a choice is never seen without its turn. A turn without a choice is one row. */
+function readTurns(db: Db, eventId: string): Promise<PartRows['turns']> {
+  return db
+    .select({ turn: pickbanTurns, choice: pickbanChoices })
+    .from(pickbanTurns)
+    .leftJoin(pickbanChoices, eq(pickbanChoices.turnId, pickbanTurns.id))
+    .where(eq(pickbanTurns.eventId, eventId))
+    .orderBy(asc(pickbanTurns.startedAt), asc(pickbanTurns.id), asc(pickbanChoices.team))
 }
 
 /** The Members of the Event with their profile, in the order they joined. */
@@ -341,9 +378,72 @@ export function moveReason(state: EventState<'sessions' | 'members'>, { actorId,
   return moveRejection({ actorId, actorIsHost: state.eventRow.hostId === actorId, userId, from, to, settings, teamChoiceOpen: open, started, seats: seatsOf(state) })
 }
 
-/** Why the Host cannot set the next game now, or null (shared/rounds.ts setRejection). Parts: sessions, members, rounds. */
-export function setReason(state: EventState<'sessions' | 'members' | 'rounds'>, isHost: boolean): SetRejection | null {
-  return setRejection({ isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws })
+/**
+ * Why the Host cannot set the next game now, or null (shared/rounds.ts setRejection). While a turn of Pick & Ban runs, no game is set (#1068): the
+ * state of such an Event has its turns here, and one that lacks them is a caller's mistake, not a turn that does not run. Parts: sessions, members,
+ * rounds, and under Pick & Ban turns.
+ */
+export function setReason(state: EventState<'sessions' | 'members' | 'rounds'> & Partial<EventState<'turns'>>, isHost: boolean): SetRejection | null {
+  if (isPickBan(state.settings) && state.turns === undefined) throw new Error('The Event state lacks the turns: a Pick & Ban Event reads them for the set rule (#1068)')
+  return setRejection({ isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, turnRunning: runningTurn(state.turns ?? []) !== undefined })
+}
+
+/** The parts the set rule runs on for this Event: the turns too under Pick & Ban, where a running turn refuses a set (#1068). */
+export function setPartsOf(eventRow: Pick<EventRow, 'selectionMode'>): ('sessions' | 'members' | 'rounds' | 'pool' | 'turns')[] {
+  return isPickBan(eventRow) ? ['sessions', 'members', 'rounds', 'pool', 'turns'] : ['sessions', 'members', 'rounds', 'pool']
+}
+
+/** The facts of Pick & Ban now (shared/pick-ban.ts): the running turn, the waiting picks, the open games, the free places and what they are counted from. */
+export interface PickBanFacts {
+  running: TurnRow | undefined
+  /** The Parties that have chosen in the running turn: the writer's truth, which no read sends (CODING_STANDARDS § Secrecy). */
+  chosen: number[]
+  waiting: WaitingPick[]
+  open: string[]
+  places: number
+  /** The Rounds started (a put-back one does not count). */
+  started: number
+  /** The Parties with a Player now, ascending. */
+  seated: number[]
+  /** Whether the game that decides a Tie is still to be played (`tieGamePending`). */
+  tieGame: boolean
+}
+
+/**
+ * The facts every rule of Pick & Ban asks (#1068, spec #1066 § Turns), from one place: the page's read and the routes cannot count the open games or
+ * the places differently. The pool has no banned game (`readPool`), so the open games need no rule for a ban. A pick whose game left the pool is
+ * marked on its row (`endWaitingPicks` in pick-ban.ts) and waits no more. Parts: members, rounds, pool, turns.
+ */
+export function pickBanOf(state: EventState<'members' | 'rounds' | 'pool' | 'turns'>): PickBanFacts {
+  const rounds = roundRowsOf(state)
+  const waiting = waitingPicks({ turns: state.turns, choices: state.choices, pool: state.pool, draws: state.draws, rounds })
+  const running = runningTurn(state.turns)
+  const started = roundsStarted(rounds)
+  return {
+    running,
+    chosen: running ? state.choices.filter(choice => choice.turnId === running.id).map(choice => choice.team) : [],
+    waiting,
+    open: openGames({ pool: state.pool, draws: state.draws, rounds, waiting }),
+    places: freePlaces({ gameCount: state.settings?.gameCount ?? 0, roundsStarted: started, waiting: waiting.length }),
+    started,
+    seated: seatedParties(seatsOf(state)),
+    tieGame: tieGamePending(state.eventRow.lastGameAt, rounds),
+  }
+}
+
+/** Why the Host cannot start a turn of this kind now, or null (shared/pick-ban.ts turnStartRejection): the rule the route enforces and the Event read shows. Parts: sessions, members, rounds, pool, turns. */
+export function turnStartReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool' | 'turns'>, isHost: boolean, kind: PickBanKind, facts: PickBanFacts = pickBanOf(state)): TurnStartRejection | null {
+  return turnStartRejection({ kind, isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), running: facts.running !== undefined, tieGame: facts.tieGame, open: facts.open.length, places: facts.places })
+}
+
+/** Why the Host cannot take `gameId` out of the Event now, or null (shared/pick-ban.ts takeOutRejection, #1070). Parts: members, rounds, pool, turns. */
+export function takeOutReason(state: EventState<'members' | 'rounds' | 'pool' | 'turns'>, isHost: boolean, gameId: string, facts: PickBanFacts = pickBanOf(state)): TakeOutRejection | null {
+  return takeOutRejection({ isHost, settings: state.settings, running: facts.running !== undefined, waiting: facts.waiting, gameId })
+}
+
+/** Why `userId` cannot choose `gameId` in the turn `turnId` now, or null (shared/pick-ban.ts choiceRejection). Parts: members, rounds, pool, turns. */
+export function choiceReason(state: EventState<'members' | 'rounds' | 'pool' | 'turns'>, userId: string, turnId: string, gameId: string, facts: PickBanFacts = pickBanOf(state)): ChoiceRejection | null {
+  return choiceRejection({ running: facts.running, turnId, team: partyOf(state, userId), chosen: facts.chosen, gameId, open: facts.open, now: state.now })
 }
 
 /** The games left on the wheel: the pool minus every game taken in this Event. Parts: rounds, pool. */
@@ -358,9 +458,12 @@ function roundInputOf(state: EventState<'sessions' | 'members' | 'rounds' | 'poo
 
 /**
  * Why the Host cannot spin the wheel now, or null (shared/catchup.ts hostSpinRejection): the reasons of setting a game, then the wheel and the
- * games left, and under Loser's Pick the one Trailing Party whose turn it is to pick (#665). Parts: sessions, members, rounds, pool.
+ * games left, and under Loser's Pick the one Trailing Party whose turn it is to pick (#665). Under Pick & Ban the spin of the game that decides a Tie
+ * (#1070, shared/pick-ban.ts lastGameSpinRejection), whose state reads the turns too (setPartsOf). Parts: sessions, members, rounds, pool, and under Pick & Ban turns.
  */
-export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>, isHost: boolean): HostSpinRejection | null {
+export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'> & Partial<EventState<'turns'>>, isHost: boolean): HostSpinRejection | null {
+  // Pick & Ban spins only for the game that decides a Tie (#1070, decision 4 on #1066), with the set's reasons, its running turn included (setReason).
+  if (isPickBan(state.settings)) return lastGameSpinRejection({ set: setReason(state, isHost), tieGame: tieGamePending(state.eventRow.lastGameAt, roundRowsOf(state)), left: gamesLeftOf(state).length })
   return hostSpinRejection({ ...roundInputOf(state), isHost, trailing: trailingOf(state) })
 }
 
@@ -403,11 +506,13 @@ export function pickReason(state: EventState<'sessions' | 'members' | 'rounds' |
 /**
  * Each Party's Vetoes left (index 0 = team 1) counting these casts: the Party's allowance (its own number under a Handicap, #817) and its Bonus Vetoes, less the casts given.
  * The Event read passes the casts a viewer may know (knownVetoRows), so no number gives a sealed Veto away; a writer asks `vetoesLeftOf`.
- * An Event that is not set up has no Parties. Parts: bonus.
+ * An Event that is not set up has no Parties. In a Selection mode without Vetoes (Pick & Ban, #664) every Party has none: a Bonus Veto granted before
+ * the mode changed to it counts nothing, so no Veto window opens. Parts: bonus.
  */
 export function vetoesLeftCounting(state: EventState<'bonus'>, casts: readonly Pick<VetoRow, 'team'>[]): number[] {
   const { settings } = state
-  return vetoesLeftByParty({ allowances: settings ? partyVetoAllowances(settings) : [], bonusTeams: state.bonusTeams, castTeams: casts.map(cast => cast.team) })
+  const bonusTeams = eventKnowsVetoes(settings) ? state.bonusTeams : []
+  return vetoesLeftByParty({ allowances: settings ? partyVetoAllowances(settings) : [], bonusTeams, castTeams: casts.map(cast => cast.team) })
 }
 
 /** Each Party's Vetoes left from ALL casts, sealed ones too: the writer's truth. It is for writers; a read section never calls it (CODING_STANDARDS § Secrecy). Parts: vetoes, bonus. */
@@ -454,11 +559,24 @@ export function finishReason(state: EventState<'rounds'>, isHost: boolean, reque
   return finishRejection({ isHost, phase: state.eventRow.phase, end: standing.end, waiting, standings: standing.standings, ...request })
 }
 
-/** Why the Host cannot add the last game now, or null (shared/finish.ts lastGameRejection); `wrong_phase` for an Event that is not set up, as `finishReason`. Parts: rounds. */
-export function lastGameReason(state: EventState<'rounds'>, isHost: boolean): LastGameRejection | null {
+/**
+ * Why the Host cannot add the last game now, or null (shared/finish.ts lastGameRejection); `wrong_phase` for an Event that is not set up, as `finishReason`.
+ * The route and the read ask it alike. Under Pick & Ban the action also spins when a game is left (#1070, decision 4 on #1066), so a running turn refuses
+ * it and so does the spin's own rule on the raised Game count (`no_running_session` between Sessions); without a game left the raise stands alone.
+ * Parts: rounds; under Pick & Ban sessions, members, pool and turns too.
+ */
+export function lastGameReason(state: EventState<'rounds'> & Partial<EventState<'sessions' | 'members' | 'pool' | 'turns'>>, isHost: boolean): LastGameRefusal | null {
   const { standing, settings } = state
   if (standing === null || settings === null) return isHost ? 'wrong_phase' : 'not_host'
-  return lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount })
+  const rejection = lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount })
+  if (rejection || !isPickBan(settings)) return rejection
+  if (state.sessions === undefined || state.members === undefined || state.pool === undefined || state.turns === undefined) {
+    throw new Error('The Event state lacks the parts of the spin: Pick & Ban\'s last game spins (#1070)')
+  }
+  const full = { ...state, sessions: state.sessions, members: state.members, pool: state.pool, turns: state.turns }
+  if (runningTurn(full.turns)) return 'turn_running'
+  if (gamesLeftOf(full).length === 0) return null
+  return spinReason(withEventRow(full, { ...state.eventRow, gameCount: settings.gameCount + 1, lastGameAt: state.now }), isHost)
 }
 
 /**

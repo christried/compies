@@ -5,7 +5,7 @@ import { useClock } from '../../../utils/clock'
 import { useDb } from '../../../utils/db'
 import { eventUrl } from '../../../utils/links'
 import { loadEvent } from '../../../utils/event-access'
-import { eventSessions } from '../../../utils/sessions'
+import { eventSessions } from '../../../utils/session-rows'
 import { requireUser } from '../../../utils/user'
 
 // The calendar file for an Event's Dates (#1 § Domain rules, #53). Members only: a non-Member gets the

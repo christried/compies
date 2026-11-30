@@ -636,6 +636,8 @@ describe('the stepper', () => {
           loserAdvantage: false,
           vetoAllowance: 0,
           poolPreview: true,
+          turnSeconds: null,
+          vetoSeconds: 30,
         },
       })
       expect(page.text()).not.toContain('Geschafft')
@@ -644,8 +646,8 @@ describe('the stepper', () => {
       expect(back.attributes('href')).toBe('/')
       expect(page.text()).toContain('4 Teams à 2, Host-Wahl, 6 Spiele.')
       const list = page.get('dl')
-      expect(list.findAll('dt').map(term => term.text())).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Punkte', 'Pool', 'Termin'])
-      expect(list.findAll('dd').map(value => value.text())).toEqual(['4 Teams à 2', '6 Spiele', 'Host-Wahl', 'Keine', 'Winner takes all 3 / 0 / 0 / 0', '0 Spiele', 'Umfrage, 1 Vorschlag'])
+      expect(list.findAll('dt').map(term => term.text())).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Veto-Zeit', 'Punkte', 'Pool', 'Termin'])
+      expect(list.findAll('dd').map(value => value.text())).toEqual(['4 Teams à 2', '6 Spiele', 'Host-Wahl', 'Keine', '30 s nach dem Clip', 'Winner takes all 3 / 0 / 0 / 0', '0 Spiele', 'Umfrage, 1 Vorschlag'])
       expect((page.get('input[readonly]').element as HTMLInputElement).value).toBe(created.inviteUrl)
       expect(page.find('nav[aria-label="Schritte"]').exists()).toBe(false)
     })

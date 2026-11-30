@@ -3,7 +3,7 @@ import { Plus, X } from '@lucide/vue'
 import { suitabilityLabel } from '~/utils/library/suitability'
 import { addPoolGame, settingsOf, togglePoolGame, wheelPoolSize, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { NO_FILTERS, eventPreset, filterGames, suitabilitiesOf, type GameFilters, type GameView, type PoolGame } from '~~/shared/game'
-import { hasWheel, knowsVetoes, partyVetoAllowances, poolHint } from '~~/shared/settings'
+import { hasWheel, isPickBan, knowsVetoes, partyVetoAllowances, poolHint } from '~~/shared/settings'
 
 // The Game pool (#146; the Tiebreaker pool is gone, #279). The Host picks games in the game browser (#173, its filters are
 // local, never the address) and can make a missing one in a sheet; it lands in the pool, and the wizard's other input stays
@@ -53,7 +53,13 @@ const pooled = computed(() => new Set(games.value.map(game => game.id)))
 const onWheel = computed(() => wheelPoolSize(draft.value))
 
 // The setup hint of the Game pool (#146), and on a running Event the Host's live warning (#234) instead: its lock is present there.
-const hint = computed(() => (props.locks?.poolWarning === undefined ? poolHint(settingsOf(draft.value), onWheel.value) : null))
+// Pick & Ban (#1071, spec #1066 story 5) has a warning of its own in their place: while the pool is smaller than the Game count, without Vetoes and
+// without the possible last game of a Tie, which the Lucky Wheel then draws from the open and the waiting games or the Host sets.
+const setupHint = computed(() => props.locks?.poolWarning === undefined)
+const pickBan = computed(() => isPickBan(draft.value.settings))
+const hint = computed(() => (setupHint.value && !pickBan.value ? poolHint(settingsOf(draft.value), onWheel.value) : null))
+const gameCount = computed(() => draft.value.settings.gameCount)
+const pickBanShort = computed(() => setupHint.value && pickBan.value && onWheel.value < gameCount.value)
 const liveWarning = computed(() => props.locks?.poolWarning ?? null)
 // The sentence's keys (#146, #279): with Vetoes (the Lucky Wheel's sentence, under Host pick too since #1049) or without, for one game or more;
 // `Last` when a Tie adds the possible last game.
@@ -109,6 +115,31 @@ function onUseExisting(game: GameView) {
       v-if="liveWarning"
       :warning="liveWarning"
     />
+    <!-- 25-pick-und-ban § PoolStep (G3): the pool's number against the Game count, a bar and the line that says it does not block. -->
+    <NoticeBanner
+      v-if="pickBanShort"
+      tone="warning"
+    >
+      <span class="flex flex-col gap-2.5">
+        <span
+          data-pool-count
+          class="flex flex-wrap items-baseline gap-2"
+        >
+          <b class="font-num text-[30px] leading-none">{{ onWheel }}</b>
+          <span class="text-[15px] font-extrabold">{{ t('stepper.pool.pickBanCount', { games: gameCount }, onWheel) }}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          class="block h-3 overflow-hidden rounded-pill border-2 border-current"
+        >
+          <span
+            class="block h-full bg-current"
+            :style="{ width: `${(onWheel / gameCount) * 100}%` }"
+          />
+        </span>
+        <span class="font-bold">{{ t('stepper.pool.pickBanShort') }}</span>
+      </span>
+    </NoticeBanner>
     <NoticeBanner
       v-if="hint"
       tone="warning"

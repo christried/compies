@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm'
-import { authAccounts, authSessions, draws, eventGameNotes, eventMembers, eventPoolGames, events, gameShares, games, messages, pollVotes, rounds, users } from '../db/schema'
+import { authAccounts, authSessions, draws, eventGameNotes, eventMembers, eventPoolGames, events, gameShares, games, messages, pickbanChoices, pollVotes, rounds, users } from '../db/schema'
 import type { Db } from './db'
 import type { ImageStore } from './image-store'
 import { endMembership } from './invite'
@@ -31,7 +31,7 @@ export interface UserDeletion {
 /**
  * Deletes the User in one transaction (ADR 0020): their Messages lose their text and read „Gelöscht“, their Votes go with their Notes, their Team word is
  * cleared, their membership of every Event that has not finished ends (`endMembership`; in a finished Event they stay on their Seat or on the Stands), the provider
- * accounts and the sign-in sessions go, and the row is emptied and marked. The row itself stays: Vetoes, Activity entries and the Seat of a finished Event
+ * accounts and the sign-in sessions go, a choice of theirs in a running turn of Pick & Ban no longer names them (#1068), and the row is emptied and marked. The row itself stays: Vetoes, Activity entries and the Seat of a finished Event
  * still point at it. `now` is the caller's clock (ADR 0013); every instant written is `now`.
  *
  * A Host's Events and library go with the account (#917, ADR 0020): every Event they host is removed outright with all that hangs on it (it counts as no membership
@@ -102,6 +102,8 @@ export async function deleteUser(db: Db, userId: string, now: Date): Promise<Use
       .where(and(eq(messages.writerId, userId), isNull(messages.deletedAt)))
       .returning({ id: messages.id, eventId: messages.eventId })
 
+    // A choice in a running turn of Pick & Ban names who chose until its reveal (#1068): the Party keeps its choice, the person goes at once.
+    await tx.update(pickbanChoices).set({ userId: null }).where(eq(pickbanChoices.userId, userId))
     // Every Event, finished ones too; the Note is a column of the Vote.
     await tx.delete(pollVotes).where(eq(pollVotes.userId, userId))
     // A finished Event keeps Seat and zone, and its Team word goes too. A finished Event from before 0.12 keeps its Team names in `event_teams.frozen_name`, which the deletion does not clear (§ 16 of the Datenschutzerklärung, #920).

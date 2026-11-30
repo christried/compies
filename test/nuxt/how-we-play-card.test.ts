@@ -47,8 +47,19 @@ describe('HowWePlayCard (#148)', () => {
       ['Spiele', '6 Spiele'],
       ['Auswahl', 'Glücksrad'],
       ['Vetos', '3 pro Partei'],
+      ['Veto-Zeit', '30 s nach dem Clip'],
       ['Punkte', 'Linear 3 / 2 / 1 / 0'],
     ])
+  })
+
+  // The Veto time (#1123, spec #1066 story 37): the row names the Event's time, for every Member and also while the Veto allowance is hidden.
+  it('names the Veto time of the Event in its own row after the Vetos', async () => {
+    for (const vetoHidden of [false, true]) {
+      const card = await mountCard({ settings: { ...wheel, vetoSeconds: 90, ...(vetoHidden ? { vetoAllowance: null } : {}) }, vetoHidden, pool: visiblePool })
+      const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
+      expect(rows[4]).toEqual(['Veto-Zeit', '90 s nach dem Clip'])
+      expect(card.text()).not.toContain('30 s')
+    }
   })
 
   // Free-for-all (#1055, spec #1053 story 12): the Format row names the Format and its Players, and no Team size.
@@ -63,6 +74,7 @@ describe('HowWePlayCard (#148)', () => {
       ['Spiele', '6 Spiele'],
       ['Auswahl', 'Glücksrad'],
       ['Vetos', '1 pro Partei'],
+      ['Veto-Zeit', '30 s nach dem Clip'],
       ['Punkte', 'Linear 4 / 3 / 2 / 1 / 0'],
     ])
     expect(card.text()).not.toContain('Team')
@@ -73,7 +85,7 @@ describe('HowWePlayCard (#148)', () => {
 
     const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
     expect(rows).toContainEqual(['Vetos', 'Anzahl erst zum Start'])
-    expect(rows.map(([label]) => label)).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Punkte'])
+    expect(rows.map(([label]) => label)).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Veto-Zeit', 'Punkte'])
     expect(card.text()).not.toContain('pro Partei')
   })
 
@@ -123,6 +135,7 @@ describe('HowWePlayCard (#148)', () => {
         ['Spiele', '6 Spiele'],
         ['Auswahl', 'Host-Wahl'],
         ['Vetos', 'Keine'],
+        ['Veto-Zeit', '30 s nach dem Clip'],
         ['Punkte', 'Linear 3 / 2 / 1 / 0'],
       ])
     })
@@ -132,6 +145,50 @@ describe('HowWePlayCard (#148)', () => {
 
       expect(rowsOf(card)).toContainEqual(['Auswahl', 'Host-Wahl'])
       expect(rowsOf(card)).toContainEqual(['Vetos', '2 pro Partei'])
+    })
+  })
+
+  // Pick & Ban (#1071, spec #1066 story 6, decision 5): the Auswahl row names the turn time, there is no Vetos row, and the five numbered lines of
+  // the setup's „So wird gespielt“ follow the rows, the second without a team in free-for-all.
+  describe('under Pick & Ban', () => {
+    const pickBan: EventSettings = { ...defaultSettings(), selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60, gameCount: 5 }
+    const lines = (card: Awaited<ReturnType<typeof mountCard>>) => card.get('ol[aria-label="So wird gespielt"]').findAll('li').map(line => line.text())
+
+    it('names the mode with its turn time and has no Vetos row', async () => {
+      const card = await mountCard({ settings: { ...pickBan, turnSeconds: 120 }, pool: visiblePool })
+
+      const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
+      expect(rows).toEqual([
+        ['Format', '2 Teams à 3'],
+        ['Spiele', '5 Spiele'],
+        ['Auswahl', 'Pick & Ban · 120 s pro Zug'],
+        ['Punkte', 'Linear 1 / 0'],
+      ])
+    })
+
+    it('tells how it is played in five numbered lines, for Teams', async () => {
+      const card = await mountCard({ settings: pickBan, pool: visiblePool })
+
+      expect(lines(card)).toEqual([
+        '1Der Host startet einen Bann-Zug oder einen Pick-Zug, wann es passt. Dazwischen könnt ihr in Ruhe reden.',
+        '2Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. Im Team gilt, wer zuerst fertig hält.',
+        '3Am Ende des Zugs wird alles gleichzeitig aufgedeckt. Gebannte Spiele fliegen raus, gepickte warten aufs Spielen.',
+        '4Mehr neue Picks als freie Plätze? Dann zieht das Glücksrad, welche drankommen. Die anderen bleiben offen.',
+        '5Der Host entscheidet, welches wartende Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto.',
+      ])
+    })
+
+    it('tells the second line without a team in free-for-all', async () => {
+      const card = await mountCard({ settings: { ...pickBan, format: 'ffa', teamCount: 4, teamSize: 1, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } }, pool: visiblePool })
+
+      expect(lines(card)[1]).toBe('2Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. Deine Wahl gilt sofort.')
+      expect(card.text()).not.toContain('Team')
+    })
+
+    it('has no such lines in another mode', async () => {
+      const card = await mountCard({ settings: wheel, pool: visiblePool })
+
+      expect(card.find('ol').exists()).toBe(false)
     })
   })
 

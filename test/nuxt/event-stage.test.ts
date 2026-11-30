@@ -19,7 +19,7 @@ type SessionSpec = Parameters<typeof viewWithSessions>[1][number]
 const dated = (number: number | null, startsAt: string, times: { startedAt?: string, endedAt?: string } = {}): SessionSpec => ({ startsAt, number, ...times })
 const undated = (): SessionSpec => ({ startsAt: null, number: null })
 
-type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'finishedWheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
+type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'finishedWheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown' | 'pickBan'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
 
 /** The Event read of a page in this state, as the module takes it: the fixture types `phase` as a string. */
 function viewOf(sessions: SessionSpec[], { phase = 'poll', isHost = false, ceremonyHeld: _held, ...fields }: Fields = {}): StageInput {
@@ -1042,5 +1042,59 @@ describe('a block takes the top of the stage (#586)', () => {
       const counting = renderAt({ countdown: countdownAt(moment, moment) }, NOW, {})
       expect(scrollsToTop(counting, renderAt({ countdown: { ...countdownAt(moment, moment), startedAt: null, remainingMs: 50_000 } }, NOW, counting.counted))).toBe(false)
     })
+  })
+})
+
+// Pick & Ban (#1069, 25-pick-und-ban § EventPage, decision 5 on #1066): the block sits right under the open Rounds and the stage keeps the hand-off's
+// order in every state, so no block rises above it after a Result; the end of a running turn is an instant.
+describe('Pick & Ban on the stage', () => {
+  const PICK_BAN_SETTINGS = { ...defaultSettings(), selectionMode: 'pick_ban' as const, vetoAllowance: null, turnSeconds: 60 }
+  const calm: NonNullable<EventView['pickBan']> = { open: ['g1', 'g2'], banned: [], waiting: [], places: 3, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, tieSpin: null }
+  const PB: Fields = { settings: PICK_BAN_SETTINGS, pickBan: calm }
+  const turnOf = (endsOffset: number): NonNullable<EventView['pickBan']> => ({ ...calm, turn: { id: 't1', kind: 'ban', startedAt: iso(endsOffset - 60_000), endsAt: iso(endsOffset), parties: [1, 2], own: null } })
+
+  it('lists the block right after the open Rounds while a Session runs', () => {
+    expect(blocks(ONE_RUNNING, { ...RUNNING, ...PB })).toEqual(['head', 'reopen', 'rounds', 'pickBan', 'waiting', 'board', 'poll', 'cards'])
+  })
+
+  it('keeps the block over the Standings after a Result: the order is the hand-off\'s in every state', () => {
+    const result = { results: [{ resultAt: SAT, correctedAt: null }] as ResultView[], rounds: [round('r1')] }
+    const view = { ...viewOf(ONE_RUNNING, { ...RUNNING, ...PB, ...STANDINGS, ...result }) }
+    expect(stageBlocks(view, 'running', Date.parse(SUN) + 10_000)).toEqual(['head', 'reopen', 'rounds', 'pickBan', 'waiting', 'standings', 'board', 'poll', 'cards'])
+  })
+
+  it('lists no block without the read\'s Pick & Ban, and none before the first start', () => {
+    expect(blocks(ONE_RUNNING, RUNNING)).not.toContain('pickBan')
+    expect(blocks([dated(1, SAT)], PB)).not.toContain('pickBan')
+  })
+
+  it('lists the block between Sessions only to say that a turn the Session\'s end interrupted does not count', () => {
+    const between = [dated(1, SAT, ENDED), dated(2, SUN)]
+    expect(blocks(between, { ...RUNNING, ...PB })).not.toContain('pickBan')
+    const discarded = { ...calm, last: { id: 't1', kind: 'pick' as const, outcome: 'discarded' as const, at: SUN, choices: [], draw: null } }
+    expect(blocks(between, { ...RUNNING, ...PB, pickBan: discarded })).toContain('pickBan')
+  })
+
+  it('lists the waiting picks right under the block while a Session runs, and not between Sessions (#1070)', () => {
+    expect(blocks(ONE_RUNNING, { ...RUNNING, ...PB })).toContain('waiting')
+    expect(blocks([dated(1, SAT, ENDED), dated(2, SUN)], { ...RUNNING, ...PB })).not.toContain('waiting')
+  })
+
+  it('lets the block say a Tie while a Session runs: no Tie notice then, and the notice between Sessions (#1070, decision 5)', () => {
+    expect(blocks(ONE_RUNNING, { ...RUNNING, ...PB, ...TIE })).not.toContain('tie')
+    expect(blocks(ONE_RUNNING, { ...RUNNING, ...TIE })).toContain('tie')
+    expect(blocks([dated(1, SAT, ENDED), dated(2, SUN)], { ...RUNNING, ...PB, ...TIE })).toContain('tie')
+  })
+
+  it('reads again at the stop of the spin of „Letztes Spiel“ (#1070)', () => {
+    const tieSpin = { drawId: 'd1', startAt: iso(1000), stopAt: iso(7000), slices: ['g1', 'g2'], resultIndex: 1 }
+    expect(instants({ pickBan: { ...calm, tieGame: true, tieSpin } })).toEqual([NOW + 7000])
+  })
+
+  it('has the end of a running turn as an instant, and reads again while a read past it still has the turn', () => {
+    expect(instants({ pickBan: turnOf(3000) })).toEqual([NOW + 3000])
+    expect(instants({ pickBan: calm })).toEqual([])
+    expect(stageUnsettled({ wheel: null, pickBan: turnOf(-1) }, NOW)).toBe(true)
+    expect(stageUnsettled({ wheel: null, pickBan: turnOf(5000) }, NOW)).toBe(false)
   })
 })

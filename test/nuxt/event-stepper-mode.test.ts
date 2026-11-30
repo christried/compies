@@ -98,20 +98,16 @@ describe('the Selection mode step', () => {
     expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
-  // Loser's Pick is open since #1064 (spec #1060 story 22); Pick & Ban stays „Bald verfügbar“.
-  it('locks Pick & Ban alone as „Bald verfügbar“', async () => {
+  // Pick & Ban is open since #1071 (spec #1066 story 1): no mode is „Bald verfügbar“ any more.
+  it('locks no mode', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
-    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', undefined])
-    expect(radios(page)[2]!.text()).toContain('Bald verfügbar')
-    expect(radios(page)[3]!.text()).not.toContain('Bald verfügbar')
-
-    await radios(page)[2]!.trigger('click')
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
+    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, undefined, undefined])
+    expect(page.text()).not.toContain('Bald verfügbar')
   })
 
-  it('skips the locked mode with the arrow keys', async () => {
+  it('moves through every mode with the arrow keys', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
@@ -119,7 +115,173 @@ describe('the Selection mode step', () => {
     expect(checked(page)).toEqual(['false', 'true', 'false', 'false'])
 
     await radios(page)[1]!.trigger('keydown', { key: 'ArrowDown' })
-    expect(checked(page)).toEqual(['false', 'false', 'false', 'true'])
+    expect(checked(page)).toEqual(['false', 'false', 'true', 'false'])
+  })
+
+  // Pick & Ban (#1071, spec #1066 stories 1 to 6): open for any number of Parties, in Teams and in free-for-all, with „Zeit pro Zug“ and none of
+  // the options it does not have, each locked with its reason; „Pool vorher zeigen“ is on and locked.
+  describe('Pick & Ban', () => {
+    const turnStepper = (page: Page) => page.findAll('[role="spinbutton"]').find(stepper => stepper.attributes('aria-label') === 'Zeit pro Zug')
+    const options = (page: Page) => page.get('[role="group"][aria-label="Pick & Ban"]')
+    /** An option card of the box, by its title. */
+    const row = (page: Page, title: string) => options(page).findAll('.grid > div').find(card => card.get('b').text() === title)!
+    /** The switch of an option card, named by the card's title. */
+    const rowSwitch = (page: Page, title: string) => {
+      const sw = row(page, title).get('[role="switch"]')
+      expect(page.get(`[id="${sw.attributes('aria-labelledby')}"]`).text()).toBe(title)
+      return sw
+    }
+
+    /** Sets the number of teams on the Format step (from 2), then stands on the Selection mode step and chooses Pick & Ban. */
+    async function toPickBan(page: Page, teams = 2) {
+      await page.get('input[type="text"]').setValue('Freitags-Zocken')
+      await next(page)
+      await click(page, 'Anzahl Teams: mehr', teams - 2)
+      await next(page, 3)
+      await radios(page)[2]!.trigger('click')
+    }
+
+    it.each([2, 8])('opens the card and chooses it with %i Parties', async (teams) => {
+      const page = await mountCreate()
+      await toPickBan(page, teams)
+
+      expect(radios(page)[2]!.attributes('aria-disabled')).toBeUndefined()
+      expect(checked(page)).toEqual(['false', 'false', 'true', 'false'])
+      expect(radios(page)[2]!.text()).toContain('Alle Parteien bannen und picken gleichzeitig, Zug für Zug. Der Host startet jeden Zug.')
+    })
+
+    it('offers „Zeit pro Zug“ at 60 seconds, in steps of 15 from 15 to 180, each limit with its reason', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      expect(turnStepper(page)!.attributes('aria-valuenow')).toBe('60')
+      expect(turnStepper(page)!.attributes('aria-valuetext')).toBe('60 s')
+      expect(row(page, 'Zeit pro Zug').text()).toContain('So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.')
+      expect(row(page, 'Zeit pro Zug').text()).toContain('15 bis 180 s')
+      expect(row(page, 'Zeit pro Zug').attributes('aria-disabled')).toBeUndefined()
+
+      await click(page, 'Zeit pro Zug: mehr', 1)
+      expect(turnStepper(page)!.attributes('aria-valuenow')).toBe('75')
+
+      await click(page, 'Zeit pro Zug: weniger', 10)
+      expect(turnStepper(page)!.attributes('aria-valuenow')).toBe('15')
+      expect(await tooltipOf(button(page, 'Zeit pro Zug: weniger'))).toBe('Mindestens 15 Sekunden.')
+
+      await click(page, 'Zeit pro Zug: mehr', 20)
+      expect(turnStepper(page)!.attributes('aria-valuenow')).toBe('180')
+      expect(await tooltipOf(button(page, 'Zeit pro Zug: mehr'))).toBe('Höchstens 180 Sekunden.')
+    })
+
+    it('offers no Vetoes, no Handicap, no „Pseudo-Games“ and no „Loser’s Advantage“: each is off and locked, with its reason', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      expect(vetoStepper(page)).toBeUndefined()
+      const off = {
+        'Vetos': 'Gibt es bei Pick & Ban nicht: Bannen ersetzt das Veto.',
+        'Handicap': 'Gibt es bei Pick & Ban nicht: Jede Partei wählt pro Zug genau ein Spiel, alle gleich.',
+        'Pseudo-Games': 'Gibt es bei Pick & Ban nicht: Wer bannt und pickt, muss die echten Spiele sehen.',
+        'Loser’s Advantage': 'Gibt es bei Pick & Ban nicht: Es gehört zum Glücksrad.',
+      }
+      for (const [label, reason] of Object.entries(off)) {
+        const sw = rowSwitch(page, label)
+        expect(sw.attributes('aria-checked'), label).toBe('false')
+        expect(sw.attributes('aria-disabled'), label).toBe('true')
+        expect(page.get(`[id="${sw.attributes('aria-describedby')}"]`).text(), label).toBe(reason)
+        expect(row(page, label).attributes('aria-disabled'), label).toBe('true')
+        // The lock sits before the reason, inside what describes the switch.
+        expect(page.get(`[id="${sw.attributes('aria-describedby')}"]`).element.firstElementChild?.querySelector('svg') ?? null, label).not.toBeNull()
+        await sw.trigger('click')
+        expect(rowSwitch(page, label).attributes('aria-checked'), label).toBe('false')
+      }
+    })
+
+    it('keeps „Pool vorher zeigen“ on and locked, with its reason', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      const sw = rowSwitch(page, 'Pool vorher zeigen')
+      expect(sw.attributes('aria-checked')).toBe('true')
+      expect(sw.attributes('aria-disabled')).toBe('true')
+      expect(row(page, 'Pool vorher zeigen').attributes('aria-disabled')).toBe('true')
+      expect(row(page, 'Pool vorher zeigen').text()).toContain('Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.')
+      expect(page.text()).not.toContain('Loser’s Pick nicht')
+    })
+
+    it('lays the options out in two columns from md up and one on a phone, in the hand-off’s order', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      expect(options(page).get('.grid').classes()).toEqual(expect.arrayContaining(['grid-cols-1', 'md:grid-cols-2']))
+      expect(options(page).findAll('.grid > div').map(card => card.get('b').text())).toEqual(['Zeit pro Zug', 'Pool vorher zeigen', 'Vetos', 'Handicap', 'Pseudo-Games', 'Loser’s Advantage'])
+    })
+
+    it('shows the Glücksrad’s options and Vetoes again when the Host switches to it', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+      await radios(page)[1]!.trigger('click')
+
+      expect(turnStepper(page)).toBeUndefined()
+      expect(vetoStepper(page)!.attributes('aria-valuenow')).toBe('3')
+      expect(hideSwitch(page).attributes('aria-disabled')).toBeUndefined()
+    })
+
+    it('tells „So wird gespielt“ in five numbered lines behind a disclosure, with the free-for-all form', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      expect(page.text()).toContain('Pick & Ban: Ihr bestimmt die Spiele gemeinsam.')
+      const disclosure = page.findAll('button[aria-expanded]').find(element => element.text().includes('So wird gespielt'))!
+      expect(disclosure.attributes('aria-expanded')).toBe('false')
+      expect(page.find('ol[aria-label="So wird gespielt"]').exists()).toBe(false)
+
+      await disclosure.trigger('click')
+
+      expect(disclosure.attributes('aria-expanded')).toBe('true')
+      const lines = page.get('ol[aria-label="So wird gespielt"]').findAll('li')
+      expect(lines).toHaveLength(5)
+      expect(lines[0]!.text()).toContain('Der Host startet einen Bann-Zug oder einen Pick-Zug, wann es passt.')
+      expect(lines[1]!.text()).toContain('Im Team gilt, wer zuerst fertig hält.')
+    })
+
+    it('tells the second line without a team in free-for-all', async () => {
+      const page = await mountCreate()
+      await page.get('input[type="text"]').setValue('Freitags-Zocken')
+      await next(page)
+      await radios(page)[0]!.trigger('click')
+      await next(page, 3)
+      await radios(page)[2]!.trigger('click')
+      await page.findAll('button[aria-expanded]').find(element => element.text().includes('So wird gespielt'))!.trigger('click')
+
+      const second = page.get('ol[aria-label="So wird gespielt"]').findAll('li')[1]!.text()
+      expect(second).toContain('Deine Wahl gilt sofort.')
+      expect(second).not.toContain('Team')
+    })
+
+    it('explains the mode in the info column, with the new rules and no Coin flip', async () => {
+      const page = await mountCreate()
+      await toPickBan(page)
+
+      const aside = page.get('aside[aria-label="Erklärung"]').text()
+      expect(aside).toContain('Pick & Ban')
+      expect(aside).toContain('Zeit pro Zug')
+      expect(aside).not.toContain('Münzwurf')
+      expect(aside).not.toContain('Es läuft keine Uhr')
+    })
+
+    it('sends the turn time with the mode, without Vetoes, and names it in the summary', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toPickBan(page)
+      await click(page, 'Zeit pro Zug: mehr', 2)
+      await toLastStep(page)
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'pick_ban', turnSeconds: 90, vetoAllowance: null, handicap: null, poolPreview: true, hiddenWheel: false, loserAdvantage: false }) }))
+      expect(page.text()).toContain('Pick & Ban · 90 s pro Zug')
+    })
   })
 
   // Loser's Pick (#1064, spec #1060 stories 22 to 24 and 39): the Game pool is open to every Member, so „Pool vorher zeigen“ is on and locked and
@@ -222,6 +384,67 @@ describe('the Selection mode step', () => {
   })
 
   // Vetoes under Host pick (#1049, spec #1048 stories 1 and 2): the Glücksrad's field, from 0 to 9, starting at 0.
+  // „Veto-Zeit“ (#1123, spec #1066 stories 35 to 37; hand-off frame G4): every mode with Vetoes has it, Host-Wahl too, as a card with its range, then the note.
+  describe('„Veto-Zeit“', () => {
+    const vetoTimeStepper = (page: Page) => page.findAll('[role="spinbutton"]').find(stepper => stepper.attributes('aria-label') === 'Veto-Zeit')
+    /** The card of „Veto-Zeit“. */
+    const card = (page: Page) => page.findAll('div.rounded-xl.border-2').find(row => row.find('b').exists() && row.get('b').text() === 'Veto-Zeit')!
+
+    it.each([{ index: 0, mode: 'Host-Wahl' }, { index: 1, mode: 'Glücksrad' }, { index: 3, mode: 'Loser’s Pick' }])('is offered at 30 seconds under $mode, with its help, its range and the note', async ({ index }) => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[index]!.trigger('click')
+
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('30')
+      expect(vetoTimeStepper(page)!.attributes('aria-valuetext')).toBe('30 s')
+      expect(card(page).text()).toContain('So lange bleibt das Veto-Fenster nach dem Clip offen.')
+      expect(card(page).text()).toContain('15 bis 180 s')
+      expect(page.text()).toContain('„Veto-Zeit“ gibt es in jedem Modus mit Vetos, auch bei Loser’s Pick. Pick & Ban hat keine Vetos.')
+    })
+
+    it('goes in steps of 15 from 15 to 180, each limit with its reason, and keeps the time across the modes with Vetoes', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+
+      await click(page, 'Veto-Zeit: mehr', 1)
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('45')
+      await click(page, 'Veto-Zeit: weniger', 5)
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('15')
+      expect(await tooltipOf(button(page, 'Veto-Zeit: weniger'))).toBe('Mindestens 15 Sekunden.')
+      await click(page, 'Veto-Zeit: mehr', 20)
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('180')
+      expect(await tooltipOf(button(page, 'Veto-Zeit: mehr'))).toBe('Höchstens 180 Sekunden.')
+
+      await radios(page)[1]!.trigger('click')
+      expect(vetoTimeStepper(page)!.attributes('aria-valuenow')).toBe('180')
+    })
+
+    it('is not offered under Pick & Ban', async () => {
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[2]!.trigger('click')
+
+      expect(vetoTimeStepper(page)).toBeUndefined()
+      expect(page.text()).not.toContain('So lange bleibt das Veto-Fenster nach dem Clip offen.')
+    })
+
+    it('names the time in the info column, sends it with the mode and names it in the summary', async () => {
+      const saved = recordPost()
+      const page = await mountCreate()
+      await toModeStep(page)
+      await radios(page)[1]!.trigger('click')
+      await click(page, 'Veto-Zeit: mehr', 2)
+
+      expect(page.get('aside[aria-label="Erklärung"]').text()).toContain('Während des Clips und noch 60 Sekunden danach kann jede Partei ein Veto einlegen.')
+      await toLastStep(page)
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ settings: expect.objectContaining({ selectionMode: 'lucky_wheel', vetoSeconds: 60, turnSeconds: null }) }))
+      expect(page.text()).toContain('60 s nach dem Clip')
+    })
+  })
+
   describe('„Vetos pro Partei“ under Host-Wahl', () => {
     it('starts at 0 whatever the Team size, with the Glücksrad’s label and help, after „Pool vorher zeigen“', async () => {
       const page = await mountCreate()
@@ -561,12 +784,13 @@ describe('the Selection mode step', () => {
       }))
       expect(page.text()).toContain('2 Teams à 3, Glücksrad (verdeckt), 10 Spiele.')
       const list = page.get('dl')
-      expect(list.findAll('dt').map(term => term.text())).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Punkte', 'Pool', 'Termin'])
+      expect(list.findAll('dt').map(term => term.text())).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Veto-Zeit', 'Punkte', 'Pool', 'Termin'])
       expect(list.findAll('dd').map(value => value.text())).toEqual([
         '2 Teams à 3',
         '10 Spiele',
         'Glücksrad (verdeckt)',
         '2 pro Partei',
+        '30 s nach dem Clip',
         'Linear 1 / 0',
         '0 Spiele',
         'Umfrage, 1 Vorschlag',

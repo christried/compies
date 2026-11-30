@@ -440,6 +440,55 @@ describe('the pool steps', () => {
         expect(hint(page)!.text()).toBe('Wird knapp. Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du 2 Spiele im Pool, im Pool sind 0.')
       })
 
+      // Pick & Ban (#1071, spec #1066 story 5; 25-pick-und-ban § PoolStep): a warning of its own while the pool is smaller than the Game count, with no
+      // Vetoes and no possible last game in it, and it never blocks.
+      describe('with Pick & Ban', () => {
+        const warning = (page: Page) => page.findAll('[role="status"]').find(element => element.text().includes('Pick & Ban kann dann nicht jeden Platz füllen'))
+        /** The big number and the words beside it. */
+        const count = (page: Page) => warning(page)!.get('[data-pool-count]').findAll('b, span').map(element => element.text())
+
+        async function choosePickBan(page: Page) {
+          await page.get('input[type="text"]').setValue('Freitags-Zocken')
+          await next(page, 2)
+          for (let n = 10; n > 3; n--) await page.get('button[aria-label="Anzahl Spiele: weniger"]').trigger('click')
+          await next(page, 2)
+          await radios(page)[2]!.trigger('click')
+          await next(page)
+          await settle(page)
+        }
+
+        it('warns while the pool is smaller than the Game count, with the numbers, and goes away at the Game count', async () => {
+          library = [kart, pong, chess]
+          const page = await mountCreate()
+          await choosePickBan(page)
+
+          expect(hint(page)).toBeUndefined()
+          expect(count(page)).toEqual(['0', 'Spiele im Pool, die Session hat 3'])
+          expect(warning(page)!.text()).toContain('Im Pool sind weniger Spiele, als die Session hat. Pick & Ban kann dann nicht jeden Platz füllen; fehlende Spiele setzt du während der Session direkt. Du kannst trotzdem weiter.')
+
+          await toggle(page, 'Mario Kart in den Pool').trigger('click')
+          expect(count(page)).toEqual(['1', 'Spiel im Pool, die Session hat 3'])
+          await toggle(page, 'Pong in den Pool').trigger('click')
+          expect(count(page)).toEqual(['2', 'Spiele im Pool, die Session hat 3'])
+
+          await toggle(page, 'Schach in den Pool').trigger('click')
+          expect(warning(page)).toBeUndefined()
+          expect(hint(page)).toBeUndefined()
+        })
+
+        it('never blocks Weiter', async () => {
+          library = [kart]
+          const page = await mountCreate()
+          await choosePickBan(page)
+
+          expect(warning(page)).toBeDefined()
+          expect(cta(page).attributes('aria-disabled')).toBeUndefined()
+          await next(page)
+
+          expect(page.get('h1').text()).toContain('Schritt 7 von 7')
+        })
+      })
+
       it('is a status, not an error, and never blocks Weiter', async () => {
         const page = await mountCreate()
         await toPoolStep(page)

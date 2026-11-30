@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="./tokens/compies-tokens.css">
+<script src="./tokens/lucide-subset.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="./compibert-options.js"></script>
+<script src="./rundgang-2-note.js"></script>
+<style>body{margin:0;background:#f3ead9}a{color:#1f5fe0;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:#151515}</style>
+</helmet>
+<div lang="de" data-theme="light" style="padding:72px 80px 160px;display:flex;flex-direction:column;gap:120px;font-family:var(--cp-font-sans);font-weight:500;font-size:16px;line-height:1.45;color:#151515;background:#f3ead9;width:max-content;min-width:100%;box-sizing:border-box">
+
+  <header style="display:flex;flex-direction:column;gap:18px;max-width:1180px">
+    <span style="font-family:var(--cp-font-mono);font-size:14px;font-weight:700;color:#5d5650">Event-Seite · Rundgang, Kapitel 2 · Demo-Runde, sobald eine Session einen Termin hat</span>
+    <h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:88px;line-height:.92">Rundgang 2</h1>
+    <p style="margin:0;font-size:22px;line-height:1.4;max-width:1080px;text-wrap:pretty">A demo, not a tour of the User's own page: the real Event page's components with made-up people and games, and Compibert walks the User through one Round. Twice the User acts: takes a Seat, holds the Veto. Four new things, everything else is chapter 1 (<a href="./Rundgang.dc.html">Rundgang</a>): the same spotlight, bubble, face and placement rules.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px">
+      <a href="#offer" style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:3px solid #151515;background:#ffd23f;font-weight:800;color:#151515;text-decoration:none;box-shadow:3px 3px 0 #151515">1 · Angebot</a>
+      <a href="#mark" style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:3px solid #151515;background:#ffd23f;font-weight:800;color:#151515;text-decoration:none;box-shadow:3px 3px 0 #151515">2 · Demo-Zeichen</a>
+      <a href="#act" style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:3px solid #151515;background:#ffd23f;font-weight:800;color:#151515;text-decoration:none;box-shadow:3px 3px 0 #151515">3 · Mitmach-Blase</a>
+      <a href="#cast" style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:3px solid #151515;background:#ffd23f;font-weight:800;color:#151515;text-decoration:none;box-shadow:3px 3px 0 #151515">4 · Besetzung</a>
+      <span style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:2px solid #151515;background:#fffdf8;font-weight:700">New tokens: none</span>
+      <span style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:2px solid #151515;background:#fffdf8;font-weight:700">New Compibert art: none</span>
+      <a href="#handoff" style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;flex:none;border:2px solid #151515;background:#fffdf8;font-weight:700;color:#151515;text-decoration:none">Hand-off note ↓</a>
+    </div>
+    <ol style="margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{ stepList }}" as="s" hint-placeholder-count="8"><li style="display:inline-flex;align-items:center;gap:8px;height:34px;white-space:nowrap;flex:none;padding:0 12px 0 4px;border:2px solid #151515;border-radius:999px;background:#fffdf8;font-size:14px;font-weight:700"><span style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #151515;box-sizing:border-box;background:{{ s.bg }};font-family:var(--cp-font-num);font-size:11px">{{ s.n }}</span>{{ s.t }}<span style="font-size:12px;font-weight:800;color:#c0331f">{{ s.act }}</span></li></sc-for>
+    </ol>
+  </header>
+
+  <sc-if value="{{ show.s1 }}" hint-placeholder-val="{{ true }}"><section id="offer" data-screen-label="1 Angebot" style="display:flex;flex-direction:column;gap:32px">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1200px">
+      <span style="font-family:var(--cp-font-mono);font-size:15px;font-weight:700;color:#5d5650">1 · OfferCard „Erster Spieleabend? Kurz erklärt“ · Event page, state teams</span>
+      <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:56px;line-height:1">Das Angebot</h2>
+      <p style="margin:0;font-size:20px;max-width:1160px;text-wrap:pretty">One card right under the page head, above the Spielbrett: the moment the date is set is the moment people start asking how the evening works. Compibert's face from the tour (head crop, Hallo), title, one sentence, a secondary button (the page's one primary stays with the host dock or the board) and an × to hide it. Hiding collapses the card, the board moves up, and a toast says where it lives now, with „Rückgängig“.</p>
+    </div>
+    <div style="display:flex;gap:56px;align-items:flex-start">
+      <sc-for list="{{ offerWide }}" as="f" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:10px"><b style="font-family:var(--cp-font-mono);font-size:16px">{{ f.l }}</b><dc-import name="Rundgang2Stage" w="{{ 1440 }}" theme="{{ f.th }}" view="offer" offer="{{ f.o }}" hint-size="1440px,900px"></dc-import></div></sc-for>
+    </div>
+    <div style="display:flex;gap:56px;align-items:flex-start">
+      <sc-for list="{{ offerNarrow }}" as="f" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:10px"><b style="font-family:var(--cp-font-mono);font-size:16px">{{ f.l }}</b><dc-import name="Rundgang2Stage" w="{{ 390 }}" theme="{{ f.th }}" view="offer" offer="{{ f.o }}" hint-size="390px,844px"></dc-import></div></sc-for>
+      <div style="display:flex;flex-direction:column;gap:14px;width:560px;padding-top:34px;font-size:18px;text-wrap:pretty">
+        <sc-for list="{{ offerNotes }}" as="n" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;gap:2px"><b style="font-family:var(--cp-font-mono);font-size:14px;color:#5d5650">{{ n.k }}</b><span>{{ n.v }}</span></div></sc-for>
+      </div>
+    </div>
+  </section></sc-if>
+
+  <sc-if value="{{ show.s2 }}" hint-placeholder-val="{{ true }}"><section id="mark" data-screen-label="2 Demo-Zeichen" style="display:flex;flex-direction:column;gap:32px">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1200px">
+      <span style="font-family:var(--cp-font-mono);font-size:15px;font-weight:700;color:#5d5650">2 · AppHeader variant demo · step 3 „Das Glücksrad“</span>
+      <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:56px;line-height:1">Das Demo-Zeichen</h2>
+      <p style="margin:0;font-size:20px;max-width:1160px;text-wrap:pretty">The header turns over: ink fill, paper type, a Sonne „DEMO“ stamp, one line that says nothing here is real, and the way out. In chapter 2 the scrim starts under the header, so the mark is never dimmed, and no step spots anything in the header, so it never covers a thing. In Dunkel the ink is cream: the bar is the one bright strip on the page, which is the point. The page head says it a second time: „Probe-Abend“.</p>
+    </div>
+    <div style="display:flex;gap:56px;align-items:flex-start">
+      <sc-for list="{{ markWide }}" as="f" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:10px"><b style="font-family:var(--cp-font-mono);font-size:16px">{{ f.l }}</b><dc-import name="Rundgang2Stage" w="{{ 1440 }}" theme="{{ f.th }}" view="demo" step="wheel" reduced="{{ reduced }}" hint-size="1440px,900px"></dc-import></div></sc-for>
+    </div>
+    <div style="display:flex;gap:56px;align-items:flex-start">
+      <sc-for list="{{ markNarrow }}" as="f" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:10px"><b style="font-family:var(--cp-font-mono);font-size:16px">{{ f.l }}</b><dc-import name="Rundgang2Stage" w="{{ 390 }}" theme="{{ f.th }}" view="demo" step="wheel" reduced="{{ reduced }}" hint-size="390px,844px"></dc-import></div></sc-for>
+      <div style="display:flex;flex-direction:column;gap:14px;width:620px;padding-top:34px;font-size:18px;text-wrap:pretty">
+        <sc-for list="{{ markNotes }}" as="n" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;gap:2px"><b style="font-family:var(--cp-font-mono);font-size:14px;color:#5d5650">{{ n.k }}</b><span>{{ n.v }}</span></div></sc-for>
+      </div>
+    </div>
+  </section></sc-if>
+
+  <sc-if value="{{ show.s3 }}" hint-placeholder-val="{{ true }}"><section id="act" data-screen-label="3 Mitmach-Blase" style="display:flex;flex-direction:column;gap:36px">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1200px">
+      <span style="font-family:var(--cp-font-mono);font-size:15px;font-weight:700;color:#5d5650">3 · TourBubble with act · Platz nehmen (step 2) and Veto halten (step 4)</span>
+      <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:56px;line-height:1">Fragt · Wartet · Bestätigt</h2>
+      <p style="margin:0;font-size:20px;max-width:1160px;text-wrap:pretty">The chapter-1 bubble plus one row: the task. It sits between the text and the buttons and says what to do on the page. Dashed while asking, solid while waiting, Erfolg-green once done. „Weiter“ stays where it always is but is off (dashed, with the task as its reason) until the thing is done; „Überspringen“ does the action for the User and jumps to the confirmation. The hole stays live: only the thing inside it takes a click.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:auto repeat(3,auto);gap:12px 28px;align-items:start;font-size:17px;max-width:1500px;padding:24px 28px;border:3px solid #151515;border-radius:20px;background:#fffdf8">
+      <span></span><sc-for list="{{ moments }}" as="m" hint-placeholder-count="3"><b style="font-family:var(--cp-font-display);font-weight:400;font-size:28px;line-height:1">{{ m.t }}</b></sc-for>
+      <sc-for list="{{ momentRows }}" as="r" hint-placeholder-count="5"><div style="display:contents"><b style="font-family:var(--cp-font-mono);font-size:14px;color:#5d5650;padding-top:3px">{{ r.k }}</b><span style="max-width:420px;text-wrap:pretty">{{ r.a }}</span><span style="max-width:420px;text-wrap:pretty">{{ r.b }}</span><span style="max-width:420px;text-wrap:pretty">{{ r.c }}</span></div></sc-for>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1200px;margin-top:24px">
+      <b style="font-family:var(--cp-font-display);font-weight:400;font-size:40px;line-height:1">On the page</b>
+      <p style="margin:0;font-size:18px;max-width:1160px;text-wrap:pretty">Same placement rules as chapter 1. Platz: the hole is the TeamZone, the tail points at „Hier rein“; while waiting the ring sends one pulse (shown as the outer ring). Veto: the hole is the whole Veto bar, the tail points at the button, the bubble sits above it; the demo's clock stands still until the User has held.</p>
+    </div>
+    <sc-for list="{{ ctx }}" as="row" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <b style="font-family:var(--cp-font-mono);font-size:17px">{{ row.t }}</b>
+        <div style="display:flex;gap:48px;align-items:flex-start">
+          <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:8px"><span style="font-family:var(--cp-font-mono);font-size:14px;font-weight:700;color:#5d5650">{{ c.l }}</span><dc-import name="Rundgang2Stage" w="{{ c.w }}" theme="{{ c.th }}" view="demo" step="{{ c.s }}" moment="{{ c.m }}" reduced="{{ reduced }}" hint-size="{{ c.hint }}"></dc-import></div></sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1200px;margin-top:24px"><b style="font-family:var(--cp-font-display);font-weight:400;font-size:40px;line-height:1">The bubble alone, in the other two appearances</b><p style="margin:0;font-size:18px;max-width:1160px;text-wrap:pretty">With the page frames above, each action is shown in all three moments at 1440 and 390, in Hell and Dunkel.</p></div>
+    <sc-for list="{{ bubbleBlocks }}" as="bk" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <b style="font-family:var(--cp-font-display);font-weight:400;font-size:40px;line-height:1">{{ bk.t }}</b>
+        <div style="display:grid;grid-template-columns:150px repeat(3,max-content);gap:18px 36px;align-items:start">
+          <span></span><sc-for list="{{ moments }}" as="m" hint-placeholder-count="3"><b style="font-family:var(--cp-font-mono);font-size:16px">{{ m.t }}</b></sc-for>
+          <sc-for list="{{ bk.rows }}" as="r" hint-placeholder-count="4"><div style="display:contents"><b style="font-family:var(--cp-font-mono);font-size:15px;color:#5d5650;padding-top:40px">{{ r.l }}</b><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="3"><dc-import name="Rundgang2Stage" w="{{ c.w }}" theme="{{ c.th }}" view="bubble" step="{{ c.s }}" moment="{{ c.m }}" reduced="{{ reduced }}" hint-size="450px,330px"></dc-import></sc-for></div></sc-for>
+        </div>
+      </div>
+    </sc-for>
+
+  </section></sc-if>
+
+  <sc-if value="{{ show.s4 }}" hint-placeholder-val="{{ true }}"><section id="cast" data-screen-label="4 Besetzung" style="display:flex;flex-direction:column;gap:32px">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1200px">
+      <span style="font-family:var(--cp-font-mono);font-size:15px;font-weight:700;color:#5d5650">4 · demo fixture · every name, picture and game made up</span>
+      <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:56px;line-height:1">Die Besetzung</h2>
+      <p style="margin:0;font-size:20px;max-width:1160px;text-wrap:pretty">One fixed cast, shipped with the app, built only from the app's own fallbacks: people are UserAvatar initials on their tint, games are GameCard initial covers on an accent, teams use team colours 3, 5, 6 and 7 (the real Event's defaults are 1, 2, 4, 8, so the two never look alike). The host is Compibert himself, with the header logo as his picture. The User is the only real person in it: their own picture and name, shown as „Du“.</p>
+    </div>
+    <div style="display:flex;gap:56px;align-items:flex-start;flex-wrap:wrap">
+      <sc-for list="{{ castViews }}" as="v" hint-placeholder-count="4">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <b style="font-family:var(--cp-font-mono);font-size:16px">{{ v.l }}</b>
+          <div data-theme="{{ v.th }}" style="width:{{ v.w }}px;box-sizing:border-box;padding:{{ v.pad }};border-radius:{{ v.r }}px;outline:2px solid rgba(21,21,21,.22);background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);display:grid;grid-template-columns:{{ v.cols }};gap:{{ v.gap }}px;align-items:start">
+            <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <h3 style="margin:0;font-size:18px;font-weight:800">Leute</h3>
+              <sc-for list="{{ castTeams }}" as="t" hint-placeholder-count="4">
+                <div style="display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:2px solid var(--cp-line-soft)">
+                  <div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:var(--cp-team-{{ t.n }})"><svg viewBox="0 0 24 24" width="14" height="14" style="display:block"><path d="{{ t.d }}" fill="var(--cp-team-{{ t.n }}-ink)"></path></svg></span><span style="padding:1px 8px;border-radius:6px;background:var(--cp-team-{{ t.n }});color:var(--cp-team-{{ t.n }}-ink);font-family:var(--cp-font-display);font-size:17px;line-height:1.15">{{ t.name }}</span><span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--cp-ink-2)">Team {{ t.n }}</span></div>
+                  <div style="display:flex;flex-wrap:wrap;gap:12px">
+                    <sc-for list="{{ t.ppl }}" as="p" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="display:grid;place-items:center;flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ p.tint }};font-weight:800;font-size:15px;color:#151515">{{ p.ini }}</span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:14px">{{ p.n }}</b><span style="font-size:12px;color:var(--cp-ink-2)">{{ p.d }}</span></span></div></sc-for>
+                  </div>
+                </div>
+              </sc-for>
+              <div style="display:flex;flex-wrap:wrap;gap:12px 18px">
+                <div style="display:flex;align-items:center;gap:8px"><span style="position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-primary)"><img src="./assets/compibert/compibert-head.svg" alt="" style="position:absolute;left:8%;top:6%;width:84%;height:84%"></img></span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:14px">Compibert</b><span style="font-size:12px;color:var(--cp-ink-2)">Host · Tribüne</span></span></div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="display:grid;place-items:center;flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ moTint }};font-weight:800;font-size:15px;color:#151515">M</span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:14px">Mo</b><span style="font-size:12px;color:var(--cp-ink-2)">Bench</span></span></div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="display:grid;place-items:center;flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:#cfe9da;font-weight:800;font-size:15px;color:#151515">N</span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:14px">Du</b><span style="font-size:12px;color:var(--cp-ink-2)">Bench, dann Nudel</span></span></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <h3 style="margin:0;font-size:18px;font-weight:800">Spiele im Rad</h3>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <sc-for list="{{ castGames }}" as="g" hint-placeholder-count="6">
+                  <div style="display:flex;flex-direction:column;border:{{ g.bd }};border-radius:14px;background:var(--cp-surface);box-shadow:{{ g.sh }};overflow:hidden">
+                    <div style="position:relative;aspect-ratio:16/10;background:{{ g.bg }};border-bottom:2px solid var(--cp-line);display:flex;align-items:flex-end;padding:0 10px 4px;box-sizing:border-box"><span aria-hidden="true" style="font-family:var(--cp-font-display);font-size:30px;line-height:1;color:{{ g.ic }}">{{ g.ini }}</span><sc-if value="{{ g.st }}"><span style="position:absolute;right:8px;top:8px;transform:rotate(-6deg);padding:1px 8px;border-radius:8px;border:2px solid var(--cp-line);background:{{ g.stBg }};color:{{ g.stFg }};font-family:var(--cp-font-display);font-size:13px;text-transform:uppercase">{{ g.st }}</span></sc-if></div>
+                    <div style="padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px"><b style="font-size:14px;line-height:1.25;color:{{ g.nc }};text-decoration:{{ g.td }}">{{ g.t }}</b><span style="font-size:12px;color:var(--cp-ink-2)">{{ g.p }} · {{ g.f }}</span></div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <h3 style="margin:0;font-size:18px;font-weight:800">Die Runde</h3>
+              <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{ script }}" as="r" hint-placeholder-count="8"><li style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;text-wrap:pretty"><span style="flex:none;display:grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ r.bg }};color:#151515;font-family:var(--cp-font-num);font-size:11px">{{ r.n }}</span><span style="padding-top:2px"><b>{{ r.k }}</b> {{ r.v }}</span></li></sc-for>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section></sc-if>
+
+  <section id="handoff" data-screen-label="Hand-off" style="display:flex;flex-direction:column;gap:20px;max-width:1200px">
+    <span style="font-family:var(--cp-font-mono);font-size:15px;font-weight:700;color:#5d5650">Hand-off · design_handoff_compies/27-rundgang-2.md</span>
+    <dc-import name="MdNote" global="RG2_NOTE" src="./design_handoff_compies/27-rundgang-2.md" hint-size="1200px,600px"></dc-import>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;alle&quot;,&quot;1&quot;,&quot;2&quot;,&quot;3&quot;,&quot;4&quot;],&quot;default&quot;:&quot;alle&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;View&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;reduced&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;'full'|'reduced'&quot;,&quot;section&quot;:&quot;Compibert&quot;}}">
+const TMP=['M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16Z','M12 3.5 21 19.5H3Z','M5 5h14v14H5Z','M12 2.5 21.5 12 12 21.5 2.5 12Z','M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z','M3 8.5h18v7H3Z','M3 17a9 9 0 0 1 18 0Z','M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z'];
+const TINT=['#f6d3c4','#e3d8f6','#cfe9da','#f6e3a8','#d2e3f3','#f3d0e1','#e9dcc8','#d6ecec'];
+const hsh=w=>{let h=0;for(const c of w)h=(h*31+c.charCodeAt(0))>>>0;return h;};
+const tint=w=>TINT[hsh(w)%TINT.length];
+const ACC=['var(--cp-primary)','var(--cp-mint)','var(--cp-pop)','var(--cp-cobalt)'];
+class Component extends DCLogic {
+  renderVals(){
+    const p=this.props, red=p.motion==='reduced';
+    const sec=String(p.section??'alle'), show={}; ['s1','s2','s3','s4'].forEach(k=>show[k]=sec==='alle'||sec===k.slice(1));
+    const steps=[['Hallo',''],['Platz nehmen','· mitmachen'],['Das Glücksrad',''],['Veto halten','· mitmachen'],['Aufgedeckt',''],['Jetzt wird gezockt',''],['Punkte',''],['Das war eine Runde','']];
+    const moments=[{t:'Fragt'},{t:'Wartet'},{t:'Bestätigt'}];
+    const momentRows=[
+      {k:'WHEN',a:'The bubble lands on the step.',b:'The User is on it (holding the Veto, dragging to a Seat) or has done nothing for 6 s.',c:'The thing has happened on the page.'},
+      {k:'TASK ROW',a:'Dashed line, icon, the instruction: „Klick / Tipp auf „Hier rein““, „Halt den Veto-Knopf gedrückt …“.',b:'Solid, surface-2. Veto: fills with the hold (same fill as the button) + time left. Idle: the instruction once more, plainer.',c:'Erfolg fill, check, what is now true: „Du bist in Nudel“, „Euer Veto ist drin“.'},
+      {k:'BUTTONS',a:'Überspringen · Zurück · Weiter (off, reason = task row)',b:'same',c:'Zurück · Weiter (on, gets focus). No Überspringen.'},
+      {k:'FACE',a:'Zeigt + one nod',b:'Zeigt, eyes stay on the thing; nod again at the 6 s nudge',c:'Freut sich, one hop'},
+      {k:'PAGE',a:'Hole live, ring Sonne. Seat „Hier rein“ is Sonne, Veto button Glut.',b:'Seat: ring sends one pulse at 6 s (and 12 s, then stops). Veto: the button fills.',c:'Seat: „Du“ drops into the slot (UserAvatar pop). Veto: seal stamp „VETO“, button locked.'}];
+    const cell=(w,th,s,m)=>({w,th,s,m});
+    const rows=(s,combos)=>combos.map(([l,w,th])=>({l,cells:['ask','wait','done'].map(m=>cell(w,th,s,m))}));
+    const ctxRow=(t,w,th,s)=>({t,cells:[['ask','Fragt'],['wait','Wartet'],['done','Bestätigt']].map(([m,l])=>({w,th,s,m,l,hint:w>600?'1440px,900px':'390px,844px'}))});
+    const castTeams=[{n:3,name:'Nudel',ppl:[['Pit','Nudel · hat noch einen Platz frei']]},{n:5,name:'Socken Sturm',ppl:[['Frieda','Socken'],['Bodo','Sturm']]},{n:6,name:'Toaster Bande',ppl:[['Ulli','Toaster'],['Hanne','Bande']]},{n:7,name:'Pixel Pudel',ppl:[['Ronja','Pixel'],['Edda','Pudel']]}]
+      .map(t=>({n:t.n,name:t.name,d:TMP[t.n-1],ppl:t.ppl.map(([n,d])=>({n,ini:n[0],tint:tint(n),d:'Wort: '+d}))}));
+    const G=[['Socken Golf','2–8','Teams','Veto'],['Kartoffel Kart','2–8','Alle gegen alle','Gespielt'],['Toast Royale','4–16','Teams',''],['Turm Tumult','2–8','Teams',''],['Nudel Derby','2–12','Alle gegen alle',''],['Pixel Pogo','2–8','Teams','']];
+    const castGames=G.map(([t,pl,f,st])=>{ const tok=t.split(' '), v=st==='Veto';
+      return {t,p:pl,f,ini:(tok[0][0]+tok[1][0]).toUpperCase(),bg:v?'var(--cp-paper-2)':ACC[hsh(t)%4],ic:v?'var(--cp-ink-3)':'#151515',nc:v?'var(--cp-ink-2)':'var(--cp-ink)',td:v?'line-through':'none',bd:v?'var(--cp-bw) dashed var(--cp-ink-3)':'var(--cp-bw) solid var(--cp-line)',sh:v?'none':'var(--cp-shadow-sm)',st,stBg:v?'var(--cp-hot)':'var(--cp-primary)',stFg:v?'var(--cp-on-hot)':'var(--cp-on-primary)'}; });
+    const script=[['Hallo.','Compibert stellt den Probe-Abend vor. Du sitzt auf der Bench.'],['Platz nehmen.','Du setzt dich zu Pit ins Team Nudel. Jetzt sind alle 8 Plätze voll.'],['Glücksrad.','Compibert dreht, das Rad zieht Socken Golf.'],['Veto halten.','Du hältst das Veto für Nudel. Socken Sturm legt auch eins ein.'],['Aufgedeckt.','Zwei Vetos: Socken Golf fliegt raus, das Rad dreht nochmal und zieht Kartoffel Kart.'],['Gezockt.','Kartoffel Kart wird gespielt (ohne Clip: erfundene Spiele haben keinen).'],['Punkte.','Compibert trägt ein: Nudel 1., Pixel Pudel 2., Toaster Bande 3., Socken Sturm 4. Ihr bekommt 4 Punkte.'],['Ende.','Zurück zum echten Event.']].map(([k,v],i)=>({n:String(i+1),k,v,bg:i===1||i===3?'var(--cp-primary)':'var(--cp-paper-2)'}));
+    return {show,reduced:red,moments,momentRows,
+      stepList:steps.map(([t,a],i)=>({n:String(i+1),t,act:a,bg:a?'#ff4f4f':(i===0||i===7?'#fbe9cc':'#ffd23f')})),
+      offerWide:[{l:'1440 · Hell',th:'light',o:'on'},{l:'1440 · Dunkel',th:'dark',o:'on'},{l:'1440 · Hell · ausgeblendet',th:'light',o:'gone'}],
+      offerNarrow:[{l:'390 · Hell',th:'light',o:'on'},{l:'390 · Dunkel',th:'dark',o:'on'},{l:'390 · Dunkel · ausgeblendet',th:'dark',o:'gone'}],
+      offerNotes:[
+        {k:'WHEN',v:'From the moment a Session of this Event has a Date (states teams, between, done), for every member and the host, until they finish the demo, hide the card, or the Event ends. Not while a Session is running, and never while chapter 1 is open: chapter 1 comes first, the card appears on the next visit after it.'},
+        {k:'PLACE',v:'Directly under EventPageHead, above every NoticeBanner and the Spielbrett, full stage width. 1440: one row, face 64 · text · button · ×. 390: face and title in a row, the sentence, the button full width, × in the corner (44 hit area).'},
+        {k:'BUTTON',v:'„Proberunde starten“, AppButton secondary md with play icon. Opens the demo in place (same route + ?demo=1), so Back leaves it.'},
+        {k:'DISMISS',v:'× = „Ausblenden“ (IconButton, ghost). Stored on the account (tour.demo.offer = hidden). Card collapses, a toast says „Ausgeblendet. Die Proberunde findest du in deinem Profil.“ with „Rückgängig“ (5 s). Profil → „Proberunde starten“ always works.'},
+        {k:'AFTER THE DEMO',v:'Finished: the card is gone for good (tour.demo.offer = done). Left early via „Demo beenden“: the card stays as it was.'}],
+      markWide:[{l:'1440 · Hell',th:'light'},{l:'1440 · Dunkel',th:'dark'}],
+      markNarrow:[{l:'390 · Hell',th:'light'},{l:'390 · Dunkel',th:'dark'}],
+      markNotes:[
+        {k:'WHAT IT IS',v:'AppHeader variant demo. Fill ink, text paper (swap, no new colour). Stamp „DEMO“: Sonne, Lilita, rotated −3°, 2 px paper border. Title „Probe-Abend mit Compibert“ + one line „Alles hier ist erfunden. Nichts davon landet in deinem Event.“ (390: „Probe-Abend“ + „Alles erfunden · Schritt n von 8“).'},
+        {k:'WHY IT NEVER COVERS',v:'It replaces the header instead of sitting on the page. The spotlight layer starts at the header\u2019s bottom edge in chapter 2, and no step spots a header thing (the Ton step from chapter 1 is not in the demo). Bubbles keep their 24 / 12 px margin below the header plus the face height.'},
+        {k:'THE WAY OUT',v:'„Demo beenden“ (390: „Beenden“, aria-label „Demo beenden“), 44 high, paper outline on ink. Also Esc and the browser Back. No confirm: nothing is lost. Lands on the real Event page at the scroll position the User left, focus on the card\u2019s button.'},
+        {k:'THE REST',v:'Hidden in demo: hub nav, Sound toggle, header avatar (nothing to navigate to). Document title „Demo · Probe-Abend · COMPIES“. Page head kicker starts with „Demo ·“, h1 „Probe-Abend“. Activity feed and every write go nowhere: the demo is client-only, nothing is sent to the server.'}],
+      bubbleBlocks:[{t:'Platz nehmen · the other two appearances',rows:rows('seat',[['1440 · Dunkel',1440,'dark'],['390 · Hell',390,'light']])},{t:'Veto halten · the other two appearances',rows:rows('veto',[['1440 · Hell',1440,'light'],['390 · Dunkel',390,'dark']])}],
+      ctx:[ctxRow('Platz nehmen · 1440 · Hell',1440,'light','seat'),ctxRow('Platz nehmen · 390 · Dunkel',390,'dark','seat'),ctxRow('Veto halten · 1440 · Dunkel',1440,'dark','veto'),ctxRow('Veto halten · 390 · Hell',390,'light','veto')],
+      castViews:[{l:'1440 · Hell',th:'light',w:1440,pad:'28px',r:14,cols:'minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr)',gap:20},{l:'1440 · Dunkel',th:'dark',w:1440,pad:'28px',r:14,cols:'minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr)',gap:20},{l:'390 · Hell',th:'light',w:390,pad:'16px 14px',r:30,cols:'minmax(0,1fr)',gap:16},{l:'390 · Dunkel',th:'dark',w:390,pad:'16px 14px',r:30,cols:'minmax(0,1fr)',gap:16}],
+      castTeams,castGames,script,moTint:tint('Mo')};
+  }
+}
+</script>
+</body>
+</html>

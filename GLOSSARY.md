@@ -179,15 +179,48 @@ _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 **Loser's Pick**:
 The Selection mode in which the Trailing Party picks every next game from the Game pool, which every Member sees; the Lucky Wheel decides while there is no Trailing Party or several (UI: Loser's Pick).
 
+**Pick & Ban**:
+The Selection mode in which the Parties ban and pick the Event's games in turns the Host starts, all Parties choosing at once; there are no Vetoes (UI: Pick & Ban).
+
+**Turn time**:
+The most seconds a Ban turn or Pick turn runs, set by the Host (UI: Zeit pro Zug).
+
+**Ban turn**:
+A timed turn in which every Party bans one open game at once, unseen until the reveal (UI: Bann-Zug).
+_Avoid_: Ban round, Runde
+
+**Pick turn**:
+A timed turn in which every Party picks one open game at once, unseen until the reveal (UI: Pick-Zug).
+_Avoid_: Pick round, Runde
+
+**Pick**:
+A Party's choice of an open game in a Pick turn; a game taken by it waits to be played and cannot be picked or banned again.
+_Avoid_: Draft, selection, Host pick (that is a Selection mode)
+
+**Waiting pick**:
+A picked game that has not been played; the Host chooses which is played next.
+_Avoid_: Play order, queue, playlist
+
+**Open game**:
+A game of the Game pool in a Pick & Ban Event that is neither banned, waiting nor played.
+
+**Choice**:
+A Party's ban or pick in a Ban turn or Pick turn: one open game, final once made and unseen until the reveal; who in the Party chose is kept only until then (UI: Wahl).
+_Avoid_: Vote (that is the Date poll's), selection
+
+**Free place**:
+A place under the Game count in a Pick & Ban Event that a Waiting pick can still take: the Game count minus the Rounds started (a put-back one does not count) minus the waiting picks, never below 0, counted at the reveal. A Pick turn needs one (UI: „Platz frei“, „freie Plätze“).
+_Avoid_: Place (a Party's position in a Result), slot
+
 **Hidden wheel**:
-A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage or Loser's Pick (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
+A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage, Loser's Pick or Pick & Ban (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
 
 **Loser's Advantage**:
 A Lucky Wheel option under which, before a Round is drawn, each Trailing Party may ban one game from the wheel; it cannot be combined with a Hidden wheel (UI: Loser's Advantage).
 
 **Pool preview**:
-Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, under a Hidden wheel it is always off and under Loser's Pick always on (UI: „Pool vorher zeigen“).
+Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, under a Hidden wheel it is always off and under Loser's Pick and Pick & Ban always on (UI: „Pool vorher zeigen“).
 _Avoid_: Pool visibility, open pool
 
 **Veto**:
@@ -195,23 +228,27 @@ A Party's rejection, within the Veto window, of a game the wheel has just drawn,
 _Avoid_: Ban (a ban removes a game before it is drawn), skip, reject
 
 **Ban**:
-A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn.
+A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn. In Pick & Ban a Party bans one game in a Ban turn.
 _Avoid_: Veto (a Veto rejects a game that was drawn), block, skip
 
 **Draw**:
-One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a game the Trailing Party picks. It stays open while its Veto window runs and then settles as set or vetoed.
+One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a game the Trailing Party picks. In Pick & Ban a Waiting pick the Host plays is a Draw too, a game the Host sets, and so is the spin of the Lucky Wheel for the last game after a Tie. It stays open while its Veto window runs and then settles as set or vetoed.
 _Avoid_: Spin (a spin is only one kind of Draw), roll
 
 **Veto window**:
-The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until 30 seconds after its Clip ends, or 30 seconds for a game without a Clip, ending sooner when the Host skips the Clip; it never gets longer. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
+The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until the Veto time after its Clip ends, or for the Veto time alone for a game without a Clip, ending sooner when the Host skips the Clip (the Veto time after the skip); it never gets longer, and keeps the Veto time it opened with when the Host changes the setting. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
 _Avoid_: Veto round, voting time, grace period
 
 **Clip**:
-The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
+The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most its Veto window's Veto time, or 30 seconds when no window opens. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
 _Avoid_: Trailer, preview, video
 
+**Veto time**:
+The seconds a Veto window stays open after its Clip ends, and the whole window of a game without a Clip, set by the Host, 30 by default (UI: Veto-Zeit).
+_Avoid_: Veto duration, thinking time
+
 **Veto allowance**:
-The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers.
+The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers. Pick & Ban has none.
 _Avoid_: Vetoes per player, veto budget
 
 **Handicap**:
@@ -298,7 +335,7 @@ _Avoid_: Outcome (a Draw settles with an outcome), score, placement
 
 **Place**:
 A Party's position in one Result, from 1 up. Every Party gets one in every Round (UI: Platz).
-_Avoid_: Rank (the Standings have ranks), position
+_Avoid_: Rank (the Standings have ranks), position, Free place (a place under the Game count in Pick & Ban)
 
 **Shared place**:
 Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf).

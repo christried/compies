@@ -29,6 +29,7 @@ const players = {
 } as const
 const seats = [['a', 1], ['b', 1], ['c', 2], ['d', 2], ['e', 'stands']] as const
 const wheel = { teamCount: 2, teamSize: 2, gameCount: 6, selectionMode: 'lucky_wheel', vetoAllowance: 2, hiddenWheel: false } as const
+const pickBan = { teamCount: 2, teamSize: 2, gameCount: 6, selectionMode: 'pick_ban', vetoAllowance: null, hiddenWheel: false } as const
 
 type Call = () => Promise<Response>
 
@@ -267,6 +268,54 @@ describe('statements under the Event row lock (#416)', () => {
       const { ev } = await rich()
       return () => send('PUT', `/api/e/${ev.slug}/games/${ev.games.G4.id}/notes`, ev.host.cookie, { notes: notesFromLines(['Eine Notiz']) })
     }],
+    // Pick & Ban (#1068): every change of such an Event first asks whether its running turn has ended (one select, a second for the seats while a turn
+    // runs). A turn's start reads the rule's five parts; a choice four, its row and nothing for the room.
+    ['POST turns', async () => {
+      const { ev } = await rich(pickBan)
+      return () => send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' })
+    }],
+    ['POST turns/:id/choice', async () => {
+      const { ev, turnId } = await inTurn()
+      return () => send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.a.cookie, { gameId: ev.games.G4.id })
+    }],
+    // The choice that completes the turn reveals it: every choice's result, the turn's, and an entry per Party with its Team name, read back once for the room.
+    ['POST turns/:id/choice (the last one: the reveal)', async () => {
+      const { ev, turnId } = await inTurn()
+      await ok(send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.a.cookie, { gameId: ev.games.G4.id }))
+      return () => send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.c.cookie, { gameId: ev.games.G5.id })
+    }],
+    ['DELETE turns/:id', async () => {
+      const { ev, turnId } = await inTurn()
+      return () => send('DELETE', `/api/e/${ev.slug}/turns/${turnId}`, ev.host.cookie)
+    }],
+    // A turn that has timed out is revealed by the first write after it, whatever that write is: this stands for every lock-holding route of the mode.
+    ['PUT countdown (a turn of Pick & Ban has timed out)', async () => {
+      const { ev, turnId } = await inTurn()
+      await ok(send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.a.cookie, { gameId: ev.games.G4.id }))
+      clock.set('2090-10-30T10:05:00.000Z')
+      return () => send('PUT', `/api/e/${ev.slug}/countdown`, ev.host.cookie, { seconds: 60 })
+    }],
+    // The set of a Pick & Ban Event reads its turns for the rule (a running turn refuses it).
+    ['POST rounds (set, Pick & Ban)', async () => {
+      const { ev } = await rich(pickBan)
+      return () => send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.G4.id })
+    }],
+    // „Herausnehmen“ (#1070): the rule's four parts, the pool row, the picks it ends, and the entry.
+    ['DELETE waiting-picks/:gameId', async () => {
+      const { ev } = await rich(pickBan)
+      const response = await send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' })
+      const { turnId } = await response.json() as { turnId: string }
+      await ok(send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.a.cookie, { gameId: ev.games.G4.id }))
+      await ok(send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.c.cookie, { gameId: ev.games.G5.id }))
+      return () => send('DELETE', `/api/e/${ev.slug}/waiting-picks/${ev.games.G4.id}`, ev.host.cookie)
+    }],
+    // „Letztes Spiel“ under Pick & Ban (#1070): the rule's five parts, the raise and its entry, then the spin with its own read of the state.
+    ['POST last-game (Pick & Ban: raise and spin)', async () => {
+      const ev = await twoResults(true, pickBan)
+      // „Letztes Spiel“ comes after the Results: a Round set in its very instant would count as the Tie's game.
+      clock.set('2090-10-30T10:01:00.000Z')
+      return () => send('POST', `/api/e/${ev.slug}/last-game`, ev.host.cookie)
+    }],
     ['POST ceremony', async () => {
       const ev = await twoResults(false)
       await ok(send('POST', `/api/e/${ev.slug}/finish`, ev.host.cookie, { outcome: 'winner', winners: [1] }))
@@ -274,9 +323,17 @@ describe('statements under the Event row lock (#416)', () => {
     }],
   ]
 
+  /** `rich` as a Pick & Ban Event with a Pick turn running. */
+  async function inTurn() {
+    const { ev } = await rich(pickBan)
+    const response = await send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' })
+    expect(response.status).toBe(200)
+    return { ev, turnId: (await response.json() as { turnId: string }).turnId }
+  }
+
   /** A running Host-pick Event of two games with both Results in: team 1 wins both, or (tie) one each. */
-  async function twoResults(tie: boolean) {
-    const ev = await running({ ...wheel, gameCount: 2, selectionMode: 'admin_pick', vetoAllowance: null })
+  async function twoResults(tie: boolean, settings: Record<string, unknown> = { ...wheel, selectionMode: 'admin_pick', vetoAllowance: null }) {
+    const ev = await running({ ...settings, gameCount: 2 })
     const first = await hostSets(rig, ev, ev.games.G2.id)
     await hostEntersResult(rig, ev, first, [{ team: 1, place: 1 }, { team: 2, place: 2 }])
     const second = await hostSets(rig, ev, ev.games.G3.id)

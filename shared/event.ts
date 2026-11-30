@@ -7,7 +7,7 @@ import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
 import type { NotesDoc } from './notes-doc'
 import type { UncoverRejection } from './uncover'
-import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, PickView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
+import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, PickBanView, PickView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
 
 // Event limits shared by the create form and the server (#1 § Domain rules).
 
@@ -127,8 +127,11 @@ export interface SessionStarted { sessionId: string, phase: Phase }
 export interface SessionEnded { sessionId: string, phase: Phase }
 /** What `POST /api/e/:slug/finish` returns: the Phase, `finished`, and the team positions that won (one winner, or every Party of a Tie, #278). */
 export interface EventFinished { phase: Phase, winners: number[] }
-/** What `POST /api/e/:slug/last-game` answers (#278): the Game count after the raise. The request has no body. */
-export interface LastGameAdded { gameCount: number }
+/**
+ * What `POST /api/e/:slug/last-game` answers (#278): the Game count after the raise. The request has no body. `spin`: under Pick & Ban the Round and the
+ * draw of the Glücksrad's spin that came with it (#1070), null without a game left and in every other mode.
+ */
+export interface LastGameAdded { gameCount: number, spin: { roundId: string, drawId: string } | null }
 /** What `POST /api/e/:slug/uncover` answers (#957): the instant the Host uncovered the Hidden wheel (ISO). The request has no body. */
 export interface WheelUncovered { uncoveredAt: string }
 /** What `DELETE /api/e/:slug` answers (#333): the slug of the Event that is deleted now. The request has no body. */
@@ -245,6 +248,8 @@ export interface EventView {
   bans: BanView | null
   /** The pick turn of Loser's Pick (#665): for every Member while a Session runs in an Event of the mode; null otherwise. */
   picks: PickView | null
+  /** Pick & Ban (#1068): the turns, the open, banned and waiting games and the places, for every Member of a running Event of the mode, between its Sessions too; null otherwise. */
+  pickBan: PickBanView | null
   /**
    * Whether the Host has uncovered the Hidden wheel (#957): from then on it is a visible wheel for everyone (`wheelHidden` in shared/uncover.ts), while
    * `settings.hiddenWheel` keeps the setting. The same for every Member; false for an Event whose wheel was never uncovered.

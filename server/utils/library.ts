@@ -5,7 +5,7 @@ import { canSeeLibrary, type GamePrice, type GamePriceInput, type GameTag, type 
 import type { AuthUser } from '../../shared/auth'
 import { IMAGE_PATH } from '../../shared/image'
 import { beforeFinish, PHASES } from '../../shared/phase'
-import { bans, eventPoolGames, events, games, rounds } from '../db/schema'
+import { bans, eventPoolGames, events, games, pickbanChoices, pickbanTurns, rounds } from '../db/schema'
 import { isUuid } from '../domain/uuid'
 import type { Db } from './db'
 import { apiError, apiNotFound } from './errors'
@@ -55,9 +55,16 @@ export const playedRound = and(isNotNull(rounds.resultAt), isNull(rounds.putBack
 /**
  * A game a Party banned in the Event `eventId` (#666, GLOSSARY: Ban): gone for the whole Event, on or off the Game pool, with Loser's Advantage on or
  * switched off since. The one sentence behind the pool the rules count from (`unbannedPoolGames`) and the Host's refused set (`setNextGame`).
+ * In Pick & Ban a game is banned by a Ban turn's reveal (#1068): a choice whose result is `banned`. A choice of a running, cancelled or discarded turn bans nothing.
  */
 export function bannedIn(db: Db, eventId: string): SQL {
-  return exists(db.select({ id: bans.id }).from(bans).where(and(eq(bans.eventId, eventId), eq(bans.gameId, games.id))))
+  const byLoser = exists(db.select({ id: bans.id }).from(bans).where(and(eq(bans.eventId, eventId), eq(bans.gameId, games.id))))
+  const byTurn = exists(db
+    .select({ id: pickbanTurns.id })
+    .from(pickbanChoices)
+    .innerJoin(pickbanTurns, eq(pickbanChoices.turnId, pickbanTurns.id))
+    .where(and(eq(pickbanTurns.eventId, eventId), eq(pickbanChoices.gameId, games.id), eq(pickbanChoices.result, 'banned'))))
+  return or(byLoser, byTurn)!
 }
 
 /**

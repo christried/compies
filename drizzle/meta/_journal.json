@@ -365,6 +365,27 @@
       "when": 1796033495744,
       "tag": "0051_aufholjagd",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796054039765,
+      "tag": "0052_pick_ban_turn_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796064533351,
+      "tag": "0053_pick_ban_turns",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796065725639,
+      "tag": "0054_veto_time",
+      "breakpoints": true
     }
   ]
 }

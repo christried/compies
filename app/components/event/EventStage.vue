@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Lock, Volume2 } from '@lucide/vue'
+// Imported by name: it is used only in a slot of EventRounds that is there or not, which knip's template reading does not see.
+import PickBanRoundsLine from '~/components/rounds/PickBanRoundsLine.vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
 import { catchupPills } from '~/utils/standings/catchup-pills'
 import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, stageRoomClass, type StageCounted } from '~/utils/event/event-stage'
 import { catchupBarDue } from '~/utils/rounds/catchup-acting'
+import { turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import type { StandingsNews } from '~/utils/standings/standings-news'
@@ -76,6 +79,8 @@ watch(() => props.view.countdown === null, (none) => {
 })
 
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
+/** The kind of the turn a Session's end discarded (#1069), for the ended stage's notice. */
+const endedTurn = computed(() => t(turnWordKey(props.view.pickBan?.last?.kind ?? 'ban')))
 
 // Whether this stage has shown the finished Event with its Hidden wheel still covered (#1031): a finished wheel that arrives after that was uncovered while the
 // page is open, and it plays the uncover and announces it. A stage that opens on an uncovered wheel (load, a client navigation) shows the names at once.
@@ -219,6 +224,47 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :enter-result="actions.enterResult"
           :end="view.end"
           :host-games="view.hostGames"
+        >
+          <!-- Pick & Ban's status line (#1069, decision 5 on #1066): while a turn runs, or while no Round is open. -->
+          <template
+            v-if="view.pickBan && pageState.kind === 'running' && (view.pickBan.turn || view.rounds.length === 0)"
+            #status
+          >
+            <PickBanRoundsLine
+              :view="view"
+              :server-now="serverNow"
+            />
+          </template>
+        </EventRounds>
+
+        <!-- Pick & Ban (#1069): the turns while a Session runs; between Sessions the notice that the turn the Session's end interrupted does not count. -->
+        <PickBanBlock
+          v-else-if="block === 'pickBan' && pageState.kind === 'running'"
+          :view="view"
+          :server-now="serverNow"
+          :start-turn="actions.startTurn"
+          :choose="actions.chooseInTurn"
+          :last-game="actions.lastGame"
+          :spin="actions.spin"
+        />
+        <NoticeBanner
+          v-else-if="block === 'pickBan'"
+          data-pick-ban-ended
+          tone="info"
+        >
+          <span class="flex flex-col gap-0.5">
+            <b class="font-extrabold">{{ t('pickBan.endedTitle', { turn: endedTurn }) }}</b>
+            <span>{{ view.event.isHost ? t('pickBan.endedTextHost', { turn: endedTurn }) : t('pickBan.endedText', { host: hostName, turn: endedTurn }) }}</span>
+          </span>
+        </NoticeBanner>
+
+        <!-- The waiting picks of Pick & Ban (#1070): the Host plays one or takes it out. -->
+        <PickBanWaiting
+          v-else-if="block === 'waiting'"
+          :view="view"
+          :server-now="serverNow"
+          :play="actions.playPick"
+          :take-out="actions.takeOutPick"
         />
 
         <Leaderboard

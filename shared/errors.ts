@@ -91,10 +91,18 @@ export const API_ERROR_STATUS = {
   points_rising: 400,
   /** Every place earns the same points, so the table does not rank anyone (#175). */
   points_flat: 400,
-  /** A Selection mode that 1.3 cannot run yet. */
-  mode_unavailable: 400,
   /** 0 to 9 Vetos per Party. */
   veto_allowance_range: 400,
+  /** A Veto allowance or a Handicap sent with a Selection mode that knows no Vetoes: Pick & Ban (#664). */
+  veto_allowance_without_vetoes: 400,
+  /** The turn time of Pick & Ban: whole seconds from 15 to 180 in steps of 15 (#664). */
+  turn_time_range: 400,
+  /** A turn time sent with a Selection mode other than Pick & Ban, which alone has turns (#664). */
+  turn_time_without_turns: 400,
+  /** The Veto time: whole seconds from 15 to 180 in steps of 15 (#1123). */
+  veto_time_range: 400,
+  /** A Veto time sent with a Selection mode that knows no Vetoes: Pick & Ban (#1123). */
+  veto_time_without_vetoes: 400,
   /** A hidden wheel or a Veto allowance with a Selection mode that has no wheel. */
   wheel_options_without_wheel: 400,
   /** Pool preview on together with a Hidden wheel: under a Hidden wheel nobody sees the pool (#225). */
@@ -195,11 +203,35 @@ export const API_ERROR_STATUS = {
   party_picks: 409,
   /** The Veto is on the Party's own pick: every other Party may cast one (#665). */
   own_pick: 409,
-  /** Loser's Pick has the Pool preview fixed to on: the picking Party has to see the Game pool (#665). */
+  /** Loser's Pick (#665) and Pick & Ban (#664) have the Pool preview fixed to on: the Parties have to see the Game pool. */
   pool_preview_fixed: 400,
+  /** A turn of Pick & Ban runs: no other turn starts, and the Host sets no game until it has ended (#1068). */
+  turn_running: 409,
+  /** The Event does not play Pick & Ban, so it has no turns (#1068). */
+  no_pick_ban: 409,
+  /** Pick & Ban: the game that decides a Tie is still to be played, so no turn starts until it has its Result (#1068, decision 4 on #1066). */
+  tie_game_pending: 409,
+  /** Pick & Ban: no Party has a Player, so nobody could choose in a turn (#1068). */
+  no_party_playing: 409,
+  /** Pick & Ban: every place is filled: the Rounds started and the waiting picks reach the Game count (#1068). */
+  places_full: 409,
+  /** Pick & Ban: a Ban turn needs one more open game than there are Parties with a Player (#1068). */
+  too_few_open_games: 409,
+  /** Pick & Ban: a Pick turn needs an open game (#1068). */
+  no_open_game: 409,
+  /** Pick & Ban: the turn a choice or a cancel names does not run any more: it has ended, or it is an earlier turn (#1068). */
+  turn_over: 409,
+  /** Pick & Ban: the Party got its first Player while the turn ran, so it counts from the next turn on (#1068, decision 1 on #1066). */
+  party_not_counted: 409,
+  /** Pick & Ban: the Party has chosen in this turn already: the first Player to confirm chose for it (#1068). */
+  choice_already_made: 409,
+  /** Pick & Ban: the chosen game is not open: it is banned, waits, was played or is not in the Game pool (#1068). */
+  game_not_open: 409,
+  /** Pick & Ban: the game to take out is no waiting pick: it was played or taken out already, or never picked (#1070). */
+  not_waiting: 409,
   /** The Selection mode has no wheel to spin (#229). */
   no_wheel: 409,
-  /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816). Both built modes know them: no Event the rules accept meets it. */
+  /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816): Pick & Ban (#664), whose page offers neither. */
   no_vetoes: 409,
   /** No game is left on the wheel (#229). */
   pool_empty: 409,

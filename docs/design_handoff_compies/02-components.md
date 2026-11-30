@@ -941,6 +941,7 @@ Who starts in Pick & Ban. Kopf = Compibert head (yellow), Schwanz = tail (cobalt
 - **Desktop / mobile:** Desktop 220 px coin; mobile 160.
 - **Accessibility:** Live region announces „Kopf: Wilde Gurken fangen an“.
 - **Motion:** see 04-motion § Coin.
+- **Deviation (0.31, #1066):** Pick & Ban has no starting Coin flip: [25-pick-und-ban.md](25-pick-und-ban.md) replaces what this entry says about Pick & Ban. The Coin flip itself stays.
 
 ## PickBanBoard
 **Scope:** [1.0] · **Ref:** App Spielrunde 13
@@ -953,6 +954,7 @@ Snake order, current turn, pool, play order.
 - **Desktop / mobile:** Desktop: order strip top, pool grid, play order right. Mobile: strip scrolls, action bar bottom.
 - **Accessibility:** Turn banner is a live region.
 - **Motion:** ban stamp, pick slap (Flip), turn change `pb-turn`.
+- **Deviation (0.31, #1066):** [25-pick-und-ban.md](25-pick-und-ban.md) replaces this entry.
 
 ## LoserBanPanel
 **Scope:** [1.0] (after T12) · **Ref:** App Spielrunde 12

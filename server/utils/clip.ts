@@ -10,7 +10,7 @@ import { apiError } from './errors'
 import type { EventChange } from './event-access'
 import { readEventState } from './event-state'
 import { roundGameView } from './library'
-import type { SessionRow } from './sessions'
+import type { SessionRow } from './session-rows'
 
 // The synced clip (GLOSSARY: Clip; spec #218 § Clip, #230). A clip is a read of a draw's instants, not a row: no timer runs, and
 // the only thing stored is the Host's skip (`draws.clip_skipped_at`, and with it the Veto window's earlier end, #506), so it reaches
@@ -44,7 +44,7 @@ type Change = Pick<EventChange, 'tx' | 'eventRow' | 'now'>
 
 /**
  * The Host skips the clip that runs (#230, spec #218 § Clip): for everyone, also for those who join later, because the instant is
- * stored on the draw. The same statement moves the draw's Veto window to end 30 s after the skip when that is sooner (#506): never
+ * stored on the draw. The same statement moves the draw's Veto window to end its own Veto time after the skip when that is sooner (#506, #1123): never
  * later, and a draw without a window stays without one (`movedVetoEnd`). A draw that stopped is settled first (`changeEvent`, #229), then the clip is the one the read would show at `now` (from the stop on, #959); none
  * is `no_clip`. `changeEvent` publishes `event.changed` after the commit, so every client refetches and closes its player.
  */

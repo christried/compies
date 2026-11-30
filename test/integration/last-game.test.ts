@@ -140,7 +140,7 @@ describe('The last game', () => {
       const response = await addLastGame(game)
 
       expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ gameCount: 3 })
+      expect(await response.json()).toEqual({ gameCount: 3, spin: null })
       expect(await eventRowOf(game.eventId)).toMatchObject({ gameCount: 3 })
       expect(await activityTypes(game.eventId)).toEqual([...activityBefore, 'game_count_changed'].sort())
       expect((await readFeed(rig, game.hostCookie, game.slug))[0]).toMatchObject({ type: 'game_count_changed', actor: { id: game.ids.host }, params: { from: 2, to: 3 } })
@@ -180,7 +180,7 @@ describe('The last game', () => {
       expect((await enter(game, third, { places: level })).status).toBe(200)
       expect((await read(game)).end).toMatchObject({ played: 3, gameCount: 3, complete: true, tie: [1, 2] })
 
-      expect(await (await addLastGame(game)).json()).toEqual({ gameCount: 4 })
+      expect(await (await addLastGame(game)).json()).toEqual({ gameCount: 4, spin: null })
       const [tetris] = await testDb.db.insert(games).values({ name: 'Tetris', createdBy: game.ids.host }).returning()
       const fourth = await setRound(game, tetris!.id)
       expect((await enter(game, fourth, { places: level })).status).toBe(200)

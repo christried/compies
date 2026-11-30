@@ -8,7 +8,8 @@ import { apiError, slotNotFound } from '../../../../../utils/errors'
 import { createRateLimiter } from '../../../../../utils/rate-limit'
 import { changeEvent } from '../../../../../utils/event-access'
 import { missingDates } from '../../../../../domain/session'
-import { eventSessions, isSlotTaken } from '../../../../../utils/sessions'
+import { eventSessions } from '../../../../../utils/session-rows'
+import { isSlotTaken } from '../../../../../utils/sessions'
 import { findSlot } from '../../../../../utils/slots'
 
 // About 30 votes per User per minute (#1 § Polling). In memory, so the limit holds per instance.
