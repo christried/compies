@@ -22,6 +22,13 @@ const props = defineProps<{
   banned?: readonly string[]
   /** Under Loser's Pick while a Party picks (#1064, 24-aufholjagd § NextGamePicker C6): the line that says the set ends that pick; none otherwise. */
   interrupts?: string | null
+  /**
+   * Pick & Ban (#1070, 25-pick-und-ban § NextGamePicker): the waiting picks, whole, listed first with the tag „Wartet“; `pool` then holds the open games,
+   * tagged „Offen“. Null in every other mode, and while the game that decides a Tie is still to be played, when no waiting pick is offered.
+   */
+  waiting?: PoolGame[] | null
+  /** „Spiel starten“ (#1070, frame D1): the sheet lists the waiting picks alone, no pool and no library, and its button starts the chosen one. */
+  waitingOnly?: boolean
 }>()
 
 const emit = defineEmits<{ close: [], pick: [gameId: string, vetoAllowed: boolean] }>()
@@ -45,38 +52,52 @@ watch(() => props.open, (open) => {
 })
 
 const isChosen = (id: string) => chosen.value?.id === id
+const pickBan = computed(() => props.waiting != null)
+/** The sections of the sheet: the waiting picks under Pick & Ban, then the pool (its open games there), each with its heading and tag. */
+const sections = computed(() => [
+  ...(props.waiting && (props.waitingOnly || props.waiting.length > 0) ? [{ key: 'waiting', games: props.waiting, heading: t('nextGame.waitingCount', { n: props.waiting.length }), list: t('nextGame.waitingList'), tag: t('nextGame.tagWaiting'), empty: null }] : []),
+  ...(props.waitingOnly
+    ? []
+    : [{ key: 'pool', games: props.pool, heading: t(pickBan.value ? 'nextGame.openCount' : 'nextGame.poolCount', { n: props.pool.length }), list: t('nextGame.poolList'), tag: pickBan.value ? t('nextGame.tagOpen') : null, empty: t('nextGame.poolEmpty') }]),
+])
+const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame.waitingText') : pickBan.value ? t('nextGame.pickBanText') : null))
 </script>
 
 <template>
   <AppSheet
     :open="open"
-    :title="t('nextGame.title')"
+    :title="t(waitingOnly ? 'nextGame.waitingTitle' : 'nextGame.title')"
     @close="emit('close')"
   >
     <p
-      v-if="interrupts"
+      v-if="line"
       data-interrupts
       class="m-0 text-[14px] font-semibold text-pretty text-ink-2"
     >
-      {{ interrupts }}
+      {{ line }}
     </p>
-    <section class="flex flex-col gap-2">
+    <section
+      v-for="section in sections"
+      :key="section.key"
+      :data-section="section.key"
+      class="flex flex-col gap-2"
+    >
       <h3 class="m-0 text-[15px] font-extrabold">
-        {{ t('nextGame.poolCount', { n: pool.length }) }}
+        {{ section.heading }}
       </h3>
       <p
-        v-if="pool.length === 0"
+        v-if="section.games.length === 0 && section.empty"
         class="m-0 text-[14px] text-ink-2"
       >
-        {{ t('nextGame.poolEmpty') }}
+        {{ section.empty }}
       </p>
       <ul
-        v-else
-        :aria-label="t('nextGame.poolList')"
+        v-else-if="section.games.length > 0"
+        :aria-label="section.list"
         class="m-0 flex list-none flex-col gap-2 p-0"
       >
         <li
-          v-for="game in pool"
+          v-for="game in section.games"
           :key="game.id"
           class="min-w-0"
         >
@@ -87,6 +108,12 @@ const isChosen = (id: string) => chosen.value?.id === id
             layout="row"
           >
             <template #actions>
+              <span
+                v-if="section.tag"
+                data-tag
+                class="inline-flex h-6 items-center rounded-pill border-2 border-line px-2 text-[12px] font-extrabold whitespace-nowrap"
+                :class="section.key === 'waiting' ? 'bg-primary text-on-primary' : 'bg-paper-2 text-ink'"
+              >{{ section.tag }}</span>
               <IconButton
                 :icon="Check"
                 :label="t(isChosen(game.id) ? 'nextGame.selected' : 'nextGame.select', { name: game.name })"
@@ -101,7 +128,7 @@ const isChosen = (id: string) => chosen.value?.id === id
     </section>
 
     <section
-      v-if="library"
+      v-if="library && !waitingOnly"
       class="flex flex-col gap-2"
     >
       <h3 class="m-0 text-[15px] font-extrabold">
@@ -152,7 +179,7 @@ const isChosen = (id: string) => chosen.value?.id === id
           class="disabled:border-dashed disabled:border-ink-3 disabled:bg-paper-2 disabled:text-ink-3 disabled:shadow-none"
           @click="chosen && emit('pick', chosen.id, vetoSwitch && vetoAllowed)"
         >
-          {{ t('nextGame.confirm') }}
+          {{ t(waitingOnly ? 'nextGame.waitingConfirm' : 'nextGame.confirm') }}
         </AppButton>
       </div>
     </template>

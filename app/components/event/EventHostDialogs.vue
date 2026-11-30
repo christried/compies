@@ -121,10 +121,25 @@ function startSession() {
 
 // Setting the next game (#228): the picker lists the games left in the Game pool, whole, as the Host reads them.
 const pickerOpen = ref(false)
+/** „Spiel starten“ (#1070): the same sheet with the waiting picks alone. */
+const startingGame = ref(false)
 const setting = ref(false)
+// Pick & Ban (#1070, 25-pick-und-ban § NextGamePicker): the waiting picks come first, the pool's games left are its open games. While the game that decides a
+// Tie is still to be played no waiting pick is offered: the sheet lists every game left as the pool, as in every mode.
+const waitingIds = computed(() => {
+  const pickBan = props.view.pickBan
+  return pickBan && !pickBan.tieGame ? new Set(pickBan.waiting.map(pick => pick.gameId)) : null
+})
 const poolLeft = computed(() => {
   const left = new Set(props.view.setGame?.left ?? [])
-  return (props.view.pool ?? []).filter(isFullPoolGame).filter(game => left.has(game.id))
+  return (props.view.pool ?? []).filter(isFullPoolGame).filter(game => left.has(game.id) && !waitingIds.value?.has(game.id))
+})
+const waitingGames = computed(() => {
+  const ids = waitingIds.value
+  if (!ids) return null
+  // In the order they wait, oldest reveal first.
+  const byId = new Map((props.view.pool ?? []).filter(isFullPoolGame).map(game => [game.id, game]))
+  return props.view.pickBan!.waiting.flatMap(pick => byId.get(pick.gameId) ?? [])
 })
 
 // The Host can allow a Veto on the game they set while some Party has one left (#232, #1049; the rule the server opens the window by),
@@ -142,7 +157,10 @@ const interrupts = computed(() => {
 
 /** Sets the game as the next Round, with a Veto window when the Host allowed one; the picker closes once the server took it. */
 function setNextGame(gameId: string, vetoAllowed: boolean) {
-  return send('POST', 'rounds', { body: { gameId, vetoAllowed }, busy: setting, screen: formatScreen(props.view.settings), done: () => (pickerOpen.value = false) })
+  return send('POST', 'rounds', { body: { gameId, vetoAllowed }, busy: setting, screen: formatScreen(props.view.settings), done: () => {
+    pickerOpen.value = false
+    startingGame.value = false
+  } })
 }
 
 // The Bonus Veto sheet (#233) is opened from the dock; its grants go through grantBonusVeto below.
@@ -229,7 +247,14 @@ defineExpose({
   openDelete: () => (deleteOpen.value = true),
   openFinishEarly: () => (finishEarlyOpen.value = true),
   openConfirm,
-  openSetGame: () => (pickerOpen.value = true),
+  openSetGame: () => {
+    startingGame.value = false
+    pickerOpen.value = true
+  },
+  openStartGame: () => {
+    startingGame.value = true
+    pickerOpen.value = true
+  },
   openCountdown: () => (countdownOpen.value = true),
   openBonusVeto: () => (bonusVetoOpen.value = true),
   openReschedule,
@@ -331,6 +356,8 @@ defineExpose({
     :veto-by-default="vetoByDefault"
     :banned="view.setGame.banned"
     :interrupts="interrupts"
+    :waiting="waitingGames"
+    :waiting-only="startingGame"
     @close="pickerOpen = false"
     @pick="setNextGame"
   />

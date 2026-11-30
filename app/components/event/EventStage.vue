@@ -243,6 +243,8 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :server-now="serverNow"
           :start-turn="actions.startTurn"
           :choose="actions.chooseInTurn"
+          :last-game="actions.lastGame"
+          :spin="actions.spin"
         />
         <NoticeBanner
           v-else-if="block === 'pickBan'"
@@ -254,6 +256,15 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
             <span>{{ view.event.isHost ? t('pickBan.endedTextHost', { turn: endedTurn }) : t('pickBan.endedText', { host: hostName, turn: endedTurn }) }}</span>
           </span>
         </NoticeBanner>
+
+        <!-- The waiting picks of Pick & Ban (#1070): the Host plays one or takes it out. -->
+        <PickBanWaiting
+          v-else-if="block === 'waiting'"
+          :view="view"
+          :server-now="serverNow"
+          :play="actions.playPick"
+          :take-out="actions.takeOutPick"
+        />
 
         <Leaderboard
           v-else-if="block === 'standings'"

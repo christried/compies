@@ -80,10 +80,11 @@ function planOf(view: EventView): Cue[] {
     ...coinCuePlan({ toss: view.coin ? { startedAt: view.coin.startedAt, landsAt: view.coin.landsAt } : null, reducedMotion: reduced }),
     // The Countdown's zero (#958): its start and the time left only.
     ...countdownCuePlan({ countdown: view.countdown ? { startedAt: view.countdown.startedAt, remainingMs: view.countdown.remainingMs } : null, reducedMotion: reduced }),
-    // Pick & Ban (#1069): a turn's two instants and the latest reveal's draw, never a choice.
+    // Pick & Ban (#1069): a turn's two instants and the latest reveal's draw, never a choice; the spin of „Letztes Spiel“ (#1070).
     ...pickBanCuePlan({
       turn: view.pickBan?.turn ? { startedAt: view.pickBan.turn.startedAt, endsAt: view.pickBan.turn.endsAt } : null,
       draw: view.pickBan?.last?.outcome === 'revealed' && view.pickBan.last.draw ? { at: view.pickBan.last.at, draw: view.pickBan.last.draw } : null,
+      tieSpin: view.pickBan?.tieSpin ?? null,
       reducedMotion: reduced,
     }),
   ]

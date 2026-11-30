@@ -6,8 +6,8 @@ import { bansToCome, comingGameNumber, comingRound } from '../../shared/catchup'
 import { isOpen, poolWarning, roundsStarted, waitsForRespin, type PoolWarning } from '../../shared/rounds'
 import { runningOf } from '../../shared/session-state'
 import type { EventView } from '../../shared/event'
-import type { BanView, BonusVetoView, FinishedWheelView, PickBanLastView, PickBanTurnView, PickBanView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
-import { drawCandidates } from '../../shared/pick-ban'
+import type { BanView, BonusVetoView, FinishedWheelView, PickBanLastView, PickBanTieSpinView, PickBanTurnView, PickBanView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
+import { drawCandidates, pickBanPoolWarning } from '../../shared/pick-ban'
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
 import { pointsForPlace } from '../../shared/results'
@@ -242,8 +242,21 @@ export async function pickBanSection({ db, state, viewer }: StageContext): Promi
     turn: facts.running ? turnViewOf(state, viewer, facts, facts.running) : null,
     last: last ? lastViewOf(last, lastChoices, game) : null,
     start: viewer.isHost ? { ban: turnStartReason(state, true, 'ban', facts), pick: turnStartReason(state, true, 'pick', facts) } : null,
+    tieSpin: facts.tieGame ? tieSpinOf(state) : null,
   }
   return { pickBan }
+}
+
+/**
+ * The spin of „Letztes Spiel“ (#1070): the Event's latest spin, while its Round stands and when it came at or after the Host's latest „Letztes Spiel“.
+ * Pick & Ban spins for nothing else (lastGameSpinRejection), so that is the spin of the game that decides the Tie (the caller asks `tieGame`).
+ */
+function tieSpinOf(state: ReadState): PickBanTieSpinView | null {
+  const standing = new Set(state.rounds.filter(({ round }) => round.putBackAt === null).map(({ round }) => round.id))
+  const spin = latestFirstOf(state.draws).find(draw => draw.kind === 'spin')
+  const since = state.eventRow.lastGameAt?.getTime() ?? Number.POSITIVE_INFINITY
+  if (!spin || !standing.has(spin.roundId) || spin.committedAt.getTime() < since || spin.spinStartAt === null || spin.sliceGameIds === null || spin.resultIndex === null) return null
+  return { drawId: spin.id, startAt: spin.spinStartAt.toISOString(), stopAt: spin.stopAt.toISOString(), slices: spin.sliceGameIds, resultIndex: spin.resultIndex }
 }
 
 /** The running turn for one viewer: its kind and instants, the Parties still taking part, and the viewer's own Party's part alone (the seal). */
@@ -381,11 +394,17 @@ function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Vie
  * as the Host may know them (`vetoesLeft`, counted from knownVetoRows): a Veto cast on a draw whose window still runs counts only when the Host plays in that
  * Party, so the warning does not flip when someone casts a sealed Veto. They count under Host pick too (#816). Only the Host reads it,
  * and only while the Event runs (the setup hint covers the rest). Under Loser's Advantage it adds the bans that can still come for the Parties
- * that trail now (#666, `bansToCome`): a ban is public, so nothing here is sealed.
+ * that trail now (#666, `bansToCome`): a ban is public, so nothing here is sealed. Under Pick & Ban (#1070, spec #1066 story 33) it is the open games
+ * against the free places (pickBanPoolWarning): the facts every route of the mode counts by (pickBanOf).
  */
 function poolWarningOf(state: ReadState, viewer: Viewer, vetoesLeft: readonly number[], left: readonly string[]): PoolWarning | null {
   const { settings, draws } = state
   if (!viewer.isHost || state.eventRow.phase !== 'running' || settings === null) return null
+  if (isPickBan(settings)) {
+    if (!hasParts(state, ['pool', 'turns'])) return lacking('the Game pool and the turns')
+    const facts = pickBanOf(state)
+    return pickBanPoolWarning({ open: facts.open.length, places: facts.places })
+  }
   const roundRows = roundRowsOf(state)
   const started = roundsStarted(roundRows)
   return poolWarning({

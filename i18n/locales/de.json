@@ -518,7 +518,7 @@
       "end": {
         "title": "So endet das Event",
         "how": "Sind alle Spiele bis zur eingestellten Anzahl gespielt und haben ihr Ergebnis, schließt du das Event ab. Von selbst endet nichts. Willst du früher aufhören, senkst du vorher die Anzahl Spiele.",
-        "warn": "Teilen sich am Ende mehrere Parteien Platz 1, entscheidest du: Du beendest das Event unentschieden, dann gewinnen alle auf Platz 1. Oder du fügst ein letztes Spiel hinzu, das alle Parteien aus dem Spielepool spielen, mit demselben Auswahlmodus und denselben Vetos. Endet auch das gleichauf, hast du dieselbe Wahl noch einmal."
+        "warn": "Teilen sich am Ende mehrere Parteien Platz 1, entscheidest du: Du beendest das Event unentschieden, dann gewinnen alle auf Platz 1. Oder du fügst ein letztes Spiel hinzu, das alle Parteien aus dem Spielepool spielen, mit demselben Auswahlmodus und denselben Vetos. Bei Pick & Ban zieht es das Glücksrad aus den offenen und den wartenden Spielen, ohne Zug. Endet auch das gleichauf, hast du dieselbe Wahl noch einmal."
       },
       "pickBan": {
         "title": "Pick & Ban",
@@ -939,7 +939,57 @@
       "nextLine": "{host} startet ein wartendes Spiel oder einen Zug.",
       "nextLineHost": "Du startest ein wartendes Spiel oder einen Zug.",
       "nextTurn": "{host} startet den nächsten Zug.",
-      "nextTurnHost": "Du startest den nächsten Zug."
+      "nextTurnHost": "Du startest den nächsten Zug.",
+      "lastGame": "Letztes Spiel",
+      "lastGameLine": "{host} dreht das Glücksrad.",
+      "lastGameLineHost": "Du drehst das Glücksrad."
+    },
+    "startGame": "Spiel starten",
+    "waiting": {
+      "title": "Warten aufs Spielen",
+      "pill": "{n} wartet | {n} warten",
+      "text": "{host} entscheidet, welches Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto-Fenster.",
+      "textHost": "Du entscheidest, welches Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto-Fenster.",
+      "list": "Wartende Picks",
+      "by": "Pick von {parties}",
+      "aria": "{game}, Pick von {parties}",
+      "new": "Neu",
+      "play": "Spielen",
+      "playAria": "{game} spielen",
+      "takeOut": "Herausnehmen",
+      "takeOutAria": "{game} herausnehmen",
+      "locked": "Geht wieder, wenn der Zug vorbei ist.",
+      "tieLocked": "Erst wird das Spiel gespielt, das den Gleichstand entscheidet.",
+      "over": "{picks} Picks warten, aber es fehlt nur noch {left} bis {games}. Alle bleiben im Angebot, bis die Session {games} Spiele hat. | {picks} Picks warten, aber es fehlen nur noch {left} bis {games}. Alle bleiben im Angebot, bis die Session {games} Spiele hat.",
+      "overLeft": "{n} Spiel | {n} Spiele",
+      "overNone": "Das eine Spiel ist gestartet. Die wartenden Picks werden nicht mehr gespielt. | Alle {games} Spiele sind gestartet. Die wartenden Picks werden nicht mehr gespielt.",
+      "empty": "Noch wartet kein Pick. Nach dem nächsten Pick-Zug landen die Picks hier.",
+      "emptyHost": "Noch wartet kein Pick. Starte einen Pick-Zug, dann landen die Picks hier.",
+      "played": "Gespielt",
+      "takeOutDialog": {
+        "title": "{game} herausnehmen?",
+        "text": "{game} fliegt aus dem Pool und wird heute nicht gespielt. Sein Platz ist wieder frei."
+      }
+    },
+    "lastGame": {
+      "kicker": "Pick & Ban · Letztes Spiel",
+      "pill": "{n} Spiel im Rad | {n} Spiele im Rad",
+      "title": "Gleichstand auf Platz 1!",
+      "text": "{parties} haben je {points}. Das letzte Spiel kommt vom Glücksrad, aus allen offenen und wartenden Spielen. Ohne Zug, ohne Wahl.",
+      "points": "{n} Punkt | {n} Punkte",
+      "spin": "„Letztes Spiel“ drehen",
+      "spinHelp": "Alle sehen den Dreh gleichzeitig.",
+      "add": "Letztes Spiel hinzufügen",
+      "addHelp": "Kein Spiel mehr im Pool. Danach setzt du das letzte Spiel direkt.",
+      "wait": "{host} dreht gleich das Glücksrad.",
+      "empty": "Kein Spiel mehr im Pool. {host} setzt das letzte Spiel direkt.",
+      "emptyHost": "Kein Spiel mehr im Pool. Setz das letzte Spiel direkt.",
+      "caption": "Letztes Spiel",
+      "spinning": "Das Rad dreht …",
+      "drawnCaption": "Gezogen",
+      "drawn": "Das Glücksrad hat {game} gezogen. Es startet mit seinem Clip, ohne Veto-Fenster.",
+      "drawnLive": "Glücksrad: {game} ist das letzte Spiel",
+      "playing": "{game} ist das letzte Spiel."
     }
   },
   "result": {
@@ -2323,7 +2373,9 @@
   "poolWarning": {
     "title": "Wird knapp.",
     "needed": "1 Spiel | {n} Spiele",
-    "text": "Im schlimmsten Fall brauchst du noch {needed}, übrig ist {have}. | Im schlimmsten Fall brauchst du noch {needed}, übrig sind {have}."
+    "text": "Im schlimmsten Fall brauchst du noch {needed}, übrig ist {have}. | Im schlimmsten Fall brauchst du noch {needed}, übrig sind {have}.",
+    "textPickBan": "Frei sind noch {needed}, offen ist nur noch {have}. Ein fehlendes Spiel setzt du direkt. | Frei sind noch {needed}, offen sind nur noch {have}. Fehlende Spiele setzt du direkt.",
+    "places": "1 Platz | {n} Plätze"
   },
   "rounds": {
     "title": "Läuft aktuell",
@@ -2347,7 +2399,16 @@
     "chosen": "Alle sehen es sofort.",
     "vetoAllowed": "Veto erlauben",
     "vetoAllowedHelp": "Die Parteien können das Spiel dann im Veto-Fenster ablehnen.",
-    "confirm": "Setzen"
+    "confirm": "Setzen",
+    "waitingTitle": "Welches Spiel kommt jetzt?",
+    "waitingText": "Es startet für alle mit seinem Clip, ohne Veto-Fenster.",
+    "waitingList": "Wartende Picks",
+    "waitingConfirm": "Spiel starten",
+    "pickBanText": "Das Spiel startet sofort mit seinem Clip und belegt einen Platz. Ein wartender Pick wartet dann nicht mehr.",
+    "waitingCount": "Wartende Picks: {n}",
+    "openCount": "Offene Spiele: {n}",
+    "tagWaiting": "Wartet",
+    "tagOpen": "Offen"
   },
   "error": {
     "network": "Keine Verbindung. Wir versuchen es gleich nochmal.",
@@ -2416,6 +2477,7 @@
     "choiceAlreadyMade": "Jemand von euch war schneller.",
     "choiceAlreadyMadeFfa": "Du hast in diesem Zug schon gewählt.",
     "gameNotOpen": "Dieses Spiel ist nicht mehr offen.",
+    "notWaiting": "Dieses Spiel wartet nicht mehr.",
     "noClip": "Gerade läuft kein Clip.",
     "noCountdown": "Es läuft kein Countdown.",
     "countdownRunning": "Der Countdown läuft schon.",

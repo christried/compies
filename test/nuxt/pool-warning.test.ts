@@ -67,6 +67,15 @@ describe('the pool warning on the stage (#234)', () => {
     expect(warningOf(stage)?.text()).toContain('Im schlimmsten Fall brauchst du noch 1 Spiel, übrig sind 0.')
   })
 
+  it('under Pick & Ban says the free places against the open games, and the way out (#1070)', async () => {
+    const { slug } = serveRunning({ host: true, setGame: setGameOf({ needed: 3, have: 2, pickBan: true }) })
+
+    const stage = await mount(slug)
+
+    expect(warningOf(stage)?.text()).toContain('Frei sind noch 3 Plätze, offen sind nur noch 2. Fehlende Spiele setzt du direkt.')
+    expect(warningOf(stage)?.text()).toContain('Nur du siehst das')
+  })
+
   it('shows no notice to the Host while the games left cover the worst case', async () => {
     const { slug } = serveRunning({ host: true, setGame: setGameOf(null) })
 

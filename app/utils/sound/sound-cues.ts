@@ -1,4 +1,4 @@
-import type { ClipView, CountdownView, PickBanDrawView, SpinView, StandingView, VetoDrawView } from '~~/shared/stage'
+import type { ClipView, CountdownView, PickBanDrawView, PickBanTieSpinView, SpinView, StandingView, VetoDrawView } from '~~/shared/stage'
 import { ceremonyTimeline, type RunShape } from '~~/shared/ceremony'
 import { COIN_DURATION_MS, COIN_LAND_AT, COIN_SPIN_AT, type CoinToss } from '~~/shared/coin'
 import type { EmoteId } from '~~/shared/emote'
@@ -9,7 +9,7 @@ import { countTicks } from '../common/count-up'
 import { pointsDelta, rankMoves } from '../standings/standings-news'
 import { REVEAL_AFTER_MS, removalStart } from '../rounds/wheel'
 import { pinCrossings } from '../rounds/wheel-pins'
-import { drawSpins, miniWheelTiming } from '../rounds/pick-ban-stage'
+import { drawSpins, miniWheelTiming, tieDrawSpin } from '../rounds/pick-ban-stage'
 import { mascotMoments } from '../rounds/wheel-mascot'
 
 // Which sound cue is due at which server time (#530, spec #504 § The cue plan): a pure function of the viewer's own Event read, so every
@@ -532,10 +532,14 @@ export function ceremonyCuePlan(input: CeremonyCueInput): Cue[] {
   return cues
 }
 
-/** What Pick & Ban's plan reads (#1069): the running turn's two instants and the latest reveal's draw with its instant, both the same for every Member. No choice. */
+/**
+ * What Pick & Ban's plan reads (#1069): the running turn's two instants and the latest reveal's draw with its instant, both the same for every Member, and
+ * the spin of „Letztes Spiel“ (#1070). No choice.
+ */
 export interface PickBanCueInput {
   turn: { startedAt: string, endsAt: string } | null
   draw: { at: string, draw: PickBanDrawView } | null
+  tieSpin?: PickBanTieSpinView | null
   reducedMotion: boolean
 }
 
@@ -543,16 +547,17 @@ export interface PickBanCueInput {
  * The cues of Pick & Ban (#1069, 25-pick-und-ban § 04-motion addition, decision 8 on #1066), ascending by `at`: a running turn's end sounds like a Veto
  * window's, the clock's ticks and the drumroll (not under reduced motion), with no hit at the end (`pb-ban` and `pb-pick` do not exist, so the reveal
  * is silent); each spin of a place draw ticks where its slices' edges cross the pointer (`pinCrossings` of the spin as `drawSpins` lays it out),
- * capped, and not under reduced motion, whose spin is a calm turn. A cue before the turn's start is left out.
+ * capped, and not under reduced motion, whose spin is a calm turn; so does the spin of „Letztes Spiel“ (#1070), a draw of one place. A cue before the
+ * turn's start is left out.
  */
-export function pickBanCuePlan({ turn, draw, reducedMotion }: PickBanCueInput): Cue[] {
+export function pickBanCuePlan({ turn, draw, tieSpin = null, reducedMotion }: PickBanCueInput): Cue[] {
   const cues: Cue[] = []
   if (turn) {
     const start = msOf(turn.startedAt)
     cues.push(...endCues(msOf(turn.endsAt), reducedMotion).filter(cue => cue.id !== 'veto-reveal' && cue.at >= start))
   }
-  if (draw && !reducedMotion) {
-    for (const spin of drawSpins(draw.draw, draw.at)) {
+  if (!reducedMotion) {
+    for (const spin of [...(draw ? drawSpins(draw.draw, draw.at) : []), ...(tieSpin ? [tieDrawSpin(tieSpin)] : [])]) {
       for (const at of thinTicks(pinCrossings(miniWheelTiming(spin)).map(crossing => crossing.at), TICK_MIN_GAP_MS)) cues.push({ id: 'wheel-tick', at })
     }
   }

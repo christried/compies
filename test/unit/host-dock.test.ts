@@ -374,7 +374,7 @@ describe('the primary of a running Session (#228)', () => {
     const open = { pollOpen: false, bonusVetoOpen: false }
     const AT = Date.parse('2090-10-30T20:00:00.000Z')
     const pickBan = (fields: Partial<NonNullable<DockInput['pickBan']>> = {}): NonNullable<DockInput['pickBan']> => ({
-      open: ['g1', 'g2', 'g3'], banned: [], waiting: [], places: 2, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: { ban: null, pick: null }, ...fields,
+      open: ['g1', 'g2', 'g3'], banned: [], waiting: [], places: 2, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: { ban: null, pick: null }, tieSpin: null, ...fields,
     })
     const turn = { id: 't1', kind: 'ban' as const, startedAt: new Date(AT).toISOString(), endsAt: new Date(AT + 60_000).toISOString(), parties: [1, 2], own: null }
     const draw = { id: 't0', kind: 'pick' as const, outcome: 'revealed' as const, at: new Date(AT).toISOString(), choices: [], draw: { places: 1, games: ['g1', 'g2'], order: ['g2'] } }
@@ -409,6 +409,39 @@ describe('the primary of a running Session (#228)', () => {
     it('finishes the Event as every mode does once the Game count is reached', () => {
       const end = { played: 3, gameCount: 3, complete: true, tie: null, decided: true, finish: { rejection: null }, lastGame: null } as unknown as DockInput['end']
       expect(play({ pickBan: pickBan({ places: 0 }), end })).toMatchObject({ primary: 'finish', closing: 'finish' })
+    })
+
+    // #1070: the waiting picks and the game that decides a Tie.
+    const waiting = [{ gameId: 'g9', by: [1], at: new Date(AT - 60_000).toISOString() }]
+
+    it('offers „Spiel starten“ while picks wait, with „Picken starten“ and the Session’s end beside it and „Bannen starten“ first in Mehr', () => {
+      const state = play({ pickBan: pickBan({ waiting }) })
+
+      expect(state).toMatchObject({ primary: 'startGame', waiting: true, tieGame: false })
+      expect(dockLayout(state, open)).toEqual({ primary: ['startGame'], secondary: ['startPick', 'end'], more: ['startBan', 'setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('keeps „Spiel starten“ in Mehr while a turn runs or the places are drawn, locked with the set’s reason', () => {
+      const running = play({ pickBan: pickBan({ waiting, turn }), setGame: { ...SET, rejection: 'turn_running' } })
+      expect(dockLayout(running, open).more.slice(0, 2)).toEqual(['startGame', 'setGame'])
+
+      const drawing = play({ pickBan: pickBan({ waiting, last: draw }) }, AT + 1000)
+      expect(dockLayout(drawing, open)).toEqual({ primary: ['drawing'], secondary: ['end'], more: ['startGame', 'setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('spins for the game that decides a Tie with the set beside it, offers no waiting pick and no turn meanwhile', () => {
+      const state = play({ pickBan: pickBan({ waiting, tieGame: true, start: { ban: 'tie_game_pending', pick: 'tie_game_pending' } }), setGame: { ...SET, spinRejection: null } })
+
+      expect(state).toMatchObject({ primary: 'spinLastGame', waiting: false, tieGame: true, spinRejection: null })
+      expect(dockLayout(state, open)).toEqual({ primary: ['spinLastGame'], secondary: ['setGame', 'end'], more: ['invite', 'coin', 'countdown', 'settings', 'delete'] })
+      expect(play({ pickBan: pickBan({ tieGame: true }), setGame: { ...SET, spinRejection: 'game_count_reached' } })).toMatchObject({ primary: 'spinLastGame', spinRejection: 'game_count_reached' })
+    })
+
+    it('in a Tie holds „Unentschieden“ with „Letztes Spiel“ beside it, as every mode', () => {
+      const end = { played: 3, gameCount: 3, complete: true, tie: [1, 2], decided: false, finish: { rejection: null }, lastGame: { rejection: null } } as unknown as DockInput['end']
+      const state = play({ pickBan: pickBan({ places: 0, waiting }), end })
+      expect(state).toMatchObject({ primary: 'finishTie', closing: 'finishTie', waiting: false })
+      expect(dockLayout(state, open).secondary).toEqual(['lastGame', 'end', 'invite'])
     })
   })
 

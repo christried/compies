@@ -300,6 +300,22 @@ describe('statements under the Event row lock (#416)', () => {
       const { ev } = await rich(pickBan)
       return () => send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.G4.id })
     }],
+    // „Herausnehmen“ (#1070): the rule's four parts, the pool row, the picks it ends, and the entry.
+    ['DELETE waiting-picks/:gameId', async () => {
+      const { ev } = await rich(pickBan)
+      const response = await send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' })
+      const { turnId } = await response.json() as { turnId: string }
+      await ok(send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.a.cookie, { gameId: ev.games.G4.id }))
+      await ok(send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, ev.players.c.cookie, { gameId: ev.games.G5.id }))
+      return () => send('DELETE', `/api/e/${ev.slug}/waiting-picks/${ev.games.G4.id}`, ev.host.cookie)
+    }],
+    // „Letztes Spiel“ under Pick & Ban (#1070): the rule's five parts, the raise and its entry, then the spin with its own read of the state.
+    ['POST last-game (Pick & Ban: raise and spin)', async () => {
+      const ev = await twoResults(true, pickBan)
+      // „Letztes Spiel“ comes after the Results: a Round set in its very instant would count as the Tie's game.
+      clock.set('2090-10-30T10:01:00.000Z')
+      return () => send('POST', `/api/e/${ev.slug}/last-game`, ev.host.cookie)
+    }],
     ['POST ceremony', async () => {
       const ev = await twoResults(false)
       await ok(send('POST', `/api/e/${ev.slug}/finish`, ev.host.cookie, { outcome: 'winner', winners: [1] }))
@@ -316,8 +332,8 @@ describe('statements under the Event row lock (#416)', () => {
   }
 
   /** A running Host-pick Event of two games with both Results in: team 1 wins both, or (tie) one each. */
-  async function twoResults(tie: boolean) {
-    const ev = await running({ ...wheel, gameCount: 2, selectionMode: 'admin_pick', vetoAllowance: null })
+  async function twoResults(tie: boolean, settings: Record<string, unknown> = { ...wheel, selectionMode: 'admin_pick', vetoAllowance: null }) {
+    const ev = await running({ ...settings, gameCount: 2 })
     const first = await hostSets(rig, ev, ev.games.G2.id)
     await hostEntersResult(rig, ev, first, [{ team: 1, place: 1 }, { team: 2, place: 2 }])
     const second = await hostSets(rig, ev, ev.games.G3.id)

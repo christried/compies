@@ -26,7 +26,7 @@ mockNuxtImport('createRoomSocket', () => createRoomSocket)
 
 const NOW = Date.now()
 const iso = (ms: number) => new Date(ms).toISOString()
-const calm: PickBanView = { open: ['g1', 'g2', 'g3'], banned: [], waiting: [], places: 3, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: null }
+const calm: PickBanView = { open: ['g1', 'g2', 'g3'], banned: [], waiting: [], places: 3, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, tieSpin: null }
 const turn = (state: 'open' | 'party_chose'): PickBanView => ({ ...calm, turn: { id: 't1', kind: 'ban', startedAt: iso(NOW - 1000), endsAt: iso(NOW + 59_000), parties: [1, 2], own: { team: 1, state, gameId: null } } })
 const revealed: PickBanView = {
   ...calm,
@@ -39,8 +39,9 @@ let testNumber = 0
 function serve(host = false) {
   testNumber += 1
   const slug = `pick-ban-live-${testNumber}`
-  const served = { reads: 0, pickBan: calm, cancels: 0, starts: [] as unknown[] }
-  const pool = ['Laser-Lama', 'Mondbasis Mia', 'Nebelhafen'].map((name, index) => ({ id: `g${index + 1}`, name, imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: 2, playersMax: 4, suitabilities: [] }))
+  const served = { reads: 0, pickBan: calm, cancels: 0, starts: [] as unknown[], sets: [] as unknown[], left: [] as string[] }
+  // The Host reads the pool whole (with its notes), a Member its faces.
+  const pool = ['Laser-Lama', 'Mondbasis Mia', 'Nebelhafen'].map((name, index) => ({ id: `g${index + 1}`, name, imageUrl: null, youtubeId: null, price: null, storeUrl: null, playersMin: 2, playersMax: 4, suitabilities: [], ...(host ? { notes: null, archived: false, clipStart: 0, clipLength: 30, tags: [] } : {}) }))
   registerEndpoint(`/api/e/${slug}`, {
     method: 'GET',
     handler: () => {
@@ -53,13 +54,17 @@ function serve(host = false) {
         runningSessionId: `session-${slug}-0`,
         pool,
         pickBan: host ? { ...served.pickBan, start: served.pickBan.start ?? { ban: null, pick: null } } : served.pickBan,
-        setGame: host ? { rejection: served.pickBan.turn ? 'turn_running' : null, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null } : null,
+        setGame: host ? { rejection: served.pickBan.turn ? 'turn_running' : null, spinRejection: 'no_wheel', respin: false, left: served.left, banned: [], poolWarning: null } : null,
       })
     },
   })
   registerEndpoint(`/api/e/${slug}/turns`, { method: 'POST', handler: async (event) => {
     served.starts.push(await readBody(event))
     return { turnId: 't1', kind: 'pick', startedAt: iso(NOW), endsAt: iso(NOW + 60_000) }
+  } })
+  registerEndpoint(`/api/e/${slug}/rounds`, { method: 'POST', handler: async (event) => {
+    served.sets.push(await readBody(event))
+    return { roundId: 'r1' }
   } })
   registerEndpoint(`/api/e/${slug}/turns/t1`, { method: 'DELETE', handler: () => {
     served.cancels += 1
@@ -154,5 +159,62 @@ describe('the Host dock under Pick & Ban', () => {
 
     await clickButton(modal, 'Zug abbrechen')
     await vi.waitFor(() => expect(served.cancels).toBe(1))
+  })
+})
+
+// „Spiel starten“ (#1070, 25-pick-und-ban § HostDock, § NextGamePicker, frames D1 and F3): while picks wait it is the dock's primary and opens the waiting
+// picks alone; „Nächstes Spiel setzen“ lists the waiting picks, tagged „Wartet“, before the open games, tagged „Offen“.
+describe('the waiting picks in the Host dock', () => {
+  const pill = (page: { element: Element }) => [...page.element.querySelectorAll('[role="toolbar"][aria-label="Host-Steuerung"] button')].map(button => button.textContent?.replace(/\s+/g, ' ').trim())
+  const waitingView: PickBanView = { ...calm, open: ['g2', 'g3'], waiting: [{ gameId: 'g1', by: [2], at: iso(NOW - 600_000) }], places: 2 }
+
+  beforeEach(() => {
+    signInAs(kitty)
+    stubScreen(true)
+    useState('toasts').value = []
+    document.body.innerHTML = ''
+  })
+  afterEach(() => {
+    for (const page of mounted.splice(0)) page.unmount()
+    restoreScreen()
+  })
+
+  it('offers „Spiel starten“ with „Picken starten“ beside it, and starts the waiting pick chosen in the sheet', async () => {
+    const { slug, served } = serve(true)
+    served.pickBan = waitingView
+    served.left = ['g1', 'g2', 'g3']
+    const page = await mountSuspended(EventPage, { route: `/e/${slug}`, attachTo: document.body })
+    mounted.push(page)
+
+    await vi.waitFor(() => expect(pill(page).slice(0, 2)).toEqual(['Spiel starten', 'Picken starten']))
+    await clickHostAction(page, 'Spiel starten')
+    const sheet = dialog()!
+    expect(sheet.textContent).toContain('Welches Spiel kommt jetzt?')
+    expect(sheet.textContent).toContain('Es startet für alle mit seinem Clip, ohne Veto-Fenster.')
+    expect([...sheet.querySelectorAll('[data-section]')].map(section => section.getAttribute('data-section'))).toEqual(['waiting'])
+    expect(sheet.textContent).toContain('Laser-Lama')
+    expect(sheet.textContent).not.toContain('Mondbasis Mia')
+
+    const select = sheet.querySelector<HTMLButtonElement>('[data-section="waiting"] button[aria-label="Laser-Lama auswählen"]')
+    select!.click()
+    await new Promise(resolve => setTimeout(resolve))
+    await clickButton(dialog(), 'Spiel starten')
+    await vi.waitFor(() => expect(served.sets).toEqual([{ gameId: 'g1', vetoAllowed: false }]))
+  })
+
+  it('lists the waiting picks before the open games in „Nächstes Spiel setzen“, each with its tag', async () => {
+    const { slug, served } = serve(true)
+    served.pickBan = waitingView
+    served.left = ['g1', 'g2', 'g3']
+    const page = await mountSuspended(EventPage, { route: `/e/${slug}`, attachTo: document.body })
+    mounted.push(page)
+
+    await vi.waitFor(() => expect(pill(page)[0]).toBe('Spiel starten'))
+    await clickHostAction(page, 'Nächstes Spiel setzen')
+    const sheet = dialog()!
+    expect(sheet.textContent).toContain('Das Spiel startet sofort mit seinem Clip und belegt einen Platz. Ein wartender Pick wartet dann nicht mehr.')
+    expect([...sheet.querySelectorAll('[data-section]')].map(section => section.getAttribute('data-section'))).toEqual(['waiting', 'pool'])
+    expect([...sheet.querySelectorAll('[data-section="waiting"] [data-tag]')].map(tag => tag.textContent?.trim())).toEqual(['Wartet'])
+    expect([...sheet.querySelectorAll('[data-section="pool"] [data-tag]')].map(tag => tag.textContent?.trim())).toEqual(['Offen', 'Offen'])
   })
 })

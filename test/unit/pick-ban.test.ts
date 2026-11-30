@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   choiceRejection,
   drawCandidates,
+  lastGameSpinRejection,
   openGames,
+  pickBanPoolWarning,
   placesFree,
   revealChoices,
   runningTurn,
   seatedParties,
+  takeOutRejection,
   tieGamePending,
   turnComplete,
   turnStartRejection,
@@ -118,7 +121,12 @@ describe('the game that decides a Tie', () => {
     expect(tieGamePending(null, [])).toBe(false)
     expect(tieGamePending(at(22), [round('a', { resultAt: at(21) })])).toBe(true)
     expect(tieGamePending(at(22), [round('a', { resultAt: at(21) }), round('b', { putBackAt: at(23) })])).toBe(true)
-    expect(tieGamePending(at(22), [round('a', { resultAt: at(21) }), round('b', { resultAt: at(23) })])).toBe(false)
+    expect(tieGamePending(at(22), [round('a', { resultAt: at(21) }), round('b', { setAt: at(22), resultAt: at(23) })])).toBe(false)
+  })
+
+  it('is not ended by the Result of a Round set before it, even in the same instant (#1070)', () => {
+    expect(tieGamePending(at(22), [round('a', { setAt: at(21), resultAt: at(22) })])).toBe(true)
+    expect(tieGamePending(at(22), [round('a', { setAt: at(21), resultAt: at(22) }), round('b', { setAt: at(22), resultAt: at(24) })])).toBe(false)
   })
 })
 
@@ -275,5 +283,42 @@ describe('the reveal', () => {
 
   it('reveals nothing for a turn nobody chose in', () => {
     expect(revealChoices({ kind: 'pick', choices: [], open: ['halo'], places: 2 }, none)).toEqual({ results: [], places: 2, drawn: null })
+  })
+})
+
+// Playing the picks (#1070, spec #1066 § Playing).
+describe('„Herausnehmen“', () => {
+  const waiting = [{ gameId: 'kart' }, { gameId: 'uno' }]
+  const base = { isHost: true, settings, running: false, waiting, gameId: 'kart' }
+
+  it('takes a waiting pick out for the Host while no turn runs', () => {
+    expect(takeOutRejection(base)).toBeNull()
+  })
+
+  it('is refused in its order: the Host, a set-up Event of the mode, no running turn, a game that waits', () => {
+    expect(takeOutRejection({ ...base, isHost: false, settings: null })).toBe('not_host')
+    expect(takeOutRejection({ ...base, settings: null })).toBe('not_set_up')
+    expect(takeOutRejection({ ...base, settings: { selectionMode: 'admin_pick' } })).toBe('no_pick_ban')
+    expect(takeOutRejection({ ...base, running: true, gameId: 'chess' })).toBe('turn_running')
+    expect(takeOutRejection({ ...base, gameId: 'chess' })).toBe('not_waiting')
+  })
+})
+
+describe('the Glücksrad of „Letztes Spiel“', () => {
+  it('spins only while the game that decides a Tie is still to be played, after the reasons of the set, with a game left', () => {
+    expect(lastGameSpinRejection({ set: null, tieGame: true, left: 3 })).toBeNull()
+    expect(lastGameSpinRejection({ set: 'game_count_reached', tieGame: true, left: 3 })).toBe('game_count_reached')
+    expect(lastGameSpinRejection({ set: 'turn_running', tieGame: false, left: 3 })).toBe('turn_running')
+    expect(lastGameSpinRejection({ set: null, tieGame: false, left: 3 })).toBe('no_wheel')
+    expect(lastGameSpinRejection({ set: null, tieGame: true, left: 0 })).toBe('pool_empty')
+  })
+})
+
+describe('the live pool warning in Pick & Ban', () => {
+  it('warns when the open games no longer cover the free places, and not while they do, exactly enough included', () => {
+    expect(pickBanPoolWarning({ open: 2, places: 3 })).toEqual({ needed: 3, have: 2, pickBan: true })
+    expect(pickBanPoolWarning({ open: 3, places: 3 })).toBeNull()
+    expect(pickBanPoolWarning({ open: 5, places: 3 })).toBeNull()
+    expect(pickBanPoolWarning({ open: 0, places: 0 })).toBeNull()
   })
 })

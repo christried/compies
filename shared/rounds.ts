@@ -276,8 +276,11 @@ export function bonusVetoCounts(bonusTeams: readonly number[], teamCount: number
   return Array.from({ length: teamCount }, (_, index) => bonusTeams.filter(team => team === index + 1).length)
 }
 
-/** The live pool warning (#234, spec #218 § Pool warning): the games the Host may still need against the games left in the pool. */
-export interface PoolWarning { needed: number, have: number }
+/**
+ * The live pool warning (#234, spec #218 § Pool warning): the games the Host may still need against the games left in the pool. In Pick & Ban
+ * (`pickBan`, #1070, shared/pick-ban.ts `pickBanPoolWarning`) the free places against the open games.
+ */
+export interface PoolWarning { needed: number, have: number, pickBan?: true }
 
 interface PoolWarningInput {
   /** The number of games left in the Game pool (gamesLeft, counted). */

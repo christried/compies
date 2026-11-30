@@ -229,6 +229,8 @@ export const API_ERROR_STATUS = {
   choice_already_made: 409,
   /** Pick & Ban: the chosen game is not open: it is banned, waits, was played or is not in the Game pool (#1068). */
   game_not_open: 409,
+  /** Pick & Ban: the game to take out is no waiting pick: it was played or taken out already, or never picked (#1070). */
+  not_waiting: 409,
   /** The Selection mode has no wheel to spin (#229). */
   no_wheel: 409,
   /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816): Pick & Ban (#664), whose page offers neither. */

@@ -224,7 +224,7 @@ A Party's removal of a game from the Game pool before it is drawn; the game leav
 _Avoid_: Veto (a Veto rejects a game that was drawn), block, skip
 
 **Draw**:
-One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a game the Trailing Party picks. It stays open while its Veto window runs and then settles as set or vetoed.
+One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a game the Trailing Party picks. In Pick & Ban a Waiting pick the Host plays is a Draw too, a game the Host sets, and so is the spin of the Lucky Wheel for the last game after a Tie. It stays open while its Veto window runs and then settles as set or vetoed.
 _Avoid_: Spin (a spin is only one kind of Draw), roll
 
 **Veto window**:

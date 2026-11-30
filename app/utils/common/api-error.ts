@@ -135,6 +135,8 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   party_not_counted: 'error.partyNotCounted',
   choice_already_made: 'error.choiceAlreadyMade',
   game_not_open: 'error.gameNotOpen',
+  // „Herausnehmen“ (#1070): reached by a race only (the game was played or taken out meanwhile), since the page offers it for a waiting pick alone.
+  not_waiting: 'error.notWaiting',
   no_wheel: 'dock.setBlocked.no_wheel',
   pool_empty: 'dock.setBlocked.pool_empty',
   bonus_veto_limit: 'error.bonusVetoLimit',

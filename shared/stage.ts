@@ -277,6 +277,8 @@ export interface PickBanLastView {
  * still to be played, so no turn starts and no waiting pick is offered. `turn` is the running turn, `last` the latest ended one. None of these
  * moves when a Party chooses: a choice counts at the reveal alone.
  * `start` is the Host's part: why a Ban turn and why a Pick turn cannot start now, null when it can; null for every other Member.
+ * `tieSpin` (#1070): while the game that decides a Tie is still to be played, the Glücksrad's spin that drew it, as long as its Round stands; null
+ * before the spin, after a put-back and otherwise.
  */
 export interface PickBanView {
   open: string[]
@@ -289,7 +291,15 @@ export interface PickBanView {
   turn: PickBanTurnView | null
   last: PickBanLastView | null
   start: { ban: TurnStartRejection | null, pick: TurnStartRejection | null } | null
+  tieSpin: PickBanTieSpinView | null
 }
+
+/**
+ * The spin of „Letztes Spiel“ in Pick & Ban (#1070, decision 4 on #1066), which every device plays on the mini Glücksrad: its instants (ISO), the
+ * games in the wheel in slice order (ids: the open and the waiting games at the spin, whose cards are `EventView.pool`) and the slice it stops on. The
+ * same for every Member, as a visible Lucky Wheel's spin is (`SpinView`); the drawn game's card is the open Round's from the stop on.
+ */
+export interface PickBanTieSpinView { drawId: string, startAt: string, stopAt: string, slices: string[], resultIndex: number }
 
 /** What `POST /api/e/:slug/turns` returns (#1068): the turn the Host started, with its instants (ISO). */
 export interface TurnStarted { turnId: string, kind: PickBanKind, startedAt: string, endsAt: string }
@@ -297,6 +307,8 @@ export interface TurnStarted { turnId: string, kind: PickBanKind, startedAt: str
 export interface TurnChoice { turnId: string, team: number, gameId: string, revealed: boolean }
 /** What `DELETE /api/e/:slug/turns/:id` returns (#1068): the turn the Host cancelled. */
 export interface TurnCancelled { turnId: string }
+/** What `DELETE /api/e/:slug/waiting-picks/:gameId` returns (#1070, „Herausnehmen“): the game the Host took out of the Event. */
+export interface PickTakenOut { gameId: string }
 
 /** What `POST /api/e/:slug/rounds` returns: the Round that was opened (#228). */
 export interface RoundSet { roundId: string }
