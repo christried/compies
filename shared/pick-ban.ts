@@ -104,8 +104,8 @@ export function openGames({ pool, draws, rounds, waiting }: Pick<WaitingInput, '
   return gamesLeft(pool, draws, rounds).filter(id => !waits.has(id))
 }
 
-/** The places that are free: the Game count less the Rounds started (a put-back one does not count) and the waiting picks, never below 0. */
-export function placesFree({ gameCount, roundsStarted, waiting }: { gameCount: number, roundsStarted: number, waiting: number }): number {
+/** The Free places (GLOSSARY): the Game count less the Rounds started (a put-back one does not count) and the waiting picks, never below 0. */
+export function freePlaces({ gameCount, roundsStarted, waiting }: { gameCount: number, roundsStarted: number, waiting: number }): number {
   return Math.max(0, gameCount - roundsStarted - waiting)
 }
 
@@ -135,7 +135,7 @@ export interface TurnStartInput {
   tieGame: boolean
   /** How many games are open (`openGames`). */
   open: number
-  /** How many places are free (`placesFree`). */
+  /** How many places are free (`freePlaces`). */
   places: number
 }
 
@@ -206,7 +206,7 @@ export interface RevealInput {
   choices: readonly Pick<ChoiceFacts, 'team' | 'gameId'>[]
   /** The open games at the reveal. */
   open: readonly string[]
-  /** The places that are free at the reveal (`placesFree`): they are counted now, not when the turn started. */
+  /** The places that are free at the reveal (`freePlaces`): they are counted now, not when the turn started. */
   places: number
 }
 

@@ -22,7 +22,7 @@ import {
   type VetoRejection,
 } from '../../shared/rounds'
 import { beforeFinish } from '../../shared/phase'
-import { choiceRejection, lastGameSpinRejection, openGames, placesFree, runningTurn, seatedParties, takeOutRejection, tieGamePending, turnStartRejection, waitingPicks, type ChoiceRejection, type PickBanKind, type TakeOutRejection, type TurnStartRejection, type WaitingPick } from '../../shared/pick-ban'
+import { choiceRejection, lastGameSpinRejection, openGames, freePlaces, runningTurn, seatedParties, takeOutRejection, tieGamePending, turnStartRejection, waitingPicks, type ChoiceRejection, type PickBanKind, type TakeOutRejection, type TurnStartRejection, type WaitingPick } from '../../shared/pick-ban'
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
 import { eventKnowsVetoes, isPickBan, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
@@ -424,7 +424,7 @@ export function pickBanOf(state: EventState<'members' | 'rounds' | 'pool' | 'tur
     chosen: running ? state.choices.filter(choice => choice.turnId === running.id).map(choice => choice.team) : [],
     waiting,
     open: openGames({ pool: state.pool, draws: state.draws, rounds, waiting }),
-    places: placesFree({ gameCount: state.settings?.gameCount ?? 0, roundsStarted: started, waiting: waiting.length }),
+    places: freePlaces({ gameCount: state.settings?.gameCount ?? 0, roundsStarted: started, waiting: waiting.length }),
     started,
     seated: seatedParties(seatsOf(state)),
     tieGame: tieGamePending(state.eventRow.lastGameAt, rounds),

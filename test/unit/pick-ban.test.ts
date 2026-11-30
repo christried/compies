@@ -5,7 +5,7 @@ import {
   lastGameSpinRejection,
   openGames,
   pickBanPoolWarning,
-  placesFree,
+  freePlaces,
   revealChoices,
   runningTurn,
   seatedParties,
@@ -88,7 +88,7 @@ describe('a waiting pick whose game left the Game pool', () => {
 
     expect(waiting).toEqual([{ gameId: 'halo', by: [2], at: at(20, 1) }])
     expect(openGames({ pool: ['halo', 'kart', 'uno'], draws: [], rounds: [], waiting })).toEqual(['kart', 'uno'])
-    expect(placesFree({ gameCount: 5, roundsStarted: 0, waiting: waiting.length })).toBe(4)
+    expect(freePlaces({ gameCount: 5, roundsStarted: 0, waiting: waiting.length })).toBe(4)
   })
 
   it('waits again only by a new pick, which names its own Parties', () => {
@@ -107,12 +107,12 @@ describe('the open games', () => {
 
 describe('the places', () => {
   it('are the Game count less the Rounds started and the waiting picks', () => {
-    expect(placesFree({ gameCount: 5, roundsStarted: 2, waiting: 1 })).toBe(2)
-    expect(placesFree({ gameCount: 5, roundsStarted: 0, waiting: 0 })).toBe(5)
+    expect(freePlaces({ gameCount: 5, roundsStarted: 2, waiting: 1 })).toBe(2)
+    expect(freePlaces({ gameCount: 5, roundsStarted: 0, waiting: 0 })).toBe(5)
   })
 
   it('are never below 0: a lowered Game count leaves more picks waiting than it has room for', () => {
-    expect(placesFree({ gameCount: 3, roundsStarted: 2, waiting: 4 })).toBe(0)
+    expect(freePlaces({ gameCount: 3, roundsStarted: 2, waiting: 4 })).toBe(0)
   })
 })
 
