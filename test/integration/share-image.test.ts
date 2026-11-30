@@ -25,7 +25,7 @@ vi.mock('../../server/utils/share-render', async (importOriginal) => {
   }
 })
 
-// The Share image route (#313, spec #308): `GET /api/e/:slug/share-image?format=wide|square` through the HTTP API with a real render
+// The Share image route (#313, spec #308): `GET /api/e/:slug/share-image?format=wide|square&look=light|dark` (the version since #686) through the HTTP API with a real render
 // (fonts, SVGs and WebAssembly from the source tree) and the in-memory room. Who gets it, what it refuses and how, what it stores
 // (nothing), and what its model holds. The rules of the model are unit-tested in share-image.test.ts; the pixels are looked at by eye.
 
@@ -126,6 +126,25 @@ describe('the Share image route', () => {
       expect(sizeOf(new Uint8Array(await response.arrayBuffer()))).toEqual({ signature: PNG_SIGNATURE, width, height })
     }, 30_000)
 
+    it.each([['wide', 'light', 1200, 630], ['wide', 'dark', 1200, 630], ['square', 'light', 1080, 1080], ['square', 'dark', 1080, 1080]] as const)(
+      'gives a Member the %s picture in its %s version (#686), %i x %i', async (format, look, width, height) => {
+        const { slug, cookies } = await event()
+
+        const response = await image(slug, cookies.one, `?format=${format}&look=${look}`)
+
+        expect(response.status).toBe(200)
+        expect(response.headers.get('content-type')).toBe('image/png')
+        expect(sizeOf(new Uint8Array(await response.arrayBuffer()))).toEqual({ signature: PNG_SIGNATURE, width, height })
+        expect(drawn.models.map(model => [model.format, model.look])).toEqual([[format, look]])
+      }, 30_000)
+
+    it('draws the light version when the address names none, as every address before #686 did', async () => {
+      const { slug, cookies } = await event()
+
+      expect((await image(slug, cookies.one, '?format=square')).status).toBe(200)
+      expect(drawn.models.map(model => model.look)).toEqual(['light'])
+    }, 30_000)
+
     it('gives one to every kind of Member: a Player, the Host and a Member on the Stands', async () => {
       const { slug, cookies, hostCookie } = await event()
 
@@ -147,11 +166,14 @@ describe('the Share image route', () => {
       }
     })
 
-    it('says nothing about the format to a non-Member', async () => {
+    it('says nothing about the format or the version to a non-Member', async () => {
       const { slug, cookies } = await event()
 
       expect((await image(slug, cookies.outsider, '?format=png')).status).toBe(404)
       expect((await image(slug, cookies.outsider, '')).status).toBe(404)
+      expect((await image(slug, cookies.outsider, '?format=wide&look=dark')).status).toBe(404)
+      expect((await image(slug, cookies.outsider, '?format=wide&look=sepia')).status).toBe(404)
+      expect(drawn.models).toEqual([])
     })
 
     it('gives a former Member of a deleted Event the 410 of the read', async () => {
@@ -225,6 +247,13 @@ describe('the Share image route', () => {
       const { slug, cookies } = await event()
 
       expect(await errorOf(await image(slug, cookies.one, query))).toEqual({ status: 400, code: 'invalid_value' })
+    })
+
+    it.each([['&look=', 'empty'], ['&look=Dark', 'in capitals'], ['&look=dunkel', 'the German word'], ['&look=dark&look=light', 'twice'], ['&look=sepia', 'another version']])('refuses the version %j (%s) with invalid_value (#686)', async (look) => {
+      const { slug, cookies } = await event()
+
+      expect(await errorOf(await image(slug, cookies.one, `?format=wide${look}`))).toEqual({ status: 400, code: 'invalid_value' })
+      expect(drawn.models).toEqual([])
     })
 
     it('says private in Cache-Control and offers no way to keep the picture', async () => {
