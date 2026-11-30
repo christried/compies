@@ -310,6 +310,10 @@ _Avoid_: Leaderboard, ranking, scoreboard
 A Party on the first rank of the Standings while the Event runs and at least one Result exists; in a finished Event the Winners lead (UI: führt).
 _Avoid_: Leader, first place (a Place is inside one Result), favourite
 
+**Trailing Party**:
+A Party on the last rank of the Standings while the Event runs, at least one Result exists and not every Party shares one rank; several Parties can trail together (UI: „liegt hinten“).
+_Avoid_: Loser (only in the names Loser's Pick and Loser's Advantage), last place (a Place is inside one Result), underdog
+
 **Correction**:
 The Host changing a Result after it was entered, possible until the Finish; the Round keeps its number and shows that it was corrected (UI: korrigiert).
 _Avoid_: Edit, fix, amendment

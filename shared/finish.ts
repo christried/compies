@@ -1,6 +1,7 @@
-// The finish and last-game rules (GLOSSARY: Finish, Tie; spec #272, #277, #278), moved out of results.ts (review 0.8 Q12): who leads, how far
-// the Event is, the outcome the Standings call for, and the reasons the Host cannot finish the Event or add the last game now. Pure, so the
-// dock, the routes and the Event read agree. The views (EndView) stay in stage.ts, which imports the types from here. The Worker does not import this file.
+// The finish and last-game rules (GLOSSARY: Finish, Tie; spec #272, #277, #278), moved out of results.ts (review 0.8 Q12): who leads and who
+// trails (#1062), how far the Event is, the outcome the Standings call for, and the reasons the Host cannot finish the Event or add the last
+// game now. Pure, so the dock, the routes and the Event read agree. The views (EndView) stay in stage.ts, which imports the types from here.
+// The Worker does not import this file.
 
 import type { Phase } from './phase'
 import { pointsForPlace, standingsOf, totalPoints, type ResultPlace, type Standing } from './results'
@@ -18,6 +19,20 @@ export function leadersOf(standings: readonly Standing[]): number[] {
 export function leadingTeams(standings: readonly Standing[], phase: Phase, hasResults: boolean): number[] {
   if (!((phase === 'running' || phase === 'finished') && hasResults)) return []
   return leadersOf(standings)
+}
+
+/**
+ * @public No production caller yet (knip): #666, Loser's Advantage, is to ask it, and the tag goes with the first caller.
+ *
+ * The Trailing Parties (#1062, GLOSSARY: Trailing Party): once a Result exists, the team positions on the last rank, ascending. Empty before
+ * the first Result and while every Party shares one rank. `standings` are `standingsOf`'s, so a rank all share is rank 1. It takes no Phase:
+ * a caller asks while the Event runs.
+ */
+export function trailingTeams(standings: readonly Standing[], hasResults: boolean): number[] {
+  if (!hasResults) return []
+  const lastRank = Math.max(...standings.map(row => row.rank))
+  if (lastRank === 1) return []
+  return standings.filter(row => row.rank === lastRank).map(row => row.team).sort((a, b) => a - b)
 }
 
 /**
