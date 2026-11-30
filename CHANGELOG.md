@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.29.0] - 2026-11-30 – Free-for-all
+
+### Neu
+
+- „Alle gegen alle“: Bei einem Event, in dem jede Person für sich spielt, wählst du beim Erstellen und in den Einstellungen das Format „Alle gegen alle (FFA)“ und legst fest, wie viele mitspielen, 2 bis 8. Mit dem Glücksrad hat jede Person zum Start 1 Veto, und der Schritt „Spiele“ zeigt dir gleich die Spiele, die zu so einer Runde passen ([#1055](https://github.com/christried/compies/issues/1055))
+
 ## [0.28.0] - 2026-11-29 – Vetos
 
 ### Neu

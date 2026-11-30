@@ -6,6 +6,8 @@ import { clockTick, revealTile, sealStamp, vetoStamp } from '~/utils/common/moti
 import type { BoardTeam } from '~~/shared/event'
 import type { OwnVetoView, SpinView, VetoDrawView, VetoView, WheelView } from '~~/shared/stage'
 import { windowMsFor } from '../draw-offsets'
+import type { Parties } from '~/utils/board/party-face'
+import { ffaParties, teamWording, withParties } from './ffa-parties'
 
 // The Veto bar (review 0.7, F4; reference App Spielrunde „Clip + Veto-Fenster“, „Eigenes Veto versiegelt“): the Veto window's hold
 // button in a fixed layer, for a Player of a Party while the window is open. And the window's motion (04-motion § Veto window), whose
@@ -326,5 +328,40 @@ describe('the window\'s motion (04-motion § Veto window)', () => {
       expect(fade.duration).toBe(200)
       expect(fade.delay ?? 0).toBe(0)
     }
+  })
+})
+
+// Free-for-all (#1057, spec #1053 story 24): a Veto is the single Player's, and the bar says „Du“.
+describe('the bar in free-for-all', () => {
+  const parties = ffaParties(['Kiki', 'Bo'], 1)
+
+  async function mountFfa(wheel: WheelView, given: Parties = parties) {
+    // `solo` is the page's: a Party of one, as it is in Teams of one too.
+    page = await mountSuspended(VetoBar, { props: { vetoes: wheel.vetoes, teams: [...given.teams], solo: true, serverNow: () => serverMs, cast: () => Promise.resolve(true) }, global: withParties(given) })
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    return page
+  }
+
+  it('says how many Vetoes the Player has left, by the Party\'s own number', async () => {
+    await mountFfa(wheelOf({ left: [3, 1] }))
+
+    expect(text()).toContain('Du hast noch 3 Vetos')
+    expect(teamWording(text())).toEqual([])
+  })
+
+  it('says „Dein Veto ist drin“ once it is cast, and names no team in the hint', async () => {
+    await mountFfa(wheelOf({ own: own({ cast: true, rejection: 'veto_already_cast' }) }))
+
+    expect(text()).toContain('Dein Veto ist drin')
+    expect(text()).toContain('Ein Veto pro Spiel. Die anderen sehen es erst beim Aufdecken.')
+    expect(teamWording(text())).toEqual([])
+  })
+
+  it('keeps naming the Party in Teams, also for a team of one', async () => {
+    await mount(wheelOf({ own: own({ cast: true, rejection: 'veto_already_cast' }) }), { solo: true })
+
+    expect(text()).toContain('Team Rot hat schon ein Veto eingelegt')
+    expect(text()).toContain('Ein Veto pro Team und Spiel.')
   })
 })

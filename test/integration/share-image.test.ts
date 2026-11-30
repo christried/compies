@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { activity, events } from '../../server/db/schema'
+import { activity, events, users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import { fileShareAssets } from '../../server/utils/share-assets'
@@ -295,6 +295,47 @@ describe('the Share image route', () => {
         expect(text).not.toContain(profile.name)
         expect(text).not.toContain(profile.email)
       }
+    }, 30_000)
+  })
+
+  // Free-for-all (#1058, spec #1053 story 30, 23-alle-gegen-alle § F): the picture names each Party by its Player, the Winner too, by their
+  // shown name and nothing else of them; the Datenschutzerklärung says so.
+  describe('in free-for-all', () => {
+    async function ffaEvent(tie = false) {
+      const game = await startRunningEvent(rig, {
+        host, players, sessions: 1,
+        seats: [['one', 1], ['two', 2], ['three', 3], ['spectator', 'stands']] as const,
+        settings: { format: 'ffa', teamCount: 3, teamSize: 1, gameCount: 1, pointsTable: { preset: 'linear' as const, values: [2, 1, 0] } },
+        games: [{ key: 'halo', values: { name: 'Halo' }, pool: true }],
+      })
+      const roundId = await hostSets(rig, game, game.games.halo.id)
+      await hostEntersResult(rig, game, roundId, [{ team: 2, place: 1 }, { team: 3, place: tie ? 1 : 2 }, { team: 1, place: 3 }])
+      await hostFinishes(rig, game, tie ? { outcome: 'tie', winners: [2, 3] } : { outcome: 'winner', winners: [2] })
+      await hostStartsCeremony(rig, game)
+      return game
+    }
+
+    it('names the Winner and the rows by the Display names of their Players, and counts the people', async () => {
+      const game = await ffaEvent()
+      await testDb.db.update(users).set({ displayName: 'Die Zwei' }).where(eq(users.id, game.players.two.id))
+
+      expect((await image(game.slug, game.players.spectator.cookie)).status).toBe(200)
+
+      const [model] = drawn.models
+      expect(model!.panel).toMatchObject({ kind: 'winner', team: 2, name: { lines: ['Die Zwei'] } })
+      expect(model!.standings).toMatchObject({ count: '3 Leute', rows: [{ team: 3, name: 'Drei' }, { team: 1, name: 'Eins' }] })
+      expect(model!.alt).toMatch(/^Die Zwei gewinnt .+ mit 2 Punkten\. Platz 2: Drei\.$/)
+    }, 30_000)
+
+    it('names a Deleted User „Gelöschtes Konto“, and the Players of a Tie on their bands', async () => {
+      const game = await ffaEvent(true)
+      await testDb.db.update(users).set({ deletedAt: new Date(T0) }).where(eq(users.id, game.players.one.id))
+
+      expect((await image(game.slug, game.players.two.cookie)).status).toBe(200)
+
+      const [model] = drawn.models
+      expect((model!.panel as ShareTiePanel).bands).toMatchObject([{ team: 2, name: 'Zwei' }, { team: 3, name: 'Drei' }])
+      expect(model!.standings!.rows).toMatchObject([{ team: 1, name: 'Gelöschtes Konto' }])
     }, 30_000)
   })
 

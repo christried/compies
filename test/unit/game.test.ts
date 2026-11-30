@@ -384,6 +384,11 @@ describe('filterGames (#173)', () => {
     expect(by({ suitability: 'one_v_one' as Suitability })).toEqual([])
   })
 
+  it('keeps the games with any of several Suitabilities (#1055)', () => {
+    expect(by({ suitability: ['ffa', 'one_v_one'] })).toEqual(['Mario Kart', 'Halo'])
+    expect(by({ suitability: ['teams', 'ffa'] })).toEqual(['Mario Kart', 'Counter-Strike 2', 'Halo'])
+  })
+
   it('keeps a Brettspiel whatever its creator: the library holds only the viewer’s games, so no filter asks who made one', () => {
     expect(by({ q: 'brett' })).toEqual(['Brettspiel'])
   })

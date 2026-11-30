@@ -284,7 +284,7 @@ describe('events', () => {
         [{ pointsTable: { preset: 'custom', values: [1, 2] } }, 'points_rising'],
         [{ pointsTable: { preset: 'custom', values: [0, 0] } }, 'points_flat'],
         [{ pointsTable: { preset: 'custom', values: [1] } }, 'invalid_points'],
-        [{ format: 'ffa' }, 'format_unavailable'],
+        [{ format: 'ffa' }, 'invalid_settings'], // free-for-all with the Team size of 3 the payload carries (#663)
         [{ format: 'bogus' }, 'invalid_settings'],
         [{ selectionMode: 'pick_ban' }, 'mode_unavailable'],
         [{ hiddenWheel: true }, 'wheel_options_without_wheel'],

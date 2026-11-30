@@ -1,14 +1,15 @@
 import { ceremonyRunning, GRID_FROM_WINNERS } from '~~/shared/ceremony'
 import type { EventView } from '~~/shared/event'
 import { leadersOf } from '~~/shared/finish'
-import { teamNameAt } from '../board/board'
+import { partyFace, type Parties, type PartyFace } from '../board/party-face'
 import { joinNames } from '../common/list'
 import type { Translate } from '../setup/settings-summary'
 import { shownPerson } from '../common/shown-person'
 
 // What the Award ceremony's end frame shows (#309, spec #308, AwardCeremony.dc.html): the Winners and their points, the places from last to
 // second, each Winner's Players as avatars and the sentence the live region reads. A Tie (#315, 12-siegerehrung-unentschieden.md) has several
-// Winners, each with its own people. A pure model of the Event read; the layer draws it.
+// Winners, each with its own people. A pure model of the Event read; the layer draws it. In free-for-all (#1058, 23-alle-gegen-alle § E) a Party is
+// its Player: the Winner and every row carry the Party's face (`partyFace`), and a Winner has no cells of people, since its card shows the picture.
 
 /** The avatars the ceremony shows at most per Winner: 6 cells, the last one „+N“ when there are more people (the reference's rule). */
 const CELLS = 6
@@ -24,8 +25,14 @@ export interface CeremonyWinner {
   team: number
   name: string
   points: number
+  /** Empty in free-for-all: the Player is the card's picture. */
   people: CeremonyPerson[]
+  /** In free-for-all only: the Party's face, the Player with their picture (`partyFace`). */
+  face?: PartyFace
 }
+
+/** One Standing below rank 1. `face` as a Winner's: in free-for-all only. */
+export interface CeremonyRow { team: number, name: string, rank: number, points: number, face?: PartyFace }
 
 export interface CeremonyModel {
   /** The Parties on rank 1, ascending by team position. Several of them are a Tie (GLOSSARY: Tie). */
@@ -33,7 +40,7 @@ export interface CeremonyModel {
   /** The Winners' shared points. */
   points: number
   /** Every Standing below rank 1 in the read's order, with its own rank (equal points share it: 2, 2, 4). */
-  rows: { team: number, name: string, rank: number, points: number }[]
+  rows: CeremonyRow[]
   /** The line under the banner (#312): who stands level in a Tie with somebody below or both of 2 (#802); none for a sole Winner and for all level. */
   sub: string | null
   /** What the polite live region says once the stamp has landed. */
@@ -53,17 +60,28 @@ function peopleOf(members: EventView['members'], team: number, name: string, t: 
   return everyone.length > CELLS ? [...everyone.slice(0, CELLS - 1), { kind: 'more', n: everyone.length - (CELLS - 1) }] : everyone
 }
 
-/** The model of the end frame, or null without a ceremony, without Standings or without anybody on rank 1. */
-export function ceremonyModel({ standings, members, teams, ceremony }: Pick<EventView, 'standings' | 'members' | 'teams' | 'ceremony'>, t: Translate): CeremonyModel | null {
+/**
+ * The model of the end frame, or null without a ceremony, without Standings or without anybody on rank 1. `parties` is what the Party face reads
+ * (`partiesOf` of the Event read); without it the Parties are the read's teams, by their Team names.
+ */
+export function ceremonyModel({ standings, members, teams, ceremony }: Pick<EventView, 'standings' | 'members' | 'teams' | 'ceremony'>, t: Translate, parties?: Parties): CeremonyModel | null {
   if (!ceremony || !standings) return null
   const first = leadersOf(standings)
   if (first.length === 0) return null
   const points = standings.find(row => row.team === first[0])!.points
+  // Every name is the Party face's: a Team name in Teams, where the model keeps no `face` (the card shows the team's people), else the Player.
+  const shown: Parties = parties ?? { format: 'teams', teams, members, viewerId: null }
+  // The Winner is whoever is in the Party at the Finish (GLOSSARY: Winner): the face of its Seat now, as the finished Event's rows are frozen.
   const winners = first.map((team): CeremonyWinner => {
-    const name = teamNameAt(teams, team, t)
-    return { team, name, points, people: peopleOf(members, team, name, t) }
+    const face = partyFace(team, shown, t)
+    if (face.kind === 'team') return { team, name: face.name, points, people: peopleOf(members, team, face.name, t) }
+    return { team, name: face.name, points, people: [], face }
   })
-  const rows = standings.filter(row => row.rank >= 2).map(row => ({ team: row.team, name: teamNameAt(teams, row.team, t), rank: row.rank, points: row.points }))
+  const rows = standings.filter(row => row.rank >= 2).map((row): CeremonyRow => {
+    const face = partyFace(row.team, shown, t)
+    const place = { team: row.team, name: face.name, rank: row.rank, points: row.points }
+    return face.kind === 'team' ? place : { ...place, face }
+  })
   const names = joinNames(winners.map(winner => winner.name))
   if (winners.length === 1) {
     const live = t('ceremony.live', { list: names, points: t('table.points', { n: points }, points) })

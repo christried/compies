@@ -6,7 +6,7 @@ import { beforeFinish, type Phase } from './phase'
 import { isRecord } from './record'
 import { TEAM_COUNT_MAX } from './team-position'
 
-/** Formats (GLOSSARY: Format). Only `teams` can be chosen in 1.3; `ffa` is shown „Bald verfügbar“. */
+/** Formats (GLOSSARY: Format). Free-for-all (`ffa`) is Parties of one Player on the structure of teams (ADR 0021). */
 export const FORMATS = ['teams', 'ffa'] as const
 export type Format = (typeof FORMATS)[number]
 
@@ -31,6 +31,8 @@ export const TEAM_COUNT_MIN = 2
 export { TEAM_COUNT_MAX }
 export const TEAM_SIZE_MIN = 1
 export const TEAM_SIZE_MAX = 6
+/** Free-for-all has no Team size: every Party has one Seat, stored as a Team size of 1 (ADR 0021). */
+export const FFA_TEAM_SIZE = 1
 /** At most this many Players in teams (team count × Team size). */
 export const TEAM_PLAYERS_MAX = 24
 export const GAME_COUNT_MIN = 1
@@ -40,15 +42,16 @@ export const VETO_ALLOWANCE_MIN = 0
 export const VETO_ALLOWANCE_MAX = 9
 /** Highest points one place can earn (UI sanity cap). */
 export const POINTS_MAX = 99
-/** Formats and Selection modes that can be chosen in 1.3; the others are „Bald verfügbar“. */
-export const AVAILABLE_FORMATS: readonly Format[] = ['teams']
+/** Formats and Selection modes the rules accept; the others are „Bald verfügbar“. */
+export const AVAILABLE_FORMATS: readonly Format[] = ['teams', 'ffa']
 export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick']
 
 /** An Event's settings once set up (all-null columns = not set up → `null` everywhere in code). */
 export interface EventSettings {
-  /** Always `teams` in 1.3. */
   format: Format
+  /** The number of Parties: the teams, or in free-for-all the Players (ADR 0021). */
   teamCount: number
+  /** Always FFA_TEAM_SIZE in free-for-all. */
   teamSize: number
   gameCount: number
   pointsTable: PointsTable
@@ -71,8 +74,8 @@ export interface EventSettings {
 }
 
 export type SettingsError
-  = 'invalid_settings' // missing / wrong type / unknown enum value / malformed
-    | 'format_unavailable' // a known Format that 1.3 can't run (ffa)
+  = 'invalid_settings' // missing / wrong type / unknown enum value / malformed (a free-for-all with a Team size other than 1 too)
+    | 'format_unavailable' // a known Format the rules can't run; none today
     | 'team_count_range' | 'team_size_range' | 'too_many_players'
     | 'game_count_range'
     | 'invalid_points' // wrong length (≠ team count), non-integer, negative, > POINTS_MAX, preset values don't match the preset
@@ -109,9 +112,20 @@ export function eventHasWheel(settings: Pick<EventSettings, 'selectionMode'> | n
   return settings !== null && hasWheel(settings.selectionMode)
 }
 
-/** The Veto allowance a Lucky Wheel starts with: at least 3, or one per Player of a team. */
-export function defaultVetoAllowance(teamSize: number): number {
-  return Math.max(3, teamSize)
+/**
+ * Whether an Event's settings are free-for-all (#663, ADR 0021): every Player is their own Party. The one spelling of the check on settings (an Event
+ * read's, a draft's, an Archive entry's, the state's); without settings an Event is Teams. Below the Event page a component asks `useParties().ffa`.
+ */
+export function isFfa<S extends { format?: Format | null }>(settings: S | null | undefined): settings is S & { format: 'ffa' } {
+  return settings?.format === 'ffa'
+}
+
+/**
+ * The Veto allowance a Lucky Wheel starts with: in Teams at least 3, or one per Player of a team; in free-for-all 1, so that eight Players do not
+ * reject game after game (#663).
+ */
+export function defaultVetoAllowance(format: Format, teamSize: number): number {
+  return format === 'ffa' ? 1 : Math.max(3, teamSize)
 }
 
 /** The Veto allowance Host pick starts with (#816): none, so Host pick without Vetoes stays the default. */
@@ -266,7 +280,7 @@ function oneOf<T extends string>(list: readonly T[], value: unknown): value is T
 
 /**
  * Validates a full settings payload (create, and „Event einrichten“ in #147). Names the first broken rule, in
- * the order Format, teams, Game count, points table, Selection mode, wheel options, Veto allowance, Handicap.
+ * the order Format, teams (free-for-all's one Seat per Party with them), Game count, points table, Selection mode, wheel options, Veto allowance, Handicap.
  */
 export function parseSettings(input: unknown): Parsed {
   if (!isRecord(input)) return fail('invalid_settings')
@@ -278,6 +292,8 @@ export function parseSettings(input: unknown): Parsed {
   if (!isInt(teamCount)) return fail('invalid_settings')
   if (teamCount < TEAM_COUNT_MIN || teamCount > TEAM_COUNT_MAX) return fail('team_count_range')
   if (!isInt(teamSize)) return fail('invalid_settings')
+  // Free-for-all has no Team size to choose (ADR 0021): another one is a malformed payload, not a number out of the teams' range.
+  if (format === 'ffa' && teamSize !== FFA_TEAM_SIZE) return fail('invalid_settings')
   if (teamSize < TEAM_SIZE_MIN || teamSize > TEAM_SIZE_MAX) return fail('team_size_range')
   if (teamCount * teamSize > TEAM_PLAYERS_MAX) return fail('too_many_players')
 
@@ -313,7 +329,7 @@ export function parseSettings(input: unknown): Parsed {
   const preview = hidden ? false : poolPreview ?? true
 
   // The Veto allowance belongs to every mode that knows Vetoes (#816); both built modes do. An absent or null one means „not chosen“: the mode's default applies.
-  const allowance = vetoAllowance ?? (wheel ? defaultVetoAllowance(teamSize) : HOST_PICK_VETO_ALLOWANCE)
+  const allowance = vetoAllowance ?? (wheel ? defaultVetoAllowance(format, teamSize) : HOST_PICK_VETO_ALLOWANCE)
   if (!isInt(allowance)) return fail('invalid_settings')
   if (allowance < VETO_ALLOWANCE_MIN || allowance > VETO_ALLOWANCE_MAX) return fail('veto_allowance_range')
 
@@ -467,6 +483,9 @@ export type SettingsChangeError = SettingsError | 'setting_locked' | 'locked_whi
  * default (#816); while the mode stays, the number stays. A Handicap goes with the allowance it belongs to (#817): a changed mode drops the
  * carried-over one, and a changed team count fits it to the new count (a removed team's number goes, an added team starts at the common number).
  * Numbers the change itself sends stay as sent, so parseSettings refuses a list of the wrong length.
+ * A change of the Format (#663) is a new start for both: without a Veto allowance of its own it drops the carried-over one and the Handicap, so
+ * the new Format starts at its own default. Free-for-all has no Team size: a change to it that sends none gets FFA_TEAM_SIZE in place of the
+ * teams' one, and one that sends another stays and fails. Back to Teams the Team size of 1 is carried over, which Teams allows.
  * A change to a Hidden wheel that does not say anything about the Pool preview drops the carried-over one, so it defaults to
  * off (#225); a change that itself sends `poolPreview: true` with a Hidden wheel stays and fails.
  */
@@ -474,12 +493,23 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
   const merged: Record<string, unknown> = { ...current, ...change }
   if (change.hiddenWheel === true && !('poolPreview' in change)) delete merged.poolPreview
   if (merged.selectionMode === 'admin_pick' && !('hiddenWheel' in change)) delete merged.hiddenWheel
-  if (merged.selectionMode !== current.selectionMode && !('vetoAllowance' in change)) delete merged.vetoAllowance
+  if (merged.format === 'ffa' && !('teamSize' in change)) merged.teamSize = FFA_TEAM_SIZE
+  const freshVetoes = merged.selectionMode !== current.selectionMode || merged.format !== current.format
+  if (freshVetoes && !('vetoAllowance' in change)) delete merged.vetoAllowance
   if (current.handicap !== null && !('handicap' in change)) {
-    if (merged.selectionMode !== current.selectionMode) delete merged.handicap
+    if (freshVetoes) delete merged.handicap
     else if (isInt(merged.teamCount) && isInt(merged.vetoAllowance)) merged.handicap = handicapFor(merged.teamCount, merged.vetoAllowance, current.handicap)
   }
   return merged
+}
+
+/**
+ * How many of the teams before a save keep their Players after it (#163, #663): the teams up to the new team count, and none when the Format
+ * changed, because a Party of the one Format is not a Party of the other. The Players of every team past it go to the Stands in the save's
+ * transaction, and the Team size floor counts only the teams up to it. `before` null (an Event that is not set up) keeps every team.
+ */
+export function teamsKept(before: Pick<EventSettings, 'format'> | null, after: Pick<EventSettings, 'format' | 'teamCount'>): number {
+  return before !== null && before.format !== after.format ? 0 : after.teamCount
 }
 
 /**
@@ -489,12 +519,13 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
  * is being drawn any LOCKED_WHILE_DRAWN key whose value differs → locked_while_drawn (#231); then
  * parseSettings on the merged settings; then the floors (a Handicap's numbers each against their own Party's casts, the common number against the
  * highest cast count only while the Handicap is off, #817). The floors come as a function of the team count, called with the
- * parsed one: a change that lowers the team count is measured against the teams that remain (#197).
+ * teams that keep their Players (teamsKept): a change that lowers the team count is measured against the teams that remain (#197), and a
+ * change of the Format against none, since it empties every Seat (#663).
  */
 export function checkSettingsChange(
   current: EventSettings | null,
   change: unknown,
-  context: { phase: Phase, floors: (teamCount: number) => SettingsFloors, roundBeingDrawn: boolean },
+  context: { phase: Phase, floors: (teamsKept: number) => SettingsFloors, roundBeingDrawn: boolean },
 ): { ok: true, settings: EventSettings } | { ok: false, error: SettingsChangeError } {
   if (!settingsEditable(context.phase)) return { ok: false, error: 'wrong_phase' }
   if (!isRecord(change)) return { ok: false, error: 'invalid_settings' }
@@ -513,7 +544,7 @@ export function checkSettingsChange(
   const parsed = parseSettings(merged)
   if (!parsed.ok) return parsed
   const { settings } = parsed
-  const floors = context.floors(settings.teamCount)
+  const floors = context.floors(teamsKept(current, settings))
   if (settings.teamSize < floors.teamSize) return { ok: false, error: 'team_size_below_fullest' }
   // Under a Handicap each team is measured against its own casts, and the common number against nothing: no Party plays with it (#817).
   if (settings.handicap !== null) {

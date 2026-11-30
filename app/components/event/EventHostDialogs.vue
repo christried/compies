@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Lock, Play } from '@lucide/vue'
-import { teamNameAt } from '~/utils/board/board'
+import { formatScreen } from '~/utils/common/api-error'
+import { teamsText } from '~/utils/setup/settings-summary'
 import { ARCHIVE_KEY, HOME_EVENTS_KEY } from '~/utils/event/event-data'
 import { dateBlockedKey } from '~/utils/event/event-page'
 import { leadersOf } from '~~/shared/finish'
@@ -103,6 +104,10 @@ const editableSlots = computed(() => props.view.slots.map(slot => ({
 const startOpen = ref(false)
 const starting = ref(false)
 const firstStart = computed(() => !hasStarted(props.view.sessions))
+// The Parties below the page (`useParties`): the Format's texts (free-for-all: the start locks Slots, not teams) and the early Finish's Leading Party.
+const parties = useParties(() => props.view.teams)
+const ffa = parties.ffa
+/** Free-for-all (#1056): the start locks Slots, not teams, and a refused start or set game speaks of Slots. */
 
 const startLabel = computed(() => {
   const number = props.view.start?.number ?? null
@@ -110,7 +115,7 @@ const startLabel = computed(() => {
 })
 
 function startSession() {
-  return send('POST', 'sessions/start', { busy: starting, done: () => (startOpen.value = false) })
+  return send('POST', 'sessions/start', { busy: starting, screen: formatScreen(props.view.settings), done: () => (startOpen.value = false) })
 }
 
 // Setting the next game (#228): the picker lists the games left in the Game pool, whole, as the Host reads them.
@@ -128,7 +133,7 @@ const vetoByDefault = computed(() => !eventHasWheel(props.view.settings))
 
 /** Sets the game as the next Round, with a Veto window when the Host allowed one; the picker closes once the server took it. */
 function setNextGame(gameId: string, vetoAllowed: boolean) {
-  return send('POST', 'rounds', { body: { gameId, vetoAllowed }, busy: setting, done: () => (pickerOpen.value = false) })
+  return send('POST', 'rounds', { body: { gameId, vetoAllowed }, busy: setting, screen: formatScreen(props.view.settings), done: () => (pickerOpen.value = false) })
 }
 
 // The Bonus Veto sheet (#233) is opened from the dock; its grants go through grantBonusVeto below.
@@ -173,7 +178,7 @@ const finishEarlyFacts = computed(() => {
   const [leader] = leadersOf(props.view.standings ?? [])
   const { end } = props.view
   if (leader === undefined || !end) return null
-  return { winners: [leader], team: teamNameAt(props.view.teams, leader, t), from: end.played + 1, to: end.gameCount }
+  return { winners: [leader], team: parties.nameOf(leader), from: end.played + 1, to: end.gameCount }
 })
 
 async function finishEarly() {
@@ -228,7 +233,7 @@ defineExpose({
     @cancel="startOpen = false"
   >
     <p class="m-0">
-      {{ t(firstStart ? 'dock.startDialog.textFirst' : 'dock.startDialog.textLater') }}
+      {{ t(`dock.startDialog.${firstStart ? 'textFirst' : 'textLater'}${ffa ? 'Ffa' : ''}`) }}
     </p>
     <p
       v-if="firstStart"
@@ -238,7 +243,7 @@ defineExpose({
         :icon="Lock"
         :size="16"
       />
-      {{ t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
+      {{ ffa ? teamsText(view.settings, t) : t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
     </p>
   </ConfirmModal>
 

@@ -24,7 +24,7 @@ describe('apiFailure', () => {
 // The eleven codes the app deliberately has no words for (each falls back to the caller's line; why: SHARED in app/utils/common/api-error.ts).
 const UNEXPLAINED: ApiErrorCode[] = ['invalid_name', 'invalid_mode', 'invalid_slots', 'invalid_time', 'invalid_value', 'invalid_settings', 'wheel_options_without_wheel', 'no_vetoes', 'invalid_cursor', 'no_live_connection', 'account_games_held']
 // Exhaustive: a new screen fails typecheck until it is listed here.
-const SCREENS: Record<ReasonScreen, true> = { lastGame: true, deleteEvent: true, slotEditor: true, directDates: true, eventSettings: true, gameShareTake: true }
+const SCREENS: Record<ReasonScreen, true> = { lastGame: true, deleteEvent: true, slotEditor: true, directDates: true, eventSettings: true, gameShareTake: true, ffa: true }
 
 const text = (key: string): string | undefined => {
   const found = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], de)
@@ -80,5 +80,16 @@ describe('apiErrorKey', () => {
   it('lets a screen say it its own way', () => {
     expect(apiErrorKey(refusal(409, 'wrong_phase'), 'error.saveFailed', 'slotEditor')).toBe('mvp.slots.locked')
     expect(apiErrorKey(refusal(409, 'wrong_phase'))).toBe('error.wrongPhase')
+  })
+})
+
+// Free-for-all (#1057, spec #1053 story 28): a refusal that names a team in Teams has its own words where the page knows the Format.
+describe('the free-for-all words', () => {
+  it.each([
+    // The Party's Veto, not the viewer's act: a Seat can change hands after the cast (decisions.md: no text names the Seat's Player as the one who did something earlier).
+    ['veto_already_cast', 'Dein Veto für dieses Spiel ist schon drin.'],
+    ['not_a_player', 'Ein Veto kann nur einlegen, wer einen Slot hat.'],
+  ] as const)('says %s without a team', (code, words) => {
+    expect(text(reasonKey(code, 'ffa'))).toBe(words)
   })
 })

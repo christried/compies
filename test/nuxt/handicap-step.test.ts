@@ -7,6 +7,7 @@ import StepMode from '~/components/setup/StepMode.vue'
 import { newDraft, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { TEAM_SIZE_MAX } from '~~/shared/settings'
 import { TEAM_WORD_MAX } from '~~/shared/team-word'
+import { memberView } from './event-page'
 import { tooltipOf } from './tooltip'
 
 // The Handicap in the Selection mode step (#1050, spec #1048 stories 16 to 21): the switch beside „Vetos pro Partei“, one stepper per team with
@@ -176,5 +177,34 @@ describe('the Handicap in the Format step (#1050)', () => {
     await button(page, 'Anzahl Teams: weniger').trigger('click')
     await button(page, 'Anzahl Teams: weniger').trigger('click')
     expect(draft().settings.handicap).toEqual([0, 5])
+  })
+})
+
+// Free-for-all (#1055, spec #1053 stories 8 and 28): one row per Player, named by the Player, or by the colour's name while the Seat is free.
+describe('the Handicap in free-for-all', () => {
+  const ffaDraft = (handicap: number[]): EventDraft => wheelDraft({ format: 'ffa', teamSize: 1, handicap })
+  const floors = { teamSize: 1, vetoAllowance: 1, handicap: [0, 1, 0], gameCount: 0 }
+
+  it('names each Party by its colour in the setup, and calls the list „Vetos pro Person“', async () => {
+    const { page } = await mountStep(ffaDraft([1, 1, 1]))
+
+    expect(teamRows(page)).toEqual([['Rot', '1'], ['Orange', '1'], ['Gelb', '1']])
+    expect(page.find('ul[aria-label="Vetos pro Person"]').exists()).toBe(true)
+    expect(page.text()).not.toContain('Team')
+  })
+
+  it('names each Party by its Player in the settings, a free Seat by its colour, and says the Player\'s floor', async () => {
+    const members = [memberView({ id: 'a1', name: 'Kiki', zone: 'team', team: 2 }), memberView({ id: 'b2', name: 'Lou', zone: 'stands', team: null })]
+    const { page } = await mountStep(ffaDraft([1, 1, 0]), { format: 'ffa', floors, members, teams: [1, 2, 3].map(position => ({ position, name: null })) })
+
+    expect(teamRows(page)).toEqual([['Rot', '1'], ['Kiki', '1'], ['Gelb', '0']])
+    expect(await tooltipOf(button(page, 'Vetos für Kiki: weniger'))).toBe('Kiki hat schon 1 Veto eingesetzt.')
+  })
+
+  it('names the Parties by their colours while the draft switches to free-for-all, since every Seat empties on the save', async () => {
+    const members = [memberView({ id: 'a1', name: 'Kiki', zone: 'team', team: 2 })]
+    const { page } = await mountStep(ffaDraft([1, 1, 1]), { format: 'teams', members, teams: [1, 2, 3].map(position => ({ position, name: null })) })
+
+    expect(teamRows(page)).toEqual([['Rot', '1'], ['Orange', '1'], ['Gelb', '1']])
   })
 })

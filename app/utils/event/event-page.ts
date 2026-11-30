@@ -158,11 +158,11 @@ export function waitsForCeremony(state: Pick<EventPageState, 'blocks'>): boolean
   return state.blocks.includes('pending')
 }
 
-/** What the Teams-bleiben notice names: the next Session by its number, or „der nächsten“ when it has none yet or is the only one. */
-export function teamsStay(next: NextSession | null, isHost: boolean, t: Translate): string {
+/** What the Teams-bleiben notice names: the next Session by its number, or „der nächsten“ when it has none yet or is the only one; in free-for-all the Slots stay (#1056). */
+export function teamsStay(next: NextSession | null, isHost: boolean, t: Translate, ffa = false): string {
   const number = next?.number ?? null
   const key = number === null ? (isHost ? 'teamsStayNext' : 'teamsStayMemberNext') : (isHost ? 'teamsStay' : 'teamsStayMember')
-  return t(`event.notice.${key}`, { n: number })
+  return t(`event.notice.${key}${ffa ? 'Ffa' : ''}`, { n: number })
 }
 
 /**

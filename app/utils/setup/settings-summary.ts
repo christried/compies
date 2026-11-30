@@ -1,4 +1,4 @@
-import { hasWheel, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
+import { hasWheel, isFfa, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
 // (verdeckt), 6 Spiele.“) and the key/value list under it (Format, Spiele, Auswahl, Vetos, Punkte, Pool, Termin).
@@ -20,8 +20,9 @@ const PRESET_NAME: Record<PointsPreset, string> = {
   custom: 'setup.points.custom.name',
 }
 
-/** „4 Teams à 2“. */
-export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'>, t: Translate): string {
+/** „4 Teams à 2“, or in free-for-all „Alle gegen alle mit 5 Spielenden“ (#1055). Without a Format (an Archive entry's) it is Teams' text. */
+export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'> & Partial<Pick<EventSettings, 'format'>>, t: Translate): string {
+  if (isFfa(settings)) return t('stepper.summary.ffa', { n: settings.teamCount })
   return t('stepper.summary.teams', { n: settings.teamCount, s: settings.teamSize })
 }
 

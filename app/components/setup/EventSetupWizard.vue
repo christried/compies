@@ -11,7 +11,7 @@ import StepSessions from '~/components/setup/StepSessions.vue'
 import { apiErrorKey, type ReasonScreen } from '~/utils/common/api-error'
 import type { EventDraft, StepKey, StepLocks } from '~/utils/setup/event-draft'
 import { SLOTS_MAX } from '~~/shared/event'
-import { hasWheel } from '~~/shared/settings'
+import { hasWheel, isFfa } from '~~/shared/settings'
 
 // The Event setup wizard (#170): the one step chain that /neu (create, #144) and the settings editor (#147) run.
 // An entry page says which steps (`steps`, copy in `stepper.steps.<key>`), keeps the draft (`v-model`), what is locked
@@ -146,7 +146,10 @@ async function next() {
       v-if="infoTopic"
       #info
     >
-      <InfoSheet :topic="infoTopic" />
+      <InfoSheet
+        :topic="infoTopic"
+        :ffa="isFfa(draft.settings)"
+      />
     </template>
   </EventStepper>
 </template>

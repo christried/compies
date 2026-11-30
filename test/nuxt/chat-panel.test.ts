@@ -129,7 +129,7 @@ function fakeRoom() {
 
 const settle = () => new Promise(resolve => setTimeout(resolve))
 
-interface MountOptions { pageSize?: number, failing?: boolean, hold?: boolean, viewerId?: string, active?: boolean, members?: MemberView[], finished?: boolean, writers?: Record<string, WriterView> }
+interface MountOptions { pageSize?: number, failing?: boolean, hold?: boolean, viewerId?: string, active?: boolean, members?: MemberView[], finished?: boolean, writers?: Record<string, WriterView>, ffa?: boolean }
 
 async function mountChat(all: Message[], options: MountOptions = {}) {
   const chat = serveChat(all, options)
@@ -141,7 +141,7 @@ async function mountChat(all: Message[], options: MountOptions = {}) {
   }
   const live = fakeRoom()
   const wrapper = await mountSuspended(ChatPanel, {
-    props: { slug: chat.slug, room: live.room, members: options.members ?? members, teams, viewerId: options.viewerId ?? KITTY, active: options.active, finished: options.finished },
+    props: { slug: chat.slug, room: live.room, members: options.members ?? members, teams, viewerId: options.viewerId ?? KITTY, active: options.active, finished: options.finished, ffa: options.ffa },
     attachTo: document.body,
   })
   await vi.waitFor(() => expect(chat.served.reads).toBeGreaterThan(0))
@@ -354,6 +354,15 @@ describe('ChatPanel', () => {
     expect(avatar.props('size')).toBe(28)
     expect(avatar.props('team')).toBe(1)
     expect(avatar.find('img').attributes('src')).toBe('https://example.com/Sanne.png')
+  })
+
+  // Free-for-all (#1056): a writer on a Seat is named by the Seat's colour, never as a team.
+  it('names a Member on a Seat in free-for-all by the Slot, not by a team', async () => {
+    const { wrapper } = await mountChat([live('a', SANNE, 0)], { ffa: true })
+
+    const line = wrapper.find('b').element.parentElement!
+    expect(line.textContent).toContain('Slot Rot')
+    expect(line.textContent).not.toContain('Füchse')
   })
 
   it('names a Member on the Stands „Tribüne“, with no mark', async () => {

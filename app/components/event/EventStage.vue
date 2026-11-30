@@ -88,7 +88,9 @@ const needsSetup = computed(() => canEditSettings.value && props.view.settings =
 /** The first Session has started: the settings rows of „So spielen wir“ lock (HowWePlayCard). Team names stay open to Players (#438). */
 const started = computed(() => hasStarted(props.view.sessions))
 
-const stay = computed(() => teamsStay(props.pageState.next, props.view.event.isHost, t))
+// Below the page the Format is the Parties' (`useParties`), which the page provides off the same read.
+const { ffa } = useParties(() => props.view.teams)
+const stay = computed(() => teamsStay(props.pageState.next, props.view.event.isHost, t, ffa.value))
 
 // Reduced motion (04-motion § UI enters, #441): the glide has nothing then (`REFLOW_CLASS`), so a block that moved up past another fades in at its new place. A hidden tab plays no
 // animation at all. After the render: the wrappers stand in their new order.
@@ -149,6 +151,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :is-host="view.event.isHost"
           :winners="waitsForCeremony(pageState) ? [] : leadersOf(view.standings ?? [])"
           :teams="view.teams"
+          :ffa="ffa"
         />
 
         <ReopenNotices

@@ -2,7 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import { eventMembers } from '../db/schema'
 import { activityTeams } from '../../shared/activity'
 import type { Place } from '../../shared/board'
-import { feedTeamNames, recordActivity } from './activity'
+import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
 import type { EventChange } from './event-access'
 
@@ -37,9 +37,9 @@ export async function moveMember(tx: Db, publish: EventChange['publish'], now: D
   // The entry names the team the Player goes to (#440). Read before the seat changes: joining adds no word and seatMember clears the mover's own,
   // so the name is the same before and after, but the entry says the name `to` had when the move was made. None for the Stands: no statement.
   const params = { userId, from, to }
-  const teamNames = await feedTeamNames(tx, eventId, activityTeams('member_moved', params))
+  const parties = await feedParties(tx, eventId, activityTeams('member_moved', params))
   await seatMember(tx, eventId, userId, to)
-  await recordActivity(tx, publish, eventId, { type: 'member_moved', actorId, params: { ...params, teamNames }, now: now })
+  await recordActivity(tx, publish, eventId, { type: 'member_moved', actorId, params: { ...params, ...parties }, now: now })
   publish({ type: 'member.moved', userId, from, to, by: actorId })
 }
 

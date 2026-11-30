@@ -5,6 +5,8 @@ import VetoWindow from '~/components/rounds/VetoWindow.vue'
 import type { BoardTeam } from '~~/shared/event'
 import type { SpinView, VetoDrawView, VetoView, WheelView } from '~~/shared/stage'
 import { windowMsFor } from '../draw-offsets'
+import type { Parties } from '~/utils/board/party-face'
+import { EIGHT, LONG_NAME, ffaParties, teamWording, withParties } from './ffa-parties'
 
 // The Veto window on the stage (#231, 02-components § VetoWindow): the time left from the server's clock, every Party's Vetoes left
 // before the end, and at the end the tiles with the Parties that vetoed (never the Player, #355), then what happens to the game.
@@ -265,5 +267,60 @@ describe('the Veto window', () => {
 
     expect(page!.get('[role="timer"]').text()).toBe('Aufdecken …')
     expect(text()).not.toContain('Kein Veto')
+  })
+})
+
+// Free-for-all (#1057, spec #1053 stories 24, 25; 23-alle-gegen-alle § D): one tile per Player, and the reveal names the Players who cast a Veto.
+describe('the Veto window in free-for-all', () => {
+  const eight = ffaParties(EIGHT, 2)
+  const tilesOf = () => page!.findAll('[data-testid="veto-tile"]')
+
+  async function mountFfa(wheel: WheelView, parties: Parties = eight) {
+    page = await mountSuspended(VetoWindow, { props: { vetoes: wheel.vetoes, teams: [...parties.teams], serverNow }, global: withParties(parties) })
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    return page
+  }
+
+  it('has a tile per Player, eight of them, with their picture, their Display name and their Vetoes left, and „Du“ on the viewer\'s own', async () => {
+    await mountFfa(wheelOf({ left: [1, 2, 1, 1, 0, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: null }))
+
+    expect(tilesOf().map((tile: { get: (selector: string) => { text: () => string } }) => tile.get('[data-party-name]').text())).toEqual(EIGHT)
+    expect(tilesOf().every((tile: { find: (selector: string) => { exists: () => boolean } }) => tile.find('img').exists())).toBe(true)
+    expect(tilesOf().map((tile: { find: (selector: string) => { exists: () => boolean } }) => tile.find('[data-you]').exists())).toEqual([false, true, false, false, false, false, false, false])
+    expect(tilesOf()[1]!.text()).toContain('Noch 2 Vetos')
+    expect(tilesOf()[4]!.text()).toContain('Keine Vetos mehr')
+    expect(tilesOf()[2]!.text()).toContain(LONG_NAME)
+  })
+
+  // Hand-off 23 § D, „Own, running“: the viewer's own tile has the 3 px focus border while the window runs; the others keep their colour's.
+  it('marks the viewer\'s own tile with the focus border while the window runs, and no longer after the reveal', async () => {
+    await mountFfa(wheelOf({ left: [1, 1, 1, 1, 1, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: null }))
+
+    expect(tilesOf().map((tile: { classes: () => string[] }) => tile.classes().includes('border-focus'))).toEqual([false, true, false, false, false, false, false, false])
+    expect(tilesOf()[1]!.classes()).toContain('border-[3px]')
+
+    page!.unmount()
+    serverMs = END + 1000
+    await mountFfa(wheelOf({ left: [1, 1, 1, 1, 1, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: [] }))
+    expect(tilesOf().some((tile: { classes: () => string[] }) => tile.classes().includes('border-focus'))).toBe(false)
+  })
+
+  it('names the Players who cast a Veto at the reveal, in the tiles and in the outcome', async () => {
+    serverMs = END + 1000
+    await mountFfa(wheelOf({ left: [0, 1, 0, 1, 1, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: [{ team: 1 }, { team: 3 }] }))
+
+    expect(page!.get('[role="status"]').text()).toBe(`Veto von Kiki und ${LONG_NAME}. Halo fliegt vom Rad, es wird neu gedreht.`)
+    expect(tilesOf().map((tile: { text: () => string }) => tile.text().includes('Kein Veto'))).toEqual([false, true, false, true, true, true, true, true])
+    expect(teamWording(text())).toEqual([])
+  })
+
+  it('shows a Seat that nobody has by its colour name, with two Parties', async () => {
+    await mountFfa(wheelOf({ left: [1, 1], own: null, revealed: null }), ffaParties(['Kiki', null]))
+
+    expect(tilesOf()).toHaveLength(2)
+    expect(tilesOf()[0]!.text()).toContain('Kiki')
+    expect(tilesOf()[1]!.text()).toContain('Orange')
+    expect(teamWording(text())).toEqual([])
   })
 })

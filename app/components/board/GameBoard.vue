@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { Armchair, Hand, Hourglass, Lock, UserMinus, Users } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
-import { reasonKey } from '~/utils/common/api-error'
-import { placeFromKey, placeKey, teamName, teamNameAt } from '~/utils/board/board'
+import { formatScreen, reasonKey } from '~/utils/common/api-error'
+import { colourName, placeFromKey, placeKey, placeNameAt, seatStateLabel, teamName } from '~/utils/board/board'
 import { startedIn, unevenNoticeIn, type EventPageState } from '~/utils/event/event-page'
 import { fade, glide, pop } from '~/utils/common/motion'
 import { shownPerson } from '~/utils/common/shown-person'
+import { teamsText } from '~/utils/setup/settings-summary'
 import { countSeats, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
-import type { EventSettings } from '~~/shared/settings'
+import { isFfa, type EventSettings } from '~~/shared/settings'
 
 // The Game board (#160, GLOSSARY: Game board, 02-components § GameBoard, 11-event-seite § GameBoard): the teams and the
 // Stands (one zone, #437), and where everybody sits. A Player moves themselves, the Host anyone: by dragging (pointer events,
@@ -18,7 +19,8 @@ import type { EventSettings } from '~~/shared/settings'
 // Four phases: `setup` (an Event without settings has no teams), `poll` (no Session has a Date: Players cannot take a
 // team yet), `open` (Team choice is open) and `running` (the first Session has started, #164: teams are locked for
 // Players, their Team word stays open (#438), the Stands stay free, the Host moves anyone). Avatars are keyed by user id, so the refetch that follows a move keeps the
-// glide going. The room comes from the Event page: one socket per page.
+// glide going. The room comes from the Event page: one socket per page. In free-for-all (#1056, ADR 0021) the same rules hold with one Seat per Party: the Seats
+// stand in one zone (SeatZone) beside the Stands, each named by its colour („Slot Rot“), there is no Team word, and the texts take their free-for-all form.
 const props = withDefaults(defineProps<{
   slug: string
   members: MemberView[]
@@ -52,15 +54,21 @@ const slug = toRef(() => props.slug)
 const started = computed(() => startedIn(props.pageKind))
 const phase = computed<'setup' | 'poll' | 'open' | 'running'>(() => (props.settings === null ? 'setup' : started.value ? 'running' : props.teamChoiceOpen ? 'open' : 'poll'))
 
-// A team's name as it is shown: its Team name, else its colour's name (teamName).
-const nameOfTeam = (position: number) => teamNameAt(props.teams, position, t)
+/** Free-for-all (#1056): Parties of one Player, each on its Seat. */
+const ffa = computed(() => isFfa(props.settings))
+/** The screen the refusals are worded for: free-for-all has its own words for Seats (api-error.ts). */
+const screen = computed(() => formatScreen(props.settings))
+const colourOf = (position: number) => colourName(position, t)
+const { nameOf: partyName } = useParties(() => props.teams)
+// A place's name as it is shown (`placeNameAt`): a team's Party name, a Seat's label („Slot Rot“).
+const nameOfTeam = (position: number) => placeNameAt(position, ffa.value, partyName, t)
 // The names the board shows are the shown ones: a Deleted User reads „Gelöschtes Konto“ (#915, shownPerson).
 const nameOf = (userId: string) => {
   const member = props.members.find(item => item.id === userId)
   return member ? shownPerson(member, t).name : ''
 }
 // Where everybody is drawn (useBoardPlaces): the server's place, under the moves other people made and the moves this viewer is making.
-const places = useBoardPlaces({ slug, members: () => props.members, room: props.room, refresh: () => refreshEvent(props.slug), people: { nameOf, teamName: nameOfTeam } })
+const places = useBoardPlaces({ slug, members: () => props.members, room: props.room, refresh: () => refreshEvent(props.slug), people: { nameOf, teamName: nameOfTeam, screen: () => screen.value } })
 
 const people = computed(() => props.members.map(member => ({ ...member, ...shownPerson(member, t), place: places.placeOf(member.id) })))
 const seats = computed(() => countSeats(people.value.map(person => person.place)))
@@ -86,13 +94,16 @@ function rejectionFor(userId: string, to: Place) {
 // The slots of a team read „Zu“ (poll) or „Gesperrt“ (running) while the viewer cannot move into a team; the Host always can (#160, #164).
 const lockReason = computed(() => {
   if (props.isHost) return null
-  if (phase.value === 'poll') return t(reasonKey('team_choice_closed'))
-  return phase.value === 'running' ? t(reasonKey('teams_locked')) : null
+  if (phase.value === 'poll') return t(reasonKey('team_choice_closed', screen.value))
+  return phase.value === 'running' ? t(reasonKey('teams_locked', screen.value)) : null
 })
 
 /** Whether the viewer sits in a team (the running notice tells them their seat is fixed). */
 const inTeam = computed(() => currentPlace(props.viewerId).zone === 'team')
-const runningNotice = computed(() => (props.isHost ? 'board.notice.runningHost' : inTeam.value ? 'board.notice.runningPlayer' : 'board.notice.running'))
+const runningNotice = computed(() => {
+  const key = props.isHost ? 'board.notice.runningHost' : inTeam.value ? 'board.notice.runningPlayer' : 'board.notice.running'
+  return ffa.value && !props.isHost ? `${key}Ffa` : key
+})
 
 const live = ref('')
 const announce = (text: string) => void (live.value = text)
@@ -112,7 +123,8 @@ async function requestMove(userId: string, to: Place) {
   if (rejectionFor(userId, to)) return
   const taken = places.move(userId, to)
   if (await taken) {
-    announce(t(to.zone === 'team' ? 'board.movedTeam' : 'board.movedStands', { name: nameOf(userId), team: to.zone === 'team' ? nameOfTeam(to.team) : '' }))
+    if (ffa.value && to.zone === 'team') announce(t('board.movedSeat', { name: nameOf(userId), color: colourOf(to.team) }))
+    else announce(t(to.zone === 'team' ? 'board.movedTeam' : 'board.movedStands', { name: nameOf(userId), team: to.zone === 'team' ? nameOfTeam(to.team) : '' }))
     playCue('drag-snap')
   }
   else playCue('drag-reject')
@@ -150,7 +162,8 @@ const drag = useBoardDrag({
 
 watch(drag.overZone, (key) => {
   const place = placeFromKey(key ?? undefined)
-  if (place?.zone === 'team') announce(t('board.zoneAria', { name: nameOfTeam(place.team), n: freeIn(place.team), size: props.settings?.teamSize ?? 0 }))
+  if (place?.zone === 'team' && ffa.value) announce(seatLabel(place.team))
+  else if (place?.zone === 'team') announce(t('board.zoneAria', { name: nameOfTeam(place.team), n: freeIn(place.team), size: props.settings?.teamSize ?? 0 }))
   else if (place) announce(whereText(place))
 })
 
@@ -219,7 +232,21 @@ function openMenu(event: MouseEvent, userId: string) {
 
 function targetFor(place: Place, label: string, extra: Partial<MoveTarget>): MoveTarget {
   const rejection = menu.value ? rejectionFor(menu.value.userId, place) : null
-  return { key: placeKey(place), label, reason: rejection ? t(reasonKey(rejection)) : null, ...extra }
+  return { key: placeKey(place), label, reason: rejection ? t(reasonKey(rejection, screen.value)) : null, ...extra }
+}
+
+/** Who sits on a Seat (free-for-all); null while it is free. */
+const playerOn = (position: number) => inPlace({ zone: 'team', team: position })[0] ?? null
+/** A Seat as assistive technology hears it: „Slot Rot, frei“ or „Slot Rot: Kitty“. */
+const seatLabel = (position: number) => seatStateLabel(position, playerOn(position)?.name ?? null, t)
+
+/** A Seat in the MoveToMenu (hand-off 23 § A): a free one „Auf Slot Rot“; a taken one „Slot Rot“, disabled with who sits there. */
+function seatTarget(position: number): MoveTarget {
+  const place: Place = { zone: 'team', team: position }
+  const player = playerOn(position)
+  const rejection = menu.value ? rejectionFor(menu.value.userId, place) : null
+  const reason = rejection === 'team_full' && player ? t('board.seatOccupied', { name: player.name }) : rejection ? t(reasonKey(rejection, 'ffa')) : null
+  return { key: placeKey(place), label: t(player ? 'board.seat' : 'board.moveToSeat', { color: colourOf(position) }), reason, team: position }
 }
 
 // „Aus dem Event entfernen“ (#896): the Host's last row on every Member but the Host, on a Seat and on the Stands, in every Phase before the Finish.
@@ -231,7 +258,7 @@ const removable = computed(() => {
 })
 
 const targets = computed((): MoveTarget[] => [
-  ...props.teams.map(team => targetFor({ zone: 'team', team: team.position }, t('board.moveToTeam', { team: teamName(team, t) }), { team: team.position })),
+  ...props.teams.map(team => (ffa.value ? seatTarget(team.position) : targetFor({ zone: 'team', team: team.position }, t('board.moveToTeam', { team: teamName(team, t) }), { team: team.position }))),
   targetFor({ zone: 'stands' }, t('board.moveToStands'), { icon: Armchair }),
   ...(removable.value ? [{ key: REMOVE_KEY, label: t('board.remove.entry'), icon: UserMinus, reason: null, danger: true }] : []),
 ])
@@ -284,7 +311,7 @@ const authorsIn = (team: number) => inPlace({ zone: 'team', team }).filter(perso
 // between two Sessions, where the next start is blocked again (#166); a Player's says the team looks for somebody, only
 // while Team choice is open (11-event-seite § NoticeBanner).
 const uneven = computed(() => {
-  if (!unevenNoticeIn(props.pageKind) || props.settings === null || props.teams.length < 2) return null
+  if (!unevenNoticeIn(props.pageKind) || props.settings === null || props.teams.length < 2 || ffa.value) return null
   if (!props.isHost && phase.value !== 'open') return null
   const counts = props.teams.map(team => ({ team: team.position, count: seats.value[team.position] ?? 0 }))
   const small = counts.reduce((least, next) => (next.count < least.count ? next : least))
@@ -292,14 +319,27 @@ const uneven = computed(() => {
   return small.count === big ? null : { team: nameOfTeam(small.team), small: small.count, big }
 })
 
+// The free-for-all form of the uneven notice (#1056): some Seats are taken and some are free, which blocks the start as an empty team does (story 20).
+// It names how many are free; a Member's names the first free Seat, while Team choice is open.
+const emptySeats = computed(() => {
+  if (!ffa.value || !unevenNoticeIn(props.pageKind)) return null
+  if (!props.isHost && phase.value !== 'open') return null
+  const free = props.teams.filter(team => playerOn(team.position) === null).map(team => team.position)
+  return free.length === 0 || free.length === props.teams.length ? null : { n: free.length, color: colourOf(free[0]!) }
+})
+
+/** How many Seats are taken (free-for-all). */
+const seatsTaken = computed(() => props.teams.filter(team => playerOn(team.position) !== null).length)
+
 /** What the board says about itself under its title (11-event-seite § GameBoard): who is there, or how full the teams are. While Team choice is still closed it says nothing (#800); the running line adds the red „gesperrt“ in the template. */
 const meta = computed(() => {
   const size = props.settings?.teamSize ?? 0
   switch (phase.value) {
     case 'setup': return t('board.meta.setup', { n: props.members.length })
     case 'poll': return null
-    case 'open': return t('board.meta.open', { taken: Object.values(seats.value).reduce((sum, n) => sum + n, 0), places: props.teams.length * size })
-    default: return t('stepper.summary.teams', { n: props.teams.length, s: size })
+    // In free-for-all the Seats' zone says how many are taken (hand-off 23 § A), so the line under the title does not say it again.
+    case 'open': return ffa.value ? null : t('board.meta.open', { taken: Object.values(seats.value).reduce((sum, n) => sum + n, 0), places: props.teams.length * size })
+    default: return teamsText({ format: props.settings?.format, teamCount: props.teams.length, teamSize: size }, t)
   }
 })
 </script>
@@ -327,6 +367,15 @@ const meta = computed(() => {
     >
       <b v-if="isHost">{{ t('board.notice.unevenTitle') }}</b>
       {{ t(isHost ? 'board.notice.uneven' : 'board.notice.unevenMember', uneven) }}
+    </NoticeBanner>
+    <NoticeBanner
+      v-if="emptySeats"
+      tone="warning"
+      :icon="Users"
+      :host-only="isHost"
+    >
+      <b v-if="isHost">{{ t('board.notice.emptyTitleFfa', { n: emptySeats.n }) }}</b>
+      {{ t(isHost ? 'board.notice.emptyFfa' : 'board.notice.emptyMemberFfa', emptySeats) }}
     </NoticeBanner>
 
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -364,12 +413,52 @@ const meta = computed(() => {
       tone="info"
       :icon="Lock"
     >
-      {{ t('board.notice.poll') }}
+      {{ t(ffa ? 'board.notice.pollFfa' : 'board.notice.poll') }}
     </NoticeBanner>
+
+    <!-- Free-for-all (#1056, hand-off 23 § A): the Seats in one zone, the Tribüne beside it from a board 720 px wide, under it on a phone. -->
+    <div
+      v-if="ffa"
+      class="grid gap-3 @min-[720px]:grid-cols-[minmax(0,1fr)_250px] @min-[720px]:items-start"
+    >
+      <SeatZone
+        :count="teams.length"
+        :taken="seatsTaken"
+      >
+        <Seat
+          v-for="team in teams"
+          :key="team.position"
+          :position="team.position"
+          :player="playerOn(team.position)?.name ?? null"
+          :lock-reason="lockReason"
+          :lock-label="phase === 'running' ? 'locked' : 'closed'"
+          :drop-target="drag.overZone.value === `team-${team.position}`"
+          :mine="placeKey(currentPlace(viewerId)) === `team-${team.position}`"
+          :origin="drag.dragging.value !== null && drag.dragging.value.userId === playerOn(team.position)?.id"
+        >
+          <BoardPerson
+            v-for="person in inPlace({ zone: 'team', team: team.position })"
+            :key="person.id"
+            v-bind="personBindings(person)"
+            seat
+          />
+        </Seat>
+      </SeatZone>
+      <StandsZone
+        :count="inPlace({ zone: 'stands' }).length"
+        :drop-target="drag.overZone.value === 'stands'"
+      >
+        <BoardPerson
+          v-for="person in inPlace({ zone: 'stands' })"
+          :key="person.id"
+          v-bind="personBindings(person)"
+        />
+      </StandsZone>
+    </div>
 
     <!-- Two columns on a phone; from a board 560 px wide as many as fit with at least 250 px each (4 at full width). -->
     <div
-      v-if="teams.length > 0"
+      v-if="!ffa && teams.length > 0"
       class="grid grid-cols-2 gap-2 @min-[560px]:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] @min-[560px]:gap-3"
     >
       <TeamZone
@@ -405,6 +494,7 @@ const meta = computed(() => {
     </div>
 
     <StandsZone
+      v-if="!ffa"
       :count="inPlace({ zone: 'stands' }).length"
       :drop-target="drag.overZone.value === 'stands'"
     >
@@ -439,6 +529,7 @@ const meta = computed(() => {
     />
     <MemberRemoveSheet
       :open="removeOpen"
+      :ffa="ffa"
       :name="removing?.name ?? ''"
       :remove="removeMember"
       @close="removeOpen = false"

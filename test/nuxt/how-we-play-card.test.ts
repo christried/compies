@@ -51,6 +51,23 @@ describe('HowWePlayCard (#148)', () => {
     ])
   })
 
+  // Free-for-all (#1055, spec #1053 story 12): the Format row names the Format and its Players, and no Team size.
+  it('describes free-for-all in the Format row: the Format and the number of Players, with one Party each', async () => {
+    const ffa: EventSettings = { ...wheel, format: 'ffa', teamCount: 5, teamSize: 1, vetoAllowance: 1, pointsTable: { preset: 'linear', values: [4, 3, 2, 1, 0] } }
+
+    const card = await mountCard({ settings: ffa, pool: visiblePool })
+
+    const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
+    expect(rows).toEqual([
+      ['Format', 'Alle gegen alle mit 5 Spielenden'],
+      ['Spiele', '6 Spiele'],
+      ['Auswahl', 'Glücksrad'],
+      ['Vetos', '1 pro Partei'],
+      ['Punkte', 'Linear 4 / 3 / 2 / 1 / 0'],
+    ])
+    expect(card.text()).not.toContain('Team')
+  })
+
   it('says „Anzahl erst zum Start“ in the Vetos row while the server keeps the number from the viewer (#453)', async () => {
     const card = await mountCard({ settings: { ...wheel, vetoAllowance: null }, vetoHidden: true, pool: visiblePool })
 

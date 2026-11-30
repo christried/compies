@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, withVetoAllowance, type EventDraft } from '../../app/utils/setup/event-draft'
+import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, withFormat, withVetoAllowance, type EventDraft } from '../../app/utils/setup/event-draft'
 import type { EventView } from '../../shared/event'
 import type { PoolGame } from '../../shared/game'
 import { defaultSettings, parseSettings, type EventSettings } from '../../shared/settings'
@@ -204,6 +204,63 @@ describe('the stored settings', () => {
 
     expect(draft.vetoAllowance).toBeNull()
     expect(draft.settings).not.toHaveProperty('vetoAllowance')
+  })
+})
+
+// The Format step's switch (#1055): free-for-all has one Seat per Party, and a Veto allowance the Host has not chosen follows the new Format.
+describe('withFormat', () => {
+  const lucky = (patch: Partial<EventDraft> = {}): EventDraft => {
+    const draft = newDraft()
+    return { ...draft, settings: { ...draft.settings, selectionMode: 'lucky_wheel' }, ...patch }
+  }
+
+  it('gives free-for-all one Seat per Party and keeps the number of Parties, and the server accepts it', () => {
+    const draft = withFormat(newDraft(), 'ffa')
+
+    expect(draft.settings).toMatchObject({ format: 'ffa', teamCount: 2, teamSize: 1, pointsTable: { preset: 'linear', values: [1, 0] } })
+    expect(parseSettings(settingsOf(draft)).ok).toBe(true)
+  })
+
+  it('gives Teams back the Team size it is given, or the default 3', () => {
+    const ffa = withFormat(newDraft(), 'ffa')
+
+    expect(withFormat(ffa, 'teams').settings).toMatchObject({ format: 'teams', teamSize: 3 })
+    expect(withFormat(ffa, 'teams', 5).settings).toMatchObject({ format: 'teams', teamSize: 5 })
+  })
+
+  it('gives Teams no more than 24 Players, so eight Players back in Teams are 8 teams of 3', () => {
+    const eight = withFormat({ ...newDraft(), settings: { ...newDraft().settings, teamCount: 8, pointsTable: { preset: 'linear', values: [7, 6, 5, 4, 3, 2, 1, 0] } } }, 'ffa')
+
+    expect(withFormat(eight, 'teams', 6).settings).toMatchObject({ teamCount: 8, teamSize: 3 })
+  })
+
+  it('changes nothing when the Format stays', () => {
+    const draft = newDraft()
+
+    expect(withFormat(draft, 'teams')).toBe(draft)
+  })
+
+  it('starts the Glücksrad at 1 in free-for-all and at max(3, Team size) back in Teams, while the Host has chosen no number', () => {
+    const ffa = withFormat(lucky(), 'ffa')
+    expect(vetoAllowanceOf(ffa)).toBe(1)
+
+    expect(vetoAllowanceOf(withFormat(ffa, 'teams', 4))).toBe(4)
+  })
+
+  it('lets a number at the old Format’s default follow the new one, as the editor holds the stored default', () => {
+    expect(vetoAllowanceOf(withFormat(lucky({ vetoAllowance: 3 }), 'ffa'))).toBe(1)
+    expect(vetoAllowanceOf(withFormat(withFormat(lucky(), 'ffa'), 'teams'))).toBe(3)
+    const storedFfa = { ...withFormat(lucky(), 'ffa'), vetoAllowance: 1 }
+    expect(vetoAllowanceOf(withFormat(storedFfa, 'teams'))).toBe(3)
+  })
+
+  it('keeps a number the Host chose, under the Glücksrad and under Host pick', () => {
+    expect(vetoAllowanceOf(withFormat(lucky({ vetoAllowance: 5 }), 'ffa'))).toBe(5)
+    expect(vetoAllowanceOf(withFormat(withVetoAllowance(newDraft(), 2), 'ffa'))).toBe(2)
+  })
+
+  it('gives Host pick 0 in free-for-all as in Teams', () => {
+    expect(vetoAllowanceOf(withFormat(newDraft(), 'ffa'))).toBe(0)
   })
 })
 

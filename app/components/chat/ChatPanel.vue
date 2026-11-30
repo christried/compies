@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, Crown, Send, Trash2 } from '@lucide/vue'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
-import { teamNameAt } from '~/utils/board/board'
+import { placeNameAt } from '~/utils/board/board'
 import { formatActivityTime } from '~/utils/common/berlin-time'
 import { groupMessages, markDeleted, mergeMessages, splitMessageText } from '~/utils/chat/chat'
 import { livingMemberIds, membershipEnded } from '~/utils/chat/members'
@@ -33,9 +33,14 @@ const props = withDefaults(defineProps<{
   active?: boolean
   /** The page is finished: no composer, a note instead (#667). */
   finished?: boolean
-}>(), { active: true, finished: false })
+  /** A free-for-all Event (#1056): a writer on a Seat is named by the Seat („Slot Rot“), not by a team. */
+  ffa?: boolean
+}>(), { active: true, finished: false, ffa: false })
 
 const { t } = useI18n()
+/** The name of a writer's place in a team: the team's, or in free-for-all the Seat's. */
+const { nameOf: partyName } = useParties(() => props.teams)
+const placeName = (team: number) => placeNameAt(team, props.ffa, partyName, t)
 
 /** Oldest first. */
 const messages = ref<Message[]>([])
@@ -335,7 +340,7 @@ const groups = computed(() => groupMessages([
     shownName: shown?.name,
     shown,
     /** In a team: the team's number and name; on the Stands: no number. Nothing for a writer the Event no longer lists. */
-    place: member ? { team: member.zone === 'team' ? member.team : null, text: member.zone === 'team' && member.team !== null ? teamNameAt(props.teams, member.team, t) : t('board.stands') } : undefined,
+    place: member ? { team: member.zone === 'team' ? member.team : null, text: member.zone === 'team' && member.team !== null ? placeName(member.team) : t('board.stands') } : undefined,
     messages: group.messages,
     at: first.at,
     time: formatActivityTime(new Date(first.at), now),

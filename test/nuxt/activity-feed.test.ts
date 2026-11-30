@@ -10,6 +10,7 @@ import type { ActivityEntry, ActivityPage, ActivityParams, TeamNames } from '~~/
 import type { BoardTeam } from '~~/shared/event'
 import { GAME_NAME_MAX } from '~~/shared/game'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
+import { LONG_NAME, teamWording } from './ffa-parties'
 
 // The Activity feed (#159, spec #153 § Activity feed): it loads the first page from the feed endpoint, adds what the
 // room sends at once, keeps an entry once, and loads older entries on request. The room is a fake that the test sends
@@ -539,5 +540,30 @@ describe('ActivityFeed', () => {
       expect(items[0]!.findAll('b').map(bold => bold.text())).toEqual(['Hostess', 'Wilde Gurken'])
       expect(items[1]!.findAllComponents(TeamMark)).toHaveLength(0)
     })
+  })
+})
+
+// Free-for-all (#1057, spec #1053 stories 26, 27): the feed names Players where it names teams in Teams, each with the mark of their Seat.
+describe('the feed of a free-for-all Event', () => {
+  it('names the Player who was in the Party then, by the name the read gives now, with the Seat\'s mark before it, and calls nobody a team', async () => {
+    const none = { 1: null, 3: null }
+    const all = [
+      entry('m', 5, { actor: { id: 'u-kiki', name: 'Kiki' }, people: { 'u-kiki': 'Kiki' }, type: 'member_moved', params: { userId: 'u-kiki', from: { zone: 'stands' }, to: { zone: 'team', team: 1 }, teamNames: { 1: null }, partyPlayers: { 1: null } } }),
+      entry('v', 4, { actor: null, people: { 'u-kiki': 'Kiki' }, type: 'vetoes_revealed', params: { roundId: 'r1', drawId: 'd1', gameId: 'g1', vetoes: [{ team: 1 }], teamNames: { 1: null }, partyPlayers: { 1: 'u-kiki' } } }),
+      entry('e', 3, { people: { 'u-kiki': 'Kiki', 'u-long': LONG_NAME }, games: { g1: 'Mario Kart' }, type: 'result_entered', params: { roundId: 'r1', number: 3, gameId: 'g1', first: [1, 3], teamNames: none, partyPlayers: { 1: 'u-kiki', 3: 'u-long' } } }),
+      entry('f', 1, { people: { 'u-gone': '' }, deleted: ['u-gone'], type: 'event_finished', params: { winners: [2], teamNames: { 2: null }, partyPlayers: { 2: 'u-gone' } } }),
+    ]
+    const feed = serveFeed(all)
+    // The Seats have new Players by now: the entries keep theirs.
+    const wrapper = await mountSuspended(ActivityFeed, { props: { slug: feed.slug, room: fakeRoom().room, teams: [1, 2, 3].map(position => ({ position, name: null })) } })
+    await vi.waitFor(() => expect(lines(wrapper)).toHaveLength(all.length))
+
+    const shown = lines(wrapper)
+    expect(shown[0]).toContain('Kiki sitzt jetzt auf Slot Rot')
+    expect(shown[1]).toContain('Veto von Kiki')
+    expect(shown[2]).toContain(`Spiel 3: Mario Kart, Kiki und ${LONG_NAME} gewinnen`)
+    expect(shown[3]).toContain('Event beendet: Gelöschtes Konto gewinnt')
+    expect(teamWording(shown.join(' '))).toEqual([])
+    expect(wrapper.findAllComponents(TeamMark).map(mark => mark.props('team'))).toEqual([1, 1, 1, 3, 2])
   })
 })

@@ -22,7 +22,8 @@ export function useRouteFilters() {
     (next, was) => {
       const changes: Record<string, string | undefined> = {}
       if (next.players !== was.players) changes.players = next.players === null ? undefined : String(next.players)
-      if (next.suitability !== was.suitability) changes.suitability = next.suitability ?? undefined
+      // The address holds one Suitability: several are only the „Spiele“ step's preset (#1055), which keeps no address.
+      if (next.suitability !== was.suitability) changes.suitability = typeof next.suitability === 'string' ? next.suitability : undefined
       if (next.tag !== was.tag) changes.tag = next.tag ?? undefined
       if (next.archived !== was.archived) changes.archived = next.archived ? '1' : undefined
       return changes

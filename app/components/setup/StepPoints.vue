@@ -33,6 +33,7 @@ useStepBlocker(blocker, () => {
     <PointsTableEditor
       :model-value="settings.pointsTable"
       :team-count="settings.teamCount"
+      :format="settings.format"
       :locked-reason="locks?.reason"
       @update:model-value="settings = { ...settings, pointsTable: $event }"
     />
