@@ -18,6 +18,8 @@ const DEFAULT_SETTINGS = {
   pointsTable: { preset: 'linear', values: [1, 0] },
   selectionMode: 'admin_pick',
   hiddenWheel: false,
+  // Loser's Advantage is the Lucky Wheel's option, off by default; the draft sends it in every mode (#666).
+  loserAdvantage: false,
   // Host pick sends its Veto allowance, 0 until the Host sets one (#1049).
   vetoAllowance: 0,
   poolPreview: true,
