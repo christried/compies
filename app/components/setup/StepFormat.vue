@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ListOrdered, Lock, Swords, User, Users } from '@lucide/vue'
 import type { Component } from 'vue'
+import { teamVar } from '~/utils/common/team-style'
 import { vetoAllowanceOf, withFormat, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_FORMATS, TEAM_COUNT_MAX, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, TEAM_SIZE_MAX, TEAM_SIZE_MIN, teamSizeFloor, teamsKept, withTeams, type Format } from '~~/shared/settings'
 
 // Format and team layout (#144). Bracket and league show as „Bald verfügbar“. With
 // Teams: how many teams and how many Players per team, at most 24 Players in all; a plus button at the
-// limit says which limit it is. Free-for-all (#1055): the number of Players, 2 to 8, and no Team size (ADR 0021). In the settings editor (#147) `locks.reason` locks the Format and the number of Parties
+// limit says which limit it is. Free-for-all (#1055): the number of Players, 2 to 8, and no Team size (ADR 0021), and below it
+// a preview of the Game board's empty Seats. In the settings editor (#147) `locks.reason` locks the Format and the number of Parties
 // (the Event is running). The Team size floor is the fullest of the teams the draft keeps (`locks.teamPlayers`, #163, `teamsKept`),
 // so a lower team count lowers it too (#197). A lower number of Parties than the saved one shows how many Players go to the
 // Stands from the removed teams or Seats (#163); a Format other than the saved one (`locks.format`) says that every Player goes there (#1055).
@@ -59,6 +61,8 @@ watch(teamSizeMin, (floor) => {
 })
 
 const players = computed(() => settings.value.teamCount * settings.value.teamSize)
+
+const previewId = useId()
 
 // The Players the saved teams hold past the ones kept: a lower count sends them to the Stands when saved (#163), a switched Format all (#1055).
 // `locks.teamPlayers` has one entry per saved team, so the teams past the kept ones are its tail.
@@ -113,6 +117,37 @@ const standsLine = computed(() => {
       >
         {{ standsLine }}
       </NoticeBanner>
+      <div class="flex flex-col gap-2 border-t-2 border-line-soft pt-3">
+        <span
+          :id="previewId"
+          class="text-[13px] font-extrabold text-ink-2"
+        >{{ t('stepper.format.previewFfa') }}</span>
+        <ul
+          :aria-labelledby="previewId"
+          class="m-0 grid list-none grid-cols-4 gap-2 p-0 md:grid-cols-[repeat(auto-fill,minmax(96px,1fr))]"
+        >
+          <li
+            v-for="position in settings.teamCount"
+            :key="position"
+            class="flex min-w-0 flex-col overflow-hidden rounded-[10px] border-2 border-dashed border-line bg-surface-2"
+          >
+            <span
+              data-testid="seat-band"
+              aria-hidden="true"
+              class="h-2.5 border-b-2 border-line"
+              :style="{ backgroundColor: teamVar(position), backgroundImage: teamVar(position, 'pattern') }"
+            />
+            <!-- Wraps on a narrow phone: the colour name goes under the mark instead of being cut. -->
+            <span class="flex min-h-[34px] flex-wrap content-center items-center justify-center gap-x-[5px] py-0.5 text-[12px] font-bold text-ink-2">
+              <TeamMark
+                :team="position"
+                :size="18"
+              />
+              {{ t(`team.colors.${position}`) }}
+            </span>
+          </li>
+        </ul>
+      </div>
     </div>
     <div
       v-else-if="settings.format === 'teams'"
