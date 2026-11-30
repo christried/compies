@@ -12,6 +12,8 @@ import { AVAILABLE_SELECTION_MODES, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasW
 // is running; Pseudo-Games, Pool vorher zeigen and the Veto allowance stay open), `locks.drawing` locks Pseudo-Games and the
 // Veto allowance while a game is being drawn (#231), and `locks.floors` keeps the Veto allowance from going below what a Party
 // has spent. The Handicap's switch and its numbers per team sit below the Veto allowance (HandicapField, #1050).
+// Loser's Advantage (#1063, spec #1060 stories 4 and 5) is a switch of the Lucky Wheel right after „Pseudo-Games“; the two lock each other with the
+// reason (a ban needs the games the wheel shows), and neither turns the other off. `locks.drawing` locks it too (LOCKED_WHILE_DRAWN).
 const props = defineProps<{ locks?: StepLocks }>()
 const draft = defineModel<EventDraft>({ required: true })
 const blocker = defineModel<string | null>('blocker', { default: null })
@@ -40,6 +42,14 @@ const veto = computed(() => vetoAllowanceOf(draft.value))
 // „Pool vorher zeigen“ (#225) is always off under „Pseudo-Games“. Turning „Pseudo-Games“ on turns it off; turning it off
 // leaves it off until the Host turns it on, so nothing is revealed by surprise (also not a value kept from Host-Wahl).
 const hiddenWheel = computed(() => wheel.value && draft.value.hiddenWheel)
+const advantage = computed(() => wheel.value && draft.value.settings.loserAdvantage)
+const hideWheelHelp = computed(() => props.locks?.drawing ?? t(advantage.value ? 'setup.mode.hideWheelLocked' : 'setup.mode.hideWheelHelp'))
+const advantageHelp = computed(() => props.locks?.drawing ?? t(hiddenWheel.value ? 'setup.mode.loserAdvLocked' : 'setup.mode.loserAdvHelp'))
+
+function setAdvantage(on: boolean) {
+  draft.value = { ...draft.value, settings: { ...draft.value.settings, loserAdvantage: on } }
+}
+
 const poolPreview = computed({
   get: () => draft.value.poolPreview && !hiddenWheel.value,
   set: (value) => {
@@ -75,9 +85,17 @@ function hideWheel(hidden: boolean) {
         v-if="wheel"
         :model-value="draft.hiddenWheel"
         :label="t('setup.mode.hideWheel')"
-        :help="locks?.drawing ?? t('setup.mode.hideWheelHelp')"
-        :disabled="locks?.drawing !== undefined"
+        :help="hideWheelHelp"
+        :disabled="locks?.drawing !== undefined || advantage"
         @update:model-value="hideWheel"
+      />
+      <ToggleSwitch
+        v-if="wheel"
+        :model-value="draft.settings.loserAdvantage"
+        :label="t('setup.mode.loserAdv')"
+        :help="advantageHelp"
+        :disabled="locks?.drawing !== undefined || hiddenWheel"
+        @update:model-value="setAdvantage"
       />
       <ToggleSwitch
         v-model="poolPreview"

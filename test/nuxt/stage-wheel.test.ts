@@ -96,3 +96,48 @@ describe('StageWheel', () => {
     expect(text()).toContain('Liga der Lemminge')
   })
 })
+
+// Loser's Advantage (#1063, 24-aufholjagd § EventPage and StageWheel, frames A1 to A8): the ban panel stands beside the wheel while the Event read has
+// a ban turn, and the wheel says whether it waits for a ban or is ready. The panel's states are in loser-ban-panel.test.ts.
+describe('StageWheel with Loser’s Advantage', () => {
+  const bansOf = (states: ('open' | 'banned' | 'passed')[]): NonNullable<EventView['bans']> => ({
+    forRound: 2,
+    closed: null,
+    parties: states.map((state, index) => ({ team: index + 1, state, game: state === 'banned' ? { id: 'g9', name: 'Turmbau' } : null })),
+    own: null,
+  })
+  const withBans = (bans: EventView['bans']) => ({ ...viewOf(wheelOf(false), { loserAdvantage: true }), bans }) as EventView
+
+  it('puts the ban panel before the wheel, so a phone shows it above, and the wheel waits for the ban', async () => {
+    await mount(withBans(bansOf(['open'])))
+
+    expect(headings()).toEqual(['Team Rot bannen', 'Glücksrad'])
+    expect(text()).toContain('Wartet auf den Ban')
+  })
+
+  it('waits for the bans of two Parties', async () => {
+    await mount(withBans(bansOf(['open', 'open'])))
+
+    expect(text()).toContain('Wartet auf die Bans')
+  })
+
+  it('is ready to spin once every Party decided', async () => {
+    await mount(withBans(bansOf(['banned', 'passed'])))
+
+    expect(text()).toContain('Bereit zum Drehen')
+    expect(text()).not.toContain('Wartet')
+  })
+
+  it('has no panel and no line while no turn is open, after the spin or before the first Result', async () => {
+    await mount(withBans({ ...bansOf([]), closed: 'not_trailing' } as unknown as EventView['bans']))
+
+    expect(headings()).toEqual(['Glücksrad'])
+    expect(text()).not.toContain('Bereit zum Drehen')
+  })
+
+  it('has no panel without the option', async () => {
+    await mount(viewOf(wheelOf(false)))
+
+    expect(page!.find('[data-aufholjagd]').exists()).toBe(false)
+  })
+})

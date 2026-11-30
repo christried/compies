@@ -488,3 +488,28 @@ describe('the Notes button of a game in the picker (#436)', () => {
     })
   })
 })
+
+// A game a ban took out of the Event (#1063, decision 26, Loser's Advantage): the library lists it, but the picker offers no way to set it, as the server refuses it.
+describe('a banned game in the library list (#1063)', () => {
+  const kart = libraryGame(1, 'Kart')
+  const chess = libraryGame(2, 'Schach')
+
+  beforeEach(async () => {
+    signInAs({ ...kitty, canHost: true })
+    await clearNuxtData('games')
+    useState('game-library').value = null
+    libraryGames = [kart, chess]
+    libraryTags = []
+  })
+
+  it('has no select button and says „Gebannt“ instead, and the other games keep theirs', async () => {
+    const { global } = eventNotesContext({ notes: null })
+    page = await mountSuspended(NextGamePicker, { props: { open: true, pool: [halo], busy: false, banned: [kart.id] }, global })
+    await vi.waitFor(() => expect(dialog()!.querySelectorAll('ul[aria-label="Bibliothek"] li')).toHaveLength(2))
+
+    expect(dialog()!.querySelector('button[aria-label="Kart auswählen"]')).toBeNull()
+    expect(dialog()!.querySelector('button[aria-label="Schach auswählen"]')).not.toBeNull()
+    const card = [...dialog()!.querySelectorAll('ul[aria-label="Bibliothek"] li')].find(item => item.textContent!.includes('Kart'))!
+    expect(card.textContent).toContain('Gebannt')
+  })
+})

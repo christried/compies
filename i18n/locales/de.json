@@ -63,6 +63,14 @@
   },
   "dock": {
     "label": "Host-Steuerung",
+    "spinNoBan": "Ohne Ban drehen",
+    "waitBan": "{parties} bannen noch",
+    "waitBanFfa": "{parties} bannt noch",
+    "noBan": {
+      "title": "Ohne Ban drehen?",
+      "text": "Noch nicht gebannt: {parties}. Drehst du jetzt, verfällt der Ban für dieses Spiel. Vor dem nächsten Spiel darf wieder bannen, wer dann hinten liegt.",
+      "ok": "Trotzdem drehen"
+    },
     "delete": "Event löschen",
     "deleteBlocked": "Geht erst, wenn keine Session läuft.",
     "setDate": "Termin fixieren",
@@ -383,10 +391,6 @@
         "name": "Loser’s Pick",
         "desc": "Wer hinten liegt, sucht aus."
       },
-      "loserAdv": {
-        "name": "Glücksrad – Loser’s Advantage",
-        "desc": "Der Letzte bannt vor jedem Dreh."
-      },
       "vetoes": "Vetos pro Partei",
       "vetoesHelp": "Jede Partei hat ihre Vetos für das ganze Event.",
       "vetoesMin": "Mindestens 0 Vetos.",
@@ -402,6 +406,10 @@
       "goodFor": "Gut für",
       "hideWheel": "Pseudo-Games",
       "hideWheelHelp": "Erfundene Namen, bis das Rad stoppt.",
+      "hideWheelLocked": "Geht nicht mit Loser’s Advantage: Wer bannt, muss sehen, was auf dem Rad ist.",
+      "loserAdv": "Loser’s Advantage",
+      "loserAdvHelp": "Wer hinten liegt, bannt vor jedem neuen Spiel eins vom Rad. Ab dem zweiten Spiel.",
+      "loserAdvLocked": "Geht nicht mit Pseudo-Games: Wer bannt, muss sehen, was auf dem Rad ist.",
       "poolPreview": "Pool vorher zeigen",
       "poolPreviewHelp": "Die Teilnehmenden sehen den Spielepool schon vorher.",
       "poolPreviewHidden": "Mit Pseudo-Games sieht niemand den Pool von Spielen.",
@@ -434,7 +442,8 @@
         "how": "So läuft’s",
         "good": "Gut für",
         "warn": "Achtung",
-        "hideWheel": "Pseudo-Games"
+        "hideWheel": "Pseudo-Games",
+        "loserAdv": "Loser’s Advantage"
       },
       "ffa": {
         "title": "Alle gegen alle (FFA)",
@@ -462,6 +471,8 @@
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "hideWheel": "Die Teilnehmenden sehen statt der echten Spiele nur Platzhalter oder erfundene Namen. Erst wenn das Rad stoppt, zeigt sich, was es wirklich ist.",
         "hostSees": "Du als Host siehst bei Pseudo-Games die echten Spiele trotzdem, auch wenn du mitspielst.",
+        "loserAdv": "Wer nach dem letzten Ergebnis hinten liegt, darf vor dem nächsten Spiel eins vom Glücksrad bannen, ab dem zweiten Spiel. Liegen mehrere gleichauf hinten, bannt jede dieser Parteien eins; liegen alle gleichauf, bannt niemand. Wer nicht bannen will, wählt „Kein Ban“. Ein gebanntes Spiel ist für das ganze Event raus. Drehst du, bevor gebannt ist, verfällt der Ban für dieses Spiel.",
+        "loserAdvLocked": "Mit Pseudo-Games geht Loser’s Advantage nicht: Wer bannt, muss sehen, was auf dem Rad ist.",
         "good": "Maximale Spannung und Chaos.",
         "warn": "Leg genug Spiele aufs Rad. Alles, was ausgelost wird, fliegt runter, auch per Veto abgelehnte Spiele. Wird es knapp, warnt dich die App, die Teilnehmenden merken nichts davon."
       },
@@ -481,17 +492,56 @@
         "how": "Das erste Spiel bestimmt das Glücksrad. Danach darf immer die Partei auf dem letzten Platz das nächste Spiel aussuchen. Die anderen können im Veto-Fenster ein Veto einlegen, dann muss neu gewählt werden. Teilen sich mehrere den letzten Platz, entscheidet das Glücksrad.",
         "good": "Aufholjagden. Wer hinten liegt, spielt sein Lieblingsspiel.",
         "warn": "Vetos funktionieren wie beim Glücksrad."
-      },
-      "loserAdv": {
-        "title": "Glücksrad – Loser's Advantage",
-        "how": "Wie Glücksrad, mit einem Bonus für die Letzten: Vor jedem Dreh (außer dem ersten) darf die Partei auf dem letzten Platz ein Spiel vom Rad bannen. Dann wird gedreht, und danach läuft wie gewohnt das Veto-Fenster.",
-        "good": "Zufall mit einem kleinen Vorteil für die, die hinten liegen.",
-        "warn": "Hier gibt es keine Pseudo-Games, sonst wüsste niemand, was gebannt wird."
       }
+    }
+  },
+  "catchup": {
+    "kicker": {
+      "ban": "Loser’s Advantage"
+    },
+    "announce": "{kicker}: {title}",
+    "hostSpins": "{host} dreht",
+    "youSpin": "du drehst",
+    "thenHostSpins": "dreht {host}",
+    "thenYouSpin": "drehst du",
+    "thinking": "{names} überlegt | {names} überlegen",
+    "ban": {
+      "weTitle": "Ihr dürft bannen",
+      "weTitleFfa": "Du darfst bannen",
+      "weText": "Werft ein Spiel vom Rad, bevor {spins}. Oder lasst alle drauf.",
+      "weTextFfa": "Wirf ein Spiel vom Rad, bevor {spins}. Oder lass alle drauf.",
+      "weTied": "Ihr und {parties} liegt gleichauf hinten und werft jeweils ein Spiel vom Rad. Danach {thenSpins}.",
+      "weTiedFfa": "Du und {parties} liegt gleichauf hinten und werft jeweils ein Spiel vom Rad. Danach {thenSpins}.",
+      "theyTitle": "{party} bannen",
+      "theyTitleFfa": "{party} bannt",
+      "theyText": "{party} liegen hinten und dürfen ein Spiel vom Rad werfen. Danach {thenSpins}.",
+      "theyTextFfa": "{party} liegt hinten und darf ein Spiel vom Rad werfen. Danach {thenSpins}.",
+      "tiedTitle": "{parties} bannen",
+      "tiedText": "Wer gleichauf hinten liegt, wirft jeweils ein Spiel vom Rad. Danach {thenSpins}.",
+      "stands": "Du schaust von der Tribüne zu. Bannen darf nur, wer hinten liegt.",
+      "gridAria": "Spiel zum Bannen",
+      "hold": "{game} bannen",
+      "holdEmpty": "Erst ein Spiel antippen",
+      "pass": "Kein Ban",
+      "out": "Gebannt",
+      "doneTitle": "{games} ist raus | {games} sind raus",
+      "passedTitle": "Kein Ban",
+      "left": "Noch {n} Spiel auf dem Rad. | Noch {n} Spiele auf dem Rad.",
+      "next": "{host} dreht gleich.",
+      "nextYou": "Du kannst drehen.",
+      "by": "Gebannt von {party}",
+      "passedBy": "Entschieden von {party}",
+      "keep": "{n} Spiel bleibt auf dem Rad | {n} Spiele bleiben auf dem Rad",
+      "stamp": "Gebannt",
+      "stampPass": "Kein Ban",
+      "rowBanned": "hat {game} gebannt",
+      "rowPassed": "bannt nicht"
     }
   },
   "wheel": {
     "title": "Glücksrad",
+    "waitBan": "Wartet auf den Ban | Wartet auf die Bans",
+    "readyBan": "Bereit zum Drehen",
     "spinning": "Das Rad dreht …",
     "where": "Wo bleibt es stehen?",
     "says": "Das Glücksrad sagt",
@@ -661,6 +711,10 @@
   },
   "table": {
     "title": "Tabelle",
+    "catchup": {
+      "bans": "Bannt",
+      "banned": "Hat gebannt"
+    },
     "empty": "Noch kein Ergebnis. Sobald der Host eins einträgt, steht hier die Tabelle.",
     "colRank": "Rang",
     "colParty": "Partei",
@@ -750,6 +804,8 @@
     "coin": "Münzwurf: {side}",
     "veto": "Veto von {list}",
     "ban": "{team} hat {game} gebannt",
+    "banTurn": "{team} liegt hinten und darf bannen",
+    "banPassed": "{team} bannt nicht",
     "fix": "{name} hat Spiel {n} korrigiert",
     "hostSet": "{name} hat {game} gesetzt",
     "gamePutBack": "{name} hat {game} zurückgelegt",
@@ -1881,7 +1937,12 @@
       "hintWheelLast": "{games} Spiele plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
       "hintWheelOneLast": "1 Spiel plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | 1 Spiel plus bis zu {vetoes} Vetos plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
       "hintAdminLast": "Für {games} Spiele plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool ist {have}. | Für {games} Spiele plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool sind {have}.",
-      "hintAdminOneLast": "Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool ist {have}. | Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool sind {have}."
+      "hintAdminOneLast": "Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool ist {have}. | Für 1 Spiel plus 1 Spiel für einen möglichen Gleichstand brauchst du {needed} Spiele im Pool, im Pool sind {have}.",
+      "hintBans": "{games} Spiele plus bis zu {vetoes} Vetos und {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos und {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "hintBansLast": "{games} Spiele plus bis zu {vetoes} Vetos und {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {vetoes} Vetos und {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "hintBansOnly": "{games} Spiele plus bis zu {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {bans}: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "hintBansOnlyLast": "{games} Spiele plus bis zu {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool ist {have}. | {games} Spiele plus bis zu {bans} plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du {needed} Spiele, im Pool sind {have}.",
+      "bans": "{n} Ban | {n} Bans"
     },
     "heading": "Neues Event",
     "nav": "Schritte",
@@ -1895,6 +1956,7 @@
       "ffa": "Alle gegen alle mit {n} Spielenden",
       "games": "{n} Spiel | {n} Spiele",
       "hidden": "{mode} (verdeckt)",
+      "withAdvantage": "{mode} · Loser’s Advantage",
       "previewOffWheel": "{mode}, Spiele erst am Rad",
       "previewOffPick": "{mode}, Spiele erst beim Setzen",
       "sentence": "{teams}, {mode}, {games}.",

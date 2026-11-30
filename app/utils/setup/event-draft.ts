@@ -1,7 +1,7 @@
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -38,7 +38,10 @@ export interface StepLocks {
   members?: readonly MemberView[]
 }
 
-/** The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them. */
+/**
+ * The settings as the steps edit them. The Lucky Wheel's options and the Pool preview sit beside them in the draft; `settingsOf` joins them.
+ * Loser's Advantage (`loserAdvantage`, #1063) stays inside: StepMode locks it and „Pseudo-Games“ against each other, and `settingsOf` sends it off without the wheel.
+ */
 export type DraftSettings = Omit<EventSettings, 'hiddenWheel' | 'vetoAllowance' | 'poolPreview'>
 
 export interface EventDraft {
@@ -105,7 +108,8 @@ export function withFormat(draft: EventDraft, format: Format, teamSize: number =
  * The Pool preview is the Host's choice, except under a Hidden wheel, where it is always off (#225).
  */
 export function settingsOf(draft: EventDraft): EventSettings {
-  if (!hasWheel(draft.settings.selectionMode)) return { ...draft.settings, hiddenWheel: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.poolPreview }
+  // Loser's Advantage (#1063) is an option of the Lucky Wheel like the Hidden wheel: kept in the draft while Host-Wahl is chosen, sent off there.
+  if (!hasWheelOptions(draft.settings.selectionMode)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.poolPreview }
   return { ...draft.settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }
 }
 

@@ -141,7 +141,7 @@ export async function roundsSection({ db, state, viewer, now }: StageContext): P
     rounds: open,
     roundBeingDrawn: viewer.isHost && roundBeingDrawnOf(state),
     setGame: viewer.isHost
-      ? { rejection: setReason(state, true), spinRejection: spinReason(state, true), respin: roundRows.some(round => waitsForRespin(round, draws)), left, poolWarning: poolWarningOf(state, viewer, vetoesLeft ?? [], left) }
+      ? { rejection: setReason(state, true), spinRejection: spinReason(state, true), respin: roundRows.some(round => waitsForRespin(round, draws)), left, banned: bannedOf(state), poolWarning: poolWarningOf(state, viewer, vetoesLeft ?? [], left) }
       : null,
     wheel,
     vetoes,
@@ -195,6 +195,12 @@ export async function picksSection({ state, viewer }: StageContext): Promise<Pic
     own: viewerTeam === null ? null : { team: viewerTeam, rejection: pickReason(state, viewer.id) },
   }
   return { picks }
+}
+
+/** The games banned in the Event (#1063): the bans part is read for the Host of an Event with Loser's Advantage (stageParts), and none is read without the option. */
+function bannedOf(state: ReadState): string[] {
+  if (!hasParts(state, ['bans'])) return []
+  return state.bans.flatMap(ban => (ban.gameId === null ? [] : [ban.gameId]))
 }
 
 /** The Event's draws, latest commit first (ties by id): the first is the Event's latest draw, the one a Veto window belongs to (#232). */

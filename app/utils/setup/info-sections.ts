@@ -5,7 +5,7 @@
 export const INFO_TOPICS = ['teams', 'ffa', 'admin', 'wheel', 'end'] as const
 export type InfoTopic = (typeof INFO_TOPICS)[number]
 
-export type InfoSection = 'how' | 'hideWheel' | 'good' | 'warn'
+export type InfoSection = 'how' | 'hideWheel' | 'loserAdv' | 'good' | 'warn'
 
 export interface InfoSectionParts {
   section: InfoSection
@@ -39,10 +39,11 @@ export const INFO_SECTIONS: Record<InfoTopic, InfoSectionParts[]> = {
     { section: 'good', parts: ['good'] },
     { section: 'warn', parts: ['warn'] },
   ],
-  // The hidden wheel option ends with what the Host sees (#145). „So läuft’s“ ends with the Veto number staying the Host's until the start (#453).
+  // The hidden wheel option ends with what the Host sees (#145); Loser's Advantage, the other option of the wheel, follows it (#1063: the mode card went, its text moved here). „So läuft’s“ ends with the Veto number staying the Host's until the start (#453).
   wheel: [
     { section: 'how', parts: ['how', 'vetoHidden'] },
     { section: 'hideWheel', parts: ['hideWheel', 'hostSees'] },
+    { section: 'loserAdv', parts: ['loserAdv', 'loserAdvLocked'] },
     { section: 'good', parts: ['good'] },
     { section: 'warn', parts: ['warn'] },
   ],

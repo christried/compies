@@ -291,6 +291,57 @@ describe('the pool steps', () => {
         expect(hint(page)!.text()).toContain('im Pool sind 16.')
       })
 
+      // Loser's Advantage (#1063, spec #1060 story 4): one ban per game after the first, so the Game count less one.
+      describe('with Loser’s Advantage', () => {
+        async function chooseAdvantage(page: Page, gameCount = 10, vetoesLess = 0) {
+          await page.get('input[type="text"]').setValue('Freitags-Zocken')
+          await next(page, 2)
+          for (let n = 10; n > gameCount; n--) await page.get('button[aria-label="Anzahl Spiele: weniger"]').trigger('click')
+          await next(page, 2)
+          await radios(page)[1]!.trigger('click')
+          await page.findAll('[role="switch"]').find(sw => sw.get('b').text() === 'Loser’s Advantage')!.trigger('click')
+          for (let n = 0; n < vetoesLess; n++) await page.get('button[aria-label="Vetos pro Partei: weniger"]').trigger('click')
+          await next(page)
+          await settle(page)
+        }
+
+        it('counts one ban per game after the first', async () => {
+          library = seventeen
+          const page = await mountCreate()
+          await chooseAdvantage(page)
+
+          // 10 Games, 6 vetoes, 9 bans and the possible last game of a Tie: 26.
+          expect(hint(page)!.text()).toBe('Wird knapp. 10 Spiele plus bis zu 6 Vetos und 9 Bans plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du 26 Spiele, im Pool sind 0.')
+          await toggle(page, 'Spiel 01 in den Pool').trigger('click')
+          expect(hint(page)!.text()).toContain('im Pool ist 1.')
+        })
+
+        it('leaves the Vetoes out when there are none', async () => {
+          library = seventeen
+          const page = await mountCreate()
+          await chooseAdvantage(page, 3, 3)
+
+          // 3 Games at an odd count with 2 teams (no last game), no vetoes, 2 bans: 5.
+          expect(hint(page)!.text()).toBe('Wird knapp. 3 Spiele plus bis zu 2 Bans: Im schlimmsten Fall brauchst du 5 Spiele, im Pool sind 0.')
+        })
+
+        it('says „1 Ban“ with two games', async () => {
+          library = seventeen
+          const page = await mountCreate()
+          await chooseAdvantage(page, 2)
+
+          expect(hint(page)!.text()).toBe('Wird knapp. 2 Spiele plus bis zu 6 Vetos und 1 Ban plus 1 Spiel für einen möglichen Gleichstand: Im schlimmsten Fall brauchst du 10 Spiele, im Pool sind 0.')
+        })
+
+        it('has no bans with one game', async () => {
+          library = seventeen
+          const page = await mountCreate()
+          await chooseAdvantage(page, 1)
+
+          expect(hint(page)!.text()).toBe('Wird knapp. 1 Spiel plus bis zu 6 Vetos: Im schlimmsten Fall brauchst du 7 Spiele, im Pool sind 0.')
+        })
+      })
+
       it('counts the Vetoes under Host-Wahl once the Host gives some (#1049)', async () => {
         library = seventeen
         const page = await mountCreate()

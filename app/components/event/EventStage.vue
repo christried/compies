@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Lock, Volume2 } from '@lucide/vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
+import { banPills } from '~/utils/standings/catchup-pills'
 import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, type StageCounted } from '~/utils/event/event-stage'
 import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
@@ -202,6 +203,8 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           v-else-if="block === 'wheel'"
           :view="view"
           :server-now="serverNow"
+          :ban="actions.ban"
+          :pass="actions.passBan"
         />
 
         <EventRounds
@@ -225,6 +228,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :teams="view.teams"
           :news="news"
           :hold="standingsHeld"
+          :catchup="banPills(view.bans)"
         />
 
         <!-- The history of the finished stage is read-only for everyone: no `corrections` (#275), not even for the Host (#277). -->

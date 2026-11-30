@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.30.0] - 2026-11-30 – Aufholjagd
+
+### Neu
+
+- Loser’s Advantage: Beim Glücksrad schaltest du beim Erstellen oder in den Einstellungen „Loser’s Advantage“ ein. Dann darf vor jedem neuen Spiel, ab dem zweiten, wer hinten liegt, ein Spiel vom Rad bannen, bevor du drehst: Alle sehen, wer gerade bannt, und das gebannte Spiel ist für das ganze Event raus. Wer nicht bannen will, wählt „Kein Ban“, und mit „Ohne Ban drehen“ musst du nicht warten. Mit Pseudo-Games geht es nicht ([#1063](https://github.com/christried/compies/issues/1063))
+
 ## [0.29.0] - 2026-11-30 – Free-for-all
 
 ### Neu

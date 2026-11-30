@@ -14,7 +14,7 @@ export const LARSI = '00000000-0000-4000-8000-000000000002'
 export type Vote = { slotId: string, userId: string, value: 'yes' | 'maybe' | 'no', note?: string | null }
 /** The Date fields of the Event's one Session (#48); the view puts them on a Session, not on the Event. */
 type SessionDates = { startsAt?: string | null, previousStartsAt?: string | null }
-export type EventOverrides = { event?: Partial<ReturnType<typeof eventOf>> & SessionDates, slots?: unknown[], bestSlotId?: string | null, progress?: { voted: number, total: number }, inviteUrl?: string | null, settings?: EventSettings | null, vetoAllowanceHidden?: boolean, settingsFloors?: SettingsFloors | null, pool?: EventView['pool'], hostGames?: EventView['hostGames'], eventNotes?: EventView['eventNotes'], removedSessions?: { id: string, previousStartsAt: string }[], members?: MemberView[], teams?: BoardTeam[], teamChoiceOpen?: boolean, runningSessionId?: string | null, start?: StartView | null, rounds?: RoundView[], setGame?: SetGameView | null, wheel?: WheelView | null, vetoes?: VetoView | null, countdown?: CountdownView | null, coin?: CoinView | null, ceremony?: CeremonyView | null, ceremonyShown?: boolean, wheelUncovered?: boolean, finishedWheel?: FinishedWheelView | null, uncover?: EventView['uncover'], clip?: ClipView | null, bonusVetoes?: BonusVetoView | null, results?: ResultView[], standings?: StandingView[] | null, end?: EndView | null }
+export type EventOverrides = { event?: Partial<ReturnType<typeof eventOf>> & SessionDates, slots?: unknown[], bestSlotId?: string | null, progress?: { voted: number, total: number }, inviteUrl?: string | null, settings?: EventSettings | null, vetoAllowanceHidden?: boolean, settingsFloors?: SettingsFloors | null, pool?: EventView['pool'], hostGames?: EventView['hostGames'], eventNotes?: EventView['eventNotes'], removedSessions?: { id: string, previousStartsAt: string }[], members?: MemberView[], teams?: BoardTeam[], teamChoiceOpen?: boolean, runningSessionId?: string | null, start?: StartView | null, rounds?: RoundView[], setGame?: SetGameView | null, wheel?: WheelView | null, vetoes?: VetoView | null, countdown?: CountdownView | null, coin?: CoinView | null, ceremony?: CeremonyView | null, ceremonyShown?: boolean, wheelUncovered?: boolean, finishedWheel?: FinishedWheelView | null, uncover?: EventView['uncover'], clip?: ClipView | null, bonusVetoes?: BonusVetoView | null, bans?: EventView['bans'], results?: ResultView[], standings?: StandingView[] | null, end?: EndView | null }
 
 function eventOf(slug: string, phase = 'poll', isHost = false): { slug: string, name: string, phase: string, isHost: boolean } {
   return { slug, name: 'Freitags-Zocken', phase, isHost }
@@ -73,7 +73,7 @@ export function view(slug: string, votes: Vote[], overrides: EventOverrides = {}
     start: overrides.start !== undefined ? overrides.start : event.isHost ? defaultStart(slug, startsAt, overrides.settings !== null && overrides.settings !== undefined) : null,
     // No Round is open (#228) unless a test says so; the Host may set a game, from a pool that has none left in the fixture.
     rounds: overrides.rounds ?? [] as RoundView[],
-    setGame: overrides.setGame !== undefined ? overrides.setGame : event.isHost ? { rejection: null, spinRejection: null, respin: false, left: [], poolWarning: null } as SetGameView : null,
+    setGame: overrides.setGame !== undefined ? overrides.setGame : event.isHost ? { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null } as SetGameView : null,
     // No Lucky Wheel (#229) unless a test says so.
     wheel: overrides.wheel ?? null as WheelView | null,
     // The Vetoes (#816): on a Lucky Wheel Event the wheel's own, as the server sends them; under Host pick only when a test gives them.
@@ -90,6 +90,8 @@ export function view(slug: string, votes: Vote[], overrides: EventOverrides = {}
     ceremonyShown: overrides.ceremonyShown ?? event.phase === 'finished',
     // No Bonus Veto (#233) unless a test gives the Host one: the read has it for the Host of a Lucky Wheel Event only.
     bonusVetoes: overrides.bonusVetoes ?? null as BonusVetoView | null,
+    // No ban turn (#1063) unless a test opens one: the read has it only while a Session of an Event with Loser's Advantage runs.
+    bans: overrides.bans ?? null as EventView['bans'],
     // The Hidden wheel is not uncovered (#957) unless a test uncovers it; the Host's part of the uncover only when a test gives it.
     wheelUncovered: overrides.wheelUncovered ?? false,
     uncover: overrides.uncover ?? null as EventView['uncover'],

@@ -34,6 +34,8 @@ export interface SetGameView {
   /** Whether a Round waits for a respin (#231): every draw of it was vetoed. The dock then says „Neu drehen“, and the next spin or set goes into that Round. */
   respin: boolean
   left: string[]
+  /** The games a ban took out of this Event for good (#1063, decision 26, Loser's Advantage): the picker of the next game leaves them out, as `setNextGame` refuses them. Empty without the option. */
+  banned: string[]
   /** The live pool warning (#234): for the Host of a running Event only; null when the games left cover the worst case, and in every other Phase. */
   poolWarning: PoolWarning | null
 }
