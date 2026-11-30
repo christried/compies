@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Armchair, Hand, Hourglass, Lock, UserMinus, Users } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
-import { reasonKey, type ReasonScreen } from '~/utils/common/api-error'
+import { formatScreen, reasonKey } from '~/utils/common/api-error'
 import { placeFromKey, placeKey, teamName, teamNameAt } from '~/utils/board/board'
 import { startedIn, unevenNoticeIn, type EventPageState } from '~/utils/event/event-page'
 import { fade, glide, pop } from '~/utils/common/motion'
@@ -57,7 +57,7 @@ const phase = computed<'setup' | 'poll' | 'open' | 'running'>(() => (props.setti
 /** Free-for-all (#1056): Parties of one Player, each on its Seat. */
 const ffa = computed(() => props.settings?.format === 'ffa')
 /** The screen the refusals are worded for: free-for-all has its own words for Seats (api-error.ts). */
-const screen = computed((): ReasonScreen | undefined => (ffa.value ? 'ffa' : undefined))
+const screen = computed(() => formatScreen(props.settings))
 const colourOf = (position: number) => t(`team.colors.${position}`)
 // A team's name as it is shown: its Team name, else its colour's name (teamName); a Seat is named by its colour („Slot Rot“).
 const nameOfTeam = (position: number) => (ffa.value ? t('board.seat', { color: colourOf(position) }) : teamNameAt(props.teams, position, t))

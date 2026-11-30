@@ -1,6 +1,6 @@
 import { CalendarCheck, CalendarClock, CircleCheckBig, CirclePlus, Coins, Dices, Eye, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, Timer, Trash2, Trophy } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
-import { reasonKey, type ReasonScreen } from '~/utils/common/api-error'
+import { formatScreen, reasonKey, type ReasonScreen } from '~/utils/common/api-error'
 import { ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockKey } from '~/utils/event/host-dock'
 import type { ApiErrorCode } from '~~/shared/errors'
 import type { EventView } from '~~/shared/event'
@@ -81,9 +81,11 @@ export function useHostActions(
 
     /** The words of a rule's reason as a disabled action says them, or undefined while nothing refuses (reasonKey: app/utils/common/api-error.ts). */
     const reasonText = (rejection: ApiErrorCode | null, screen?: ReasonScreen) => (rejection === null ? undefined : t(reasonKey(rejection, screen)))
-    const startReason = reasonText(state.startRejection)
-    const setReason = reasonText(state.setRejection)
-    const spinReason = reasonText(state.spinRejection)
+    // An empty Seat blocks these three in free-for-all (#1056): the reason speaks of Slots there.
+    const format = formatScreen(current.settings)
+    const startReason = reasonText(state.startRejection, format)
+    const setReason = reasonText(state.setRejection, format)
+    const spinReason = reasonText(state.spinRejection, format)
     const lastGameReason = reasonText(state.lastGameRejection, 'lastGame')
     // The coin's reason is the rule's, with the server clock (#235): it stays while the toss flies, and the Event read's landing refetch clears it.
     const coinReason = reasonText(coinRejectionAt(current, serverNow()))

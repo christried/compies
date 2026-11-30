@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from '~~/shared/errors'
 import { isRecord } from '~~/shared/record'
+import type { EventSettings } from '~~/shared/settings'
 
 // What a failed API call tells the UI (shared/errors.ts). `$fetch` puts the answer's statusMessage in
 // `data.statusMessage`; the status code is on the error itself.
@@ -164,6 +165,11 @@ const SCREENS = {
 
 /** The screen a reason shows on, where it is worded differently from the shared words (not a Place: GLOSSARY). Absent (undefined) = the shared words. */
 export type ReasonScreen = keyof typeof SCREENS
+
+/** The screen of an Event's Format: free-for-all has its own words for Seats (#1056), Teams the shared ones. */
+export function formatScreen(settings: Pick<EventSettings, 'format'> | null | undefined): ReasonScreen | undefined {
+  return settings?.format === 'ffa' ? 'ffa' : undefined
+}
 
 const FALLBACK = 'error.saveFailed'
 

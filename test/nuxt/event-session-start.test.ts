@@ -259,6 +259,51 @@ describe('starting a Session', () => {
   })
 })
 
+// Free-for-all (#1056, spec story 20): an empty Seat blocks the start as an empty team does, in words about Slots, and the start locks the Slots.
+describe('starting a Session in free-for-all', () => {
+  const ffa = { ...defaultSettings(), format: 'ffa' as const, teamCount: 4, teamSize: 1, vetoAllowance: 1 }
+
+  beforeEach(() => {
+    signInAs(kitty)
+    useState('toasts').value = []
+    document.body.innerHTML = ''
+  })
+
+  it.each(['teams_empty', 'teams_uneven'] as const)('says %s as an empty Seat', async (rejection) => {
+    const { slug } = serve(s => hostView(s, [{ number: 1, startsAt: FIRST }, { number: 2, startsAt: SECOND }], { settings: ffa, start: { sessionId: 'x', number: 1, rejection } }))
+
+    const page = await mountSuspended(EventPage, { route: `/e/${slug}` })
+
+    const start = page.findAll('[role="toolbar"][aria-label="Host-Steuerung"] button')[0]!
+    expect(page.get(`#${start.attributes('aria-describedby')}`).text()).toBe('Geht erst, wenn auf jedem Slot jemand sitzt.')
+  })
+
+  it('says the Slots lock on the first start, and how many play, with no Team size', async () => {
+    const { slug } = serve(s => hostView(s, [{ number: 1, startsAt: FIRST }, { number: 2, startsAt: SECOND }], { settings: ffa, start: { sessionId: 'x', number: 1, rejection: null } }))
+    const page = await mountSuspended(EventPage, { route: `/e/${slug}` })
+
+    await clickHostAction(page, 'Session 1 starten')
+
+    expect(dialog()?.textContent).toContain('Mit dem Start werden die Slots gesperrt. Umsetzen kannst du als Host weiterhin.')
+    expect(dialog()?.textContent).toContain('Alle gegen alle mit 4 Spielenden')
+    expect(dialog()?.textContent).not.toContain('Team')
+  })
+
+  it('keeps the Slots as they are for a later start', async () => {
+    const { slug } = serve(s => hostView(s, [{ number: 1, startsAt: FIRST, startedAt: STARTED, endedAt: ENDED }, { number: 2, startsAt: SECOND }], {
+      event: { isHost: true, phase: 'running' },
+      settings: ffa,
+      start: { sessionId: 'x', number: 2, rejection: null },
+    }))
+    const page = await mountSuspended(EventPage, { route: `/e/${slug}` })
+
+    await clickHostAction(page, 'Session 2 starten')
+
+    expect(dialog()?.textContent).toContain('Die Slots bleiben, wie sie sind.')
+    expect(dialog()?.textContent).not.toContain('Team')
+  })
+})
+
 describe('ending a Session', () => {
   beforeEach(() => {
     signInAs(kitty)

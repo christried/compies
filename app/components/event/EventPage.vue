@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link as LinkIcon } from '@lucide/vue'
+import { formatScreen } from '~/utils/common/api-error'
 import { formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { feedSessions } from '~/utils/chat/activity'
 import { ceremonyAwaitsSound } from '~/utils/ceremony/ceremony'
@@ -78,7 +79,7 @@ const slots = computed(() => (data.value?.slots ?? []).map((slot) => {
 }))
 
 // The stage's changes go through the one send (#74), held by useStageActions. The dialogs are EventHostDialogs'; the page opens them through `dialogs`.
-const actions = useStageActions(slug, refresh)
+const actions = useStageActions(slug, refresh, () => formatScreen(data.value?.settings))
 // The Host's Event notes reach the tiles, the dialogs and the picker through one context (#821, review 0.16 S6); a Member's page provides none, so nothing of them shows there.
 // It is provided here, not by the stage: the picker is the dialogs', and the stage and the dialogs are siblings.
 provideEventNotes(() => (data.value?.event.isHost
