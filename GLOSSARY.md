@@ -374,7 +374,7 @@ A User's list of the finished Events they are a Member of, played or on the Stan
 _Avoid_: History, past Events, „Meine Sessions“ (its rows are Events), archived Event
 
 **Share image**:
-The picture of a finished Event's Winners, Standings and played games that a Member downloads or shares from their own device; only Members can get it, and there is no public link, which would show the Team words to anyone (UI: Ergebnis-Bild).
+The picture of a finished Event's Winners, Standings and played games, in a light or a dark version, that a Member downloads or shares from their own device; only Members can get it, and there is no public link, which would show the Team words to anyone (UI: Ergebnis-Bild).
 _Avoid_: Poster, OG image, screenshot, share link
 
 ## App

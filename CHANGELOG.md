@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.0] - 2026-11-30 – Nach dem Finish
+
+### Neu
+
+- Ergebnis-Bild in Dunkel: Beim Teilen wählst du unter „Darstellung“ zwischen Hell und Dunkel, im Querformat wie im Quadrat. Die Wahl startet bei dem, was dein Gerät gerade zeigt, und das dunkle Bild zeigt genau das, was das helle zeigt ([#686](https://github.com/christried/compies/issues/686))
+
 ## [0.31.0] - 2026-11-30 – Pick & Ban
 
 ### Neu
