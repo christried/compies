@@ -36,6 +36,12 @@ describe('UserAvatar', () => {
     expect(page.find('[data-presence="online"]').exists()).toBe(true)
   })
 
+  it.each([[36, '2px', '4px'], [80, '3px', '5px'], [96, '5px', '7px'], [120, '5px', '7px']] as const)('rings a %i px avatar with %s of Team colour and %s of line (#1058: wider from 96)', async (size, colour, line) => {
+    const page = await mountAvatar({ team: 2, size })
+
+    expect(disc(page).attributes('style')).toContain(`0 0 0 ${colour} var(--cp-team-2), 0 0 0 ${line} var(--cp-line)`)
+  })
+
   it('sizes the icon to about half of the avatar', async () => {
     for (const size of [24, 80] as const) {
       const page = await mountAvatar({ deleted: true, name: '', size })

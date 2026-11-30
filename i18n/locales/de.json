@@ -598,6 +598,7 @@
   },
   "ceremony": {
     "banner": "Siegerehrung!",
+    "won": "Gewonnen!",
     "skip": "Überspringen",
     "watch": "Siegerehrung ansehen",
     "again": "Nochmal ansehen",

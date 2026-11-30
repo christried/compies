@@ -23,6 +23,8 @@ export function useParties(teams: () => readonly BoardTeam[]) {
   const parties = computed((): Parties => provided?.() ?? { format: 'teams', teams: teams(), members: [], viewerId: null })
   const faceOf = (position: number): PartyFace => partyFace(position, parties.value, t)
   return {
+    /** What the Party face reads, for a pure model that names Parties itself (the Award ceremony's `ceremonyModel`). */
+    parties,
     /** Every Player is their own Party: the texts take their free-for-all form. */
     ffa: computed(() => parties.value.format === 'ffa'),
     faceOf,

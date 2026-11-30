@@ -104,9 +104,47 @@ interface SingleSizes {
   peopleMaxWidth: number
 }
 
+/**
+ * A free-for-all Winner's card (#1058, 23-alle-gegen-alle § E): the pattern band, the Player's picture, their name on up to two lines, the points
+ * and the stamp. It takes the place of a Party's card and its people; the stage around it (the chain's „=“, the grid's gap, the plate) stays.
+ */
+export interface PlayerCardSizes {
+  cardWidth: number
+  /** Fixed, so the cards of a chain line up and the front „???“ covers the card: the band, the padding, the picture, two lines of name and the points. */
+  cardHeight: number
+  /** The Team colour's band with its pattern on top. */
+  bandHeight: number
+  /** The Profile picture (`UserAvatar`'s `size`). */
+  pictureSize: 56 | 64 | 72 | 80 | 96 | 120
+  /** The Display name, Lilita, two lines at most. */
+  nameFontSize: number
+  /** The points, Bungee. */
+  pointsFontSize: number
+  /** „SIEGER“, top right under the band. */
+  stampFontSize: number
+}
+
+/** The hand-off's cards, number for number (Alle gegen alle.dc.html `cer()`): one Winner, a Tie of 2, a Tie of 3, wide and phone; a grid of 4 or more on a wide screen is ours. */
+const PLAYER_SINGLE_WIDE = { cardWidth: 320, cardHeight: 310, bandHeight: 22, pictureSize: 120, nameFontSize: 34, pointsFontSize: 32, stampFontSize: 24 } as const satisfies PlayerCardSizes
+const PLAYER_SINGLE_PHONE = { cardWidth: 334, cardHeight: 292, bandHeight: 18, pictureSize: 120, nameFontSize: 30, pointsFontSize: 28, stampFontSize: 24 } as const satisfies PlayerCardSizes
+const PLAYER_TWO_WIDE = { cardWidth: 250, cardHeight: 250, bandHeight: 18, pictureSize: 96, nameFontSize: 28, pointsFontSize: 26, stampFontSize: 18 } as const satisfies PlayerCardSizes
+const PLAYER_TWO_PHONE = { cardWidth: 150, cardHeight: 190, bandHeight: 14, pictureSize: 72, nameFontSize: 20, pointsFontSize: 20, stampFontSize: 14 } as const satisfies PlayerCardSizes
+const PLAYER_THREE_WIDE = { cardWidth: 220, cardHeight: 220, bandHeight: 16, pictureSize: 80, nameFontSize: 24, pointsFontSize: 22, stampFontSize: 16 } as const satisfies PlayerCardSizes
+const PLAYER_GRID_PHONE = { cardWidth: 160, cardHeight: 168, bandHeight: 12, pictureSize: 56, nameFontSize: 18, pointsFontSize: 18, stampFontSize: 14 } as const satisfies PlayerCardSizes
+const PLAYER_GRID_WIDE = { cardWidth: 200, cardHeight: 184, bandHeight: 14, pictureSize: 64, nameFontSize: 20, pointsFontSize: 20, stampFontSize: 14 } as const satisfies PlayerCardSizes
+
+/** The Player card for a stage: a sole Winner's, a chain's of 2 or 3, a grid's. */
+function playerCard(roomy: boolean, stage: CeremonyLayout['stage'], winners: number): PlayerCardSizes {
+  if (stage === 'single') return roomy ? PLAYER_SINGLE_WIDE : PLAYER_SINGLE_PHONE
+  if (stage === 'chain') return !roomy ? PLAYER_TWO_PHONE : winners === 2 ? PLAYER_TWO_WIDE : PLAYER_THREE_WIDE
+  return roomy ? PLAYER_GRID_WIDE : PLAYER_GRID_PHONE
+}
+
 export interface CeremonySizes {
   /** By `layout.stage`; `kind` is the discriminator the template narrows on. */
   stage: SingleSizes | ChainTable | GridTable
+  /** In free-for-all, the Winner's card that shows its Player (#1058); null in Teams. */
+  player: PlayerCardSizes | null
   /** The Tie's plate (wide or phone). Returned for every layout; only a Tie draws it. */
   plate: PlateSizes
   /** The Winner group's width, which the plate takes (#315): a chain's cards and „=“ gaps, or a grid's columns. `null` for the single stage (no plate). */
@@ -145,21 +183,24 @@ function chainSizes(roomy: boolean, winners: number) {
 }
 
 /**
- * The stage's sizes for `winners` Winners, which `layout` (`ceremonyLayout`) lays out, wide (`roomy`) or on a phone. The plate, Compibert, the
- * ground and the confetti do not depend on the stage (#364).
+ * The stage's sizes for `winners` Winners, which `layout` (`ceremonyLayout`) lays out, wide (`roomy`) or on a phone; `ffa`: the Winners are
+ * Players, on cards of their own (`player`). The plate, Compibert, the ground and the confetti do not depend on the stage (#364).
  */
-export function ceremonySizes(roomy: boolean, layout: Pick<CeremonyLayout, 'stage' | 'cols'>, winners: number): CeremonySizes {
+export function ceremonySizes(roomy: boolean, layout: Pick<CeremonyLayout, 'stage' | 'cols'>, winners: number, ffa = false): CeremonySizes {
   const stage: SingleSizes | ChainTable | GridTable = layout.stage === 'single' ? singleSizes(roomy) : layout.stage === 'chain' ? chainSizes(roomy, winners) : roomy ? GRID_WIDE : GRID_PHONE
+  const player = ffa ? playerCard(roomy, layout.stage, winners) : null
+  const cardWidth = player?.cardWidth ?? (stage.kind === 'single' ? 0 : stage.cardWidth)
   const columns = Math.min(winners, layout.cols)
   // The Winner group, which the plate takes (#315): a chain's cards and their „=“ gaps, or a grid's columns.
   const groupWidth = stage.kind === 'chain'
-    ? winners * stage.cardWidth + (winners - 1) * stage.badgeGap
-    : stage.kind === 'grid' ? columns * stage.cardWidth + (columns - 1) * stage.cardGap : null
+    ? winners * cardWidth + (winners - 1) * stage.badgeGap
+    : stage.kind === 'grid' ? columns * cardWidth + (columns - 1) * stage.cardGap : null
   const compibert = roomy ? 150 : 120
   // Compibert's room under the content: his height (the full pose is 404 : 344) and the ground strip.
   const track = Math.round(compibert * 344 / 404) + GROUND_STRIP
   return {
     stage,
+    player,
     plate: roomy ? PLATE_WIDE : PLATE_PHONE,
     groupWidth,
     compibert,

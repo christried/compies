@@ -3,6 +3,7 @@ import de from '~~/i18n/locales/de.json'
 import { ceremonyLayout, ceremonyModel } from '../../app/utils/ceremony/ceremony'
 import type { Translate } from '../../app/utils/setup/settings-summary'
 import type { BoardTeam, MemberView } from '../../shared/event'
+import type { Parties } from '../../app/utils/board/party-face'
 import type { CeremonyView } from '../../shared/stage'
 import { TEAM_SIZE_MAX } from '../../shared/settings'
 import { TEAM_WORD_MAX } from '../../shared/team-word'
@@ -274,6 +275,43 @@ describe('ceremonyModel', () => {
     it('has none for a sole Winner, with or without somebody below', () => {
       expect(ceremonyModel(read([{ team: 1, rank: 1, points: 9 }, { team: 2, rank: 2, points: 3 }]), t)!.sub).toBeNull()
       expect(ceremonyModel(read([{ team: 1, rank: 1, points: 9 }]), t)!.sub).toBeNull()
+    })
+  })
+
+  describe('in free-for-all (#1058)', () => {
+    /** Five Players on Seats 1 to 5, the viewer on Seat 2; Seat 4's Player deleted their account. */
+    const seated = [player('kiki', 1, { name: 'Kiki' }), player('bo', 2, { name: 'Bo' }), player('maxi', 3, { name: 'Maximiliane Sonnenschein-Kuckuck' }), player('gone', 4, { name: '', image: null, deleted: true }), player('pia', 5, { name: 'Pia' })]
+    const watcher = player('ole', 0, { name: 'Ole', zone: 'stands', team: null })
+    const parties = (viewerId: string | null = 'bo'): Parties => ({ format: 'ffa', teams: [1, 2, 3, 4, 5].map(position => team(position)), members: [...seated, watcher], viewerId })
+    const model = (standings: { team: number, rank: number, points: number }[], viewerId?: string | null) => ceremonyModel(read(standings, [...seated, watcher], [1, 2, 3, 4, 5].map(position => team(position))), t, parties(viewerId))!
+
+    it('celebrates one Winner as their Player, with their picture and no cells of people', () => {
+      const one = model([{ team: 3, rank: 1, points: 41 }, { team: 1, rank: 2, points: 35 }, { team: 2, rank: 3, points: 30 }, { team: 4, rank: 4, points: 22 }, { team: 5, rank: 5, points: 7 }])
+
+      expect(one.winners).toEqual([{ team: 3, name: 'Maximiliane Sonnenschein-Kuckuck', points: 41, people: [], face: { kind: 'player', position: 3, userId: 'maxi', name: 'Maximiliane Sonnenschein-Kuckuck', image: 'https://example.com/maxi.png', deleted: false, own: false } }])
+      expect(one.live).toBe('Gewonnen hat Maximiliane Sonnenschein-Kuckuck, 41 Punkte.')
+    })
+
+    it('names the rows by their Players, the viewer\'s own and a Deleted User\'s too', () => {
+      const one = model([{ team: 3, rank: 1, points: 41 }, { team: 2, rank: 2, points: 35 }, { team: 4, rank: 3, points: 30 }])
+
+      expect(one.rows.map(row => [row.name, row.face.kind === 'player' && row.face.own])).toEqual([['Bo', true], ['Gelöschtes Konto', false]])
+    })
+
+    it('celebrates a Tie of two Players by their names', () => {
+      const tie = model([{ team: 1, rank: 1, points: 28 }, { team: 2, rank: 1, points: 28 }, { team: 3, rank: 3, points: 21 }])
+
+      expect(tie.winners.map(winner => [winner.name, winner.people, winner.face.kind])).toEqual([['Kiki', [], 'player'], ['Bo', [], 'player']])
+      expect(tie.live).toBe('Unentschieden! Gewonnen haben Kiki und Bo mit je 28 Punkten.')
+    })
+
+    it('celebrates a Tie of three Players, and of everyone, by their names', () => {
+      const three = model([{ team: 1, rank: 1, points: 30 }, { team: 3, rank: 1, points: 30 }, { team: 5, rank: 1, points: 30 }, { team: 2, rank: 4, points: 22 }])
+      const all = model([{ team: 1, rank: 1, points: 4 }, { team: 2, rank: 1, points: 4 }])
+
+      expect(three.winners.map(winner => winner.name)).toEqual(['Kiki', 'Maximiliane Sonnenschein-Kuckuck', 'Pia'])
+      expect(three.sub).toBe('3 Sieger, je 30 Punkte')
+      expect(all.live).toBe('Unentschieden! Beide Parteien gewinnen mit je 4 Punkten: Kiki und Bo.')
     })
   })
 

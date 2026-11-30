@@ -29,9 +29,10 @@ const props = withDefaults(defineProps<{
 const failed = ref(false)
 watch(() => props.image, () => failed.value = false)
 
-// Team ring: the Team colour, then the line colour around it (Avatar.dc.html); the lift shadow joins it.
+// Team ring: the Team colour, then the line colour around it (Avatar.dc.html); the lift shadow joins it. From 96 px (a free-for-all Winner's card,
+// #1058) it is wider, as 23-alle-gegen-alle § The Party in this Format has it.
 const shadow = computed(() => {
-  const ring = props.size >= 40 ? [3, 5] : [2, 4]
+  const ring = props.size >= 96 ? [5, 7] : props.size >= 40 ? [3, 5] : [2, 4]
   return [
     ...(props.team ? [`0 0 0 ${ring[0]}px ${teamVar(props.team)}`, `0 0 0 ${ring[1]}px var(--cp-line)`] : []),
     ...(props.lifted ? ['var(--cp-shadow-lift)'] : []),
