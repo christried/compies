@@ -100,7 +100,8 @@
       "no_dated_session": "Geht erst, wenn eine Session einen Termin hat.",
       "session_running": "Es läuft schon eine Session.",
       "teams_empty": "Jedes Team braucht Spielende.",
-      "teams_uneven": "Geht erst, wenn alle Teams gleich groß sind."
+      "teams_uneven": "Geht erst, wenn alle Teams gleich groß sind.",
+      "teams_emptyFfa": "Geht erst, wenn auf jedem Slot jemand sitzt."
     },
     "setBlocked": {
       "game_count_reached": "Alle Spiele dieses Events sind schon gestartet.",
@@ -113,6 +114,8 @@
       "title": "Kann’s losgehen?",
       "textFirst": "Mit dem Start werden die Teams gesperrt. Nachziehen kannst du als Host weiterhin.",
       "textLater": "Die Teams bleiben, wie sie sind.",
+      "textFirstFfa": "Mit dem Start werden die Slots gesperrt. Umsetzen kannst du als Host weiterhin.",
+      "textLaterFfa": "Die Slots bleiben, wie sie sind.",
       "lock": "{teams} Teams à {size}"
     },
     "more": "Mehr",
@@ -131,7 +134,9 @@
       },
       "teams": {
         "kicker": "Session {n}: {date} · Teamwahl offen",
-        "title": "Rein in die Teams"
+        "title": "Rein in die Teams",
+        "kickerFfa": "Session {n}: {date} · Slotwahl offen",
+        "titleFfa": "Such dir einen Slot"
       },
       "jumpPoll": "Session {n}: Terminumfrage läuft",
       "running": {
@@ -178,6 +183,10 @@
       "teamsStayNext": "Die Teams bleiben fürs ganze Event. Wer bei der nächsten Session fehlt, ersetzt du von der Tribüne.",
       "teamsStayMember": "Die Teams bleiben fürs ganze Event. Wenn du bei Session {n} nicht kannst, setz dich auf die Tribüne.",
       "teamsStayMemberNext": "Die Teams bleiben fürs ganze Event. Wenn du bei der nächsten Session nicht kannst, setz dich auf die Tribüne.",
+      "teamsStayFfa": "Die Slots bleiben fürs ganze Event. Wer bei Session {n} fehlt, ersetzt du von der Tribüne.",
+      "teamsStayNextFfa": "Die Slots bleiben fürs ganze Event. Wer bei der nächsten Session fehlt, ersetzt du von der Tribüne.",
+      "teamsStayMemberFfa": "Die Slots bleiben fürs ganze Event. Wenn du bei Session {n} nicht kannst, setz dich auf die Tribüne.",
+      "teamsStayMemberNextFfa": "Die Slots bleiben fürs ganze Event. Wenn du bei der nächsten Session nicht kannst, setz dich auf die Tribüne.",
       "tie": "Gleichstand auf Platz 1. Der Host entscheidet, wie es weitergeht mit euch.",
       "sessionNeededTitle": "Noch {n} Spiel offen | Noch {n} Spiele offen",
       "sessionNeeded": "Dafür braucht es eine neue Session. Leg sie an und starte sie, wenn ihr so weit seid."
@@ -218,10 +227,19 @@
     "whereTo": "Wohin, {name}?",
     "moveToTeam": "Nach {team}",
     "moveToStands": "Auf die Tribüne",
+    "seats": "Slots",
+    "seatsCount": "{taken} von {n} besetzt",
+    "seatsAria": "Slots, {taken} von {n} besetzt",
+    "seat": "Slot {color}",
+    "seatTaken": "Slot {color}: {name}",
+    "seatFree": "Slot {color}, frei",
+    "moveToSeat": "Auf Slot {color}",
+    "seatOccupied": "Besetzt: {name}",
     "remove": {
       "entry": "Aus dem Event entfernen",
       "title": "{name} aus dem Event entfernen?",
       "text": "Gelöscht werden der Platz im Team, das Teamwort und die Stimmen in der Terminumfrage. Die Nachrichten im Chat bleiben.",
+      "textFfa": "Gelöscht werden der Slot und die Stimmen in der Terminumfrage. Die Nachrichten im Chat bleiben.",
       "rotate": "Einladungslink erneuern",
       "rotateOff": "{name} kann mit dem aktuellen Link wiederkommen.",
       "hold": "Entfernen",
@@ -230,6 +248,7 @@
     },
     "movedTeam": "{name} ist jetzt in {team}.",
     "movedStands": "{name} ist jetzt auf der Tribüne.",
+    "movedSeat": "{name} sitzt jetzt auf Slot {color}.",
     "dragHint": "Ziehen oder Enter zum Verschieben",
     "cancelled": "Abgebrochen.",
     "reason": {
@@ -239,7 +258,11 @@
       "runningLocked": "Teams sind gesperrt, das Event läuft.",
       "full": "Team ist voll.",
       "leaveRunning": "Nur der Host kann dich aus dem Team holen.",
-      "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg."
+      "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg.",
+      "lostSeat": "{name} war schneller. Slot {color} ist weg.",
+      "pollLockedFfa": "Die Slotwahl öffnet, sobald der Termin steht.",
+      "runningLockedFfa": "Die Slots sind gesperrt, das Event läuft.",
+      "fullFfa": "Auf dem Slot sitzt schon jemand."
     },
     "note": {
       "setup": "Teams gibt es, sobald das Event eingerichtet ist. Bis dahin bleibst du auf der Tribüne."
@@ -257,7 +280,13 @@
       "uneven": "{team} hat {small}, die anderen haben {big}. Die Session startet erst, wenn alle Teams gleich groß sind.",
       "running": "Das Event läuft. Die Teams sind gesperrt, nur der Host setzt dich noch in ein Team.",
       "runningHost": "Event läuft: nur du kannst noch tauschen.",
-      "runningPlayer": "Teams sind gesperrt. Dein Teamwort kannst du weiter ändern."
+      "runningPlayer": "Teams sind gesperrt. Dein Teamwort kannst du weiter ändern.",
+      "pollFfa": "Die Slotwahl öffnet, sobald der Termin steht. Bis dahin sitzt du auf der Tribüne.",
+      "runningFfa": "Das Event läuft. Die Slots sind gesperrt, nur der Host setzt dich noch auf einen Slot.",
+      "runningPlayerFfa": "Die Slots stehen seit dem Start und bleiben fürs ganze Event. Nur der Host kann noch umsetzen.",
+      "emptyTitleFfa": "{n} Slot ist frei | {n} Slots sind frei",
+      "emptyFfa": "Die Session startet erst, wenn auf jedem Slot jemand sitzt.",
+      "emptyMemberFfa": "Slot {color} ist noch frei. Für dich vielleicht?"
     },
     "conflict": "{name} war schneller."
   },
@@ -1427,15 +1456,18 @@
     },
     "board": {
       "title": "Spielbrett",
-      "text": "Hier sitzt du erst auf der Tribüne. Dein Team wählst du, sobald das Event eingerichtet ist und der Termin steht."
+      "text": "Hier sitzt du erst auf der Tribüne. Dein Team wählst du, sobald das Event eingerichtet ist und der Termin steht.",
+      "textFfa": "Hier sitzt du erst auf der Tribüne. Deinen Slot wählst du, sobald der Termin steht."
     },
     "boardOpen": {
       "title": "Spielbrett",
-      "text": "Such dir jetzt ein Team aus: Zieh dich hinein oder tipp dich an und wähl eins. Dort trägst du dein Teamwort ein, es wird Teil des Teamnamens."
+      "text": "Such dir jetzt ein Team aus: Zieh dich hinein oder tipp dich an und wähl eins. Dort trägst du dein Teamwort ein, es wird Teil des Teamnamens.",
+      "textFfa": "Such dir jetzt einen freien Slot aus: Zieh dich hinein oder tipp dich an und wähl einen. Seine Farbe ist dann deine."
     },
     "boardLocked": {
       "title": "Spielbrett",
-      "text": "Die Teams stehen seit dem Start fest. Wer in einem Team sitzt, kann sein Teamwort weiter ändern."
+      "text": "Die Teams stehen seit dem Start fest. Wer in einem Team sitzt, kann sein Teamwort weiter ändern.",
+      "textFfa": "Die Slots stehen seit dem Start fest. Nur der Host kann noch umsetzen."
     },
     "how": {
       "title": "So wird gespielt",
@@ -2000,6 +2032,7 @@
     "noRunningSession": "Es läuft gerade keine Session.",
     "memberNotFound": "Diese Person ist nicht mehr im Event.",
     "noSuchTeam": "Dieses Team gibt es nicht mehr.",
+    "noSuchSeat": "Diesen Slot gibt es nicht mehr.",
     "teamSizeBelowFullest": "So klein geht nicht: Im vollsten Team sind schon mehr Leute.",
     "vetoAllowanceBelowSpent": "So wenige geht nicht: Eine Partei hat schon mehr Vetos eingesetzt.",
     "gameCountBelowStarted": "So wenige geht nicht: Es sind schon mehr Spiele gestartet.",

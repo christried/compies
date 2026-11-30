@@ -147,6 +147,19 @@ const SCREENS = {
   eventSettings: { wrong_phase: 'eventSettings.wrongPhase' },
   /** The refusal above the cards of a Game share's page (#1044): a malformed list is the receiver's pick, not a game of their library. */
   gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
+  /**
+   * Words that differ in free-for-all (#1056, spec #1053 story 28): a Party is one Player on a Seat, so the refusals speak of Slots, not teams.
+   * Passed as the screen wherever the page knows the Format: the Game board's reasons and the dock's start reason. With one Seat per Party an
+   * empty Seat is `teams_empty`; `teams_uneven` cannot happen and says the same.
+   */
+  ffa: {
+    no_such_team: 'error.noSuchSeat',
+    team_choice_closed: 'board.reason.pollLockedFfa',
+    teams_locked: 'board.reason.runningLockedFfa',
+    team_full: 'board.reason.fullFfa',
+    teams_empty: 'dock.startBlocked.teams_emptyFfa',
+    teams_uneven: 'dock.startBlocked.teams_emptyFfa',
+  },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>
 
 /** The screen a reason shows on, where it is worded differently from the shared words (not a Place: GLOSSARY). Absent (undefined) = the shared words. */

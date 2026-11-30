@@ -12,6 +12,8 @@ import type { Place } from '~~/shared/board'
 export interface BoardPeople {
   nameOf: (userId: string) => string
   teamName: (position: number) => string
+  /** Free-for-all (#1056): the race was for a Seat, named by its colour. */
+  seats?: () => boolean
 }
 
 export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promise<unknown>, people: BoardPeople) {
@@ -47,6 +49,7 @@ export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promis
     const { code, data } = apiFailure(failure)
     const winnerId = data?.winnerId
     if (code === 'team_full' && to.zone === 'team' && typeof winnerId === 'string') {
+      if (people.seats?.()) return t('board.reason.lostSeat', { name: people.nameOf(winnerId), color: t(`team.colors.${to.team}`) })
       return t('board.reason.lostRace', { name: people.nameOf(winnerId), team: people.teamName(to.team) })
     }
     return undefined
