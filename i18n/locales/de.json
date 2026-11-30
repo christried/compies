@@ -639,7 +639,9 @@
     "points": "{n} Punkt | {n} Punkte",
     "winStamp": "Sieg in Spiel {n}!",
     "wonStamp": "Spiel {n} gewonnen",
-    "takesFirst": "{team} übernimmt Platz 1."
+    "takesFirst": "{team} übernimmt Platz 1.",
+    "lead": "führt",
+    "shared": "Rang {n}, geteilt"
   },
   "history": {
     "title": "Spielverlauf",
