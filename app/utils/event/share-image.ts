@@ -1,10 +1,13 @@
-import type { ShareFormat, ShareImageCopy } from '~~/shared/share-image'
+import type { ShareFormat, ShareImageCopy, ShareLook } from '~~/shared/share-image'
 import { colourName } from '../board/board'
 import type { Translate } from '../setup/settings-summary'
 
-/** The file name of a downloaded or shared Share image (#313): the Event's slug and the format, nothing else. */
-export function shareFileName(slug: string, format: ShareFormat): string {
-  return `${slug}-${format === 'wide' ? 'querformat' : 'quadrat'}.png`
+/**
+ * The file name of a downloaded or shared Share image (#313): the Event's slug and the format, nothing else; the dark version adds
+ * „-dunkel“ (#686), the light one keeps the name it always had.
+ */
+export function shareFileName(slug: string, format: ShareFormat, look: ShareLook): string {
+  return `${slug}-${format === 'wide' ? 'querformat' : 'quadrat'}${look === 'dark' ? '-dunkel' : ''}.png`
 }
 
 /** Both forms of an „einzahl | mehrzahl“ message, with `{n}` left in place: the model picks and fills (shared/share-image.ts). */
