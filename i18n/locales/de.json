@@ -1787,6 +1787,7 @@
       "playerCount": "Anzahl Spielende",
       "playerCountMin": "Mindestens 2 Spielende.",
       "playerCountMax": "Höchstens 8 Spielende.",
+      "previewFfa": "So sieht das Spielbrett aus",
       "teamSizeMin": "Mindestens 1 pro Team.",
       "teamSizeFloor": "Im vollsten Team sind schon {n}.",
       "teamSizeMax": "Höchstens 6 pro Team.",

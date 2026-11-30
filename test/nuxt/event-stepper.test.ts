@@ -239,6 +239,57 @@ describe('the stepper', () => {
         expect(await tooltipOf(plus)).toBe('Höchstens 8 Spielende.')
       })
 
+      // Hand-off 23-alle-gegen-alle § G: what the Game board will look like, in free-for-all alone.
+      const previewHeading = (page: Page) => page.findAll('span').find(el => el.text() === 'So sieht das Spielbrett aus')
+      // The preview's Seats: the list its heading names.
+      const previewSeats = (page: Page) => page.get(`ul[aria-labelledby="${previewHeading(page)!.attributes('id')}"]`).findAll('li')
+      const allColours = ['Rot', 'Orange', 'Gelb', 'Himmel', 'Grün', 'Blau', 'Pink', 'Nacht']
+
+      it('previews one empty Seat per Player in position order, by its colour name, as the number changes', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+        const seats = () => previewSeats(page).map(seat => seat.text())
+
+        expect(seats()).toEqual(allColours.slice(0, 2))
+        await click(page, 'Anzahl Spielende: mehr', 3)
+        expect(seats()).toEqual(allColours.slice(0, 5))
+        await click(page, 'Anzahl Spielende: mehr', 3)
+        expect(seats()).toEqual(allColours)
+        await click(page, 'Anzahl Spielende: weniger', 3)
+        expect(seats()).toEqual(allColours.slice(0, 5))
+      })
+
+      it('draws a previewed Seat dashed, with its Seat colour’s band, pattern and mark, four a row on phones', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[0]!.trigger('click')
+        await click(page, 'Anzahl Spielende: mehr', 1)
+
+        const seat = previewSeats(page)[2]!
+        expect(seat.classes()).toContain('border-dashed')
+        const [band, mark] = [seat.get('[data-testid="seat-band"]'), seat.get('path')]
+        expect(band.classes()).toContain('h-2.5')
+        expect(band.attributes('style')).toContain('background-color: var(--cp-team-3)')
+        expect(band.attributes('style')).toContain('background-image: var(--cp-team-3-pattern)')
+        expect(mark.attributes('fill')).toBe('var(--cp-team-3-ink)')
+        expect(seat.get('[aria-hidden="true"][style*="width"]').attributes('style')).toContain('width: 18px')
+        expect(seat.element.parentElement!.classList).toContain('grid-cols-4')
+        expect(seat.element.parentElement!.classList).toContain('md:grid-cols-[repeat(auto-fill,minmax(96px,1fr))]')
+      })
+
+      it('previews the Game board in free-for-all, and not in Teams', async () => {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        expect(previewHeading(page)).toBeUndefined()
+
+        await radios(page)[0]!.trigger('click')
+        expect(previewHeading(page)).toBeDefined()
+
+        await radios(page)[1]!.trigger('click')
+        expect(previewHeading(page)).toBeUndefined()
+      })
+
       it('describes free-for-all in the info column', async () => {
         const page = await mountCreate()
         await stepTo(page, 1)
