@@ -294,7 +294,7 @@ Existing keys reused: `activity.ban`, `activity.veto`, `hold.holding` („Halten
 
 ## Deviations
 
-What Release 0.30 (spec #1060, tickets #1062 to #1064, #665, #666) built differently from this note, and why. Where the decisions of the build and this note differ, the build follows the decisions.
+What Release 0.30 (spec #1060, tickets #1062 to #1064, #665, #666, and the pass that finished the hand-off's action bar and motion) built differently from this note, and why. Where the decisions of the build and this note differ, the build follows the decisions.
 
 **Rules**
 
@@ -318,12 +318,19 @@ What Release 0.30 (spec #1060, tickets #1062 to #1064, #665, #666) built differe
 
 **Screens**
 
-- **No phone action bar** above the TabBar for either panel: the holds and „Kein Ban“ stay inside the block on every width. A later pass builds one bar for both panels, together with the motion below.
-- **Motion not built:** the ban and „Veto“ stamps' scale-in, the chip-to-result cross-fade, the pick card's Flip into the result, the Leaderboard pill's in and out. A banned slice leaves with the wheel's existing refill motion when each device reads the Event again; the block enters and leaves with the stage's own motion.
+- **The phone's action bar floats like the Veto bar** (`CatchupActionBar`): a rounded bar 10 px from the screen's edges, 90 px above the bottom, on `layer-sticky`, not a strip flush on the TabBar. With the Host's dock on the page it stands above the crown (162 px), as the Veto bar does, instead of the crown moving up above it. „Kein Ban“ comes first and the hold takes the rest of the row; the help line is the hold's own, under the hold. From 980 px (the app's `md`) the actions stay in the block. The stage keeps room under its last block while the viewer's Party bans or picks (160 px, 230 px for a Host; from `md` none extra). The bar and the Veto bar never show together: no turn is open while a drawn game awaits its Result.
+- **Motion as built** (`app/utils/rounds/catchup-motion.ts`; 04-motion § Aufholjagd points here). It plays only for a change the page sees; a state found on a load or a late join plays nothing.
+  - The mark: a chip's fill and border swap in `dur-fast` `ease-snap`; a card lifts (Tailwind's `translate`, not `transform`) with its shadow in `dur-base` `ease-out` and swaps its border in `dur-fast` `ease-snap`. Reduced: the swap at once, no lift.
+  - A ban or „Kein Ban“ that lands: the Party's result fades in over `dur-base` `ease-out` where the chips or its thinking stood (the new side of the cross-fade only: what it replaces goes at once), and its stamp lands from `scale 2.2` in `dur-slow` `ease-pop`; the stamp's tilt is its own and does not move. Reduced: the stamp fades in over `dur-base` without a scale. With several Trailing Parties the row's small badge takes the stamp's motion.
+  - A pick that lands: on the device that marked the game the Party picked, the result's cover flips from that card's box into its place (`dur-slow` `ease-out`); a teammate's pick of another game, and every other viewer, gets the block's change without a flip, since they had no card there. Reduced: nothing moves. The wheel is not remounted for it: under Loser's Pick it is not on the stage while a Party picks or its window runs.
+  - „Veto“ → again: the vetoed card's „Veto“ stamp lands as the ban's stamp does when the picking Party's cards come back. The block's title swaps with a fade (`dur-base` `ease-out`) on every title change, not only this one; reduced keeps the fade (an opacity).
+  - The Standings' pill comes and goes with its opacity and `scale .9 → 1` in `dur-base` `ease-out`; reduced: the opacity only. A pill that turns from „Bannt“ into „Hat gebannt“ changes in place.
+  - The action bar rises `translateY(100%) → 0` in `dur-base` `ease-out` (`animate-bar-in`); reduced: at once. It leaves at once with the turn.
+  - Not built: the block's Flip into and out of the stage (the stage's own motion, as for every block), the mate's mark, the second Party's turn and `pb-turn` (Rules above). A banned slice leaves with the wheel's existing refill motion when each device reads the Event again.
 - **The hub is no spin button,** and there is no „Du drehst: Mitte antippen oder Dock“: the wheel's status pill shows only during a ban turn („Wartet auf den Ban“, „Bereit zum Drehen“).
 - **Who acts next** is not repeated in „Offene Runden“; the block and the Standings' pill say it.
 - **Host dock:** a waiting spin's reason is the dock's tooltip and sheet line, not a pill above the dock. While a Party picks, „Nächstes Spiel setzen“ is the primary with no sub line (the block and the pill say who picks), and the refused spin is not in the dock; while the wheel decides, the set sits beside the spin and „Einladen“ moves into Mehr. A Host inside the acting Party gets the panel and the dock.
-- **LoserPickPanel:** the cards show cover and name, not the players and minutes line; a card that left the pool says „Gespielt“ (it has a Result) or „Veto“ (any other way out). The block's title after the pick is „Ihr habt gewählt“ / „Du hast gewählt“ for the picking Party.
+- **LoserPickPanel:** the cards show cover, name and players, and the result's line „{players} · gewählt von {party}“, without the minutes: a game has no play time in the library, so none reaches the Event read. The players are counted as every game card counts them („bis 8“ for 2 to 8, „3–6“; none without a count), not „2–8“. A card that left the pool says „Gespielt“ (it has a Result) or „Veto“ (any other way out). The block's title after the pick is „Ihr habt gewählt“ / „Du hast gewählt“ for the picking Party.
 - **The wheel's turn under Loser's Pick** tells „first game“ and „everyone level“ apart, and lists the tied Parties with their points; it names no Party in the feed („Gleichauf hinten: Das Glücksrad bestimmt Spiel 4“, only while several Parties trail).
 - **The Stands** get no Veto bar, so no „Von der Tribüne kein Veto“ lock: the block and the Veto window tell them who may veto. The picking Party's Veto bar shows „Euer Pick, kein Veto“ / „Dein Pick, kein Veto“, locked, without a hold.
 - **A banned game's cover** shows only to a viewer who may see the pool's pictures; else a ban icon tile with the name.

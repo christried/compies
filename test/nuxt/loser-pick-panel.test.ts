@@ -1,11 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoserPickPanel from '~/components/rounds/LoserPickPanel.vue'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import type { PoolGameFace } from '~~/shared/game'
 import type { PickView, ResultView, StandingView, VetoView } from '~~/shared/stage'
-import { memberView } from './event-page'
+import { MARK_CARD_CLASS } from '~/utils/rounds/catchup-motion'
+import { memberView, restoreScreen, stubScreen } from './event-page'
+import { motion } from './motion'
 import { ffaParties, teamWording, withParties } from './ffa-parties'
 
 // The pick panel of Loser's Pick (#1064, spec #1060 stories 25 to 33 and 37, 24-aufholjagd § LoserPickPanel, frames B1 to B10): what a Player of the
@@ -297,5 +299,135 @@ describe('LoserPickPanel in free-for-all', () => {
     expect(title(page)).toBe('Du hast gewählt')
     expect(text(page)).toContain('Bei deinem eigenen Pick hast du keins.')
     expect(teamWording(text(page))).toEqual([])
+  })
+})
+
+describe('LoserPickPanel: players on the cards (24-aufholjagd § LoserPickPanel, frames B1, B5)', () => {
+  it('shows each card’s players under its name, as a game card counts them', async () => {
+    const counted = [{ ...game('g1', 'Halo'), playersMin: 3, playersMax: 6 }, { ...game('g2', 'Kart'), playersMin: null, playersMax: null }, ...POOL.slice(2)]
+    const page = await mountSuspended(LoserPickPanel, {
+      props: { picks: turn(3), vetoes: vetoes([1, 1, 1]), slices: LEFT, pool: counted, results: RESULTS, standings: STANDINGS, members, teams, isHost: false, pick },
+    })
+    mounted.push(page)
+
+    expect(cards(page).map(card => card.find('[data-players]').exists() ? card.get('[data-players]').text() : null)).toEqual(['3–6', null, 'bis 8', 'bis 8', 'bis 8'])
+  })
+
+  it('shows the picked game’s players beside the Party that picked it', async () => {
+    const page = await show(turn(1, CLOSED), { vetoes: chosen(1) })
+
+    expect(page.get('[data-players]').text()).toBe('bis 8')
+    expect(text(page)).toContain('gewählt von Wilde Gurken')
+  })
+})
+
+describe('LoserPickPanel on a phone: the action bar (24-aufholjagd § LoserPickPanel „Desktop / phone“)', () => {
+  const bar = () => document.body.querySelector<HTMLElement>('[data-catchup-bar]')
+  afterEach(() => restoreScreen())
+
+  it('moves the hold out of the block into the bar, with no „Kein Ban“', async () => {
+    stubScreen(false)
+    const page = await show(turn(3))
+
+    const shown = bar()!
+    expect(page.element.contains(shown)).toBe(false)
+    expect(shown.getAttribute('aria-label')).toBe('Loser’s Pick: Ihr sucht Spiel 4 aus')
+    expect(shown.classList).toContain('animate-bar-in')
+    expect([...shown.querySelectorAll('button')].map(button => button.textContent!.trim())).toEqual(['Erst ein Spiel antippen'])
+  })
+
+  it('leaves once the Party picked, and is never there for others', async () => {
+    stubScreen(false)
+    const page = await show(turn(3))
+
+    await page.setProps({ picks: turn(3, CLOSED), vetoes: chosen(3) })
+    expect(bar()).toBeNull()
+
+    await page.setProps({ picks: turn(1), vetoes: vetoes([1, 1, 1]) })
+    expect(bar()).toBeNull()
+  })
+})
+
+describe('LoserPickPanel in motion (24-aufholjagd § 04-motion addition)', () => {
+  let animate: ReturnType<typeof vi.fn>
+  const original = Element.prototype.animate
+  const CARD = { left: 40, top: 300, width: 160, height: 120 }
+  const COVER = { left: 20, top: 100, width: 112, height: 72 }
+  beforeEach(() => {
+    animate = vi.fn()
+    Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
+    motion('full')
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const box = this.matches('[data-picked-cover]') ? COVER : this.matches('[role="radio"]') ? CARD : { left: 0, top: 0, width: 0, height: 0 }
+      return { ...box, right: box.left + box.width, bottom: box.top + box.height, x: box.left, y: box.top, toJSON: () => box } as DOMRect
+    })
+  })
+  afterEach(() => {
+    Element.prototype.animate = original
+    vi.restoreAllMocks()
+  })
+  const callsOn = (selector: string) => animate.mock.calls.filter((_call, index) => (animate.mock.contexts[index] as Element).matches(selector))
+
+  it('marks a card with the lift and the border swap', async () => {
+    const page = await show(turn(3))
+
+    for (const card of cards(page).filter(card => card.attributes('aria-disabled') === undefined)) {
+      expect(card.classes()).toEqual(expect.arrayContaining(MARK_CARD_CLASS.split(' ')))
+    }
+  })
+
+  it('lands the pick: the marked card flips into the result’s cover', async () => {
+    const page = await show(turn(3))
+    await cards(page)[3]!.trigger('click')
+    animate.mockClear()
+
+    await page.setProps({ picks: turn(3, CLOSED), vetoes: chosen(3) })
+
+    const flips = callsOn('[data-picked-cover]')
+    expect(flips).toHaveLength(1)
+    expect(flips[0]![0]).toEqual([
+      { transform: `translate(20px, 200px) scale(${160 / 112}, ${120 / 72})`, transformOrigin: '0 0' },
+      { transform: 'none', transformOrigin: '0 0' },
+    ])
+  })
+
+  it('flips nothing when the Party picked another game than the one marked here (a teammate was faster)', async () => {
+    const page = await show(turn(3))
+    await cards(page)[0]!.trigger('click')
+    animate.mockClear()
+
+    await page.setProps({ picks: turn(3, CLOSED), vetoes: chosen(3) })
+
+    expect(callsOn('[data-picked-cover]')).toHaveLength(0)
+  })
+
+  it('flips nothing under reduced motion: the cover is there at once', async () => {
+    motion('reduced')
+    const page = await show(turn(3))
+    await cards(page)[3]!.trigger('click')
+    animate.mockClear()
+
+    await page.setProps({ picks: turn(3, CLOSED), vetoes: chosen(3) })
+
+    expect(callsOn('[data-picked-cover]')).toHaveLength(0)
+  })
+
+  it('stamps „Veto“ on the vetoed card when the Party picks again, and swaps the title', async () => {
+    const page = await show(turn(3, CLOSED), { vetoes: chosen(3) })
+    animate.mockClear()
+
+    await page.setProps({ picks: turn(3, { vetoed: 1 }), vetoes: vetoes([1, 0, 1]), slices: LEFT.filter(slice => slice.id !== 'g4') })
+
+    const stamps = callsOn('[data-stamp]')
+    expect(stamps).toHaveLength(1)
+    expect(stamps[0]![0]).toEqual([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }])
+    expect((animate.mock.contexts[animate.mock.calls.indexOf(stamps[0]!)] as Element).textContent).toBe('Veto')
+    expect(callsOn('h2')).toHaveLength(1)
+  })
+
+  it('stamps nothing for a Veto the page finds already made, nor for a played game', async () => {
+    await show(turn(3, { vetoed: 1 }), { slices: LEFT.filter(slice => slice.id !== 'g4') })
+
+    expect(callsOn('[data-stamp]')).toHaveLength(0)
   })
 })

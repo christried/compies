@@ -3,9 +3,12 @@ import { Ban, Check, X } from '@lucide/vue'
 import { isOwn } from '~/utils/board/party-face'
 import { joinNames } from '~/utils/common/list'
 import { gameCover } from '~/utils/library/game-cover'
+import { banActing } from '~/utils/rounds/catchup-acting'
+import { catchupFade, catchupStamp, MARK_CHIP_CLASS } from '~/utils/rounds/catchup-motion'
 import { sliceFill } from '~/utils/rounds/wheel-look'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { BanView } from '~~/shared/stage'
+import type { ComponentPublicInstance } from 'vue'
 
 // The ban of Loser's Advantage on the stage (#1063, spec #1060 stories 7 to 11 and 37, 24-aufholjagd § LoserBanPanel, frames A1 to A8), in the
 // AufholjagdBlock shell. The Event read's ban turn (`bans`, #666) decides everything: a Player whose Party trails and may ban now (`own.rejection`
@@ -14,6 +17,9 @@ import type { BanView } from '~~/shared/stage'
 // time, each once (decision 3): a game one of them banned shows struck among the chips. Once every Party decided, the block shows what was banned or
 // passed until the spin. A Party is named by its face (useParties), never the Player who pressed (story 37); a lost race is the server's refusal,
 // which `ban` toasts. A banned game's cover shows only from the pool a viewer may read (decision 14), else the name alone.
+// On a phone the hold and „Kein Ban“ stand in the action bar above the tab bar, „Kein Ban“ first (CatchupActionBar). A ban or a pass this page sees
+// happen lands (24-aufholjagd § 04-motion addition): the Party's result fades in where the chips or its thinking stood, and its stamp lands; a state the
+// page finds on a load plays nothing.
 const props = defineProps<{
   bans: BanView
   /** The games on the wheel in slice order (`wheel.slices`): the chips and their dots' colours. */
@@ -36,7 +42,7 @@ const parties = computed(() => props.bans.parties)
 const openParties = computed(() => parties.value.filter(party => party.state === 'open'))
 const ownTeam = computed(() => props.bans.own?.team ?? null)
 /** The viewer's Party trails and may ban or pass now. */
-const acting = computed(() => props.bans.own !== null && props.bans.own.rejection === null && openParties.value.some(party => party.team === ownTeam.value))
+const acting = computed(() => banActing(props.bans))
 const emphasis = computed(() => (acting.value ? 'act' : openParties.value.length > 0 ? 'wait' : 'result'))
 
 const hostName = computed(() => props.members.find(member => member.isHost)?.name ?? '')
@@ -105,6 +111,21 @@ function onChipKey(event: KeyboardEvent, index: number) {
   mark((index + step + props.slices.length) % props.slices.length)
 }
 
+// A Party that decided while this page watched: its result fades in and its stamp lands. Only a change from „open“ counts, so a load plays nothing.
+const block = useTemplateRef<ComponentPublicInstance>('block')
+watch(() => parties.value.map(party => [party.team, party.state] as const), (now, before) => {
+  const root = block.value?.$el as Element | undefined
+  if (!root) return
+  for (const [team, state] of now) {
+    if (state === 'open' || before.find(([was]) => was === team)?.[1] !== 'open') continue
+    const result = root.querySelector(`[data-party="${team}"]`)
+    if (!result) continue
+    catchupFade(result)
+    const stamp = result.querySelector('[data-stamp]')
+    if (stamp) catchupStamp(stamp)
+  }
+}, { flush: 'post' })
+
 const holdAction = () => (chosen.value ? props.ban(chosen.value.id) : Promise.resolve(false))
 const passing = ref(false)
 async function passTurn() {
@@ -121,6 +142,7 @@ async function passTurn() {
 
 <template>
   <AufholjagdBlock
+    ref="block"
     :kicker="t('catchup.kicker.ban')"
     :icon="emphasis === 'result' && bannedGames.length === 0 ? Check : Ban"
     :title="title"
@@ -143,8 +165,8 @@ async function passTurn() {
         role="radio"
         :aria-checked="marked === slice.id ? 'true' : 'false'"
         :tabindex="index === focusIndex ? 0 : -1"
-        class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[12px] border-line py-1.5 pr-2.5 pl-3 text-left transition-colors dur-fast ease-snap focus-visible:focus-ring motion-reduce:transition-none reduced:transition-none"
-        :class="marked === slice.id ? 'border-[3px] bg-hot text-on-hot shadow-btn' : 'border-2 bg-surface text-ink'"
+        class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[12px] border-line py-1.5 pr-2.5 pl-3 text-left focus-visible:focus-ring"
+        :class="[MARK_CHIP_CLASS, marked === slice.id ? 'border-[3px] bg-hot text-on-hot shadow-btn' : 'border-2 bg-surface text-ink']"
         @click="mark(index)"
         @keydown="onChipKey($event, index)"
       >
@@ -274,6 +296,7 @@ async function passTurn() {
         </span>
         <span
           v-if="party.state !== 'open'"
+          data-stamp
           aria-hidden="true"
           class="grid size-6 flex-none place-items-center rounded-pill border-2 border-line"
           :class="party.game ? 'bg-hot text-on-hot' : 'bg-success text-on-success'"
@@ -293,32 +316,43 @@ async function passTurn() {
       {{ t('catchup.ban.stands') }}
     </p>
 
+    <!-- On a phone (`narrow`) the bar holds them, „Kein Ban“ first and the hold taking the rest of the row; in the block the hold comes first. -->
     <template
       v-if="acting"
-      #actions
+      #actions="{ narrow }"
     >
-      <div class="flex min-w-60 flex-1 flex-col">
-        <HoldToConfirmButton
-          :label="chosen ? t('catchup.ban.hold', { game: chosen.name }) : t('catchup.ban.holdEmpty')"
-          variant="hot"
-          :icon="Ban"
-          :disabled="chosen === null"
-          block
-          :action="holdAction"
-        />
-      </div>
-      <AppButton
-        variant="secondary"
-        size="lg"
-        :disabled="passing"
-        @click="passTurn"
+      <template
+        v-for="part in (narrow ? ['pass', 'hold'] : ['hold', 'pass'])"
+        :key="part"
       >
-        <AppIcon
-          :icon="X"
-          :size="18"
-        />
-        {{ t('catchup.ban.pass') }}
-      </AppButton>
+        <div
+          v-if="part === 'hold'"
+          class="flex flex-1 flex-col"
+          :class="narrow ? 'min-w-0' : 'min-w-60'"
+        >
+          <HoldToConfirmButton
+            :label="chosen ? t('catchup.ban.hold', { game: chosen.name }) : t('catchup.ban.holdEmpty')"
+            variant="hot"
+            :icon="Ban"
+            :disabled="chosen === null"
+            block
+            :action="holdAction"
+          />
+        </div>
+        <AppButton
+          v-else
+          variant="secondary"
+          size="lg"
+          :disabled="passing"
+          @click="passTurn"
+        >
+          <AppIcon
+            :icon="X"
+            :size="18"
+          />
+          {{ t('catchup.ban.pass') }}
+        </AppButton>
+      </template>
     </template>
   </AufholjagdBlock>
 </template>
