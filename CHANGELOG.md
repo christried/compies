@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.31.0] - 2026-11-30 – Pick & Ban
+
+### Neu
+
+- Pick & Ban: Beim Auswahlmodus „Pick & Ban“ bannen und picken alle Parteien die Spiele des Abends gleichzeitig, in Zügen, die du als Host startest. Jede Partei wählt in jedem Zug geheim ein offenes Spiel, unter „Zeit pro Zug“ legst du beim Erstellen und in den Einstellungen fest, wie lange ein Zug höchstens dauert, und ist der Spielepool kleiner als die Anzahl Spiele, sagt es dir der Schritt „Spielepool“ ([#1071](https://github.com/christried/compies/issues/1071))
+
 ## [0.30.0] - 2026-11-30 – Aufholjagd
 
 ### Neu

@@ -65,8 +65,8 @@ const blocker = ref<string | null>(null)
 const failure = ref<string | null>(null)
 const saving = ref(false)
 
-/** The info topic of each Selection mode the step offers (Pick & Ban is „Bald verfügbar“ and never chosen); Loser's Pick has its own since #1064. */
-const MODE_TOPIC: Record<SelectionMode, InfoTopic> = { lucky_wheel: 'wheel', admin_pick: 'admin', losers_pick: 'loserPick', pick_ban: 'admin' }
+/** The info topic of each Selection mode; Loser's Pick has its own since #1064, Pick & Ban since #1071. */
+const MODE_TOPIC: Record<SelectionMode, InfoTopic> = { lucky_wheel: 'wheel', admin_pick: 'admin', losers_pick: 'loserPick', pick_ban: 'pickBan' }
 
 const stepList = computed(() => props.steps.map(key => ({ key, label: t(`stepper.steps.${key}.label`) })))
 const stepKey = computed(() => props.steps[current.value]!)

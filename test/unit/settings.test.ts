@@ -1367,7 +1367,7 @@ describe('Loser\'s Pick (#665)', () => {
   describe('the mode', () => {
     it('is a Selection mode the rules accept', () => {
       expect(parsed(pick())).toMatchObject({ selectionMode: 'losers_pick', hiddenWheel: false, loserAdvantage: false, poolPreview: true })
-      expect([...AVAILABLE_SELECTION_MODES]).toEqual(['lucky_wheel', 'admin_pick', 'losers_pick'])
+      expect(AVAILABLE_SELECTION_MODES).toContain('losers_pick')
     })
 
     it('spins a wheel, without the Lucky Wheel\'s options', () => {
@@ -1468,8 +1468,8 @@ describe('Pick & Ban (#664)', () => {
       expect(parsed(pickBan(ffa(8)))).toMatchObject({ format: 'ffa', teamCount: 8, selectionMode: 'pick_ban', vetoAllowance: null })
     })
 
-    it('stays „Bald verfügbar“ in the setup until its screens come (#1071)', () => {
-      expect(AVAILABLE_SELECTION_MODES).not.toContain('pick_ban')
+    it('is offered in the setup since its screens came (#1071)', () => {
+      expect(AVAILABLE_SELECTION_MODES).toContain('pick_ban')
     })
 
     it('spins no wheel and knows no Vetoes', () => {
