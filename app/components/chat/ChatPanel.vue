@@ -33,9 +33,13 @@ const props = withDefaults(defineProps<{
   active?: boolean
   /** The page is finished: no composer, a note instead (#667). */
   finished?: boolean
-}>(), { active: true, finished: false })
+  /** A free-for-all Event (#1056): a writer on a Seat is named by the Seat („Slot Rot“), not by a team. */
+  ffa?: boolean
+}>(), { active: true, finished: false, ffa: false })
 
 const { t } = useI18n()
+/** The name of a writer's place in a team: the team's, or in free-for-all the Seat's. */
+const placeName = (team: number) => (props.ffa ? t('board.seat', { color: t(`team.colors.${team}`) }) : teamNameAt(props.teams, team, t))
 
 /** Oldest first. */
 const messages = ref<Message[]>([])
@@ -335,7 +339,7 @@ const groups = computed(() => groupMessages([
     shownName: shown?.name,
     shown,
     /** In a team: the team's number and name; on the Stands: no number. Nothing for a writer the Event no longer lists. */
-    place: member ? { team: member.zone === 'team' ? member.team : null, text: member.zone === 'team' && member.team !== null ? teamNameAt(props.teams, member.team, t) : t('board.stands') } : undefined,
+    place: member ? { team: member.zone === 'team' ? member.team : null, text: member.zone === 'team' && member.team !== null ? placeName(member.team) : t('board.stands') } : undefined,
     messages: group.messages,
     at: first.at,
     time: formatActivityTime(new Date(first.at), now),

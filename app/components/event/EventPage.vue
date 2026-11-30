@@ -309,6 +309,7 @@ watch(() => tour.shown.value, (isShown) => {
             :room="room"
             :members="data.members"
             :teams="data.teams"
+            :ffa="data.settings?.format === 'ffa'"
             :viewer-id="data.viewerId"
             :active="panelTab === 'chat'"
             :finished="pageState?.kind === 'finished'"
@@ -425,6 +426,7 @@ watch(() => tour.shown.value, (isShown) => {
           :room="room"
           :members="data.members"
           :teams="data.teams"
+          :ffa="data.settings?.format === 'ffa'"
           :viewer-id="data.viewerId"
           :finished="pageState?.kind === 'finished'"
         />
@@ -542,6 +544,7 @@ watch(() => tour.shown.value, (isShown) => {
         v-if="data"
         :open="tour.shown.value"
         :steps="tour.run.value"
+        :ffa="data.settings?.format === 'ffa'"
         @over="tour.over"
         @show="tourShows"
       />

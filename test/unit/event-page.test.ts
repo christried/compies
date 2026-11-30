@@ -285,6 +285,12 @@ describe('teamsStay', () => {
   it('uses the next-Session keys without a next Session at all', () => {
     expect(teamsStay(null, true, fakeT)).toBe('event.notice.teamsStayNext(n=null)')
   })
+
+  it('says the Slots stay in free-for-all (#1056)', () => {
+    expect(teamsStay(next, true, fakeT, true)).toBe('event.notice.teamsStayFfa(n=2)')
+    expect(teamsStay(next, false, fakeT, true)).toBe('event.notice.teamsStayMemberFfa(n=2)')
+    expect(teamsStay(null, false, fakeT, true)).toBe('event.notice.teamsStayMemberNextFfa(n=null)')
+  })
 })
 
 describe('headerPill', () => {
