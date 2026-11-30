@@ -139,6 +139,22 @@ describe('Loser\'s Advantage (#666)', () => {
     })
   })
 
+  // The Host's picker of the next game offers no banned game (#1063, decision 26): the Host's read names every game banned in the Event, a Member's has no
+  // `setGame` at all.
+  it('tells the Host which games are banned for good, in every later Round', async () => {
+    const ev = await running()
+    await play(ev, 'Alpha')
+    expect((await read(ev)).setGame?.banned).toEqual([])
+
+    expect((await ban(ev, ev.players.c1, 'Charlie')).status).toBe(200)
+    expect((await read(ev)).setGame?.banned).toEqual([ev.games.Charlie.id])
+
+    await play(ev, 'Bravo')
+    expect((await pass(ev, ev.players.c1)).status).toBe(200)
+    expect((await read(ev)).setGame?.banned).toEqual([ev.games.Charlie.id])
+    expect((await read(ev, ev.players.a1)).setGame).toBeNull()
+  })
+
   describe('a ban', () => {
     it('takes the game out of the Game pool for good: off the wheel for everyone, and the Party is named, not the Player', async () => {
       const ev = await running()

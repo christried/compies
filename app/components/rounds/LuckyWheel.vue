@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Play } from '@lucide/vue'
+import { Clock, FerrisWheel, Play } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { GAME_GRID } from '~/utils/library/game-grid'
 import { reducedMotion } from '~/utils/common/motion'
@@ -46,7 +46,9 @@ const props = withDefaults(defineProps<{
   serverNow: () => number
   /** The Tags and Notes of the games, for the Host's game dialog on the drawn game's tile (#443); null for every other Member. */
   hostGames?: Record<string, HostGameFacts> | null
-}>(), { hostGames: null })
+  /** A line under the disc (#1063, 24-aufholjagd § StageWheel): under Loser's Advantage whether the wheel waits for a ban or is ready to spin; null for none. */
+  statusLine?: { text: string, waiting: boolean } | null
+}>(), { hostGames: null, statusLine: null })
 
 const { t, tm, rt } = useI18n()
 
@@ -366,6 +368,17 @@ const headingId = useId()
       </template>
       <!-- eslint-enable vue/multiline-html-element-content-newline -->
     </WheelDisc>
+
+    <span
+      v-if="statusLine"
+      data-wheel-status
+      class="inline-flex min-h-[30px] items-center gap-1.5 rounded-pill border-2 border-line bg-paper-2 px-3 py-[3px] text-center text-[13px] font-extrabold text-ink"
+    >
+      <AppIcon
+        :icon="statusLine.waiting ? Clock : FerrisWheel"
+        :size="14"
+      />{{ statusLine.text }}
+    </span>
 
     <!-- The card hugs its tile (#585). The tile is the pool's grid's track as it was at the card's old width C (up to 420 px): two
          columns from C = 324 px, so the tile is (C − 40) / 2, and the card is that plus its padding and border, (C + 16) / 2. Below 324 px

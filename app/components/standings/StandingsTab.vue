@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { banPills } from '~/utils/standings/catchup-pills'
 import type { HistoryCorrections } from '~/utils/standings/history-corrections'
 import type { StandingsNews } from '~/utils/standings/standings-news'
 import type { EventView } from '~~/shared/event'
@@ -9,7 +10,7 @@ import type { EventView } from '~~/shared/event'
 // on to the history, which gives its rows the pencil. `news` (#276, the page's useStandingsNews) goes to the Standings: this tab never
 // celebrates, the stamp and the confetti belong to the stage block.
 defineProps<{
-  view: Pick<EventView, 'standings' | 'end' | 'results' | 'rounds' | 'teams'> & { event: Pick<EventView['event'], 'isHost'> }
+  view: Pick<EventView, 'standings' | 'end' | 'results' | 'rounds' | 'teams'> & Partial<Pick<EventView, 'bans'>> & { event: Pick<EventView['event'], 'isHost'> }
   corrections?: HistoryCorrections | null
   news?: StandingsNews | null
   /** The finished page waits for the Award ceremony: the pending card stands in the place of the Standings and the history (#445). */
@@ -32,6 +33,7 @@ defineProps<{
         :end="view.end"
         :teams="view.teams"
         :news="news"
+        :catchup="banPills(view.bans)"
         :labelled-by="labelledBy"
       />
       <GameHistory

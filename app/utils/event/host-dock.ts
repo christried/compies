@@ -15,7 +15,7 @@ import { pageFacts, type PageFacts } from './event-page'
 // primary of Host pick; in the Lucky Wheel „Rad drehen“ is (#229), disabled with its reason, and „Nächstes Spiel setzen“ waits in „Mehr“.
 // The end is decided once, as `closing` (#285): the kinds that play take its primary over their own, and dockLayout lays it out on top of their layout.
 
-export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & { event: Pick<EventView['event'], 'phase'> }
+export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & Partial<Pick<EventView, 'bans'>> & { event: Pick<EventView['event'], 'phase'> }
 
 export interface HostDockState {
   /** The page's `kind`: `setup`, `poll`, `teams`, `running`, `between`, `done` or `finished`. */
@@ -34,6 +34,11 @@ export interface HostDockState {
   setRejection: SetRejection | null
   /** Why the wheel cannot be spun now, or null when it can (or when the Event has no wheel). */
   spinRejection: SpinRejection | null
+  /**
+   * The Trailing Parties that may still ban before the spin (#1063, Loser's Advantage, decision 8): the spin waits with their names as its reason and
+   * „Ohne Ban drehen“ sits beside it. Empty when nobody bans, and while the spin rule refuses anyway; the server never refuses the spin for an open ban.
+   */
+  banWaiting: number[]
   /** Why the last game cannot be added now (#278), or null when it can (or when no Tie stands: then nothing offers it). */
   lastGameRejection: LastGameRejection | null
   /**
@@ -70,19 +75,21 @@ export function hostDockState(input: DockInput): HostDockState {
 
 /** The state of the page's kind as if nothing closed the Event: the Sessions and the Host's start rule decide it. */
 function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'earlyFinish' | 'uncover'> {
-  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
+  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, banWaiting: [], lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
   switch (page.kind) {
     case 'setup': return { ...base, primary: 'setup' }
     case 'poll': return { ...base, primary: 'setDate' }
     case 'finished': return { ...base, primary: 'ceremony' }
     case 'running': {
       const wheel = eventHasWheel(input.settings)
+      const spinRejection = wheel ? input.setGame?.spinRejection ?? null : null
       return {
         ...base,
         primary: wheel ? 'spin' : 'setGame',
         number: page.running.number,
         setRejection: input.setGame?.rejection ?? null,
-        spinRejection: wheel ? input.setGame?.spinRejection ?? null : null,
+        spinRejection,
+        banWaiting: wheel && spinRejection === null ? (input.bans?.parties ?? []).filter(party => party.state === 'open').map(party => party.team) : [],
       }
     }
     case 'done': return { ...base, primary: null }
@@ -96,7 +103,7 @@ function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'early
 }
 
 /** The actions the dock can hold, by key. */
-export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
+export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'spinNoBan' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
 
 /**
  * Which actions the dock holds per state, in named parts (review 1.4 A4, #228): the `primary` action(s), the `secondary` ones
@@ -150,7 +157,10 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
     switch (primary) {
       case 'start': return { primary: ['start'], secondary: [...dates, 'invite'], more: [...slots, ...bonus, 'settings'] }
       case 'setGame': return { primary: ['setGame'], secondary: ['end', 'invite'], more: [...dates, ...slots, ...game, 'settings'] }
-      case 'spin': return { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
+      // While a Party may still ban (#1063, 24-aufholjagd § HostDock C1): „Ohne Ban drehen“ beside the spin that waits, Einladen in Mehr after the set.
+      case 'spin': return state.banWaiting.length > 0
+        ? { primary: ['spin'], secondary: ['spinNoBan', 'end'], more: ['setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
+        : { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
       case 'setDate': return { primary: dates, secondary: ['invite'], more: [...slots, ...bonus, 'settings'] }
       default: return { primary: [], secondary: ['invite'], more: [...bonus, 'settings'] }
     }

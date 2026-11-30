@@ -601,7 +601,7 @@ describe('„Nächstes Spiel setzen“', () => {
   }
 
   it('is disabled with its reason while the rule refuses, and answers a click with that reason and no sheet', async () => {
-    const { slug } = serveHostPick({ rejection: 'teams_uneven', spinRejection: 'no_wheel', respin: false, left: [], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: 'teams_uneven', spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null })
     const stage = await mount(slug)
 
     const action = stage.findAll('[role="toolbar"][aria-label="Host-Steuerung"] button')[0]!
@@ -621,7 +621,7 @@ describe('„Nächstes Spiel setzen“', () => {
     // The toast's sentence, the one wording of this reason (#421).
     ['no_running_session', 'Es läuft gerade keine Session.'],
   ] as const)('says %s in words', async (rejection, text) => {
-    const { slug } = serveHostPick({ rejection, spinRejection: 'no_wheel', respin: false, left: [], poolWarning: null })
+    const { slug } = serveHostPick({ rejection, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null })
     const stage = await mount(slug)
 
     const action = stage.findAll('[role="toolbar"][aria-label="Host-Steuerung"] button')[0]!
@@ -631,7 +631,7 @@ describe('„Nächstes Spiel setzen“', () => {
   it('opens a sheet that lists the games left in the Game pool first, then the library', async () => {
     registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: [{ ...kart, tags: [] }, schach], tagsInUse: [] }) })
     signInAs({ ...kitty, canHost: true })
-    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id, pong.id], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null })
     const stage = await mount(slug)
 
     await clickHostAction(stage, 'Nächstes Spiel setzen')
@@ -653,7 +653,7 @@ describe('„Nächstes Spiel setzen“', () => {
     registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: [{ ...kart, tags: [] }, schach], tagsInUse: [] }) })
     signInAs({ ...kitty, canHost: true })
     stubScreen(true)
-    const served = serveRunning({ host: true, setGame: { rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id, pong.id], poolWarning: null }, eventNotes: { 'g-pong': notesFromLines(['Heute nur Bo1'])! } })
+    const served = serveRunning({ host: true, setGame: { rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null }, eventNotes: { 'g-pong': notesFromLines(['Heute nur Bo1'])! } })
     const stage = await mount(served.slug)
 
     await clickHostAction(stage, 'Nächstes Spiel setzen')
@@ -674,7 +674,7 @@ describe('„Nächstes Spiel setzen“', () => {
   it('sets the chosen game from the bar and closes once the server took it', async () => {
     registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: [{ ...kart, tags: [] }, schach], tagsInUse: [] }) })
     signInAs({ ...kitty, canHost: true })
-    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id, pong.id], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null })
     const stage = await mount(slug)
     await clickHostAction(stage, 'Nächstes Spiel setzen')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
@@ -703,7 +703,7 @@ describe('„Nächstes Spiel setzen“', () => {
       settings: { ...defaultSettings(), selectionMode, vetoAllowance: Math.max(...left) },
       runningSessionId: `session-${slug}-0`,
       pool,
-      setGame: { rejection: null, spinRejection: selectionMode === 'lucky_wheel' ? null : 'no_wheel', respin: false, left: [halo.id, pong.id], poolWarning: null },
+      setGame: { rejection: null, spinRejection: selectionMode === 'lucky_wheel' ? null : 'no_wheel', respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null },
       vetoes: vetoesLeft(left),
     }))
     registerEndpoint(`/api/e/${served.slug}/rounds`, { method: 'POST', handler: async (event) => {
@@ -763,7 +763,7 @@ describe('„Nächstes Spiel setzen“', () => {
   })
 
   it('has no Veto switch under Host pick without Vetoes (#232)', async () => {
-    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], banned: [], poolWarning: null })
     const stage = await mount(slug)
 
     await clickHostAction(stage, 'Nächstes Spiel setzen')
@@ -778,7 +778,7 @@ describe('„Nächstes Spiel setzen“', () => {
       settings: { ...defaultSettings(), selectionMode: 'lucky_wheel', vetoAllowance: 3 },
       runningSessionId: `session-${slug}-0`,
       pool,
-      setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id, pong.id], poolWarning: null },
+      setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null },
       vetoes: vetoesLeft([3, 3]),
     }))
     registerEndpoint(`/api/e/${served.slug}/rounds`, { method: 'POST', handler: async (event) => {
@@ -803,7 +803,7 @@ describe('„Nächstes Spiel setzen“', () => {
   it('can pick a game of the library that is not in the pool', async () => {
     registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: [{ ...kart, tags: [] }, schach], tagsInUse: [] }) })
     signInAs({ ...kitty, canHost: true })
-    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], banned: [], poolWarning: null })
     const stage = await mount(slug)
     await clickHostAction(stage, 'Nächstes Spiel setzen')
     await vi.waitFor(() => expect(dialog()?.querySelector('ul[aria-label="Bibliothek"]')).not.toBeNull())
@@ -816,7 +816,7 @@ describe('„Nächstes Spiel setzen“', () => {
   })
 
   it('offers the pool only to a Host without the library permission', async () => {
-    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [halo.id], banned: [], poolWarning: null })
     const stage = await mount(slug)
 
     await clickHostAction(stage, 'Nächstes Spiel setzen')
@@ -828,7 +828,7 @@ describe('„Nächstes Spiel setzen“', () => {
   it('says so when the pool has nothing left, and still offers the library', async () => {
     registerEndpoint('/api/games', { method: 'GET', handler: () => ({ games: [schach], tagsInUse: [] }) })
     signInAs({ ...kitty, canHost: true })
-    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [], poolWarning: null })
+    const { slug } = serveHostPick({ rejection: null, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null })
     const stage = await mount(slug)
 
     await clickHostAction(stage, 'Nächstes Spiel setzen')
@@ -856,7 +856,7 @@ describe('the Lucky Wheel on the stage (#229)', () => {
     posted = 0
   })
 
-  function serveWheel({ host, setGame, rounds = [] }: { host: boolean, setGame?: SetGameView, rounds?: RoundView[] }) {
+  function serveWheel({ host, setGame, rounds = [], bans = null }: { host: boolean, setGame?: SetGameView, rounds?: RoundView[], bans?: EventView['bans'] }) {
     const served = serve(slug => viewWithSessions(slug, [{ number: null, startsAt: FIRST, startedAt: STARTED }], 0, {
       event: { isHost: host, phase: 'running' },
       settings: wheelSettings,
@@ -864,6 +864,7 @@ describe('the Lucky Wheel on the stage (#229)', () => {
       rounds,
       setGame,
       wheel,
+      bans,
       pool: host ? pool : null,
     }))
     registerEndpoint(`/api/e/${served.slug}/rounds/spin`, { method: 'POST', handler: () => {
@@ -892,7 +893,7 @@ describe('the Lucky Wheel on the stage (#229)', () => {
   })
 
   it('makes Rad drehen the Host\'s primary with Session beenden beside it, and spins on a click', async () => {
-    const { slug } = serveWheel({ host: true, setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id, pong.id], poolWarning: null } })
+    const { slug } = serveWheel({ host: true, setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null } })
     const stage = await mount(slug)
 
     expect(pill(stage).slice(0, 2)).toEqual([expect.stringContaining('Rad drehen'), expect.stringContaining('Session beenden')])
@@ -902,7 +903,7 @@ describe('the Lucky Wheel on the stage (#229)', () => {
   })
 
   it('looks disabled with the reason while the wheel cannot be spun, and spins nothing on a click', async () => {
-    const { slug } = serveWheel({ host: true, setGame: { rejection: null, spinRejection: 'pool_empty', respin: false, left: [], poolWarning: null } })
+    const { slug } = serveWheel({ host: true, setGame: { rejection: null, spinRejection: 'pool_empty', respin: false, left: [], banned: [], poolWarning: null } })
     const stage = await mount(slug)
 
     const action = stage.findAll('[role="toolbar"][aria-label="Host-Steuerung"] button')[0]!
@@ -917,7 +918,7 @@ describe('the Lucky Wheel on the stage (#229)', () => {
   })
 
   it('says no_running_session on the spin in the toast\'s words (#421)', async () => {
-    const { slug } = serveWheel({ host: true, setGame: { rejection: 'no_running_session', spinRejection: 'no_running_session', respin: false, left: [], poolWarning: null } })
+    const { slug } = serveWheel({ host: true, setGame: { rejection: 'no_running_session', spinRejection: 'no_running_session', respin: false, left: [], banned: [], poolWarning: null } })
     const stage = await mount(slug)
 
     const action = stage.findAll('[role="toolbar"][aria-label="Host-Steuerung"] button')[0]!
@@ -925,8 +926,54 @@ describe('the Lucky Wheel on the stage (#229)', () => {
     expect(stage.get(`#${action.attributes('aria-describedby')}`).text()).toBe('Es läuft gerade keine Session.')
   })
 
+  // Loser's Advantage (#1063, decision 8, 24-aufholjagd § HostDock C1, C2): while a Trailing Party may still ban, „Rad drehen“ waits with the reason, and
+  // „Ohne Ban drehen“ beside it asks once and then spins. The server never refuses the spin for an open ban.
+  describe('while a Party may still ban', () => {
+    const SET: SetGameView = { rejection: null, spinRejection: null, respin: false, left: [halo.id, pong.id], banned: [], poolWarning: null }
+    const banTurn = (states: ('open' | 'banned')[]): EventView['bans'] => ({ forRound: 2, closed: null, parties: states.map((state, index) => ({ team: index + 1, state, game: state === 'banned' ? { id: kart.id, name: kart.name } : null })), own: null })
+
+    it('makes Rad drehen wait with the Party’s name, and puts Ohne Ban drehen beside it', async () => {
+      const { slug } = serveWheel({ host: true, setGame: SET, bans: banTurn(['open']) })
+      const stage = await mount(slug)
+
+      expect(pill(stage).slice(0, 3)).toEqual([expect.stringContaining('Rad drehen'), 'Ohne Ban drehen', expect.stringContaining('Session beenden')])
+      const action = stage.findAll('[role="toolbar"][aria-label="Host-Steuerung"] button')[0]!
+      expect(action.attributes('aria-disabled')).toBe('true')
+      expect(stage.get(`#${action.attributes('aria-describedby')}`).text()).toBe('Team Rot bannen noch')
+
+      await clickHostAction(stage, 'Rad drehen')
+      expect(shownToasts().map(toast => toast.text)).toEqual(['Team Rot bannen noch'])
+      expect(posted).toBe(0)
+    })
+
+    it('spins without the ban after the confirm, and not before', async () => {
+      const { slug } = serveWheel({ host: true, setGame: SET, bans: banTurn(['banned', 'open']) })
+      const stage = await mount(slug, document.body)
+
+      await clickHostAction(stage, 'Ohne Ban drehen')
+      const modal = dialog()!
+      expect(modal.textContent).toContain('Ohne Ban drehen?')
+      expect(modal.textContent).toContain('Noch nicht gebannt: Team Orange. Drehst du jetzt, verfällt der Ban für dieses Spiel. Vor dem nächsten Spiel darf wieder bannen, wer dann hinten liegt.')
+      expect(posted).toBe(0)
+
+      await clickButton(modal, 'Trotzdem drehen')
+
+      await vi.waitFor(() => expect(posted).toBe(1))
+    })
+
+    it('spins at once once every Party decided', async () => {
+      const { slug } = serveWheel({ host: true, setGame: SET, bans: banTurn(['banned']) })
+      const stage = await mount(slug)
+
+      expect(pill(stage)).not.toContain('Ohne Ban drehen')
+      await clickHostAction(stage, 'Rad drehen')
+
+      await vi.waitFor(() => expect(posted).toBe(1))
+    })
+  })
+
   it('keeps Nächstes Spiel setzen in Mehr', async () => {
-    const { slug } = serveWheel({ host: true, setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id], poolWarning: null } })
+    const { slug } = serveWheel({ host: true, setGame: { rejection: null, spinRejection: null, respin: false, left: [halo.id], banned: [], poolWarning: null } })
     const stage = await mount(slug)
 
     expect(pill(stage)).not.toContain('Nächstes Spiel setzen')

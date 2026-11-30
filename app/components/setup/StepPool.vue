@@ -61,9 +61,19 @@ const HINT_KEYS = {
   vetoes: { one: 'stepper.pool.hintWheelOne', many: 'stepper.pool.hintWheel', oneLast: 'stepper.pool.hintWheelOneLast', manyLast: 'stepper.pool.hintWheelLast' },
   noVetoes: { one: 'stepper.pool.hintAdminOne', many: 'stepper.pool.hintAdmin', oneLast: 'stepper.pool.hintAdminOneLast', manyLast: 'stepper.pool.hintAdminLast' },
 } as const
+// Loser's Advantage (#1063) adds a ban for every game after the first, so it has at least two games and never a key for one: with Vetoes or without.
+const BAN_KEYS = {
+  vetoes: { many: 'stepper.pool.hintBans', manyLast: 'stepper.pool.hintBansLast' },
+  noVetoes: { many: 'stepper.pool.hintBansOnly', manyLast: 'stepper.pool.hintBansOnlyLast' },
+} as const
 const hintText = computed(() => {
   const numbers = hint.value
   if (!numbers) return ''
+  if (numbers.bans > 0) {
+    const keys = BAN_KEYS[numbers.vetoes > 0 ? 'vetoes' : 'noVetoes']
+    const bans = t('stepper.pool.bans', { n: numbers.bans }, numbers.bans)
+    return t(numbers.extra > 0 ? keys.manyLast : keys.many, { games: numbers.games, vetoes: numbers.vetoes, bans, needed: numbers.needed, have: numbers.have }, numbers.have)
+  }
   // One key per whole sentence; the plural forms follow the count in the Pool („ist 1“ / „sind 12“), and a Game
   // count of 1 has its own key. With the Lucky Wheel the vetoes (Veto allowance × at least 2 teams) and the needed
   // games are always plural.

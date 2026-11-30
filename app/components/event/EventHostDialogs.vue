@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Lock, Play } from '@lucide/vue'
+import { Dices, Lock, Play } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
+import { joinNames } from '~/utils/common/list'
 import { teamsText } from '~/utils/setup/settings-summary'
 import { ARCHIVE_KEY, HOME_EVENTS_KEY } from '~/utils/event/event-data'
 import { dateBlockedKey } from '~/utils/event/event-page'
@@ -189,7 +190,17 @@ async function finishEarly() {
   return taken
 }
 
+// „Ohne Ban drehen“ (#1063, decision 8, 24-aufholjagd § HostDock C2): the confirm names the Parties that have not banned yet and says that their ban lapses
+// for this game, and that the next game brings a new one; then it spins as the dock's „Rad drehen“ does. The server never refuses the spin for an open ban.
+const spinNoBanOpen = ref(false)
+const spinningNoBan = ref(false)
+const banWaiting = computed(() => joinNames((props.view.bans?.parties ?? []).filter(party => party.state === 'open').map(party => parties.nameOf(party.team))))
+function spinNoBan() {
+  return send('POST', 'rounds/spin', { busy: spinningNoBan, screen: formatScreen(props.view.settings), done: () => (spinNoBanOpen.value = false) })
+}
+
 defineExpose({
+  openSpinNoBan: () => (spinNoBanOpen.value = true),
   openDelete: () => (deleteOpen.value = true),
   openFinishEarly: () => (finishEarlyOpen.value = true),
   openConfirm,
@@ -247,6 +258,20 @@ defineExpose({
     </p>
   </ConfirmModal>
 
+  <ConfirmModal
+    :open="spinNoBanOpen"
+    :title="t('dock.noBan.title')"
+    :icon="Dices"
+    :confirm-label="t('dock.noBan.ok')"
+    :loading="spinningNoBan"
+    @confirm="spinNoBan"
+    @cancel="spinNoBanOpen = false"
+  >
+    <p class="m-0">
+      {{ t('dock.noBan.text', { parties: banWaiting }) }}
+    </p>
+  </ConfirmModal>
+
   <DateRescheduleDialog
     v-if="rescheduleSession"
     :open="rescheduleOpen"
@@ -263,6 +288,7 @@ defineExpose({
     :busy="setting"
     :veto-switch="vetoSwitch"
     :veto-by-default="vetoByDefault"
+    :banned="view.setGame.banned"
     @close="pickerOpen = false"
     @pick="setNextGame"
   />
