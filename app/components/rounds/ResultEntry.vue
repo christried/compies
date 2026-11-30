@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, GripVertical } from '@lucide/vue'
+import { isOwn } from '~/utils/board/party-face'
 import { draftFromResult, draftPlaces, draftPoints, moveRow, newResultDraft, setScore, toggleLevel } from '~/utils/rounds/result-draft'
 import type { BoardTeam } from '~~/shared/event'
 import type { RoundGame } from '~~/shared/game'
@@ -53,12 +54,6 @@ watch(() => props.open, (open) => {
 })
 
 const { ffa, faceOf, nameOf } = useParties(() => props.teams)
-
-/** The viewer's own free-for-all Party: its row carries „Du“. */
-function ownParty(team: number): boolean {
-  const face = faceOf(team)
-  return face.kind === 'player' && face.own
-}
 
 const places = computed(() => draftPlaces(draft.value))
 const points = computed(() => draftPoints(draft.value, props.pointsTable))
@@ -250,7 +245,7 @@ async function onSave() {
               data-name
               class="min-w-0 truncate text-[14px]"
             />
-            <YouTag v-if="ownParty(team)" />
+            <YouTag v-if="isOwn(faceOf(team))" />
           </span>
           <span
             data-earns

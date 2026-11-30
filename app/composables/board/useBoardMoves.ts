@@ -1,4 +1,4 @@
-import { apiFailure } from '~/utils/common/api-error'
+import { apiFailure, type ReasonScreen } from '~/utils/common/api-error'
 import type { Place } from '~~/shared/board'
 
 // A move on the Game board as the person who makes it sees it (#160): the avatar is in its new place at once and
@@ -8,12 +8,13 @@ import type { Place } from '~~/shared/board'
 // once and the answers are handled in the order they come. The request goes through useEventMutation (`send`), which
 // refetches before it returns, so the drawn place is dropped only after the server's place has arrived.
 
-/** Who stands where and what the teams are called, for the lost-race toast. */
+/** Who stands where and what the places are called, for the lost-race toast, and the screen a refusal is worded for. */
 export interface BoardPeople {
   nameOf: (userId: string) => string
+  /** A team's place by its name, a free-for-all Seat by its label („Slot Rot“, `placeNameAt`). */
   teamName: (position: number) => string
-  /** Free-for-all (#1056): the race was for a Seat, named by its colour. */
-  seats?: () => boolean
+  /** The screen of the Event's Format (`formatScreen`): free-for-all words its refusals for Seats (#1056). */
+  screen?: () => ReasonScreen | undefined
 }
 
 export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promise<unknown>, people: BoardPeople) {
@@ -33,6 +34,7 @@ export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promis
     pending.value = { ...pending.value, [userId]: to }
     const taken = await send('POST', 'move', {
       body: { userId, to },
+      screen: people.screen?.(),
       refused: () => {
         bounced.add(userId)
         dropPending(userId)
@@ -49,8 +51,8 @@ export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promis
     const { code, data } = apiFailure(failure)
     const winnerId = data?.winnerId
     if (code === 'team_full' && to.zone === 'team' && typeof winnerId === 'string') {
-      if (people.seats?.()) return t('board.reason.lostSeat', { name: people.nameOf(winnerId), color: t(`team.colors.${to.team}`) })
-      return t('board.reason.lostRace', { name: people.nameOf(winnerId), team: people.teamName(to.team) })
+      const key = people.screen?.() === 'ffa' ? 'board.reason.lostSeat' : 'board.reason.lostRace'
+      return t(key, { name: people.nameOf(winnerId), team: people.teamName(to.team) })
     }
     return undefined
   }

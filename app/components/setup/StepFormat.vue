@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ListOrdered, Lock, Swords, User, Users } from '@lucide/vue'
 import type { Component } from 'vue'
+import { colourName } from '~/utils/board/board'
 import { teamVar } from '~/utils/common/team-style'
 import { vetoAllowanceOf, withFormat, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_FORMATS, TEAM_COUNT_MAX, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, TEAM_SIZE_MAX, TEAM_SIZE_MIN, teamSizeFloor, teamsKept, withTeams, type Format } from '~~/shared/settings'
@@ -143,7 +144,7 @@ const standsLine = computed(() => {
                 :team="position"
                 :size="18"
               />
-              {{ t(`team.colors.${position}`) }}
+              {{ colourName(position, t) }}
             </span>
           </li>
         </ul>

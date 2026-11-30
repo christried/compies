@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.29.0] - 2026-11-29 – Free-for-all
+## [0.29.0] - 2026-11-30 – Free-for-all
 
 ### Neu
 

@@ -1,6 +1,7 @@
 import type { InjectionKey } from 'vue'
 import { partyFace, type Parties, type PartyFace } from '~/utils/board/party-face'
 import type { BoardTeam } from '~~/shared/event'
+import { isFfa } from '~~/shared/settings'
 
 // The Event page's Parties, handed down (#1057, spec #1053 § A Party's face): the page knows the Format, the Members and who looks, and every
 // component that names a Party asks `useParties` for its face instead of building a name of its own. The pair is `provide` and `inject`, as
@@ -26,7 +27,7 @@ export function useParties(teams: () => readonly BoardTeam[]) {
     /** What the Party face reads, for a pure model that names Parties itself (the Award ceremony's `ceremonyModel`). */
     parties,
     /** Every Player is their own Party: the texts take their free-for-all form. */
-    ffa: computed(() => parties.value.format === 'ffa'),
+    ffa: computed(() => isFfa(parties.value)),
     faceOf,
     nameOf: (position: number): string => faceOf(position).name,
   }

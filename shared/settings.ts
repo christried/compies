@@ -113,6 +113,14 @@ export function eventHasWheel(settings: Pick<EventSettings, 'selectionMode'> | n
 }
 
 /**
+ * Whether an Event's settings are free-for-all (#663, ADR 0021): every Player is their own Party. The one spelling of the check on settings (an Event
+ * read's, a draft's, an Archive entry's, the state's); without settings an Event is Teams. Below the Event page a component asks `useParties().ffa`.
+ */
+export function isFfa<S extends { format?: Format | null }>(settings: S | null | undefined): settings is S & { format: 'ffa' } {
+  return settings?.format === 'ffa'
+}
+
+/**
  * The Veto allowance a Lucky Wheel starts with: in Teams at least 3, or one per Player of a team; in free-for-all 1, so that eight Players do not
  * reject game after game (#663).
  */

@@ -5,6 +5,7 @@
 // Beside it, in free-for-all, `partyPlayers` holds the User id of the Player on each named Seat (#1057): an id, never a name.
 
 import type { Place } from './board'
+import { isRecord } from './record'
 
 /**
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
@@ -186,8 +187,14 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
  * of the Parties it names (`partyPlayers`, #1057), each id once.
  */
 export function activityPeople<T extends ActivityType>(type: T, params: ActivityParams[T]): string[] {
-  const players = Object.values((params as NamedParties).partyPlayers ?? {}).filter(id => id !== null)
+  const players = partyPlayerIds(params)
   return [...new Set([...(ACTIVITY_NAMES[type]?.people?.(params) ?? []), ...players])]
+}
+
+/** The User ids of the Players a free-for-all entry stores (`partyPlayers`, a free Seat's null left out); none for any other entry. */
+function partyPlayerIds(params: object): string[] {
+  const stored = 'partyPlayers' in params ? params.partyPlayers : undefined
+  return isRecord(stored) ? Object.values(stored).filter((id): id is string => typeof id === 'string') : []
 }
 
 /** The game ids an entry's params name (ACTIVITY_NAMES), for one entry of this type. */

@@ -5,7 +5,7 @@ import type { BoardTeam } from '~~/shared/event'
 import { isStarted, nextSession } from '~~/shared/session-state'
 import { isRecord } from '~~/shared/record'
 import { formatSlotWhen } from '../common/berlin-time'
-import { teamName, teamNameAt } from '../board/board'
+import { colourName, teamName, teamNameAt } from '../board/board'
 import { joinNames } from '../common/list'
 import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
@@ -67,7 +67,7 @@ export function teamNameOf(entry: Extract<ActivityEntry, { type: TeamNamingType 
   const players = entry.params.partyPlayers
   if (players !== undefined) {
     const player = players[String(position)]
-    return typeof player === 'string' ? entryName(entry, player, entry.people[player] ?? '', t) : t(`team.colors.${position}`)
+    return typeof player === 'string' ? entryName(entry, player, entry.people[player] ?? '', t) : colourName(position, t)
   }
   const stored = entry.params.teamNames?.[String(position)]
   if (typeof stored === 'string') return stored

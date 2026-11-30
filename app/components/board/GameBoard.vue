@@ -2,7 +2,7 @@
 import { Armchair, Hand, Hourglass, Lock, UserMinus, Users } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
 import { formatScreen, reasonKey } from '~/utils/common/api-error'
-import { placeFromKey, placeKey, teamName, teamNameAt } from '~/utils/board/board'
+import { colourName, placeFromKey, placeKey, placeNameAt, seatStateLabel, teamName } from '~/utils/board/board'
 import { startedIn, unevenNoticeIn, type EventPageState } from '~/utils/event/event-page'
 import { fade, glide, pop } from '~/utils/common/motion'
 import { shownPerson } from '~/utils/common/shown-person'
@@ -10,7 +10,7 @@ import { teamsText } from '~/utils/setup/settings-summary'
 import { countSeats, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
-import type { EventSettings } from '~~/shared/settings'
+import { isFfa, type EventSettings } from '~~/shared/settings'
 
 // The Game board (#160, GLOSSARY: Game board, 02-components § GameBoard, 11-event-seite § GameBoard): the teams and the
 // Stands (one zone, #437), and where everybody sits. A Player moves themselves, the Host anyone: by dragging (pointer events,
@@ -55,19 +55,20 @@ const started = computed(() => startedIn(props.pageKind))
 const phase = computed<'setup' | 'poll' | 'open' | 'running'>(() => (props.settings === null ? 'setup' : started.value ? 'running' : props.teamChoiceOpen ? 'open' : 'poll'))
 
 /** Free-for-all (#1056): Parties of one Player, each on its Seat. */
-const ffa = computed(() => props.settings?.format === 'ffa')
+const ffa = computed(() => isFfa(props.settings))
 /** The screen the refusals are worded for: free-for-all has its own words for Seats (api-error.ts). */
 const screen = computed(() => formatScreen(props.settings))
-const colourOf = (position: number) => t(`team.colors.${position}`)
-// A team's name as it is shown: its Team name, else its colour's name (teamName); a Seat is named by its colour („Slot Rot“).
-const nameOfTeam = (position: number) => (ffa.value ? t('board.seat', { color: colourOf(position) }) : teamNameAt(props.teams, position, t))
+const colourOf = (position: number) => colourName(position, t)
+const { nameOf: partyName } = useParties(() => props.teams)
+// A place's name as it is shown (`placeNameAt`): a team's Party name, a Seat's label („Slot Rot“).
+const nameOfTeam = (position: number) => placeNameAt(position, ffa.value, partyName, t)
 // The names the board shows are the shown ones: a Deleted User reads „Gelöschtes Konto“ (#915, shownPerson).
 const nameOf = (userId: string) => {
   const member = props.members.find(item => item.id === userId)
   return member ? shownPerson(member, t).name : ''
 }
 // Where everybody is drawn (useBoardPlaces): the server's place, under the moves other people made and the moves this viewer is making.
-const places = useBoardPlaces({ slug, members: () => props.members, room: props.room, refresh: () => refreshEvent(props.slug), people: { nameOf, teamName: nameOfTeam, seats: () => ffa.value } })
+const places = useBoardPlaces({ slug, members: () => props.members, room: props.room, refresh: () => refreshEvent(props.slug), people: { nameOf, teamName: nameOfTeam, screen: () => screen.value } })
 
 const people = computed(() => props.members.map(member => ({ ...member, ...shownPerson(member, t), place: places.placeOf(member.id) })))
 const seats = computed(() => countSeats(people.value.map(person => person.place)))
@@ -237,10 +238,7 @@ function targetFor(place: Place, label: string, extra: Partial<MoveTarget>): Mov
 /** Who sits on a Seat (free-for-all); null while it is free. */
 const playerOn = (position: number) => inPlace({ zone: 'team', team: position })[0] ?? null
 /** A Seat as assistive technology hears it: „Slot Rot, frei“ or „Slot Rot: Kitty“. */
-const seatLabel = (position: number) => {
-  const player = playerOn(position)
-  return player ? t('board.seatTaken', { color: colourOf(position), name: player.name }) : t('board.seatFree', { color: colourOf(position) })
-}
+const seatLabel = (position: number) => seatStateLabel(position, playerOn(position)?.name ?? null, t)
 
 /** A Seat in the MoveToMenu (hand-off 23 § A): a free one „Auf Slot Rot“; a taken one „Slot Rot“, disabled with who sits there. */
 function seatTarget(position: number): MoveTarget {
@@ -436,6 +434,7 @@ const meta = computed(() => {
           :lock-label="phase === 'running' ? 'locked' : 'closed'"
           :drop-target="drag.overZone.value === `team-${team.position}`"
           :mine="placeKey(currentPlace(viewerId)) === `team-${team.position}`"
+          :origin="drag.dragging.value !== null && drag.dragging.value.userId === playerOn(team.position)?.id"
         >
           <BoardPerson
             v-for="person in inPlace({ zone: 'team', team: team.position })"

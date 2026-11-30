@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isOwn, type PartyFace } from '~/utils/board/party-face'
 import { teamVar } from '~/utils/common/team-style'
 import type { CeremonyWinner } from '~/utils/ceremony/ceremony'
 import type { PlayerCardSizes } from '~/utils/ceremony/ceremony-sizes'
@@ -18,7 +19,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const face = computed(() => props.winner.face)
+/** The Winner's face (`partyFace`): the Player, or the colour's mark for a Seat that was empty at the Finish. */
+const face = computed((): PartyFace => props.winner.face ?? { kind: 'free', position: props.winner.team, name: props.winner.name })
 /** The picture's hook for the run, by stage. */
 const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.stage === 'chain' ? 'party' : 'stack'))
 </script>
@@ -52,18 +54,10 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
             :data-part="stage === 'chain' ? 'person' : undefined"
             class="flex"
           >
-            <UserAvatar
-              v-if="face?.kind === 'player'"
-              :name="face.name"
-              :image="face.image"
-              :deleted="face.deleted"
-              :team="winner.team"
+            <PartyMark
+              :face="face"
               :size="card.pictureSize"
-            />
-            <TeamMark
-              v-else
-              :team="winner.team"
-              :size="card.pictureSize"
+              :picture="card.pictureSize"
             />
           </div>
         </div>
@@ -78,7 +72,7 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
         >{{ t('ceremony.pts', { n: winner.points }) }}</span>
       </div>
       <YouTag
-        v-if="face?.kind === 'player' && face.own"
+        v-if="isOwn(face)"
         class="absolute left-2.5"
         :style="{ top: `${card.bandHeight + 10}px` }"
       />

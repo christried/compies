@@ -26,7 +26,12 @@ export function placeFromKey(key: string | undefined): Place | null {
  */
 export function teamName(team: BoardTeam | number, t: Translate): string {
   const [own, position] = typeof team === 'number' ? [null, team] : [team.name, team.position]
-  return teamDisplayName(own, position, { defaultName: color => t('team.defaultName', { color }), colorName: at => t(`team.colors.${at}`) })
+  return teamDisplayName(own, position, { defaultName: color => t('team.defaultName', { color }), colorName: at => colourName(at, t) })
+}
+
+/** The Team colour's name at `position` („Rot“, GLOSSARY: Team colour): the one spelling of `team.colors.{n}`. */
+export function colourName(position: number, t: Translate): string {
+  return t(`team.colors.${position}`)
 }
 
 /** The name of the team at `position`: its Team name when `teams` has it with one, else the Team colour's name (#288). */
@@ -40,5 +45,24 @@ export function teamNameAt(teams: readonly BoardTeam[], position: number, t: Tra
  */
 export function seatNameAt(members: readonly Pick<MemberView, 'name' | 'deleted' | 'zone' | 'team'>[], position: number, t: Translate): string {
   const player = members.find(member => member.zone === 'team' && member.team === position)
-  return player ? shownPerson(player, t).name : t(`team.colors.${position}`)
+  return player ? shownPerson(player, t).name : colourName(position, t)
+}
+
+/** A Seat's label (#1056, GLOSSARY: Seat, UI „Slot“): „Slot Rot“, wherever a place on the free-for-all board is named. */
+export function seatLabelAt(position: number, t: Translate): string {
+  return t('board.seat', { color: colourName(position, t) })
+}
+
+/** A Seat as assistive technology hears it, with who sits there: „Slot Rot: Kitty“, or „Slot Rot, frei“ while `player` is null. */
+export function seatStateLabel(position: number, player: string | null, t: Translate): string {
+  const color = colourName(position, t)
+  return player === null ? t('board.seatFree', { color }) : t('board.seatTaken', { color, name: player })
+}
+
+/**
+ * The name of a place on the Game board at `position` (the Chat's place label, the board's announcements and its lost race): the Seat's label in
+ * free-for-all („Slot Rot“), the team's Party name in Teams (`partyName`, from `useParties`).
+ */
+export function placeNameAt(position: number, ffa: boolean, partyName: (position: number) => string, t: Translate): string {
+  return ffa ? seatLabelAt(position, t) : partyName(position)
 }

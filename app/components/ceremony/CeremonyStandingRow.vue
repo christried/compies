@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isOwn } from '~/utils/board/party-face'
 import { teamVar } from '~/utils/common/team-style'
 import type { CeremonyModel } from '~/utils/ceremony/ceremony'
 
@@ -37,7 +38,7 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
       :style="{ backgroundColor: teamVar(row.team), backgroundImage: teamVar(row.team, 'pattern') }"
     />
     <span class="min-w-0 truncate text-[14px] font-extrabold">{{ row.name }}</span>
-    <YouTag v-if="player?.own" />
+    <YouTag v-if="isOwn(row.face)" />
     <span class="flex-none font-num text-[14px]">{{ t('ceremony.pts', { n: row.points }) }}</span>
   </li>
   <li
@@ -60,7 +61,7 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
         :style="{ backgroundColor: teamVar(row.team), backgroundImage: teamVar(row.team, 'pattern') }"
       />
       <span class="truncate">{{ row.name }}</span>
-      <YouTag v-if="player?.own" />
+      <YouTag v-if="isOwn(row.face)" />
     </span>
     <span class="font-num text-[18px]">{{ t('ceremony.pts', { n: row.points }) }}</span>
   </li>

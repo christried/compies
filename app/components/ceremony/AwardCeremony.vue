@@ -96,16 +96,9 @@ defineExpose({ root, burst })
       class="flex w-full max-w-[820px] flex-wrap items-start justify-center gap-x-7 gap-y-5"
     >
       <div class="flex max-w-full flex-none flex-col items-center gap-4">
-        <CeremonyPlayerCard
-          v-if="sizes.player"
+        <CeremonyCard
           :winner="first"
-          stage="single"
-          :card="sizes.player"
-        />
-        <CeremonyWinnerCard
-          v-else
-          :winner="first"
-          :stage="sizes.stage"
+          :sizes="sizes"
         />
 
         <ul
@@ -193,16 +186,9 @@ defineExpose({ root, burst })
                 class="flex flex-col items-center"
                 :style="{ gap: `${sizes.stage.peopleGap}px` }"
               >
-                <CeremonyPlayerCard
-                  v-if="sizes.player"
+                <CeremonyCard
                   :winner="winner"
-                  stage="chain"
-                  :card="sizes.player"
-                />
-                <CeremonyWinnerCard
-                  v-else
-                  :winner="winner"
-                  :stage="sizes.stage"
+                  :sizes="sizes"
                 />
                 <ul
                   v-if="winner.people.length > 0"
@@ -254,42 +240,31 @@ defineExpose({ root, burst })
             class="m-0 flex list-none flex-wrap justify-center p-0"
             :style="{ gap: `${sizes.stage.cardGap}px`, width: `${sizes.groupWidth}px` }"
           >
-            <template v-if="sizes.player">
-              <CeremonyPlayerCard
-                v-for="winner in winners"
-                :key="winner.team"
-                :winner="winner"
-                stage="grid"
-                :card="sizes.player"
-              />
-            </template>
-            <template v-else>
-              <CeremonyWinnerCard
-                v-for="winner in winners"
-                :key="winner.team"
-                :winner="winner"
-                :stage="sizes.stage"
+            <CeremonyCard
+              v-for="winner in winners"
+              :key="winner.team"
+              :winner="winner"
+              :sizes="sizes"
+            >
+              <ul
+                :aria-label="stackLabel(winner)"
+                data-part="stack"
+                class="m-0 flex list-none items-center p-0"
               >
-                <ul
-                  :aria-label="stackLabel(winner)"
-                  data-part="stack"
-                  class="m-0 flex list-none items-center p-0"
+                <li
+                  v-for="(person, at) in winner.people"
+                  :key="at"
+                  class="flex"
+                  :style="{ marginLeft: at > 0 ? `${-sizes.stage.avatarOverlap}px` : '0' }"
                 >
-                  <li
-                    v-for="(person, at) in winner.people"
-                    :key="at"
-                    class="flex"
-                    :style="{ marginLeft: at > 0 ? `${-sizes.stage.avatarOverlap}px` : '0' }"
-                  >
-                    <CeremonyPersonCell
-                      :person="person"
-                      :size="sizes.stage.avatarSize"
-                      stack
-                    />
-                  </li>
-                </ul>
-              </CeremonyWinnerCard>
-            </template>
+                  <CeremonyPersonCell
+                    :person="person"
+                    :size="sizes.stage.avatarSize"
+                    stack
+                  />
+                </li>
+              </ul>
+            </CeremonyCard>
           </ol>
         </div>
 

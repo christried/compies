@@ -367,6 +367,21 @@ describe('Free-for-all (#663)', () => {
       expect(onto).toMatchObject({ params: { to: seat(1), partyPlayers: { 1: null } } })
     })
 
+    // A Veto's reveal names who cast it (spec story 25), not who sits on the Seat when the window ends (decisions: no text names a Seat's Player as the one who did something earlier).
+    it('names the Player who cast a Veto in its reveal, when the Seat changed hands inside the window', async () => {
+      const ev = await startRunningEvent(rig, { host, players, seats: [['one', 1], ['two', 2], ['three', 3]], settings: ffaOfThree, sessions: 1, games: GAMES })
+      const draw = await hostSpins(rig, ev)
+      await clockToStop(rig, draw.drawId)
+      await playerVetoes(rig, ev, draw.drawId, ev.players.one!)
+      expect((await move(ev, ev.host.cookie, ev.players.one!.id, STANDS)).status).toBe(200)
+      expect((await move(ev, ev.host.cookie, ev.players.four!.id, seat(1))).status).toBe(200)
+      await clockToEnd(rig, draw.drawId)
+
+      const revealed = (await readFeed(rig, ev.players.two!.cookie, ev.slug)).find(entry => entry.type === 'vetoes_revealed')
+      expect(revealed).toMatchObject({ params: { vetoes: [{ team: 1 }], partyPlayers: { 1: ev.players.one!.id } }, people: { [ev.players.one!.id]: 'Eins' } })
+      expect(revealed!.params.vetoes).toEqual([{ team: 1 }])
+    })
+
     it('stores no Player in a Teams Event\'s entry', async () => {
       const ev = await startRunningEvent(rig, { host, players, seats: [['one', 1], ['two', 1], ['three', 2], ['four', 2]], settings: { teamSize: 2, selectionMode: 'admin_pick' }, sessions: 1, games: GAMES })
       const set = await send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.kart.id })

@@ -259,7 +259,7 @@
       "full": "Team ist voll.",
       "leaveRunning": "Nur der Host kann dich aus dem Team holen.",
       "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg.",
-      "lostSeat": "{name} war schneller. Slot {color} ist weg.",
+      "lostSeat": "{name} war schneller. {team} ist weg.",
       "pollLockedFfa": "Die Slotwahl öffnet, sobald der Termin steht.",
       "runningLockedFfa": "Die Slots sind gesperrt, das Event läuft.",
       "fullFfa": "Auf dem Slot sitzt schon jemand."
@@ -2096,7 +2096,7 @@
     "vetoWindowClosed": "Das Veto-Fenster ist zu.",
     "lockedWhileDrawn": "Das lässt sich nicht ändern, solange ein Spiel gezogen wird.",
     "vetoUsed": "Euer Team hat für dieses Spiel schon ein Veto eingelegt.",
-    "vetoUsedFfa": "Du hast für dieses Spiel schon ein Veto eingelegt.",
+    "vetoUsedFfa": "Dein Veto für dieses Spiel ist schon drin.",
     "noVetosLeft": "Keine Vetos mehr übrig.",
     "bonusVetoLimit": "Diese Partei hat schon 9 Bonus-Vetos.",
     "uploadType": "Nur JPG, PNG oder WebP.",

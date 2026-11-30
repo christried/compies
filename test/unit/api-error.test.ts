@@ -86,7 +86,8 @@ describe('apiErrorKey', () => {
 // Free-for-all (#1057, spec #1053 story 28): a refusal that names a team in Teams has its own words where the page knows the Format.
 describe('the free-for-all words', () => {
   it.each([
-    ['veto_already_cast', 'Du hast für dieses Spiel schon ein Veto eingelegt.'],
+    // The Party's Veto, not the viewer's act: a Seat can change hands after the cast (decisions.md: no text names the Seat's Player as the one who did something earlier).
+    ['veto_already_cast', 'Dein Veto für dieses Spiel ist schon drin.'],
     ['not_a_player', 'Ein Veto kann nur einlegen, wer einen Slot hat.'],
   ] as const)('says %s without a team', (code, words) => {
     expect(text(reasonKey(code, 'ffa'))).toBe(words)
