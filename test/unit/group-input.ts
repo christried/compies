@@ -17,5 +17,6 @@ export const groupInput = (over: Partial<GroupInput> = {}): GroupInput => ({
   finished: false,
   tour: false,
   countdown: false,
+  pickBan: false,
   ...over,
 })
