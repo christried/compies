@@ -10,6 +10,8 @@ const props = defineProps<{
   name: string
   /** Sends the removal with the switch's value; resolves to whether the server took it. */
   remove: (rotateInvite: boolean) => Promise<boolean>
+  /** A free-for-all Event (#1056): the person loses a Seat, and there is no Team word. */
+  ffa?: boolean
 }>()
 
 const emit = defineEmits<{ close: [] }>()
@@ -30,7 +32,7 @@ watch(() => props.open, (open) => {
     @close="emit('close')"
   >
     <p class="m-0 text-[14px] text-pretty text-ink-2">
-      {{ t('board.remove.text') }}
+      {{ t(ffa ? 'board.remove.textFfa' : 'board.remove.text') }}
     </p>
 
     <ToggleSwitch

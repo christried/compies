@@ -17,7 +17,9 @@ const props = withDefaults(defineProps<{
   isHost: boolean
   winners?: number[]
   teams?: BoardTeam[]
-}>(), { winners: () => [], teams: () => [] })
+  /** A free-for-all Event (#1056): Team choice is the Slotwahl. */
+  ffa?: boolean
+}>(), { winners: () => [], teams: () => [], ffa: false })
 
 const { t } = useI18n()
 
@@ -34,8 +36,8 @@ const copy = computed<{ kicker: string | null, title: string }>(() => {
     case 'teams': {
       const date = formatSessionWhen(new Date(state.next.startsAt))
       return {
-        kicker: single ? null : t('event.head.teams.kicker', { n: state.next.number, date }),
-        title: t('event.head.teams.title'),
+        kicker: single ? null : t(props.ffa ? 'event.head.teams.kickerFfa' : 'event.head.teams.kicker', { n: state.next.number, date }),
+        title: t(props.ffa ? 'event.head.teams.titleFfa' : 'event.head.teams.title'),
       }
     }
     case 'running': {

@@ -1,4 +1,5 @@
 import { useEventMutation } from '~/composables/event/useEventMutation'
+import type { ReasonScreen } from '~/utils/common/api-error'
 import type { CountdownCommand } from '~~/shared/countdown'
 import type { EventNotesChange, EventNotesSaved, LastGameAdded, WheelUncovered } from '~~/shared/event'
 import type { FinishRequest } from '~~/shared/finish'
@@ -8,12 +9,12 @@ import type { ResultPlace } from '~~/shared/results'
 // actions, each one `send` to its path. The page holds no request string; a refused change shows the shared error copy, and the
 // Event is refetched taken or not (useEventMutation, ADR 0001). The Host's dialogs and the Activity sheets still send their own.
 
-/** `refresh` refetches the Event, or asks the page to (useEventMutation). `ffa`: the Event is free-for-all, so a refused Veto takes that Format's words (#1057). */
-export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => unknown, ffa: () => boolean = () => false) {
+/** `refresh` refetches the Event, or asks the page to (useEventMutation); `screen` is the Format's words for a refused spin and a refused Veto (formatScreen, #1056, #1057). */
+export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => unknown, screen: () => ReasonScreen | undefined = () => undefined) {
   const { send } = useEventMutation(slug, refresh)
 
   /** A Player casts their Party's Veto on a draw (#231); the hold on the button learns whether the server took it. */
-  const castVeto = (drawId: string) => send('POST', `draws/${drawId}/veto`, { screen: ffa() ? 'ffa' : undefined })
+  const castVeto = (drawId: string) => send('POST', `draws/${drawId}/veto`, { screen: screen() })
 
   /** The Host skips the clip for everyone (#230); the overlay learns whether the server took it. */
   const skipClip = () => send('POST', 'clip/skip')
@@ -32,7 +33,7 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   const saveEventNotes = (gameId: string, change: EventNotesChange) => send<EventNotesSaved>('PUT', `games/${gameId}/notes`, { body: change })
 
   /** Spins the Lucky Wheel for the next game (#229). */
-  const spin = () => send('POST', 'rounds/spin')
+  const spin = () => send('POST', 'rounds/spin', { screen: screen() })
 
   /** Tosses the coin for the Session (#235). */
   const toss = () => send('POST', 'coin')
