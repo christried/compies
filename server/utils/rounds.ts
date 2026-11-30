@@ -1,5 +1,5 @@
-import { and, eq } from 'drizzle-orm'
-import { draws, events, games, rounds, vetoes } from '../db/schema'
+import { and, eq, exists } from 'drizzle-orm'
+import { bans, draws, events, games, rounds, vetoes } from '../db/schema'
 import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
@@ -60,6 +60,7 @@ async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeo
  * now, the Round gets no game until it settles (settleDue), and everyone sees the game from now on. Both the Lucky Wheel and Host pick
  * take „Veto erlauben“ (#816); a Veto allowed in a Selection mode that knows no Vetoes is `no_vetoes`. A Round that waits for a respin takes
  * the game itself (#231). Refused with the reason of setReason, `no_vetoes`, or `unknown_game`; an Archived game answers as an absent one (#725).
+ * A game a Party banned in this Event is gone for the whole Event (#666, GLOSSARY: Ban): `game_banned`, read with the game's own row.
  */
 export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCore, gameId: string, vetoAllowed: boolean): Promise<{ roundId: string }> {
   const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
@@ -67,8 +68,10 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings.
   if (vetoAllowed && !knowsVetoes(state.settings!.selectionMode)) throw apiError('no_vetoes')
-  const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
+  const banned = exists(tx.select({ id: bans.id }).from(bans).where(and(eq(bans.eventId, eventRow.id), eq(bans.gameId, games.id))))
+  const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength, banned: banned.mapWith(Boolean) }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
   if (!game) throw apiError('unknown_game')
+  if (game.banned) throw apiError('game_banned')
   const roundRows = roundRowsOf(state)
   // A retried „Setzen“ would open a second Round of the same game, and a vetoed game stays vetoed, library or pool (review 0.7, F14).
   if (gameTaken(game.id, state.draws, roundRows)) throw apiError('game_already_drawn')

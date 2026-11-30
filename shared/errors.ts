@@ -99,6 +99,8 @@ export const API_ERROR_STATUS = {
   wheel_options_without_wheel: 400,
   /** Pool preview on together with a Hidden wheel: under a Hidden wheel nobody sees the pool (#225). */
   pool_preview_hidden_wheel: 400,
+  /** Loser's Advantage together with a Hidden wheel: under a Hidden wheel nobody could see what is banned (#666). */
+  loser_advantage_hidden_wheel: 400,
   /** The Event is running: Format, team count, points table and Selection mode no longer change (#147). */
   setting_locked: 409,
   /** A Team size below the number of Players in the fullest team (#147). */
@@ -165,6 +167,20 @@ export const API_ERROR_STATUS = {
   locked_while_drawn: 409,
   /** The game has a draw in a Round that was not put back: it was drawn, set or vetoed already, and cannot be set again (review 0.7, F14). */
   game_already_drawn: 409,
+  /** The game was banned in this Event (GLOSSARY: Ban): it is out of the Game pool for good, and the Host cannot set it either (#666). */
+  game_banned: 409,
+  /** The Event does not play with Loser's Advantage, so there is nothing to ban (#666). */
+  no_loser_advantage: 409,
+  /** A Round waits for a respin: the repeated spin goes into it, and a catch-up turn belongs to a Round that has not begun (#666). */
+  respin_waiting: 409,
+  /** The ban is for a Party that does not trail (#666). */
+  not_trailing: 409,
+  /** The Party has banned or passed for the coming Round already: the first Player to confirm decided for it (#666). */
+  ban_already_made: 409,
+  /** The game to ban is not on the wheel: it was drawn, vetoed, banned before or never in the Game pool (#666). */
+  game_not_on_wheel: 409,
+  /** The ban would take the last game off the wheel (#666). */
+  ban_empties_wheel: 409,
   /** The Selection mode has no wheel to spin (#229). */
   no_wheel: 409,
   /** The Selection mode knows no Vetoes, so there is no Veto to allow and no Bonus Veto to grant (#816). Both built modes know them: no Event the rules accept meets it. */

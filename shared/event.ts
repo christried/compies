@@ -7,7 +7,7 @@ import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
 import type { NotesDoc } from './notes-doc'
 import type { UncoverRejection } from './uncover'
-import type { BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
+import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
 
 // Event limits shared by the create form and the server (#1 § Domain rules).
 
@@ -238,6 +238,11 @@ export interface EventView {
    * Event whose Selection mode knows Vetoes, the Lucky Wheel and Host pick alike; null otherwise. On a Lucky Wheel Event it is `wheel.vetoes`.
    */
   vetoes: VetoView | null
+  /**
+   * The ban turn of Loser's Advantage (#666): every Member gets it in a running Session of an Event that plays with the option, the Stands and the
+   * Host too; null otherwise. While nobody may ban its `parties` are empty.
+   */
+  bans: BanView | null
   /**
    * Whether the Host has uncovered the Hidden wheel (#957): from then on it is a visible wheel for everyone (`wheelHidden` in shared/uncover.ts), while
    * `settings.hiddenWheel` keeps the setting. The same for every Member; false for an Event whose wheel was never uncovered.

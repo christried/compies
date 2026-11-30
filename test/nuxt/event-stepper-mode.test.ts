@@ -84,7 +84,8 @@ describe('the Selection mode step', () => {
     expect(stepItems(page).map(item => item.text())).toEqual(['✓ Name', '✓ Format', '✓ Anzahl Spiele', '✓ Punkte', '5 Auswahlmodus', '6 Spielepool', '7 Termin'])
   })
 
-  it('offers all five modes in the design’s order, with Host-Wahl chosen', async () => {
+  // Loser's Advantage is no mode any more (#666): it is an option of the Lucky Wheel, and its card went with the Selection mode's value.
+  it('offers all four modes in the design’s order, with Host-Wahl chosen', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
@@ -93,21 +94,20 @@ describe('the Selection mode step', () => {
       'Glücksrad',
       'Pick & Ban',
       'Loser’s Pick',
-      'Glücksrad – Loser’s Advantage',
     ])
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
-  it('locks Pick & Ban, Loser’s Pick and Loser’s Advantage as „Bald verfügbar“', async () => {
+  it('locks Pick & Ban and Loser’s Pick as „Bald verfügbar“', async () => {
     const page = await mountCreate()
     await toModeStep(page)
 
-    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', 'true', 'true'])
+    expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', 'true'])
     expect(radios(page).slice(2).every(radio => radio.text().includes('Bald verfügbar'))).toBe(true)
 
     await radios(page)[2]!.trigger('click')
-    await radios(page)[4]!.trigger('click')
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    await radios(page)[3]!.trigger('click')
+    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
   it('skips the locked modes with the arrow keys', async () => {
@@ -115,10 +115,10 @@ describe('the Selection mode step', () => {
     await toModeStep(page)
 
     await radios(page)[0]!.trigger('keydown', { key: 'ArrowDown' })
-    expect(checked(page)).toEqual(['false', 'true', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['false', 'true', 'false', 'false'])
 
     await radios(page)[1]!.trigger('keydown', { key: 'ArrowDown' })
-    expect(checked(page)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(checked(page)).toEqual(['true', 'false', 'false', 'false'])
   })
 
   // The locked modes carry „Bald verfügbar“ on their cards; the note that explained them is gone (#174).

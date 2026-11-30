@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, lte, notInArray, or, sql } from 'drizzle-orm'
-import { activity, draws, eventMembers, events, games, rounds, users } from '../db/schema'
+import { activity, bans, draws, eventMembers, events, games, rounds, users } from '../db/schema'
 import { readPerson } from '../../shared/auth'
 import { INSTANT_ACTIVITY_TYPES, activityGames, activityPeople, type ActivityEntry, type ActivityPage, type ActivityParams, type ActivityType, type InstantActivityType, type PartyPlayers, type TeamNames, type TeamNamingType } from '../../shared/activity'
 import { composeTeamName, seatedPlayers } from '../../shared/board'
@@ -120,7 +120,9 @@ function publicParams(row: ActivityRow): ActivityRow['params'] {
  * The names of the games these rows name (ACTIVITY_NAMES) that may be named yet (#228, #229), keyed by Event and game: a game a
  * draw of the Event has, from the draw's stop instant on (a set draw stops at its commit, so a set game is named at once; a
  * put-back Round's game too: everyone saw it set), or a game a Round of the Event has set (that Round settled at or after the
- * stop). Nothing else is named, so a Hidden wheel stays hidden in the feed (spec stories 69, 71, 80).
+ * stop), or a game a Party banned in the Event (#666): a ban is made on a visible wheel, where every Member reads the slices' names, and is public
+ * from the moment it is made. The bans are asked only for rows that tell of one, so no other entry costs a statement more. Nothing else is named,
+ * so a Hidden wheel stays hidden in the feed (spec stories 69, 71, 80).
  */
 async function namedGames(db: Db, rows: ActivityRow[], now: Date): Promise<Map<string, string>> {
   const gameIds = [...new Set(rows.flatMap(row => activityGames(row.type, row.params)))]
@@ -138,7 +140,16 @@ async function namedGames(db: Db, rows: ActivityRow[], now: Date): Promise<Map<s
     .from(rounds)
     .innerJoin(games, eq(rounds.gameId, games.id))
     .where(and(inArray(rounds.gameId, gameIds), inArray(rounds.eventId, eventIds)))
-  for (const { eventId, gameId, name } of [...stopped, ...set]) named.set(`${eventId}:${gameId}`, name)
+  // The row holds a type and params that were written together, as in `activityEntries`.
+  const bannedIds = [...new Set(rows.flatMap(row => (row.type === 'game_banned' ? [(row.params as ActivityParams['game_banned']).gameId] : [])))]
+  const banned = bannedIds.length === 0
+    ? []
+    : await db
+        .select({ eventId: bans.eventId, gameId: games.id, name: games.name })
+        .from(bans)
+        .innerJoin(games, eq(bans.gameId, games.id))
+        .where(and(inArray(bans.gameId, bannedIds), inArray(bans.eventId, eventIds)))
+  for (const { eventId, gameId, name } of [...stopped, ...set, ...banned]) named.set(`${eventId}:${gameId}`, name)
   return named
 }
 

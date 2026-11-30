@@ -22,8 +22,6 @@ export function leadingTeams(standings: readonly Standing[], phase: Phase, hasRe
 }
 
 /**
- * @public No production caller yet (knip): #666, Loser's Advantage, is to ask it, and the tag goes with the first caller.
- *
  * The Trailing Parties (#1062, GLOSSARY: Trailing Party): once a Result exists, the team positions on the last rank, ascending. Empty before
  * the first Result and while every Party shares one rank. `standings` are `standingsOf`'s, so a rank all share is rank 1. It takes no Phase:
  * a caller asks while the Event runs.

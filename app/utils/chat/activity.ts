@@ -1,4 +1,4 @@
-import { Armchair, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Coins, Dices, Flag, Gamepad2, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
+import { Armchair, Ban, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Coins, Dices, Flag, Gamepad2, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -104,6 +104,14 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'event_finished': return { icon: Medal, tone: 'primary' }
     case 'member_removed': return { icon: UserMinus, tone: 'surface' }
     case 'vetoes_changed': return { icon: Shield, tone: 'surface' }
+    // The 0.30 kinds (#666 adds them to the enum and writes the ban's three, #665 the pick's): their sentences come with the screens (#1063, #1064,
+    // see `sentence`), and the icons are placeholders until then.
+    case 'ban_turn':
+    case 'game_banned':
+    case 'ban_passed': return { icon: Ban, tone: 'surface' }
+    case 'pick_turn':
+    case 'game_picked': return { icon: Gamepad2, tone: 'surface' }
+    case 'wheel_decides': return { icon: Dices, tone: 'surface' }
   }
 }
 
@@ -194,6 +202,14 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       return t('activity.memberRemoved', { name: entryName(entry, entry.params.userId, entry.people[entry.params.userId] ?? '', t) })
     case 'vetoes_changed':
       return vetoesChangedText(entry, name, t, team)
+    // The 0.30 kinds have no sentence yet, so the feed leaves them out: the ban's come with #1063, the pick's with #1064.
+    case 'ban_turn':
+    case 'game_banned':
+    case 'ban_passed':
+    case 'pick_turn':
+    case 'game_picked':
+    case 'wheel_decides':
+      return null
   }
 }
 

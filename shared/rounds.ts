@@ -14,8 +14,11 @@ import { hasWheel, knowsVetoes, type EventSettings } from './settings'
 export const DRAW_SOURCES = ['pool', 'library'] as const
 export type DrawSource = (typeof DRAW_SOURCES)[number]
 
-/** How a game was determined: the wheel spun it, or the Host set it. */
-export const DRAW_KINDS = ['spin', 'set'] as const
+/**
+ * How a game was determined: the wheel spun it, the Host set it, or the Trailing Party picked it (`pick`, Loser's Pick: the value is in the
+ * enum since migration 0051, #666; the rules that write it come with #665).
+ */
+export const DRAW_KINDS = ['spin', 'set', 'pick'] as const
 export type DrawKind = (typeof DRAW_KINDS)[number]
 
 /** How a draw ended: its game was vetoed, or it was set. A draw has none until it settles. */
@@ -278,14 +281,16 @@ interface PoolWarningInput {
   roundsWaiting: number
   /** Every Party's Vetoes left, Bonus Vetoes included, under the Lucky Wheel and Host pick alike (#816). */
   vetoesLeft: readonly number[]
+  /** The bans that can still come under Loser's Advantage (#666, `bansToCome` in shared/catchup.ts); none without the option. */
+  bansToCome?: number
 }
 
 /**
  * The warning when the games left may not cover the worst case (#234): every Round not started yet needs a game, and so does every
- * Veto still left. A Round that waits for a respin needs one more game than the spec's „Rounds started“ counts, so it counts as not
+ * Veto still left, and every ban that can still come takes one more off the wheel (#666). A Round that waits for a respin needs one more game than the spec's „Rounds started“ counts, so it counts as not
  * started. Null when the pool covers it, exactly enough included. It never blocks anything.
  */
-export function poolWarning({ left, gameCount, roundsStarted: started, roundsWaiting, vetoesLeft }: PoolWarningInput): PoolWarning | null {
-  const needed = (gameCount - (started - roundsWaiting)) + vetoesLeft.reduce((sum, vetoes) => sum + vetoes, 0)
+export function poolWarning({ left, gameCount, roundsStarted: started, roundsWaiting, vetoesLeft, bansToCome = 0 }: PoolWarningInput): PoolWarning | null {
+  const needed = (gameCount - (started - roundsWaiting)) + vetoesLeft.reduce((sum, vetoes) => sum + vetoes, 0) + bansToCome
   return left < needed ? { needed, have: left } : null
 }

@@ -10,7 +10,8 @@ import { isRecord } from './record'
 /**
  * Every entry type. The database enum is built from this list, so a new type needs an enum migration: one per Release,
  * which adds every type the Release writes (0.7: the six after `team_size_changed`, migration 0016, #226; 0.8: the three at the end,
- * migration 0022, #273; 0.28: `vetoes_changed`, migration 0050, #1051).
+ * migration 0022, #273; 0.28: `vetoes_changed`, migration 0050, #1051; 0.30: the six after it, migration 0051, #666: the ban's three, and
+ * Loser's Pick's three, which #665 writes).
  */
 export const ACTIVITY_TYPES = [
   'member_joined',
@@ -36,6 +37,12 @@ export const ACTIVITY_TYPES = [
   'event_finished',
   'member_removed',
   'vetoes_changed',
+  'ban_turn',
+  'game_banned',
+  'ban_passed',
+  'pick_turn',
+  'game_picked',
+  'wheel_decides',
 ] as const
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
@@ -68,7 +75,7 @@ export type PartyPlayers = Record<string, string | null>
  * these. `result_corrected` is not one: its params hold no team position and its sentence names none. A test keeps this list in
  * step with `ACTIVITY_NAMES`.
  */
-export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed'] as const satisfies readonly ActivityType[]
+export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked'] as const satisfies readonly ActivityType[]
 export type TeamNamingType = (typeof TEAM_NAMING_TYPES)[number]
 
 /** An instant in the params: an ISO string, built from a `Date` by `isoInstant` (the stored rows already hold these). */
@@ -154,6 +161,18 @@ export type ActivityParams = CheckedParams<{
   // number changed, with its number now, ascending by team (empty when only the Handicap's switch changed). The sentence names the Party only when
   // exactly one changed, so `teamNames` holds that one or none.
   vetoes_changed: VetoChange & { teamNames?: TeamNames } & NamedParties
+  // 0.30 (#666, spec #1060): Loser's Advantage. None of the three names a Player (story 37): the entry has no actor, and in free-for-all the Party is
+  // named through `partyPlayers`, as any Party is. `ban_turn`: a ban opened for a Trailing Party, written once per Party and Round. `game_banned`: the
+  // Party banned the game. `ban_passed`: the Party passed („Kein Ban“).
+  ban_turn: { team: number, teamNames?: TeamNames } & NamedParties
+  game_banned: { team: number, gameId: string, teamNames?: TeamNames } & NamedParties
+  ban_passed: { team: number, teamNames?: TeamNames } & NamedParties
+  // 0.30 (#665): Loser's Pick. The types are in the enum with the ban's (one Activity enum migration per Release); #665 writes them and may
+  // still shape these params. `number` is the number the coming Round will be shown with („Spiel 3“). `pick_turn`: the one Trailing Party picks.
+  // `game_picked`: its pick, a Draw. `wheel_decides`: several Parties trail together, so the Lucky Wheel decides; it names no Party.
+  pick_turn: { team: number, number: number, teamNames?: TeamNames } & NamedParties
+  game_picked: { roundId: string, drawId: string, gameId: string, team: number, teamNames?: TeamNames } & NamedParties
+  wheel_decides: { number: number }
 }>
 
 /**
@@ -180,6 +199,12 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
   member_removed: { people: params => [params.userId] },
   // Changed Vetoes name their Party only when exactly one Party's number changed (#1051).
   vetoes_changed: { teams: params => (params.parties.length === 1 ? [params.parties[0]!.team] : []) },
+  // A ban, a pass and a pick name their Party, never the Player who pressed (spec #1060 story 37): no `people`.
+  ban_turn: { teams: params => [params.team] },
+  game_banned: { games: params => [params.gameId], teams: params => [params.team] },
+  ban_passed: { teams: params => [params.team] },
+  pick_turn: { teams: params => [params.team] },
+  game_picked: { games: params => [params.gameId], teams: params => [params.team] },
 }
 
 /**

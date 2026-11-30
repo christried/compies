@@ -177,8 +177,11 @@ The Selection mode in which the Host sets every next game; with a Veto allowance
 _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 
 **Hidden wheel**:
-A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
+A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
+
+**Loser's Advantage**:
+A Lucky Wheel option under which, before a Round is drawn, each Trailing Party may ban one game from the wheel; it cannot be combined with a Hidden wheel (UI: Loser's Advantage).
 
 **Pool preview**:
 Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, and under a Hidden wheel it is always off (UI: „Pool vorher zeigen“).
@@ -187,6 +190,10 @@ _Avoid_: Pool visibility, open pool
 **Veto**:
 A Party's rejection, within the Veto window, of a game the wheel has just drawn or the Host has set and allowed a Veto on; the game leaves the Game pool. Any Player of the Party can cast it, a Party casts at most one per drawn game, and a cast Veto cannot be withdrawn.
 _Avoid_: Ban (a ban removes a game before it is drawn), skip, reject
+
+**Ban**:
+A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn.
+_Avoid_: Veto (a Veto rejects a game that was drawn), block, skip
 
 **Draw**:
 One try at a Round's game: a spin of the Lucky Wheel or a game the Host sets. It stays open while its Veto window runs and then settles as set or vetoed.
