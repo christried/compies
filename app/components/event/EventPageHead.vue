@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, Calendar } from '@lucide/vue'
 import { formatSessionWhen, formatSlotTime } from '~/utils/common/berlin-time'
-import { teamNameAt } from '~/utils/board/board'
 import type { EventPageState } from '~/utils/event/event-page'
 import { jumpTo, pollHeadingId } from '~/utils/event/jump'
 import type { BoardTeam } from '~~/shared/event'
@@ -22,6 +21,8 @@ const props = withDefaults(defineProps<{
 }>(), { winners: () => [], teams: () => [], ffa: false })
 
 const { t } = useI18n()
+// The Winner's name is the Party face's (#1058): a Team name in Teams, the Player's Display name in free-for-all.
+const { nameOf } = useParties(() => props.teams)
 
 const copy = computed<{ kicker: string | null, title: string }>(() => {
   const state = props.state
@@ -69,7 +70,7 @@ const copy = computed<{ kicker: string | null, title: string }>(() => {
         ? t('event.head.finished.titleDone')
         : others.length > 0
           ? t('event.head.finished.titleTie')
-          : t('event.head.finished.title', { team: teamNameAt(props.teams, winner, t) })
+          : t('event.head.finished.title', { team: nameOf(winner) })
       return { kicker: null, title }
     }
     default:
