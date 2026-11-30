@@ -8,8 +8,8 @@ withDefaults(defineProps<{
   face: PartyFace
   /** The TeamMark's size. */
   size?: number
-  /** The Profile picture's size. */
-  picture?: 24 | 28 | 32 | 36 | 40
+  /** The Profile picture's size: a row's or a tile's (24 to 40), a free-for-all Winner card's (56 to 120, `PlayerCardSizes`). */
+  picture?: 24 | 28 | 32 | 36 | 40 | 56 | 64 | 72 | 80 | 96 | 120
 }>(), { size: 24, picture: 32 })
 </script>
 

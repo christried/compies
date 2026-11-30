@@ -1,7 +1,6 @@
 import { ceremonyRunning, GRID_FROM_WINNERS } from '~~/shared/ceremony'
 import type { EventView } from '~~/shared/event'
 import { leadersOf } from '~~/shared/finish'
-import { teamNameAt } from '../board/board'
 import { partyFace, type Parties, type PartyFace } from '../board/party-face'
 import { joinNames } from '../common/list'
 import type { Translate } from '../setup/settings-summary'
@@ -70,21 +69,18 @@ export function ceremonyModel({ standings, members, teams, ceremony }: Pick<Even
   const first = leadersOf(standings)
   if (first.length === 0) return null
   const points = standings.find(row => row.team === first[0])!.points
-  const ffa = parties?.format === 'ffa'
+  // Every name is the Party face's: a Team name in Teams, where the model keeps no `face` (the card shows the team's people), else the Player.
+  const shown: Parties = parties ?? { format: 'teams', teams, members, viewerId: null }
   // The Winner is whoever is in the Party at the Finish (GLOSSARY: Winner): the face of its Seat now, as the finished Event's rows are frozen.
   const winners = first.map((team): CeremonyWinner => {
-    if (ffa) {
-      const face = partyFace(team, parties, t)
-      return { team, name: face.name, points, people: [], face }
-    }
-    const name = teamNameAt(teams, team, t)
-    return { team, name, points, people: peopleOf(members, team, name, t) }
+    const face = partyFace(team, shown, t)
+    if (face.kind === 'team') return { team, name: face.name, points, people: peopleOf(members, team, face.name, t) }
+    return { team, name: face.name, points, people: [], face }
   })
   const rows = standings.filter(row => row.rank >= 2).map((row): CeremonyRow => {
-    const place = { team: row.team, rank: row.rank, points: row.points }
-    if (!ffa) return { ...place, name: teamNameAt(teams, row.team, t) }
-    const face = partyFace(row.team, parties, t)
-    return { ...place, name: face.name, face }
+    const face = partyFace(row.team, shown, t)
+    const place = { team: row.team, name: face.name, rank: row.rank, points: row.points }
+    return face.kind === 'team' ? place : { ...place, face }
   })
   const names = joinNames(winners.map(winner => winner.name))
   if (winners.length === 1) {

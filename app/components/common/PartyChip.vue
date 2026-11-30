@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PartyFace } from '~/utils/board/party-face'
+import { isOwn, type PartyFace } from '~/utils/board/party-face'
 
 // A Party's label on a tile or in a list (#1057): the TeamChip of a team, and of a free-for-all Party whose Seat is free (its colour name on its
 // colour); a free-for-all Party with a Player is the Player, with their picture, their Display name on one line and „Du“ for the viewer's own.
@@ -21,7 +21,7 @@ defineProps<{ face: PartyFace }>()
       data-party-name
       class="min-w-0 truncate text-[14px]"
     />
-    <YouTag v-if="face.own" />
+    <YouTag v-if="isOwn(face)" />
   </span>
   <TeamChip
     v-else

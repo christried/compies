@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, Pencil } from '@lucide/vue'
+import { isOwn } from '~/utils/board/party-face'
 import { joinNames } from '~/utils/common/list'
 import type { HistoryCorrections } from '~/utils/standings/history-corrections'
 import type { BoardTeam } from '~~/shared/event'
@@ -30,12 +31,6 @@ const ownId = useId()
 const headingId = computed(() => props.jumpId ?? ownId)
 
 const { faceOf, nameOf } = useParties(() => props.teams)
-
-/** The viewer's own free-for-all Party: its line carries „Du“. */
-function ownParty(team: number): boolean {
-  const face = faceOf(team)
-  return face.kind === 'player' && face.own
-}
 
 /** The Result whose sheet is open (#275): the button sets it, closing clears it. */
 const correctionFor = ref<string | null>(null)
@@ -182,7 +177,7 @@ const rows = computed(() => props.results.map((result) => {
                   data-name
                   class="min-w-0 truncate"
                 />
-                <YouTag v-if="ownParty(line.team)" />
+                <YouTag v-if="isOwn(faceOf(line.team))" />
               </span>
               <span
                 data-earns

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, Equal, Minus, Trophy } from '@lucide/vue'
+import { isOwn } from '~/utils/board/party-face'
 import { countDurationMs, deltaPop, highlightRow, reducedMotion, STAMP_DELAY_MS, unwatched, winnerStamp } from '~/utils/common/motion'
 import { claimCues, standingsCues } from '~/utils/sound/sound-cues'
 import { pointsDelta, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
@@ -127,7 +128,7 @@ const rows = computed(() => shown.value.map((standing) => {
     pill: playing.value ? pillOf(standing.team) : null,
     shared: ffa.value && shown.value.some(other => other.team !== standing.team && other.rank === standing.rank),
     lead: ffa.value && standing.rank === 1,
-    fill: face.kind === 'player' && face.own ? 'bg-paper-2' : 'bg-surface',
+    fill: isOwn(face) ? 'bg-paper-2' : 'bg-surface',
   }
 }))
 
@@ -270,7 +271,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 data-name
                 class="min-w-0 truncate text-[14px]"
               />
-              <YouTag v-if="face.kind === 'player' && face.own" />
+              <YouTag v-if="isOwn(face)" />
               <span
                 v-if="lead"
                 data-lead
