@@ -225,4 +225,12 @@ describe('in free-for-all', () => {
     expect(strips(card).map(strip => strip.attributes('data-team'))).toEqual(['2', '4'])
     expect(card.text()).not.toMatch(/Team/)
   })
+
+  // As the ceremony and the Share image say it (spec #1053 § A Party's face: the colour name while the Seat is empty).
+  it('names a Winner whose Seat was empty at the Finish by the colour, never „Team Rot“', async () => {
+    const card = await mountCard({ ...ffa, winners: [{ position: 1, name: null }] })
+
+    expect(card.get('[data-part="winner-name"]').text()).toBe('Rot')
+    expect(card.text()).not.toMatch(/Team/)
+  })
 })

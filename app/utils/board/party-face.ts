@@ -1,8 +1,9 @@
+import type { ArchiveWinner } from '~~/shared/archive'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { Format } from '~~/shared/settings'
 import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
-import { seatNameAt, teamNameAt } from './board'
+import { colourName, seatNameAt, teamName, teamNameAt } from './board'
 
 // How a Party is shown (#1057, spec #1053 § A Party's face; GLOSSARY: Party, Team name, Team colour): the one place that decides it. In Teams a
 // Party is its team, by its Team name; in free-for-all it is its Player, by their Display name and Profile picture, and the colour name while its
@@ -37,6 +38,16 @@ export function partyFace(position: number, parties: Parties, t: Translate): Par
   if (!player) return { kind: 'free', position, name }
   const { image, deleted } = shownPerson(player, t)
   return { kind: 'player', position, userId: player.id, name, image, deleted, own: player.id === parties.viewerId }
+}
+
+/**
+ * The name of an Archive card's Winner (#1058), by the same rule for a card that reads no Event: its Team name in Teams; in free-for-all the Player
+ * who sat on the Seat at the Finish (`shownPerson`, a Deleted User „Gelöschtes Konto“), or the colour's name while it was empty, as the Award
+ * ceremony and the Share image say it.
+ */
+export function archiveWinnerName(winner: ArchiveWinner, ffa: boolean, t: Translate): string {
+  if (!ffa) return teamName(winner, t)
+  return winner.player ? shownPerson(winner.player, t).name : colourName(winner.position, t)
 }
 
 /** What the rule reads, off an Event read. An Event that was never set up has no Format and reads as Teams. */
