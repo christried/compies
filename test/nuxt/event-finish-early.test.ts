@@ -184,7 +184,7 @@ describe('Vorzeitig abschließen in free-for-all', () => {
     })
     const page = await mount(slug)
 
-    const tables = [...page.element.querySelectorAll<HTMLElement>('table')]
+    const tables = [...(page.element as HTMLElement).querySelectorAll('table')]
     expect(tables.length).toBeGreaterThan(0)
     for (const table of tables) {
       expect([...table.querySelectorAll('[data-name]')].map(name => name.textContent?.trim())).toEqual(['Kiki', 'Kitty'])

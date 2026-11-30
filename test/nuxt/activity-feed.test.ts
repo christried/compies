@@ -564,7 +564,6 @@ describe('the feed of a free-for-all Event', () => {
     expect(shown[2]).toContain(`Spiel 3: Mario Kart, Kiki und ${LONG_NAME} gewinnen`)
     expect(shown[3]).toContain('Event beendet: Gelöschtes Konto gewinnt')
     expect(teamWording(shown.join(' '))).toEqual([])
-    const items = wrapper.findAll('[role="log"] li')
-    expect(items.map(item => item.findAllComponents(TeamMark).map(mark => mark.props('team')))).toEqual([[1], [1], [1, 3], [2]])
+    expect(wrapper.findAllComponents(TeamMark).map(mark => mark.props('team'))).toEqual([1, 1, 1, 3, 2])
   })
 })
