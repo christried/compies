@@ -40,6 +40,8 @@ export interface HostDialogs {
   openSpinNoBan: () => void
   /** Opens the confirm „Bann-Zug abbrechen?“ (#1069); its button cancels the running turn. */
   openCancelTurn: () => void
+  /** Opens the waiting picks of Pick & Ban to start one (#1070, „Spiel starten“). */
+  openStartGame: () => void
 }
 
 export function useHostActions(
@@ -85,6 +87,8 @@ export function useHostActions(
     startBan: () => void actions.startTurn('ban'),
     /** Asks first (#1069, 25-pick-und-ban § Dialogs): a cancel throws away what was chosen. */
     cancelTurn: () => toValue(dialogs)?.openCancelTurn(),
+    /** Opens the waiting picks (#1070): the Host chooses which one starts. */
+    startGame: () => toValue(dialogs)?.openStartGame(),
   }
 
   // Pick & Ban's clock in the dock (#1069): the running turn's „läuft · 0:42“ counts down, and the lock while the places are drawn ends at the last place.
@@ -123,6 +127,9 @@ export function useHostActions(
     const banReason = state.banWaiting.length === 0 ? undefined : t(format === 'ffa' && state.banWaiting.length === 1 ? 'dock.waitBanFfa' : 'dock.waitBan', { parties: banNames })
     const spinReason = reasonText(state.spinRejection, format) ?? banReason
     const lastGameReason = reasonText(state.lastGameRejection, 'lastGame')
+    // Pick & Ban (#1070): „Letztes Spiel“ spins the Glücksrad over the open and the waiting games; without one left it adds the game alone.
+    const tieWheel = current.pickBan ? current.pickBan.open.length + current.pickBan.waiting.length : null
+    const lastGameLabel = tieWheel === null ? t('dock.lastGame') : tieWheel > 0 ? t('pickBan.lastGame.spin') : t('pickBan.lastGame.add')
     // The coin's reason is the rule's, with the server clock (#235): it stays while the toss flies, and the Event read's landing refetch clears it.
     const coinReason = reasonText(coinRejectionAt(current, serverNow()))
     // The ceremony's reason is the rule's, with the server clock (#309): it stays while a run plays, and the read at the run's end (stageInstants) clears it.
@@ -194,8 +201,8 @@ export function useHostActions(
       // `dockOnly` (#278): in the pill it is not repeated in „Mehr“ (the Tie's pill holds it beside the two holds).
       lastGame: {
         key: 'lastGame',
-        label: t('dock.lastGame'),
-        icon: CirclePlus,
+        label: lastGameLabel,
+        icon: tieWheel ? FerrisWheel : CirclePlus,
         group: t('dock.group.event'),
         disabledReason: lastGameReason,
         dockOnly: true,
@@ -235,6 +242,10 @@ export function useHostActions(
       startBan: { key: 'startBan', label: t('pickBan.startBan'), icon: Ban, group: t('dock.group.game'), disabledReason: startBanReason, run: guarded(startBanReason, handlers.startBan) },
       turnRunning: { key: 'turnRunning', label: turnLabel, icon: Timer, group: t('dock.group.game'), disabledReason: t('dock.turnRunningReason'), run: guarded(t('dock.turnRunningReason'), () => {}) },
       cancelTurn: { key: 'cancelTurn', label: t('dock.cancelTurn'), icon: X, group: t('dock.group.game'), run: handlers.cancelTurn },
+      // „Spiel starten“ (#1070, 25-pick-und-ban § HostDock): the waiting picks to start one, locked like the set (a running turn, the places being drawn).
+      startGame: { key: 'startGame', label: t('pickBan.startGame'), icon: Play, group: t('dock.group.game'), disabledReason: setReason, run: guarded(setReason, handlers.startGame) },
+      // The game that decides a Tie (#1070): the spin again after a put-back, refused with the spin's reason while the game is drawn or played.
+      spinLastGame: { key: 'spinLastGame', label: t('pickBan.lastGame.spin'), icon: FerrisWheel, group: t('dock.group.game'), disabledReason: spinReason, run: guarded(spinReason, handlers.spin) },
       drawing: { key: 'drawing', label: t('dock.drawing'), icon: FerrisWheel, group: t('dock.group.game'), disabledReason: t('dock.drawingReason'), run: guarded(t('dock.drawingReason'), () => {}) },
       // One toss at a time: the action is disabled with the reason while the coin flies (#235), and otherwise tosses at once.
       coin: {

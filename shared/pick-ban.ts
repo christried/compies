@@ -5,7 +5,7 @@
 
 import type { Seats } from './board'
 import { msOf, type Instant } from './instant'
-import { gamesLeft, gameTaken, type DrawFacts, type RoundFacts } from './rounds'
+import { gamesLeft, gameTaken, type DrawFacts, type PoolWarning, type RoundFacts } from './rounds'
 import { runningOf, type SessionTimes } from './session-state'
 import { isPickBan, type EventSettings } from './settings'
 
@@ -111,11 +111,12 @@ export function placesFree({ gameCount, roundsStarted, waiting }: { gameCount: n
 
 /**
  * Whether the game that decides a Tie is still to be played (decision 4 on #1066): from the Host's „Letztes Spiel“ (`lastGameAt`) until a Round
- * that stands has its Result at or after it. A Round put back meanwhile does not end it. Meanwhile no turn starts and no waiting pick is offered.
+ * set at or after it stands with its Result. A Round put back meanwhile does not end it, and neither does a Result of an earlier Round, which can
+ * come in the same instant as „Letztes Spiel“ (#1070). Meanwhile no turn starts and no waiting pick is offered.
  */
-export function tieGamePending(lastGameAt: Instant | null, rounds: readonly Pick<RoundFacts, 'putBackAt' | 'resultAt'>[]): boolean {
+export function tieGamePending(lastGameAt: Instant | null, rounds: readonly Pick<RoundFacts, 'setAt' | 'putBackAt' | 'resultAt'>[]): boolean {
   if (lastGameAt === null) return false
-  return !rounds.some(round => round.putBackAt === null && round.resultAt !== null && msOf(round.resultAt) >= msOf(lastGameAt))
+  return !rounds.some(round => round.putBackAt === null && round.resultAt !== null && round.setAt !== null && msOf(round.setAt) >= msOf(lastGameAt))
 }
 
 /** Why the Host cannot start a turn now, in the order they are checked. */
@@ -232,4 +233,50 @@ export function revealChoices({ kind, choices, open, places }: RevealInput, rand
   const drawn: string[] = []
   while (drawn.length < places) drawn.push(...wheel.splice(randomInt(wheel.length), 1))
   return { results: resultOf(gameId => (drawn.includes(gameId) ? 'picked' : 'not_drawn')), places, drawn }
+}
+
+/** Why the Host cannot take a waiting pick out of the Event now („Herausnehmen“, #1070), in the order they are checked. */
+export type TakeOutRejection = 'not_host' | 'not_set_up' | 'no_pick_ban' | 'turn_running' | 'not_waiting'
+
+export interface TakeOutInput {
+  isHost: boolean
+  /** The settings that matter here; null for an Event that is not set up. */
+  settings: Pick<EventSettings, 'selectionMode'> | null
+  /** Whether a turn runs. */
+  running: boolean
+  /** The waiting picks (`waitingPicks`). */
+  waiting: readonly Pick<WaitingPick, 'gameId'>[]
+  gameId: string
+}
+
+/**
+ * The reason the Host cannot take this game out of the Event now, or null (spec #1066 § Playing, #1070): the Host asks, the Event plays Pick & Ban,
+ * no turn runs, and the game is a waiting pick. Taking it out removes it from the Event's Game pool, which ends the pick for good (decision 10).
+ */
+export function takeOutRejection({ isHost, settings, running, waiting, gameId }: TakeOutInput): TakeOutRejection | null {
+  if (!isHost) return 'not_host'
+  if (settings === null) return 'not_set_up'
+  if (!isPickBan(settings)) return 'no_pick_ban'
+  if (running) return 'turn_running'
+  return waiting.some(pick => pick.gameId === gameId) ? null : 'not_waiting'
+}
+
+/**
+ * The reason the Host cannot spin the Glücksrad now in Pick & Ban (spec #1066 § Playing, decision 4, #1070): the mode has no wheel but for the game
+ * that decides a Tie. While that game is still to be played (`tieGame`), the set's reasons (`set`, its rule: a running turn, the Game count, a Round
+ * being drawn) refuse it, and a wheel without a game left is `pool_empty`; otherwise it is `no_wheel`. The wheel holds the open and the waiting
+ * games, which are the games left in the Game pool (`gamesLeft`: the pool holds no banned game).
+ */
+export function lastGameSpinRejection<T extends string>({ set, tieGame, left }: { set: T | null, tieGame: boolean, left: number }): T | 'no_wheel' | 'pool_empty' | null {
+  if (set !== null) return set
+  if (!tieGame) return 'no_wheel'
+  return left === 0 ? 'pool_empty' : null
+}
+
+/**
+ * The live pool warning of Pick & Ban (spec #1066 story 33, #1070): the open games no longer cover the free places. Waiting picks have their place,
+ * and a turn takes nothing but open games, so they are the ones that count; the mode knows no Vetoes. Null while they cover them, exactly enough included.
+ */
+export function pickBanPoolWarning({ open, places }: { open: number, places: number }): PoolWarning | null {
+  return open < places ? { needed: places, have: open, pickBan: true } : null
 }

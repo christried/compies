@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRAW_LEAD_MS, REVEAL_HOLD_MS, drawFrame, drawRunning, drawSpins, drawStep, miniWheelTiming, pickBanFace } from '../../app/utils/rounds/pick-ban-stage'
+import { DRAW_LEAD_MS, NEW_PICK_MS, REVEAL_HOLD_MS, drawFrame, drawRunning, drawSpins, drawStep, miniWheelTiming, pickBanFace, pickIsNew, pickNewWindow, tieDrawSpin, waitingLocked } from '../../app/utils/rounds/pick-ban-stage'
 import { wheelAngle } from '../../app/utils/rounds/wheel'
 import type { PickBanLastView, PickBanView } from '../../shared/stage'
 
@@ -21,7 +21,7 @@ const drawn: PickBanLastView = {
 const banned: PickBanLastView = { id: 't1', kind: 'ban', outcome: 'revealed', at: iso(AT), choices: [], draw: null }
 
 function view(fields: Partial<PickBanView> = {}): PickBanView {
-  return { open: [], banned: [], waiting: [], places: 2, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, ...fields }
+  return { open: [], banned: [], waiting: [], places: 2, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, tieSpin: null, ...fields }
 }
 
 /** The slice under the pointer at the top for a rotor turned by `angle` degrees (clockwise positive): the wheel's own degree at the top, by even slices. */
@@ -122,5 +122,49 @@ describe('drawRunning', () => {
     expect(drawRunning(view({ last: drawn }), AT)).toBe(true)
     expect(drawRunning(view({ last: drawn }), last.stopAt)).toBe(false)
     expect(drawRunning(view({ last: banned }), AT)).toBe(false)
+  })
+})
+
+// #1070: the face of a Tie, the spin of „Letztes Spiel“, the lock of the waiting picks and their „Neu“.
+describe('the face of a Tie', () => {
+  it('shows `lastGame` while the Standings hold a Tie or its game is still to be played, after a running turn', () => {
+    expect(pickBanFace(view(), [], AT, true)).toBe('lastGame')
+    expect(pickBanFace(view({ tieGame: true, last: banned }), [], AT)).toBe('lastGame')
+    expect(pickBanFace(view({ tieGame: true, turn: { id: 't2', kind: 'pick', startedAt: iso(AT), endsAt: iso(AT + 60_000), parties: [1, 2], own: null } }), [], AT)).toBe('turn')
+    expect(pickBanFace(view(), [], AT, false)).toBe('calm')
+  })
+})
+
+describe('tieDrawSpin', () => {
+  it('is a draw of one place over the slices of the spin, landing on its result', () => {
+    const spin = tieDrawSpin({ drawId: 'd1', startAt: iso(AT + 1500), stopAt: iso(AT + 9500), slices: ['g1', 'g2', 'g3'], resultIndex: 2 })
+    expect(spin).toEqual({ place: 1, startAt: AT + 1500, stopAt: AT + 9500, slices: ['g1', 'g2', 'g3'], game: 'g3' })
+    const frame = drawFrame([spin], AT + 9500, false)
+    expect(frame.winner).toBe(2)
+    expect(sliceAtPointer(frame.angle, 3)).toBe(2)
+  })
+})
+
+describe('the waiting picks', () => {
+  it('are locked while a turn runs and while the places are drawn', () => {
+    const turn = { id: 't2', kind: 'pick' as const, startedAt: iso(AT), endsAt: iso(AT + 60_000), parties: [1, 2], own: null }
+    expect(waitingLocked(view({ turn }), AT)).toBe(true)
+    const draw: PickBanLastView = { ...banned, kind: 'pick', draw: { places: 1, games: ['g1', 'g2'], order: ['g2'] } }
+    expect(waitingLocked(view({ last: draw }), AT + 1000)).toBe(true)
+    expect(waitingLocked(view({ last: draw }), AT + 60_000)).toBe(false)
+    expect(waitingLocked(view(), AT)).toBe(false)
+  })
+
+  it('are „Neu“ for ten seconds after their reveal, or after the place the draw gave them', () => {
+    const pick = { gameId: 'g1', by: [1], at: iso(AT) }
+    expect(pickIsNew(pick, view({ last: banned }), AT)).toBe(true)
+    expect(pickIsNew(pick, view({ last: banned }), AT + NEW_PICK_MS - 1)).toBe(true)
+    expect(pickIsNew(pick, view({ last: banned }), AT + NEW_PICK_MS)).toBe(false)
+
+    const draw: PickBanLastView = { ...banned, kind: 'pick', draw: { places: 1, games: ['g1', 'g2'], order: ['g1'] } }
+    const stop = drawSpins(draw.draw!, draw.at)[0]!.stopAt
+    expect(pickIsNew(pick, view({ last: draw }), stop - 1)).toBe(false)
+    expect(pickIsNew(pick, view({ last: draw }), stop + NEW_PICK_MS - 1)).toBe(true)
+    expect(pickNewWindow(pick, view({ last: draw }))).toEqual({ from: stop, to: stop + NEW_PICK_MS })
   })
 })

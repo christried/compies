@@ -1,6 +1,6 @@
 import { IO_EASE, REDISTRIBUTE_MS, bezier, finalAngle, sliceSpans, spinTurns, wheelAngle, type WheelTiming } from './wheel'
 import { msOf, type Instant } from '~~/shared/instant'
-import type { PickBanDrawView, PickBanView } from '~~/shared/stage'
+import type { PickBanDrawView, PickBanTieSpinView, PickBanView } from '~~/shared/stage'
 
 // Pick & Ban on the stage (#1069, 25-pick-und-ban § PickBanBoard, § 04-motion addition): which face the block shows, and the draw of the places on the
 // mini Glücksrad. Pure functions of the Event read and the server time, so every device shows the same face and the same draw at the same time, a late
@@ -99,15 +99,49 @@ export function revealHoldEnd(pickBan: Pick<PickBanView, 'last'>): number | null
   return (drawEnd(pickBan) ?? msOf(pickBan.last.at)) + REVEAL_HOLD_MS
 }
 
-/** The block's face: `turn` while one runs, `reveal` while the latest reveal holds, else `calm`. #1070 adds the Tie's `lastGame`. */
-export type PickBanFace = 'calm' | 'turn' | 'reveal'
+/** The spin of „Letztes Spiel“ (#1070) as the one spin of a draw: the mini wheel and `drawFrame` play it as they play a place. */
+export function tieDrawSpin(spin: PickBanTieSpinView): DrawSpin {
+  return { place: 1, startAt: msOf(spin.startAt), stopAt: msOf(spin.stopAt), slices: [...spin.slices], game: spin.slices[spin.resultIndex] ?? '' }
+}
+
+/**
+ * Whether the waiting picks' actions are locked at `nowMs` (decision 3 on #1066, 25-pick-und-ban § WaitingPicks `locked`): while a turn runs (the server
+ * refuses them then too) and while the places are drawn (the page waits for the draw; the server does not).
+ */
+export function waitingLocked(pickBan: Pick<PickBanView, 'last' | 'turn'>, nowMs: number): boolean {
+  return pickBan.turn !== null || drawRunning(pickBan, nowMs)
+}
+
+/** How long a waiting pick is „Neu“ after the reveal that made it wait (25-pick-und-ban § WaitingPicks). */
+export const NEW_PICK_MS = 10_000
+
+/** When a waiting pick is „Neu“ (epoch ms, from inclusive, to exclusive): for NEW_PICK_MS after its reveal, or after the place of the draw that took it. */
+export function pickNewWindow(pick: { gameId: string, at: string }, pickBan: Pick<PickBanView, 'last'>): { from: number, to: number } {
+  const last = pickBan.last
+  const drawn = last?.outcome === 'revealed' && last.draw && last.at === pick.at ? drawSpins(last.draw, last.at).find(spin => spin.game === pick.gameId) : undefined
+  const from = drawn ? drawn.stopAt : msOf(pick.at)
+  return { from, to: from + NEW_PICK_MS }
+}
+
+/** Whether a waiting pick is „Neu“ at `nowMs` (`pickNewWindow`). */
+export function pickIsNew(pick: { gameId: string, at: string }, pickBan: Pick<PickBanView, 'last'>, nowMs: number): boolean {
+  const { from, to } = pickNewWindow(pick, pickBan)
+  return nowMs >= from && nowMs < to
+}
+
+/**
+ * The block's face: `turn` while one runs, `lastGame` while the Standings hold a Tie after the last game or the game that decides it is still to be
+ * played (#1070, 25-pick-und-ban § face `lastGame`), `reveal` while the latest reveal holds, else `calm`.
+ */
+export type PickBanFace = 'calm' | 'turn' | 'reveal' | 'lastGame'
 
 /**
  * The face at `nowMs`. A reveal holds until `revealHoldEnd`; any Host action ends it at once: a new turn (the turn's face), or a game started after the
- * reveal (a Round set since).
+ * reveal (a Round set since). `tie`: the Standings hold a Tie on place 1 after the last game (`EndView.tie`).
  */
-export function pickBanFace(pickBan: Pick<PickBanView, 'turn' | 'last'>, rounds: readonly { setAt: string }[], nowMs: number): PickBanFace {
+export function pickBanFace(pickBan: Pick<PickBanView, 'turn' | 'last' | 'tieGame'>, rounds: readonly { setAt: string }[], nowMs: number, tie = false): PickBanFace {
   if (pickBan.turn !== null) return 'turn'
+  if (tie || pickBan.tieGame) return 'lastGame'
   const end = revealHoldEnd(pickBan)
   if (end === null || nowMs >= end) return 'calm'
   const at = msOf(pickBan.last!.at)

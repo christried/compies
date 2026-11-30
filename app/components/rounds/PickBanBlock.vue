@@ -9,6 +9,7 @@ import { catchupStamp, resultRowIn } from '~/utils/rounds/catchup-motion'
 import { clockText } from '~/utils/rounds/veto-bar'
 import { drawSpins, drawStep, pickBanFace, revealHoldEnd } from '~/utils/rounds/pick-ban-stage'
 import type { PickBanTileState } from '~/components/rounds/PickBanTile.vue'
+import { leadersOf } from '~~/shared/finish'
 import { msOf } from '~~/shared/instant'
 import type { EventView } from '~~/shared/event'
 import type { PickBanKind, TurnStartRejection } from '~~/shared/pick-ban'
@@ -25,6 +26,8 @@ import type { PickBanChoiceView } from '~~/shared/stage'
 //   named `turn.chosen` and a read: the holds leave, and a hold that was running says „Jemand von euch war schneller.“, naming nobody.
 // - `reveal`: every Party's choice, the result rows and, with more different picks than places, the draw on the mini Glücksrad. It holds 10 s after its
 //   last tile or place, then folds into calm; any Host action ends it (`pickBanFace`).
+// - `lastGame` (#1070): a Tie on place 1 after the last game, until the game that decides it has its Result: the tied Parties and the Glücksrad of
+//   „Letztes Spiel“ over the open and the waiting games (PickBanLastGame). In this mode it stands in for the stage's Tie notice (decision 5 on #1066).
 // A cancel toasts for everyone who saw the turn run. The page follows the room: a start, a cancel and a reveal arrive as `event.changed`, a timed-out
 // reveal by the read at the turn's end (event-stage.ts). The faces' motion: the tiles turn over at a reveal this page watched, the rows rise in after them.
 const props = defineProps<{
@@ -35,6 +38,10 @@ const props = defineProps<{
   startTurn: (kind: PickBanKind) => Promise<boolean>
   /** A Player chooses a game for their Party in the running turn; resolves to whether the server took it (the hold drains on false). */
   choose: (turnId: string, gameId: string) => Promise<boolean>
+  /** The Host's „Letztes Spiel“ after a Tie (#1070): the last game and its spin. */
+  lastGame: () => Promise<boolean>
+  /** The Host spins again for the game that decides a Tie (#1070). */
+  spin: () => Promise<boolean>
 }>()
 
 const { t } = useI18n()
@@ -53,7 +60,7 @@ const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
 const holdEnd = computed(() => (turn.value ? msOf(turn.value.endsAt) : revealHoldEnd(pb.value)))
 const ticker = useServerTicker(props.serverNow, { until: () => holdEnd.value, every: 100 })
 const now = computed(() => ticker.value ?? props.serverNow())
-const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value))
+const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value, props.view.end?.tie != null))
 
 /** The viewer's own Party: the turn's word while one runs (the read's), else the Seat the read gives the viewer. */
 const ownTeam = computed(() => {
@@ -283,8 +290,21 @@ function revealedTile(team: number): { state: PickBanTileState, game: { name: st
   return { state: 'result', game: group?.game ?? null, count: group?.by.length ?? 1 }
 }
 
+// ---- lastGame ----
+/** The tied Parties on place 1 and their points: the Standings' leaders. */
+const lastGameText = computed(() => {
+  const standings = props.view.standings ?? []
+  const leaders = leadersOf(standings)
+  const points = standings.find(standing => standing.team === leaders[0])?.points ?? 0
+  return t('pickBan.lastGame.text', { parties: joinNames(leaders.map(nameOf)), points: t('pickBan.lastGame.points', { n: points }, points) })
+})
+const inWheel = computed(() => pb.value.tieSpin?.slices.length ?? pb.value.open.length + pb.value.waiting.length)
+
 // ---- the shell ----
 const shell = computed(() => {
+  if (face.value === 'lastGame') {
+    return { kicker: t('pickBan.lastGame.kicker'), icon: FerrisWheel, title: t('pickBan.lastGame.title'), text: lastGameText.value, pill: t('pickBan.lastGame.pill', { n: inWheel.value }, inWheel.value), pillTone: 'paper' as const, emphasis: 'result' as const }
+  }
   if (face.value === 'turn') {
     const current = turn.value!
     return {
@@ -346,10 +366,19 @@ watch(face, (next, before) => {
     :pill="shell.pill"
     :pill-tone="shell.pillTone"
     :emphasis="shell.emphasis"
-    :tone="kind === 'ban' ? 'hot' : 'primary'"
+    :tone="face === 'lastGame' ? 'primary' : kind === 'ban' ? 'hot' : 'primary'"
   >
+    <!-- ================= lastGame ================= -->
+    <PickBanLastGame
+      v-if="face === 'lastGame'"
+      :view="view"
+      :server-now="serverNow"
+      :last-game="lastGame"
+      :spin="spin"
+    />
+
     <!-- ================= calm ================= -->
-    <template v-if="face === 'calm'">
+    <template v-else-if="face === 'calm'">
       <p
         v-if="calmNotice"
         data-notice
@@ -744,7 +773,7 @@ watch(face, (next, before) => {
 
     <!-- The banned games, in calm and while a turn runs: struck, for good. -->
     <div
-      v-if="face !== 'reveal' && pb.banned.length > 0"
+      v-if="(face === 'calm' || face === 'turn') && pb.banned.length > 0"
       class="flex flex-wrap items-center gap-2 border-t-2 border-line-soft pt-3"
     >
       <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolBanned', { n: pb.banned.length }) }}</span>

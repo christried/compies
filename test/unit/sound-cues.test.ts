@@ -802,4 +802,14 @@ describe('pickBanCuePlan', () => {
     expect(ticks).toEqual([...ticks].sort((a, b) => a - b))
     expect(pickBanCuePlan({ turn: null, draw, reducedMotion: true })).toEqual([])
   })
+
+  it('ticks through the spin of „Letztes Spiel“ (#1070) as through a place, and not under reduced motion', () => {
+    const tieSpin = { drawId: 'd1', startAt: iso(START + 1500), stopAt: iso(START + 9500), slices: ['g1', 'g2', 'g3', 'g4'], resultIndex: 1 }
+    const ticks = offsets(pickBanCuePlan({ turn: null, draw: null, tieSpin, reducedMotion: false }), 'wheel-tick')
+
+    expect(ticks.length).toBeGreaterThan(4)
+    expect(Math.min(...ticks)).toBeGreaterThanOrEqual(1500)
+    expect(Math.max(...ticks)).toBeLessThanOrEqual(9500)
+    expect(pickBanCuePlan({ turn: null, draw: null, tieSpin, reducedMotion: true })).toEqual([])
+  })
 })

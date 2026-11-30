@@ -369,7 +369,7 @@ describe('pickBanOf, turnStartReason, choiceReason and the set under Pick & Ban 
     const tie = eventRow({ selectionMode: 'pick_ban', turnSeconds: 60, vetoAllowance: null, gameCount: 4, lastGameAt: at(-5) })
 
     expect(turnStartReason(state({ turns: [], rounds: played('r1', 1, [[1, 1], [2, 2]]) }, tie), true, 'pick')).toBe('tie_game_pending')
-    expect(pickBanOf(state({ turns: [], rounds: [joined(round('r2', { number: 1, resultAt: at(-2) }), { draw: draw('d2', 'r2') })] }, tie)).tieGame).toBe(false)
+    expect(pickBanOf(state({ turns: [], rounds: [joined(round('r2', { number: 1, startedAt: at(-4), setAt: at(-4), resultAt: at(-2) }), { draw: draw('d2', 'r2') })] }, tie)).tieGame).toBe(false)
   })
 
   it('takes a Player\'s choice for their Party once, in the turn that runs', () => {

@@ -12,7 +12,7 @@ import type { Db } from './db'
 import { apiError } from './errors'
 import { afterCommit, writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
 import { dueDraws } from './draw-timeline'
-import { gamesLeftOf, partyOf, readEventState, roundRowsOf, setPartsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
+import { gamesLeftOf, partyOf, readEventState, type EventState, roundRowsOf, setPartsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
 import { turnToSettle } from './pick-ban'
 import { bannedIn, notArchived, ownedBy } from './library'
 import { settleDue } from './settle'
@@ -107,16 +107,22 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
  * end; otherwise it settles at the stop (settleDue). A Round that waits for a respin takes the draw itself; otherwise a Round
  * starts. The feed's entry waits for the stop (`at`, not published). The room hears `event.changed` only; the clients refetch the
  * Event read, which shows the wheel per viewer (#258). Refused with the reason of spinReason: under Loser's Pick that is also `party_picks`,
- * while the one Trailing Party's turn to pick is open (#665).
+ * while the one Trailing Party's turn to pick is open (#665). Under Pick & Ban it spins only for the game that decides a Tie (#1070, decision 4 on
+ * #1066), over the open and the waiting games, and the drawn game starts with its Clip and no Veto window.
  */
-export async function spinWheel({ tx, eventRow, user, publish, now }: ChangeCore, randomInt: (n: number) => number): Promise<RoundSpun> {
-  const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
+export async function spinWheel(change: ChangeCore, randomInt: (n: number) => number): Promise<RoundSpun> {
+  return await spinOn(change, await readEventState(change.tx, change.eventRow, change.now, setPartsOf(change.eventRow)), randomInt)
+}
+
+/** The spin on a state the caller has read (`spinWheel`), with the parts the rule needs (setPartsOf); „Letztes Spiel“ hands in its own after the raise (#1070). */
+export async function spinOn({ tx, eventRow, user, publish, now }: ChangeCore, state: EventState<'sessions' | 'members' | 'rounds' | 'pool'> & Partial<EventState<'turns'>>, randomInt: (n: number) => number): Promise<RoundSpun> {
   const rejection = spinReason(state, eventRow.hostId === user.id)
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings. The Vetoes are read after them: a refused spin reads no more. An uncovered wheel spins
-  // without placeholders, as a visible one (#957).
+  // without placeholders, as a visible one (#957). A Selection mode without Vetoes (Pick & Ban's game that decides a Tie, #1070) opens no window and
+  // reads none: a Bonus Veto granted before a change of mode counts for nothing there.
   const hidden = wheelHiddenOf(state)
-  const vetoesLeft = vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus']))
+  const vetoesLeft = knowsVetoes(state.settings!.selectionMode) ? vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus'])) : []
 
   const left = gamesLeftOf(state)
   const spin = drawSpin(left, hidden ? WHEEL_PLACEHOLDERS : null, randomInt)

@@ -57,12 +57,12 @@ const turnOf = (kind: 'ban' | 'pick', own: PickBanTurnView['own'], fields: Parti
 function pickBan(fields: Partial<PickBanView> = {}): PickBanView {
   return {
     open: ['g1', 'g2', 'g3', 'g4'], banned: [{ id: 'g5', name: 'Pixel Panik' }], waiting: [{ gameId: 'g6', by: [2], at: iso(T - 600_000) }],
-    places: 3, started: 1, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, ...fields,
+    places: 3, started: 1, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, tieSpin: null, ...fields,
   }
 }
 
-interface Setup { viewer?: Viewer, ffa?: boolean, now?: number, rounds?: EventView['rounds'] }
-function viewOf(pb: PickBanView, { viewer = 'open', ffa = false, rounds = [] }: Setup = {}): EventView {
+interface Setup { viewer?: Viewer, ffa?: boolean, now?: number, rounds?: EventView['rounds'], fields?: Partial<EventView> }
+function viewOf(pb: PickBanView, { viewer = 'open', ffa = false, rounds = [], fields = {} }: Setup = {}): EventView {
   const host = viewer === 'hostIn' || viewer === 'hostOut'
   const parties = ffaParties(['Pia', LONG_NAME, null], viewer === 'chose' || viewer === 'mate' ? 1 : viewer === 'open' || viewer === 'hostIn' ? 2 : 0)
   const members: MemberView[] = ffa
@@ -76,22 +76,27 @@ function viewOf(pb: PickBanView, { viewer = 'open', ffa = false, rounds = [] }: 
     pool: POOL,
     rounds,
     pickBan: pb,
+    ...fields,
   }) as unknown as EventView
   return { ...view, viewerId: ffa ? (viewer === 'stands' ? 'u-ole' : viewer === 'hostOut' ? 'u-sanne' : parties.viewerId ?? '') : VIEWER_ID[viewer] }
 }
 
 let startTurn = vi.fn(async (_kind: string) => true)
 let choose = vi.fn(async (_turnId: string, _gameId: string) => true)
+let lastGame = vi.fn(async () => true)
+let spin = vi.fn(async () => true)
 let clock = T
 const mounted: { unmount: () => void }[] = []
 
 async function mount(pb: PickBanView, setup: Setup = {}) {
   startTurn = vi.fn(async (_kind: string) => true)
   choose = vi.fn(async (_turnId: string, _gameId: string) => true)
+  lastGame = vi.fn(async () => true)
+  spin = vi.fn(async () => true)
   clock = setup.now ?? T
   const view = viewOf(pb, setup)
   const page = await mountSuspended(PickBanBlock, {
-    props: { view, serverNow: () => clock, startTurn, choose },
+    props: { view, serverNow: () => clock, startTurn, choose, lastGame, spin },
     global: setup.ffa ? withParties({ format: 'ffa', teams: view.teams, members: view.members, viewerId: view.viewerId }) : undefined,
     attachTo: document.body,
   })
@@ -379,6 +384,107 @@ describe('the draw of the places', () => {
 })
 
 // „Läuft aktuell“ under Pick & Ban (25-pick-und-ban § EventPage, decision 5 on #1066): a thin status line for a turn, the draw and the calm between them.
+// „Letztes Spiel“ (#1070, spec #1066 story 32, 25-pick-und-ban § face `lastGame`, frames F4 and F5): a Tie on place 1 after the last game, Wilde Gurken
+// and Nacht Eulen with 7 points each. The Glücksrad holds the open games and the waiting one.
+describe('the last game of a Tie', () => {
+  const STANDINGS = [{ team: 1, rank: 1, points: 7 }, { team: 2, rank: 1, points: 7 }, { team: 3, rank: 3, points: 2 }] as EventView['standings']
+  const end = (lastGame: { rejection: null | 'game_count_range' } | null, tie: number[] | null = [1, 2]) =>
+    ({ played: 5, gameCount: 5, complete: tie !== null, tie, decided: false, finish: null, lastGame }) as unknown as EventView['end']
+  const tied = (lastGame: { rejection: null | 'game_count_range' } | null = null): Partial<EventView> => ({ standings: STANDINGS, end: end(lastGame) })
+  const afterRaise = (fields: Partial<EventView> = {}): Partial<EventView> => ({ standings: STANDINGS, end: end(null, null), ...fields })
+  const waiting = [{ gameId: 'g6', by: [2], at: iso(T - 600_000) }]
+  const calm = (fields: Partial<PickBanView> = {}) => pickBan({ open: ['g1', 'g3'], waiting, places: 0, started: 5, banned: [], ...fields })
+  const spinOf = (resultIndex: number) => ({ drawId: 'd1', startAt: iso(T + 1500), stopAt: iso(T + 9500), slices: ['g1', 'g3', 'g6'], resultIndex })
+  const SET = { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null }
+
+  it('says the Tie with the tied Parties and their points, the wheel over the open and the waiting games, and lets the Host spin', async () => {
+    const page = await mount(calm(), { viewer: 'hostOut', fields: tied({ rejection: null }) })
+
+    expect(page.get('[data-pick-ban]').attributes('data-face')).toBe('lastGame')
+    expect(title(page)).toBe('Gleichstand auf Platz 1!')
+    expect(text(page)).toContain('Pick & Ban · Letztes Spiel')
+    expect(text(page)).toContain('3 Spiele im Rad')
+    expect(text(page)).toContain('Wilde Gurken und Nacht Eulen haben je 7 Punkte. Das letzte Spiel kommt vom Glücksrad, aus allen offenen und wartenden Spielen. Ohne Zug, ohne Wahl.')
+    expect(page.findAll('[data-in-wheel]').map(chip => chip.text())).toEqual(['Laser-Lama', 'Nebelhafen', 'Turmbau Turbo'])
+    expect(page.findAll('[data-testid="wheel-slice"]')).toHaveLength(3)
+
+    const button = page.get('[data-spin-last-game]')
+    expect(button.text()).toContain('„Letztes Spiel“ drehen')
+    expect(text(page)).toContain('Alle sehen den Dreh gleichzeitig.')
+    await button.trigger('click')
+    expect(lastGame).toHaveBeenCalledTimes(1)
+    expect(spin).not.toHaveBeenCalled()
+  })
+
+  it('tells everyone else that the Host spins, and offers them nothing', async () => {
+    const page = await mount(calm(), { viewer: 'open', fields: tied() })
+
+    expect(text(page)).toContain('Sanne dreht gleich das Glücksrad.')
+    expect(page.find('[data-spin-last-game]').exists()).toBe(false)
+  })
+
+  it('keeps the button of the Host with its reason when the last game cannot be added', async () => {
+    const page = await mount(calm(), { viewer: 'hostIn', fields: tied({ rejection: 'game_count_range' }) })
+
+    const button = page.get('[data-spin-last-game]')
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(text(page)).toContain('Mehr Spiele gehen nicht.')
+    await button.trigger('click')
+    expect(lastGame).not.toHaveBeenCalled()
+  })
+
+  it('without a game left lets the Host add the last game to set it directly', async () => {
+    const host = await mount(calm({ open: [], waiting: [] }), { viewer: 'hostOut', fields: tied({ rejection: null }) })
+    expect(host.get('[data-spin-last-game]').text()).toContain('Letztes Spiel hinzufügen')
+    expect(text(host)).toContain('Kein Spiel mehr im Pool. Danach setzt du das letzte Spiel direkt.')
+
+    const after = await mount(calm({ open: [], waiting: [], tieGame: true }), { viewer: 'hostOut', fields: afterRaise() })
+    expect(after.find('[data-spin-last-game]').exists()).toBe(false)
+    expect(text(after)).toContain('Kein Spiel mehr im Pool. Setz das letzte Spiel direkt.')
+    const member = await mount(calm({ open: [], waiting: [], tieGame: true }), { viewer: 'open', fields: afterRaise() })
+    expect(text(member)).toContain('Kein Spiel mehr im Pool. Sanne setzt das letzte Spiel direkt.')
+  })
+
+  it('plays the spin of the server for everyone and lands on its game, which starts with its Clip', async () => {
+    const pb = calm({ tieGame: true, tieSpin: spinOf(2) })
+    const page = await mount(pb, { viewer: 'open', fields: afterRaise() })
+    expect(text(page)).toContain('Das Rad dreht …')
+    expect(page.find('[data-spin-last-game]').exists()).toBe(false)
+
+    const stopped = await mount(pb, { viewer: 'open', now: T + 9500, fields: afterRaise() })
+    expect(text(stopped)).toContain('Gezogen')
+    expect(text(stopped)).toContain('Das Glücksrad hat Turmbau Turbo gezogen. Es startet mit seinem Clip, ohne Veto-Fenster.')
+    expect(stopped.get('[data-testid="wheel-slice"][data-game="g6"]').attributes('stroke-width')).toBe('9')
+  })
+
+  it('after a put-back lets the Host spin again, refused with the reason of the read while a game is drawn', async () => {
+    const pb = calm({ tieGame: true })
+    const page = await mount(pb, { viewer: 'hostOut', fields: afterRaise({ setGame: SET }) })
+    await page.get('[data-spin-last-game]').trigger('click')
+    expect(spin).toHaveBeenCalledTimes(1)
+    expect(lastGame).not.toHaveBeenCalled()
+
+    const drawn = await mount(pb, { viewer: 'hostOut', fields: afterRaise({ setGame: { ...SET, spinRejection: 'round_being_drawn' } }) })
+    expect(drawn.get('[data-spin-last-game]').attributes('aria-disabled')).toBe('true')
+    expect(text(drawn)).toContain('Gerade wird ein Spiel gezogen.')
+  })
+
+  it('names the game the Host set directly as the last game', async () => {
+    const rounds = [{ id: 'r6', startedAt: iso(T), setAt: iso(T), game: { ...POOL[3]!, clipStart: 0, clipLength: 30 } }] as unknown as EventView['rounds']
+    const page = await mount(calm({ tieGame: true }), { viewer: 'hostOut', rounds, fields: afterRaise() })
+    expect(text(page)).toContain('Würfelwerk ist das letzte Spiel.')
+    expect(page.find('[data-spin-last-game]').exists()).toBe(false)
+  })
+
+  it('says in „Läuft aktuell“ that the Host spins the Glücksrad', async () => {
+    clock = T
+    const line = await mountSuspended(PickBanRoundsLine, { props: { view: viewOf(calm({ tieGame: true }), { viewer: 'hostOut' }), serverNow: () => clock } })
+    mounted.push(line)
+    expect(line.text()).toContain('Letztes Spiel')
+    expect(line.text()).toContain('Du drehst das Glücksrad.')
+  })
+})
+
 describe('the status line of „Läuft aktuell“', () => {
   async function line(pb: PickBanView, setup: Setup = {}) {
     clock = setup.now ?? T

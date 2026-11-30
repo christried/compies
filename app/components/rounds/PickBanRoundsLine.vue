@@ -7,7 +7,7 @@ import type { EventView } from '~~/shared/event'
 
 // The status line of „Läuft aktuell“ under Pick & Ban (#1069, 25-pick-und-ban § EventPage „Offene Runden stays thin and in place“, decision 5 on #1066):
 // while a turn runs, its kind and the time to the reveal (and the game that is played on meanwhile); while the places are drawn, the place being drawn;
-// with nothing running, the next game's number and who starts what. The open Rounds' cards stay as in every mode; the stage asks for this line only while
+// with nothing running, the next game's number and who starts what, or after a Tie that the Host spins „Letztes Spiel“ (#1070). The open Rounds' cards stay as in every mode; the stage asks for this line only while
 // a turn runs or no Round is open.
 const props = defineProps<{
   view: EventView
@@ -39,6 +39,8 @@ const line = computed(() => {
     const step = drawStep(spins, now.value)
     return { icon: FerrisWheel, disc: 'bg-paper-2 text-ink', name: t('pickBan.rounds.draw'), text: t('pickBan.rounds.drawLine', { n: step.placed + 1, total: spins.length }) }
   }
+  // The game that decides a Tie (#1070): the Host spins the Glücksrad for it.
+  if (pb.value.tieGame || props.view.end?.tie != null) return { icon: FerrisWheel, disc: 'bg-primary text-on-primary', name: t('pickBan.rounds.lastGame'), text: hostForm('pickBan.rounds.lastGameLine') }
   return {
     icon: Hourglass,
     disc: 'bg-paper-2 text-ink',

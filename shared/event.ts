@@ -127,8 +127,11 @@ export interface SessionStarted { sessionId: string, phase: Phase }
 export interface SessionEnded { sessionId: string, phase: Phase }
 /** What `POST /api/e/:slug/finish` returns: the Phase, `finished`, and the team positions that won (one winner, or every Party of a Tie, #278). */
 export interface EventFinished { phase: Phase, winners: number[] }
-/** What `POST /api/e/:slug/last-game` answers (#278): the Game count after the raise. The request has no body. */
-export interface LastGameAdded { gameCount: number }
+/**
+ * What `POST /api/e/:slug/last-game` answers (#278): the Game count after the raise. The request has no body. `spin`: under Pick & Ban the Round and the
+ * draw of the Glücksrad's spin that came with it (#1070), null without a game left and in every other mode.
+ */
+export interface LastGameAdded { gameCount: number, spin: { roundId: string, drawId: string } | null }
 /** What `POST /api/e/:slug/uncover` answers (#957): the instant the Host uncovered the Hidden wheel (ISO). The request has no body. */
 export interface WheelUncovered { uncoveredAt: string }
 /** What `DELETE /api/e/:slug` answers (#333): the slug of the Event that is deleted now. The request has no body. */

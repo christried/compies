@@ -6,12 +6,12 @@ import { revealChoices, turnComplete, type ChoiceResult, type PickBanKind } from
 import type { RoomMessage } from '../../shared/realtime'
 import { runningOf } from '../../shared/session-state'
 import { TURN_SECONDS_DEFAULT } from '../../shared/settings'
-import type { TurnCancelled, TurnChoice, TurnStarted } from '../../shared/stage'
-import { feedParties, recordActivities, type ActivityWrite } from './activity'
+import type { PickTakenOut, TurnCancelled, TurnChoice, TurnStarted } from '../../shared/stage'
+import { feedParties, recordActivities, recordActivity, type ActivityWrite } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
 import type { ChangeCore, EventChange, EventRow } from './event-access'
-import { choiceReason, partyOf, pickBanOf, readEventState, turnStartReason, type ChoiceRow, type EventState, type StatePart, type TurnRow } from './event-state'
+import { choiceReason, partyOf, pickBanOf, readEventState, takeOutReason, turnStartReason, type ChoiceRow, type EventState, type StatePart, type TurnRow } from './event-state'
 
 // The turns of Pick & Ban on the server (GLOSSARY: Ban turn, Pick turn; spec #1066 § Turns, #1068): the Host starts and cancels a turn, a Player
 // chooses for their Party, and the turn's end reveals every choice at once. The rules are `shared/pick-ban.ts`, their facts the Event state's
@@ -106,12 +106,25 @@ export async function endWaitingPicks(tx: Db, eventId: string, now: Date): Promi
 
 /**
  * Takes a game out of the Event's Game pool, in the caller's transaction on the locked Event: its pool row goes, and a pick of it that waited is
- * gone for good (`endWaitingPicks`). What „Herausnehmen“ (#1070) calls; whether the game waits and whether the Host may is the caller's rule.
- * @public #1070's „Herausnehmen“ is its caller; until then only the tests call it.
+ * gone for good (`endWaitingPicks`). What „Herausnehmen“ calls (`takeOutWaitingPick`); whether the game waits and whether the Host may is the caller's rule.
  */
 export async function takeOutOfPool(tx: Db, eventId: string, gameId: string, now: Date): Promise<void> {
   await tx.delete(eventPoolGames).where(and(eq(eventPoolGames.eventId, eventId), eq(eventPoolGames.gameId, gameId)))
   await endWaitingPicks(tx, eventId, now)
+}
+
+/**
+ * „Herausnehmen“ (#1070, spec #1066 § Playing): the Host takes a waiting pick out of the Event, in the caller's transaction on the locked Event. The
+ * game leaves the Event's Game pool (`takeOutOfPool`), so the pick is gone for good and its place is free, and the feed names the Host. Refused with
+ * the reason of takeOutReason: while a turn runs, and for a game that does not wait. The commit's `event.changed` makes every page read again.
+ */
+export async function takeOutWaitingPick({ tx, eventRow, user, publish, now }: ChangeCore, gameId: string): Promise<PickTakenOut> {
+  const state = await readEventState(tx, eventRow, now, CHOICE_PARTS)
+  const rejection = takeOutReason(state, eventRow.hostId === user.id, gameId)
+  if (rejection) throw apiError(rejection)
+  await takeOutOfPool(tx, eventRow.id, gameId, now)
+  await recordActivity(tx, publish, eventRow.id, { type: 'pick_taken_out', actorId: user.id, params: { gameId }, now })
+  return { gameId }
 }
 
 /**
