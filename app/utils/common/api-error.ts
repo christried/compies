@@ -147,6 +147,8 @@ const SCREENS = {
   eventSettings: { wrong_phase: 'eventSettings.wrongPhase' },
   /** The refusal above the cards of a Game share's page (#1044): a malformed list is the receiver's pick, not a game of their library. */
   gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
+  /** A free-for-all Event (#1053 story 28): the words that name a team in Teams, where the page knows the Format (the Veto's toast, #1057). */
+  ffa: { veto_already_cast: 'error.vetoUsedFfa', not_a_player: 'error.notAPlayerFfa' },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>
 
 /** The screen a reason shows on, where it is worded differently from the shared words (not a Place: GLOSSARY). Absent (undefined) = the shared words. */

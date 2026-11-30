@@ -7,7 +7,8 @@ import type { BoardTeam, EventView } from '~~/shared/event'
 import type { RoundGame } from '~~/shared/game'
 import type { ResultView, StandingView } from '~~/shared/stage'
 import { standingsOf } from '~~/shared/results'
-import { view } from './event-page'
+import { defaultSettings } from '~~/shared/settings'
+import { memberView, view } from './event-page'
 
 // What the page knows of a Result it has not seen (#276, spec #272, 0.8-04): the first read of an Event is a baseline and no news; a later read with
 // a new or corrected Result makes one news, which expires after 4 s. A hidden tab, a finished Event and an Event without Standings stay calm and
@@ -335,5 +336,27 @@ describe('useStandingsNews', () => {
 
       expect(news.value!.announcement).toBe('Spiel 2 ist eingetragen.')
     })
+  })
+})
+
+// Free-for-all (#1057): the announcement names the Players, as the Party face says.
+describe('the announcement in free-for-all', () => {
+  const ffaRead = (results: ResultView[]): EventView => view('freitags-ffa', [], {
+    event: { phase: 'running' },
+    settings: { ...defaultSettings(), format: 'ffa', teamCount: 3, teamSize: 1 },
+    teams: [1, 2, 3].map(position => ({ position, name: null })),
+    members: [memberView({ id: 'u-kiki', name: 'Kiki', zone: 'team', team: 1 }), memberView({ id: 'u-bo', name: 'Bo', zone: 'team', team: 2 })],
+    results,
+    standings: standingsAfter(results),
+  }) as unknown as EventView
+
+  it('names a Party by its Player, and a free Seat by its colour name, never as a team', async () => {
+    const first = resultOf(1, [2, 1, 3])
+    await setUp(ffaRead([first]))
+
+    await reads(ffaRead([first, { ...resultOf(2, [3, 1, 2]), places: [{ team: 3, place: 1, points: 9, score: null }, { team: 1, place: 2, points: 4, score: null }, { team: 2, place: 3, points: 0, score: null }] }]))
+
+    // Before: Bo 2 (1st), Kiki 1 (2nd), the free Seat 0. After: the free Seat 9, Kiki 5 (still 2nd, not named), Bo 2 (3rd).
+    expect(news.value!.announcement).toBe('Spiel 2 ist eingetragen. Gelb übernimmt Platz 1. Bo ist jetzt auf Rang 3.')
   })
 })

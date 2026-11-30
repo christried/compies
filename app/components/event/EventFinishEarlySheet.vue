@@ -6,7 +6,7 @@ import { Medal } from '@lucide/vue'
 // send the finish (`finish`); a refusal keeps the sheet open. The copy is provisional, for the hotfix's wording sweep.
 const props = defineProps<{
   open: boolean
-  /** The name of the sole Leading Party (teamNameAt). */
+  /** The name of the sole Leading Party, as its face says (`useParties`): a Team name, or in free-for-all the Player's Display name. */
   team: string
   /** The first and the last game that will not be played: the Rounds with a Result + 1, and the Game count. */
   from: number
