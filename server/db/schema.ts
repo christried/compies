@@ -122,6 +122,9 @@ export const events = pgTable('events', {
   // 0052 (#664): the turn time of Pick & Ban in seconds (GLOSSARY: Turn time). Null under every other mode, and what the previous deployment keeps writing (it does
   // not know the column, ADR 0007): settingsFromRow reads a null as 60 under Pick & Ban and ignores the column under another mode.
   turnSeconds: integer('turn_seconds'),
+  // 0054 (#1123): the Veto time in seconds (GLOSSARY: Veto time). Null under Pick & Ban, on every row from before 0.31, and what the previous deployment keeps writing
+  // (it does not know the column, ADR 0007): settingsFromRow reads a null as 30 in a mode with Vetoes and ignores the column under Pick & Ban.
+  vetoSeconds: integer('veto_seconds'),
   // 0053 (#1068, for #1070): the instant the Host last took „Letztes Spiel“ in Pick & Ban (the request's clock, ADR 0013); null before the first. The game it brought decides
   // a Tie: until a Round has its Result at or after this instant, no turn starts and no waiting pick is offered (`tieGamePending` in shared/pick-ban.ts). Nothing clears it.
   lastGameAt: timestamp('last_game_at', { withTimezone: true }),
@@ -147,6 +150,8 @@ export const events = pgTable('events', {
   // The turn time's range and step (#664, TURN_SECONDS_* in shared/settings.ts). It is not tied to the Selection mode: the previous deployment changes a mode without
   // knowing the column, and the readers ask the mode first.
   check('events_turn_seconds_check', sql`${table.turnSeconds} IS NULL OR (${table.turnSeconds} BETWEEN 15 AND 180 AND ${table.turnSeconds} % 15 = 0)`),
+  // The Veto time's range and step (#1123, VETO_SECONDS_* in shared/settings.ts), not tied to the Selection mode for the turn time's reason.
+  check('events_veto_seconds_check', sql`${table.vetoSeconds} IS NULL OR (${table.vetoSeconds} BETWEEN 15 AND 180 AND ${table.vetoSeconds} % 15 = 0)`),
 ])
 
 // A sitting of an Event on one Date (ADR 0011, #48). The Date lives here, not on the Event.
@@ -463,10 +468,15 @@ export const draws = pgTable('draws', {
   resultOffset: doublePrecision('result_offset'),
   // 0051 (#666, for #665): the Party that picked the game, on a `pick` draw and on no other. A team number, never a Player (spec #1060 story 37).
   team: integer('team'),
+  // 0054 (#1123): the Event's Veto time at the commit, on a draw with a Veto window and on no other. The window keeps it: a skip ends the window this long after
+  // it, and a card without a video shows for at most this long (shared/draw-timeline.ts, `windowVetoSeconds`). Null on a draw with a window from before 0.31 and
+  // on one the previous deployment writes: they count the fixed 30 s they were written with.
+  vetoSeconds: integer('veto_seconds'),
 }, table => [
   // The kind is compared as text: migration 0051 adds the value `pick` and this check in one transaction, and Postgres refuses a new enum value there.
   check('draws_pick_team_check', sql`(${table.kind}::text = 'pick') = (${table.team} IS NOT NULL)`),
   check('draws_team_check', sql`${table.team} IS NULL OR ${table.team} >= 1`),
+  check('draws_veto_seconds_check', sql`${table.vetoSeconds} IS NULL OR (${table.vetoEndsAt} IS NOT NULL AND ${table.vetoSeconds} BETWEEN 15 AND 180 AND ${table.vetoSeconds} % 15 = 0)`),
   check('draws_settled_check', sql`(${table.outcome} IS NULL) = (${table.settledAt} IS NULL)`),
   check('draws_instants_check', sql`${table.stopAt} >= ${table.committedAt} AND (${table.spinStartAt} IS NULL OR (${table.spinStartAt} >= ${table.committedAt} AND ${table.stopAt} >= ${table.spinStartAt})) AND (${table.vetoEndsAt} IS NULL OR ${table.vetoEndsAt} >= ${table.stopAt})`),
   // A spin has its slices and its result, a set has none of them; the result slice is the drawn game.

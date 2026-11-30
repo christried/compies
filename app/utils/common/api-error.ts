@@ -48,6 +48,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   mode_unavailable: 'error.modeUnavailable',
   veto_allowance_range: 'error.vetoAllowanceRange',
   turn_time_range: 'error.turnTimeRange',
+  veto_time_range: 'error.vetoTimeRange',
   pool_preview_hidden_wheel: 'error.poolPreviewHiddenWheel',
   loser_advantage_hidden_wheel: 'error.loserAdvantageHiddenWheel',
   invalid_game_name: 'error.gameNameInvalid',
@@ -162,6 +163,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   no_vetoes: null, // a Selection mode without Vetoes (#816): Pick & Ban (#664), whose page offers no Veto to allow and no Bonus Veto
   veto_allowance_without_vetoes: null, // only a draft with Vetoes in Pick & Ban (#664): a defensive refusal, its setup sends none
   turn_time_without_turns: null, // only a draft with a turn time in another mode than Pick & Ban (#664): a defensive refusal
+  veto_time_without_vetoes: null, // only a draft with a Veto time in Pick & Ban (#1123): a defensive refusal, its setup sends none
   invalid_cursor: null, // the Activity feed's cursor is the id the client was given
   no_live_connection: null, // never copy: useEventRoom takes it as no live connection and polls
   account_games_held: null, // rare (ADR 0018 rules it out): the Profil page's „Konto löschen“ sheet shows its own line, `accountDelete.failed` (#918)

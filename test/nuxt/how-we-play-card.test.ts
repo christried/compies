@@ -47,8 +47,19 @@ describe('HowWePlayCard (#148)', () => {
       ['Spiele', '6 Spiele'],
       ['Auswahl', 'Glücksrad'],
       ['Vetos', '3 pro Partei'],
+      ['Veto-Zeit', '30 s nach dem Clip'],
       ['Punkte', 'Linear 3 / 2 / 1 / 0'],
     ])
+  })
+
+  // The Veto time (#1123, spec #1066 story 37): the row names the Event's time, for every Member and also while the Veto allowance is hidden.
+  it('names the Veto time of the Event in its own row after the Vetos', async () => {
+    for (const vetoHidden of [false, true]) {
+      const card = await mountCard({ settings: { ...wheel, vetoSeconds: 90, ...(vetoHidden ? { vetoAllowance: null } : {}) }, vetoHidden, pool: visiblePool })
+      const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
+      expect(rows[4]).toEqual(['Veto-Zeit', '90 s nach dem Clip'])
+      expect(card.text()).not.toContain('30 s')
+    }
   })
 
   // Free-for-all (#1055, spec #1053 story 12): the Format row names the Format and its Players, and no Team size.
@@ -63,6 +74,7 @@ describe('HowWePlayCard (#148)', () => {
       ['Spiele', '6 Spiele'],
       ['Auswahl', 'Glücksrad'],
       ['Vetos', '1 pro Partei'],
+      ['Veto-Zeit', '30 s nach dem Clip'],
       ['Punkte', 'Linear 4 / 3 / 2 / 1 / 0'],
     ])
     expect(card.text()).not.toContain('Team')
@@ -73,7 +85,7 @@ describe('HowWePlayCard (#148)', () => {
 
     const rows = card.findAll('dl > div').map(row => [row.get('dt').text(), row.get('dd').text()])
     expect(rows).toContainEqual(['Vetos', 'Anzahl erst zum Start'])
-    expect(rows.map(([label]) => label)).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Punkte'])
+    expect(rows.map(([label]) => label)).toEqual(['Format', 'Spiele', 'Auswahl', 'Vetos', 'Veto-Zeit', 'Punkte'])
     expect(card.text()).not.toContain('pro Partei')
   })
 
@@ -123,6 +135,7 @@ describe('HowWePlayCard (#148)', () => {
         ['Spiele', '6 Spiele'],
         ['Auswahl', 'Host-Wahl'],
         ['Vetos', 'Keine'],
+        ['Veto-Zeit', '30 s nach dem Clip'],
         ['Punkte', 'Linear 3 / 2 / 1 / 0'],
       ])
     })

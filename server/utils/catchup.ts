@@ -5,7 +5,7 @@ import { banGameRejection, banRejection, comingGameNumber, pickGameRejection, pi
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
 import type { RoomMessage } from '../../shared/realtime'
 import { opensWindow } from '../../shared/rounds'
-import { isLosersPick } from '../../shared/settings'
+import { isLosersPick, vetoSecondsOf } from '../../shared/settings'
 import type { BanMade, GamePicked } from '../../shared/stage'
 import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
@@ -79,9 +79,9 @@ export async function makePick({ tx, eventRow, user, publish, now }: ChangeCore,
   const [picked] = windowOpens ? await tx.select({ youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(eq(games.id, gameId)) : []
   // With a window the Round takes its game when the Draw settles, so it stays without one (and without `setAt`) until then.
   const roundId = await roundForDraw(tx, eventRow.id, roundRowsOf(state), state.draws, now, windowOpens ? {} : { gameId, setAt: now })
-  const instants = drawInstants({ kind: 'pick', commitAt: now, windowOpens, clipLength: picked ? clipLengthOf(picked) : null })
+  const instants = drawInstants({ kind: 'pick', commitAt: now, windowOpens, vetoSeconds: vetoSecondsOf(state.settings!), clipLength: picked ? clipLengthOf(picked) : null })
   const timing = windowOpens
-    ? { stopAt: instants.stopAt, vetoEndsAt: instants.vetoEndsAt }
+    ? { stopAt: instants.stopAt, vetoEndsAt: instants.vetoEndsAt, vetoSeconds: instants.vetoSeconds }
     : { stopAt: instants.stopAt, outcome: 'set' as const, settledAt: settleAt(instants) }
   const drawId = await insertDraw(tx, roundId, now, { gameId, source: 'pool', kind: 'pick', team: party, ...timing })
   // A pick changes no Team word and no Seat, so the names read now are the names of its moment (ADR 0016).

@@ -86,17 +86,18 @@ describe('summaryRows', () => {
       { key: 'games', label: 'Spiele', value: '6 Spiele', settings: ['gameCount'] },
       { key: 'mode', label: 'Auswahl', value: 'Host-Wahl', settings: ['selectionMode', 'hiddenWheel', 'loserAdvantage', 'poolPreview'] },
       { key: 'vetoes', label: 'Vetos', value: 'Keine', settings: ['vetoAllowance'] },
+      { key: 'vetoTime', label: 'Veto-Zeit', value: '30 s nach dem Clip', settings: ['vetoSeconds'] },
       { key: 'points', label: 'Punkte', value: 'Linear 3 / 2 / 1 / 0', settings: ['pointsTable'] },
     ])
   })
 
   it('adds the Veto allowance after the Auswahl with the Glücksrad and with Host-Wahl (#145, #1049)', () => {
     const wheel = summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: 2 }), t)
-    expect(wheel.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'points'])
+    expect(wheel.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'vetoTime', 'points'])
     expect(wheel[3]).toEqual({ key: 'vetoes', label: 'Vetos', value: '2 pro Partei', settings: ['vetoAllowance'] })
 
     const admin = summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: 2 }), t)
-    expect(admin.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'points'])
+    expect(admin.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'vetoTime', 'points'])
     expect(admin[3]).toEqual({ key: 'vetoes', label: 'Vetos', value: '2 pro Partei', settings: ['vetoAllowance'] })
   })
 
@@ -107,12 +108,20 @@ describe('summaryRows', () => {
 
   it('says in the Vetos row that the number comes at the start, where the viewer may not know it (#453)', () => {
     const hidden = summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: null }), t, { vetoHidden: true })
-    expect(hidden.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'points'])
+    expect(hidden.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'vetoTime', 'points'])
     expect(hidden[3]).toEqual({ key: 'vetoes', label: 'Vetos', value: 'Anzahl erst zum Start', settings: ['vetoAllowance'] })
     // Shown as before when nothing is hidden.
     expect(summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: 2 }), t, { vetoHidden: false })[3]).toMatchObject({ value: '2 pro Partei' })
     // Host pick keeps it from the viewer the same way (#816, #1049).
     expect(summaryRows(settings({ selectionMode: 'admin_pick', vetoAllowance: null }), t, { vetoHidden: true })[3]).toMatchObject({ key: 'vetoes', value: 'Anzahl erst zum Start' })
+  })
+
+  it('names the Veto time after the Vetos in every mode with Vetoes, also while the number is hidden, and none under Pick & Ban (#1123)', () => {
+    for (const selectionMode of ['admin_pick', 'lucky_wheel', 'losers_pick'] as const) {
+      expect(summaryRows(settings({ selectionMode, vetoAllowance: 1, vetoSeconds: 90 }), t)[4]).toEqual({ key: 'vetoTime', label: 'Veto-Zeit', value: '90 s nach dem Clip', settings: ['vetoSeconds'] })
+    }
+    expect(summaryRows(settings({ selectionMode: 'lucky_wheel', vetoAllowance: null, vetoSeconds: 15 }), t, { vetoHidden: true })[4]).toMatchObject({ key: 'vetoTime', value: '15 s nach dem Clip' })
+    expect(summaryRows(settings({ selectionMode: 'pick_ban', vetoAllowance: null, vetoSeconds: null, turnSeconds: 60 }), t).map(row => row.key)).toEqual(['format', 'games', 'mode', 'points'])
   })
 
   it('tells in the Auswahl row when the Pool preview is off or the wheel is hidden', () => {

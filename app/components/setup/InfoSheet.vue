@@ -2,16 +2,20 @@
 import { TriangleAlert } from '@lucide/vue'
 import { infoSections, type InfoTopic } from '~/utils/setup/info-sections'
 import { noticeClasses } from '~/utils/common/notice'
+import { VETO_SECONDS_DEFAULT } from '~~/shared/settings'
 
 // What a Format or Selection mode means (02-components § InfoSheet), from the product brief §17 (copy in
 // `setup.info.<topic>`): „So läuft’s“, the Lucky Wheel's hidden wheel option, „Gut für“ and „Achtung“.
 // The sections of a topic come from INFO_SECTIONS (a section a topic lacks is not listed). The stepper puts it in the info column and in the phone sheet.
-// A section can have more than one paragraph: the hidden wheel option ends with what the Host sees (#145).
+// A section can have more than one paragraph: the hidden wheel option ends with what the Host sees (#145). The texts of the modes with Vetoes name the
+// draft's Veto time (#1123) as `{s}`; every paragraph gets it, one without the placeholder ignores it.
 const props = withDefaults(defineProps<{
   topic: InfoTopic
   /** The draft's Format is free-for-all (#1057): a paragraph that speaks of a team shows its form without one. */
   ffa?: boolean
-}>(), { ffa: false })
+  /** The draft's Veto time in seconds (#1123): „noch {s} Sekunden danach“. */
+  vetoSeconds?: number
+}>(), { ffa: false, vetoSeconds: VETO_SECONDS_DEFAULT })
 
 const { t } = useI18n()
 
@@ -42,7 +46,7 @@ const sections = computed(() => infoSections(props.topic, props.ffa))
         :key="part"
         class="m-0 text-pretty"
       >
-        {{ t(`setup.info.${topic}.${part}`) }}
+        {{ t(`setup.info.${topic}.${part}`, { s: vetoSeconds }) }}
       </p>
     </section>
   </div>

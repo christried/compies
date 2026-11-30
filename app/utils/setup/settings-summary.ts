@@ -1,4 +1,4 @@
-import { TURN_SECONDS_DEFAULT, hasWheel, isFfa, isPickBan, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
+import { TURN_SECONDS_DEFAULT, hasWheel, isFfa, isPickBan, knowsVetoes, vetoSecondsOf, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
 // (verdeckt), 6 Spiele.“) and the key/value list under it (Format, Spiele, Auswahl, Vetos, Punkte, Pool, Termin).
@@ -63,8 +63,8 @@ export function settingsSentence(settings: EventSettings, t: Translate): string 
 export interface SummaryRow { key: string, label: string, value: string, settings: readonly (keyof EventSettings)[] }
 
 /**
- * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos
- * in a Selection mode that knows them (#1049), Punkte, then Pool and Termin when the caller has them (Fertig only).
+ * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos and Veto-Zeit
+ * in a Selection mode that knows them (#1049, #1123), Punkte, then Pool and Termin when the caller has them (Fertig only).
  */
 export function summaryRows(
   settings: EventSettings,
@@ -83,6 +83,8 @@ export function summaryRows(
       ? t('stepper.summary.vetoHidden')
       : settings.handicap !== null ? t('stepper.summary.vetoHandicap') : vetoText(settings.vetoAllowance ?? 0, t)
     rows.push({ key: 'vetoes', label: t('stepper.summary.vetoes'), value, settings: ['vetoAllowance'] })
+    // The Veto time (#1123) is a setting of the mode, not a secret: every Member reads it, at a Veto allowance of 0 too (a Bonus Veto opens a window).
+    rows.push({ key: 'vetoTime', label: t('stepper.summary.vetoTime'), value: t('stepper.summary.vetoTimeValue', { s: vetoSecondsOf(settings) }), settings: ['vetoSeconds'] })
   }
   rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })
   if (extra.pool !== undefined) rows.push({ key: 'pool', label: t('stepper.summary.pool'), value: t('stepper.summary.poolValue', { n: extra.pool }, extra.pool), settings: [] })

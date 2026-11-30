@@ -12,7 +12,7 @@ describe('drawInstants', () => {
   // #520: a spin lasts what its caller draws, 6 to 10 s; the writer adds it to the start and does not clamp it.
   // #959: a spin's Clip starts 1.5 s after the stop, and its window ends 30 s after the Clip's end, so 1.5 s later than the stop plus the clip and 30 s.
   it.each([SPIN_MIN_MS, 8500, SPIN_MAX_MS])('a spin of %i ms stops that long after its start, the window ends 1.5 s plus the clip length plus 30 s after the stop', (spinLengthMs) => {
-    const instants = drawInstants({ kind: 'spin', spinLengthMs, commitAt: C, windowOpens: true, clipLength: 30 })
+    const instants = drawInstants({ kind: 'spin', spinLengthMs, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
     expect(ms(instants.spinStartAt)).toBe(C + 1500)
     expect(ms(instants.stopAt)).toBe(C + 1500 + spinLengthMs)
     expect(ms(instants.vetoEndsAt)).toBe(C + 1500 + spinLengthMs + 1500 + 60_000)
@@ -20,7 +20,7 @@ describe('drawInstants', () => {
   })
 
   it('a set draw stops at the commit and has no spin start', () => {
-    const instants = drawInstants({ kind: 'set', commitAt: C, windowOpens: true, clipLength: 30 })
+    const instants = drawInstants({ kind: 'set', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
     expect(instants.spinStartAt).toBeNull()
     expect(ms(instants.stopAt)).toBe(C)
   })
@@ -29,15 +29,15 @@ describe('drawInstants', () => {
   it('refuses a spin without its length and a set with one, at compile time', () => {
     const refused = (): void => {
       // @ts-expect-error a spin needs its length
-      drawInstants({ kind: 'spin', commitAt: C, windowOpens: true, clipLength: 30 })
+      drawInstants({ kind: 'spin', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
       // @ts-expect-error a set has no length
-      drawInstants({ kind: 'set', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, clipLength: 30 })
+      drawInstants({ kind: 'set', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
     }
     expect(refused).toBeTypeOf('function')
   })
 
   it('a spin with a window: starts a lead after the commit, stops 6 s later, the window ends 30 s after the Clip, which starts 1.5 s after the stop', () => {
-    const instants = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, clipLength: 30 })
+    const instants = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
     expect(ms(instants.spinStartAt)).toBe(C + 1500)
     expect(ms(instants.stopAt)).toBe(C + 7500)
     expect(ms(instants.vetoEndsAt)).toBe(C + 9000 + 60_000)
@@ -45,7 +45,7 @@ describe('drawInstants', () => {
 
   it('a spin without a window has no end, whatever the clip length', () => {
     for (const clipLength of [null, 10, 30, 120]) {
-      const instants = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: false, clipLength })
+      const instants = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: false, vetoSeconds: 30, clipLength })
       expect(ms(instants.spinStartAt)).toBe(C + 1500)
       expect(ms(instants.stopAt)).toBe(C + 7500)
       expect(instants.vetoEndsAt).toBeNull()
@@ -53,7 +53,7 @@ describe('drawInstants', () => {
   })
 
   it('a set draw with a window stops at the commit and has no spin start', () => {
-    const instants = drawInstants({ kind: 'set', commitAt: C, windowOpens: true, clipLength: 30 })
+    const instants = drawInstants({ kind: 'set', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
     expect(instants.spinStartAt).toBeNull()
     expect(ms(instants.stopAt)).toBe(C)
     expect(ms(instants.vetoEndsAt)).toBe(C + 60_000)
@@ -61,11 +61,11 @@ describe('drawInstants', () => {
 
   // A pick (Loser's Pick, #665) is timed like a set: its game is known at the commit, so nothing spins and nothing waits.
   it('a pick stops at the commit as a set does, with the same window, and its Clip starts at the stop', () => {
-    const pick = drawInstants({ kind: 'pick', commitAt: C, windowOpens: true, clipLength: 30 })
-    expect(pick).toEqual(drawInstants({ kind: 'set', commitAt: C, windowOpens: true, clipLength: 30 }))
+    const pick = drawInstants({ kind: 'pick', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
+    expect(pick).toEqual(drawInstants({ kind: 'set', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 }))
     expect(ms(pick.stopAt)).toBe(C)
     expect(ms(pick.vetoEndsAt)).toBe(C + 60_000)
-    expect(drawInstants({ kind: 'pick', commitAt: C, windowOpens: false, clipLength: 30 }).vetoEndsAt).toBeNull()
+    expect(drawInstants({ kind: 'pick', commitAt: C, windowOpens: false, vetoSeconds: 30, clipLength: 30 }).vetoEndsAt).toBeNull()
     expect(clipStartAt({ kind: 'pick', stopAt: C })).toBe(C)
     expect(clipStartAt({ kind: 'set', stopAt: C })).toBe(C)
     expect(clipStartAt({ kind: 'spin', stopAt: C })).toBe(C + 1500)
@@ -79,7 +79,7 @@ describe('drawInstants', () => {
 
   it('a set draw without a window has no end, whatever the clip length', () => {
     for (const clipLength of [null, 10, 30, 120]) {
-      const instants = drawInstants({ kind: 'set', commitAt: C, windowOpens: false, clipLength })
+      const instants = drawInstants({ kind: 'set', commitAt: C, windowOpens: false, vetoSeconds: 30, clipLength })
       expect(instants.spinStartAt).toBeNull()
       expect(ms(instants.stopAt)).toBe(C)
       expect(instants.vetoEndsAt).toBeNull()
@@ -87,9 +87,9 @@ describe('drawInstants', () => {
   })
 
   it('takes the commit as a number, a Date or an ISO string', () => {
-    const expected = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, clipLength: 30 })
-    expect(drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: new Date(C), windowOpens: true, clipLength: 30 })).toEqual(expected)
-    expect(drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: new Date(C).toISOString(), windowOpens: true, clipLength: 30 })).toEqual(expected)
+    const expected = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
+    expect(drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: new Date(C), windowOpens: true, vetoSeconds: 30, clipLength: 30 })).toEqual(expected)
+    expect(drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: new Date(C).toISOString(), windowOpens: true, vetoSeconds: 30, clipLength: 30 })).toEqual(expected)
   })
 
   // #505: the Veto window lasts the drawn game's clip length plus 30 s, 30 s for a game without a video. #959: a spin's window opens at the
@@ -100,10 +100,10 @@ describe('drawInstants', () => {
     { clipLength: 120, window: 150_000 },
     { clipLength: null, window: 30_000 },
   ])('a window for a clip of $clipLength s lasts $window ms after a set draw\'s stop and 1.5 s more after a spin\'s', ({ clipLength, window }) => {
-    const set = drawInstants({ kind: 'set', commitAt: C, windowOpens: true, clipLength })
+    const set = drawInstants({ kind: 'set', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength })
     expect(ms(set.vetoEndsAt) - ms(set.stopAt)).toBe(window)
     expect(ms(set.vetoEndsAt)).toBe(C + window)
-    const spin = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, clipLength })
+    const spin = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength })
     expect(ms(spin.vetoEndsAt) - ms(spin.stopAt)).toBe(1500 + window)
     expect(ms(spin.vetoEndsAt)).toBe(C + 7500 + 1500 + window)
   })
@@ -120,7 +120,7 @@ const CASES = SHAPES.flatMap(shape => CLIPS.map(clip => ({ ...shape, ...clip }))
 describe.each(CASES)('$title with a Veto window and a clip of $clipLength s', (c) => {
   // A spin's window is 1.5 s longer: its Clip starts 1.5 s after the stop (#959).
   const windowMs = c.windowMs + (c.kind === 'spin' ? 1500 : 0)
-  const draw = drawInstants({ ...(c.kind === 'spin' ? { kind: c.kind, spinLengthMs: c.spinLengthMs } : { kind: c.kind }), commitAt: C, windowOpens: true, clipLength: c.clipLength })
+  const draw = drawInstants({ ...(c.kind === 'spin' ? { kind: c.kind, spinLengthMs: c.spinLengthMs } : { kind: c.kind }), commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: c.clipLength })
   const S = ms(draw.stopAt)
   const E = ms(draw.vetoEndsAt)
   const probes = [S - 1, S, E - 1, E]
@@ -170,7 +170,7 @@ describe.each(CASES)('$title with a Veto window and a clip of $clipLength s', (c
 })
 
 describe.each(KINDS)('a %s draw without a Veto window', (kind) => {
-  const draw = drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: false, clipLength: null })
+  const draw = drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: false, vetoSeconds: 30, clipLength: null })
   const S = ms(draw.stopAt)
   const probes = [S - 1, S, S + 1]
   const row = { stopAt: draw.stopAt, vetoEndsAt: null }
@@ -202,7 +202,7 @@ describe.each(KINDS)('a %s draw without a Veto window', (kind) => {
 
 describe('spinCommitAt', () => {
   it('is the commit a spin was written with: the inverse of drawInstants, for the stage that lifts at the commit (#441)', () => {
-    const instants = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, clipLength: 30 })
+    const instants = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 30 })
     expect(spinCommitAt({ spinStartAt: instants.spinStartAt! })).toBe(C)
     expect(spinCommitAt({ spinStartAt: instants.spinStartAt!.toISOString() })).toBe(C)
     expect(spinCommitAt({ spinStartAt: C + 1500 })).toBe(C)
@@ -217,7 +217,7 @@ describe('windowFraction from the Draw\'s own instants', () => {
   })
 
   it('is 0 for a zero-length window, not NaN', () => {
-    const instants: DrawInstants = { spinStartAt: null, stopAt: new Date(stop), vetoEndsAt: new Date(stop) }
+    const instants: DrawInstants = { spinStartAt: null, stopAt: new Date(stop), vetoEndsAt: new Date(stop), vetoSeconds: 30 }
     expect(windowFraction(instants, stop)).toBe(0)
     expect(windowFraction(instants, stop - 1)).toBe(0)
   })
@@ -232,41 +232,41 @@ describe('the Clip window', () => {
   const S = C + 7500
 
   it('of a set draw starts at the stop and ends the clip length later', () => {
-    expect(clipWindow({ kind: 'set', stopAt: S }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })).toEqual({ startAt: S, endsAt: S + 30_000 })
+    expect(clipWindow({ kind: 'set', stopAt: S, vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })).toEqual({ startAt: S, endsAt: S + 30_000 })
     expect(clipStartAt({ kind: 'set', stopAt: S })).toBe(S)
   })
 
   // #959: every device shows the drawn game's name at stop + 0.5 s (the Hidden reveal); the Clip comes a second after that.
   it('of a spin starts 1.5 s after the stop and ends the clip length later', () => {
-    expect(clipWindow({ kind: 'spin', stopAt: S }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })).toEqual({ startAt: S + 1500, endsAt: S + 31_500 })
-    expect(clipWindow({ kind: 'spin', stopAt: S }, { youtubeId: null, clipLength: 120 })).toEqual({ startAt: S + 1500, endsAt: S + 31_500 })
+    expect(clipWindow({ kind: 'spin', stopAt: S, vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })).toEqual({ startAt: S + 1500, endsAt: S + 31_500 })
+    expect(clipWindow({ kind: 'spin', stopAt: S, vetoSeconds: 30 }, { youtubeId: null, clipLength: 120 })).toEqual({ startAt: S + 1500, endsAt: S + 31_500 })
     expect(clipStartAt({ kind: 'spin', stopAt: S })).toBe(S + 1500)
   })
 
   it('takes the stop as a Date or an ISO string too', () => {
-    expect(clipWindow({ kind: 'set', stopAt: new Date(S) }, { youtubeId: 'aaaaaaaaaaa', clipLength: 5 })).toEqual({ startAt: S, endsAt: S + 5_000 })
-    expect(clipWindow({ kind: 'spin', stopAt: new Date(S).toISOString() }, { youtubeId: 'aaaaaaaaaaa', clipLength: 60 })).toEqual({ startAt: S + 1500, endsAt: S + 61_500 })
+    expect(clipWindow({ kind: 'set', stopAt: new Date(S), vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 5 })).toEqual({ startAt: S, endsAt: S + 5_000 })
+    expect(clipWindow({ kind: 'spin', stopAt: new Date(S).toISOString(), vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 60 })).toEqual({ startAt: S + 1500, endsAt: S + 61_500 })
   })
 
   it('runs from the start (inclusive) to the end (exclusive)', () => {
-    const clip = clipWindow({ kind: 'set', stopAt: S }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
+    const clip = clipWindow({ kind: 'set', stopAt: S, vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
     const E = S + 30_000
     expect([S - 1, S, E - 1, E].map(now => clipRunning(clip, now))).toEqual([false, true, true, false])
   })
 
   it('of a spin does not run between the stop and its start', () => {
-    const clip = clipWindow({ kind: 'spin', stopAt: S }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
+    const clip = clipWindow({ kind: 'spin', stopAt: S, vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
     expect([S, S + 1499, S + 1500].map(now => clipRunning(clip, now))).toEqual([false, false, true])
     expect([S, S + 1499, S + 1500].map(now => clipEnded(clip, now))).toEqual([false, false, false])
   })
 
   it('has started from its start on, start inclusive, and stays started after its end (the wheel\'s result card, #959)', () => {
-    const clip = clipWindow({ kind: 'spin', stopAt: S }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
+    const clip = clipWindow({ kind: 'spin', stopAt: S, vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
     expect([S, S + 1499, S + 1500, S + 31_500, S + 90_000].map(now => clipStarted(clip, now))).toEqual([false, false, true, true, true])
   })
 
   it('has ended from its end on, end inclusive', () => {
-    const clip = clipWindow({ kind: 'set', stopAt: S }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
+    const clip = clipWindow({ kind: 'set', stopAt: S, vetoSeconds: 30 }, { youtubeId: 'aaaaaaaaaaa', clipLength: 30 })
     const E = S + 30_000
     expect([S - 1, S, E - 1, E].map(now => clipEnded(clip, now))).toEqual([false, false, false, true])
   })
@@ -286,8 +286,8 @@ describe('a game without a video (#546)', () => {
   for (const kind of ['spin', 'set'] as const) {
     it.each(rows)(`a ${kind} of $youtubeId / $clipLength s: card $card ms, window $window ms`, ({ youtubeId, clipLength, card, window }) => {
       const game = { youtubeId, clipLength }
-      const draw = drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: true, clipLength: clipLengthOf(game) })
-      const clip = clipWindow({ kind, stopAt: draw.stopAt }, game)
+      const draw = drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: clipLengthOf(game) })
+      const clip = clipWindow({ kind, stopAt: draw.stopAt, vetoSeconds: draw.vetoSeconds }, game)
       // #959: a spin's Clip, and with it the window's end, comes 1.5 s after the stop.
       const later = kind === 'spin' ? 1500 : 0
       expect(clip.startAt).toBe(ms(draw.stopAt) + later)
@@ -305,15 +305,15 @@ describe('a game without a video (#546)', () => {
 
 // #506: a skip of the Clip ends the window 30 s after it when that is sooner; it never moves the end later.
 describe('vetoEndAfterSkip (#506)', () => {
-  const windowOf = (clipLength: number | null) => drawInstants({ kind: 'set', commitAt: C, windowOpens: true, clipLength })
+  const windowOf = (clipLength: number | null) => drawInstants({ kind: 'set', commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength })
   const after = (clipLength: number | null, skipAt: number) => {
     const moved = vetoEndAfterSkip(windowOf(clipLength), skipAt)
     return moved === null ? null : ms(moved)
   }
 
   it('the cap is 30 s after the skip', () => {
-    expect(ms(vetoEndCap(C))).toBe(C + 30_000)
-    expect(ms(vetoEndCap(new Date(C + 5)))).toBe(C + 30_005)
+    expect(ms(vetoEndCap(C, 30))).toBe(C + 30_000)
+    expect(ms(vetoEndCap(new Date(C + 5), 30))).toBe(C + 30_005)
   })
 
   it('a skip early in a 150 s window ends it 30 s later', () => {
@@ -342,11 +342,11 @@ describe('vetoEndAfterSkip (#506)', () => {
   })
 
   it('has nothing to move for a draw without a window', () => {
-    expect(vetoEndAfterSkip({ vetoEndsAt: null }, C)).toBeNull()
+    expect(vetoEndAfterSkip({ vetoEndsAt: null, vetoSeconds: null }, C)).toBeNull()
   })
 
   it('works for a spin, from its stop', () => {
-    const spin = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, clipLength: 120 })
+    const spin = drawInstants({ kind: 'spin', spinLengthMs: SPIN_MIN_MS, commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength: 120 })
     const stop = ms(spin.stopAt)
     expect(stop).toBe(C + 7500)
     expect(ms(vetoEndAfterSkip(spin, stop + 10_000))).toBe(stop + 40_000)
@@ -356,13 +356,13 @@ describe('vetoEndAfterSkip (#506)', () => {
     const end = C + 150_000
     for (const vetoEndsAt of [end, new Date(end), new Date(end).toISOString()]) {
       for (const skipAt of [C + 10_000, new Date(C + 10_000), new Date(C + 10_000).toISOString()]) {
-        expect(ms(vetoEndAfterSkip({ vetoEndsAt }, skipAt))).toBe(C + 40_000)
+        expect(ms(vetoEndAfterSkip({ vetoEndsAt, vetoSeconds: 30 }, skipAt))).toBe(C + 40_000)
       }
     }
   })
 
   it.each(CASES)('never moves the end later, in a $kind draw with a clip of $clipLength s', ({ kind, clipLength }) => {
-    const draw = drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: true, clipLength })
+    const draw = drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: true, vetoSeconds: 30, clipLength })
     const stop = ms(draw.stopAt)
     const end = ms(draw.vetoEndsAt)
     const skips = [stop, stop + 1, end - 30_001, end - 30_000, end - 29_999, end - 1, end, end + 1]
@@ -374,5 +374,61 @@ describe('vetoEndAfterSkip (#506)', () => {
       expect(ms(moved)).toBeGreaterThanOrEqual(stop)
       expect(ms(moved)).toBeLessThan(end)
     }
+  })
+})
+
+// #1123: the Veto time replaces the fixed 30 s after the Clip's end, after a skip, and as the whole window of a game without a video. The Draw stores the time it was
+// written with, so a change of the setting moves no window that runs; a Draw stored without one (before 0.31, or by the previous deployment) counts 30.
+describe('the Veto time (#1123)', () => {
+  const window = (kind: 'spin' | 'set' | 'pick', clipLength: number | null, vetoSeconds: number) =>
+    drawInstants({ ...(kind === 'spin' ? { kind, spinLengthMs: SPIN_MIN_MS } : { kind }), commitAt: C, windowOpens: true, vetoSeconds, clipLength })
+
+  describe.each([30, 90, 15])('of %i s', (vetoSeconds) => {
+    it('ends the window that long after the Clip\'s end, for a spin, a set game and a pick', () => {
+      expect(ms(window('set', 30, vetoSeconds).vetoEndsAt)).toBe(C + 30_000 + vetoSeconds * 1000)
+      expect(ms(window('pick', 30, vetoSeconds).vetoEndsAt)).toBe(C + 30_000 + vetoSeconds * 1000)
+      expect(ms(window('spin', 30, vetoSeconds).vetoEndsAt)).toBe(C + 7500 + 1500 + 30_000 + vetoSeconds * 1000)
+    })
+
+    it('is the whole window of a game without a video, and that game\'s card never outlasts it', () => {
+      const game = { youtubeId: null, clipLength: 120 }
+      const draw = window('set', clipLengthOf(game), vetoSeconds)
+      expect(ms(draw.vetoEndsAt)).toBe(C + vetoSeconds * 1000)
+      const card = clipWindow({ kind: 'set', stopAt: draw.stopAt, vetoSeconds: draw.vetoSeconds }, game)
+      expect(card.endsAt).toBe(Math.min(card.startAt + 120_000, ms(draw.vetoEndsAt)))
+      expect(clipWindow({ kind: 'set', stopAt: C, vetoSeconds }, { youtubeId: null, clipLength: 10 }).endsAt).toBe(C + Math.min(10, vetoSeconds) * 1000)
+    })
+
+    it('ends the window that long after a skip, when that is sooner', () => {
+      const draw = window('set', 120, vetoSeconds)
+      const end = C + 120_000 + vetoSeconds * 1000
+      expect(ms(draw.vetoEndsAt)).toBe(end)
+      expect(ms(vetoEndCap(C + 10_000, vetoSeconds))).toBe(C + 10_000 + vetoSeconds * 1000)
+      expect(ms(vetoEndAfterSkip(draw, C + 10_000))).toBe(C + 10_000 + vetoSeconds * 1000)
+      expect(ms(vetoEndAfterSkip(draw, end - vetoSeconds * 1000 - 1))).toBe(end - 1)
+      expect(vetoEndAfterSkip(draw, end - vetoSeconds * 1000)).toBeNull()
+    })
+
+    it('is stored on a Draw with a window, and none on a Draw without one', () => {
+      expect(window('set', 30, vetoSeconds).vetoSeconds).toBe(vetoSeconds)
+      expect(window('spin', null, vetoSeconds).vetoSeconds).toBe(vetoSeconds)
+      expect(drawInstants({ kind: 'set', commitAt: C, windowOpens: false, vetoSeconds, clipLength: 30 }).vetoSeconds).toBeNull()
+    })
+  })
+
+  it('of the window itself decides a skip, not the Event\'s time of now: a window of 90 s keeps its 90 s', () => {
+    const draw = window('set', 120, 90)
+    expect(ms(vetoEndAfterSkip(draw, C + 10_000))).toBe(C + 100_000)
+  })
+
+  it('is 30 s for a Draw stored without one: before 0.31 and what the previous deployment writes', () => {
+    expect(ms(vetoEndAfterSkip({ vetoEndsAt: C + 150_000, vetoSeconds: null }, C + 10_000))).toBe(C + 40_000)
+    expect(clipWindow({ kind: 'set', stopAt: C, vetoSeconds: null }, { youtubeId: null, clipLength: 120 }).endsAt).toBe(C + 30_000)
+  })
+
+  // Decision 9 of #1066: no window opens (Pick & Ban, or no Party has a Veto left), so there is no Veto time, and the card keeps its 30 s.
+  it('leaves a card without a video in a Draw with no window at 30 s', () => {
+    const draw = drawInstants({ kind: 'set', commitAt: C, windowOpens: false, vetoSeconds: 90, clipLength: null })
+    expect(clipWindow({ kind: 'set', stopAt: draw.stopAt, vetoSeconds: draw.vetoSeconds }, { youtubeId: null, clipLength: 120 }).endsAt).toBe(C + 30_000)
   })
 })

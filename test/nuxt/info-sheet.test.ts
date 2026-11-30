@@ -71,6 +71,16 @@ describe('InfoSheet', () => {
     }
   })
 
+  // #1123: the texts of the modes with Vetoes name the draft's Veto time, never a fixed 30 seconds.
+  it('names the draft’s Veto time in „So läuft’s“ of every mode with Vetoes, 30 s by default', async () => {
+    for (const [topic, ffa] of [['admin', false], ['wheel', false], ['wheel', true], ['loserPick', false]] as const) {
+      const page = await mountSuspended(InfoSheet, { props: { topic, ffa, vetoSeconds: 90 } })
+      expect(page.text(), topic).toContain('noch 90 Sekunden danach')
+      expect(page.text(), topic).not.toContain('30 Sekunden')
+      expect((await mountSuspended(InfoSheet, { props: { topic, ffa } })).text(), topic).toContain('noch 30 Sekunden danach')
+    }
+  })
+
   it('switches with the topic', async () => {
     const page = await mountSuspended(InfoSheet, { props: { topic: 'teams' } })
 

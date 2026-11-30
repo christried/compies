@@ -36,6 +36,12 @@ The export below is as it was handed over. Where it and this section differ, thi
 - The options are built as the frames G1 and G2 draw them, where they say more than § ModeStep: their own box (`role="group"`, the kicker „Pick & Ban“), each option a card (`ModeOptionRow`, not `SettingsRow`) with title and help on the left and the control on the right, 2 columns from md up and 1 on a phone. „Zeit pro Zug“ has the range line „15 bis 180 s“ under its stepper; the stepper is the app's `NumberStepper`. „Pool vorher zeigen“, „Vetos“, „Handicap“, „Pseudo-Games“ and „Loser’s Advantage“ are locked cards: dashed `ink-3` on `paper-2`, `aria-disabled`, the lock before the reason, the switch dashed (the `ToggleSwitch`'s disabled track; an on switch keeps its knob to the right). „Loser’s Advantage“'s reason says „Glücksrad“. The other modes keep their options box as it was.
 - The pool warning (G3) replaces the setup's „Wird knapp.“ hint in this mode: it counts only the Game count, no Vetoes and no possible last game of a Tie.
 
+**The Veto time as built (#1123):**
+
+- „Veto-Zeit“ is a card as G4 draws it (`ModeOptionRow`, the help on the left, the `NumberStepper` with the range line „15 bis 180 s“ on the right), in the box of the other modes below „Vetos pro Partei“ and the Handicap, under Host-Wahl too; the note „„Veto-Zeit“ gibt es in jedem Modus mit Vetos …“ follows it. The rest of that box stays as it was, so „Vetos pro Partei“ is no card and there is no 2-column grid. The settings editor never locks it, also not while a game is drawn.
+- „So wird gespielt“ and „Fertig“ have the row „Veto-Zeit“, „30 s nach dem Clip“, after „Vetos“; the info column's texts of the modes with Vetoes name the draft's time.
+- `VetoWindow` has one bar over the whole window and no labels under it, so the export's „Clip, 30 s“ and „Bedenkzeit, {n} s“ (`veto.bar.think`) are not built. The clock and the bar read the window's stored end, so they follow the Veto time as they are.
+
 **Open questions answered:**
 
 - **1:** no more than 8 Parties can exist; Alle gegen alle has at most 8 Slots.

@@ -44,7 +44,7 @@ type Change = Pick<EventChange, 'tx' | 'eventRow' | 'now'>
 
 /**
  * The Host skips the clip that runs (#230, spec #218 § Clip): for everyone, also for those who join later, because the instant is
- * stored on the draw. The same statement moves the draw's Veto window to end 30 s after the skip when that is sooner (#506): never
+ * stored on the draw. The same statement moves the draw's Veto window to end its own Veto time after the skip when that is sooner (#506, #1123): never
  * later, and a draw without a window stays without one (`movedVetoEnd`). A draw that stopped is settled first (`changeEvent`, #229), then the clip is the one the read would show at `now` (from the stop on, #959); none
  * is `no_clip`. `changeEvent` publishes `event.changed` after the commit, so every client refetches and closes its player.
  */
