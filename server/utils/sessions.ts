@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { H3Event } from 'h3'
-import { countdowns, events, pollSlots, sessions } from '../db/schema'
+import { countdowns, events, pickbanChoices, pickbanTurns, pollSlots, sessions } from '../db/schema'
 import { phaseAfterChange } from '../domain/phase'
 import { numberedSessions, sequenceRaises } from '../domain/session'
 import type { Phase } from '../../shared/event'
@@ -40,11 +40,15 @@ export function changeSessions<T extends object>(
 }
 
 /**
- * What ends with a Session: the Countdown (#236). Nothing else does: an open Round stays open across Sessions, and its Result is entered
- * between them too (#273). The caller holds the Event lock.
+ * What ends with a Session: the Countdown (#236), and a running turn of Pick & Ban (#1068, spec #1066 § Turns), which is discarded: nothing of it
+ * counts, and its choices are deleted, so nobody learns what was chosen or by whom. A turn that had reached its end was revealed before this ran
+ * (`changeEvent` settles first), and every revealed turn stays. Nothing else ends: an open Round stays open across Sessions, and its Result is
+ * entered between them too (#273). `now` is the request's clock. The caller holds the Event lock.
  */
-export async function onSessionEnded(tx: Db, eventRow: Pick<EventRow, 'id'>): Promise<void> {
+export async function onSessionEnded(tx: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
   await tx.delete(countdowns).where(eq(countdowns.eventId, eventRow.id))
+  const discarded = await tx.update(pickbanTurns).set({ outcome: 'discarded', settledAt: now }).where(and(eq(pickbanTurns.eventId, eventRow.id), isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id })
+  if (discarded.length > 0) await tx.delete(pickbanChoices).where(inArray(pickbanChoices.turnId, discarded.map(turn => turn.id)))
 }
 
 /**
@@ -70,7 +74,7 @@ export async function closeSessions(db: Db, eventRow: Pick<EventRow, 'id'>, now:
   const running = runningOf(before)
   if (running) {
     await db.update(sessions).set({ endedAt: now }).where(eq(sessions.id, running.id))
-    await onSessionEnded(db, eventRow)
+    await onSessionEnded(db, eventRow, now)
   }
   for (const session of before) {
     if (!isStarted(session)) await withdrawSession(db, session, now)

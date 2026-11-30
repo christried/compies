@@ -22,6 +22,6 @@ export default defineEventHandler(async (event): Promise<ActivityPage> => {
 
   const query = parseActivityQuery(getQuery(event))
   if (!query.ok) throw apiError(query.error)
-  await settleBeforeRead(db, eventRow, now)
+  await settleBeforeRead(event, db, eventRow, now)
   return readActivityPage(db, eventRow.id, query.before, query.limit, now)
 })

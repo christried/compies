@@ -1,4 +1,4 @@
-import { Armchair, Ban, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Check, CircleCheck, Coins, Dices, FerrisWheel, Flag, Gamepad2, Hand, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
+import { Archive, Armchair, Ban, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Check, CircleCheck, Coins, Dices, FerrisWheel, Flag, Gamepad2, Hand, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -113,6 +113,10 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'pick_turn': return { icon: Hand, tone: 'surface' }
     case 'game_picked': return { icon: CircleCheck, tone: 'surface' }
     case 'wheel_decides': return { icon: FerrisWheel, tone: 'surface' }
+    // The 0.31 kinds (#1068, 25-pick-und-ban § ActivityFeed): a turn's ban has the Glut disc, its pick the primary one, „Herausnehmen“ a quiet one.
+    case 'turn_game_banned': return { icon: Ban, tone: 'hot' }
+    case 'turn_game_picked': return { icon: CircleCheck, tone: 'primary' }
+    case 'pick_taken_out': return { icon: Archive, tone: 'surface' }
   }
 }
 
@@ -223,6 +227,21 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
     }
     case 'wheel_decides':
       return t('activity.wheelDecides', { n: entry.params.number })
+    // Pick & Ban (#1068, spec #1066 § The Activity feed): a turn's ban and pick name their Party by the name the entry stored and never who chose; a
+    // pick says when the draw did not take it. The server names the game from the reveal on (namedGames), and without the name there is no sentence.
+    case 'turn_game_banned': {
+      const game = entry.games[entry.params.gameId]
+      return game === undefined ? null : t('activity.ban', { team: team(entry.params.team), game })
+    }
+    case 'turn_game_picked': {
+      const game = entry.games[entry.params.gameId]
+      return game === undefined ? null : t(entry.params.taken ? 'activity.turnPick' : 'activity.turnPickNotDrawn', { team: team(entry.params.team), game })
+    }
+    // „Herausnehmen“ (#1070 writes it): the Host took a waiting pick out of the Event.
+    case 'pick_taken_out': {
+      const game = entry.games[entry.params.gameId]
+      return game === undefined ? null : t('activity.pickTakenOut', { name, game })
+    }
   }
 }
 

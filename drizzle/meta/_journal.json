@@ -372,6 +372,13 @@
       "when": 1796054039765,
       "tag": "0052_pick_ban_turn_time",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796061897358,
+      "tag": "0053_pick_ban_turns",
+      "breakpoints": true
     }
   ]
 }

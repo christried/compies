@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.31.0] - 2026-11-30 – Pick & Ban
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, was wir bei Pick & Ban speichern: wann ein Bann- oder Pick-Zug gestartet wurde, welches Team welches Spiel gebannt oder gepickt hat und welche Picks bei einer Auslosung leer ausgingen. Wer aus dem Team gewählt hat, speichern wir nur, bis der Zug aufgedeckt oder abgebrochen ist ([#1068](https://github.com/christried/compies/issues/1068))
+
 ## [0.30.0] - 2026-11-30 – Aufholjagd
 
 ### Neu

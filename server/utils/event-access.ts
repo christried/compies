@@ -96,8 +96,8 @@ export async function changeEvent<T>(
     const now = useClock(event).now()
     // A draw whose last instant has passed is settled first, whatever the change reads (#229, #259): a writer cannot forget it, and the
     // lock on „Pseudo-Games“ is free again at the end of a draw (#231). A `share` lock (Votes) never settles: the settle writes.
-    if (load.lock === 'update') await settleDue(tx, eventRow, now)
     const publish = (...queued: RoomMessage[]) => void messages.push(...queued)
+    if (load.lock === 'update') await settleDue(tx, eventRow, now, publish)
     const publishTo = (to: readonly string[], ...queued: RoomMessage[]) => void named.push({ to, messages: queued })
     const publishLast = (users: readonly string[], ...queued: RoomMessage[]) => void closing.push({ users, messages: queued })
     const result = await change({ tx, eventRow, user, body, now, publish, publishTo, publishLast })

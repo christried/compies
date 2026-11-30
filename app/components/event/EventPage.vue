@@ -111,6 +111,8 @@ const feed = computed(() => feedSessions(data.value?.sessions ?? []))
 
 // The cast reaches the casting Party's Users only (a named send, no `event.changed`): their pages read again to show the seal.
 room.on('veto.cast', () => void refresh())
+// A teammate chose in a turn of Pick & Ban (#1068): only the Party's Users hear it, and their read says that the Party has chosen.
+room.on('turn.chosen', () => void refresh())
 // An Emote that arrives (#668) flies across the page with its sender's Profile picture (#1027), wherever the room says it came from (the sender's own too: the room passes it
 // back). It is drawn at once: no `serverTime`, no instant ahead (spec #719 § C). An Emote never reaches Nuxt: it writes no Activity entry and no read changes. The header's
 // Compibert reacts to the own Emote (`useHeaderReaction`, #673). The sender is the page's read's: a Member it does not know yet, and a Deleted User, has no picture to fly with.

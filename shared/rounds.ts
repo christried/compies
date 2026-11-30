@@ -124,7 +124,7 @@ export function gamesTakenFromPool(draws: readonly DrawFacts[], rounds: readonly
 }
 
 /** Why the Host cannot set the next game now, in the order they are checked. */
-export type SetRejection = 'not_host' | 'not_set_up' | 'no_running_session' | TeamsRejection | 'game_count_reached' | 'round_being_drawn'
+export type SetRejection = 'not_host' | 'not_set_up' | 'no_running_session' | TeamsRejection | 'turn_running' | 'game_count_reached' | 'round_being_drawn'
 
 export interface SetInput {
   isHost: boolean
@@ -135,19 +135,22 @@ export interface SetInput {
   rounds: readonly RoundFacts[]
   /** The Event's draws (only their Round and outcome matter): a Round is being drawn or waits for a respin by them. */
   draws: readonly Pick<DrawFacts, 'roundId' | 'outcome'>[]
+  /** Whether a turn of Pick & Ban runs (#1068, shared/pick-ban.ts `runningTurn`): the Host sets no game meanwhile. Absent in every other Selection mode. */
+  turnRunning?: boolean
 }
 
 /**
  * The reason the next game cannot be set now, or null when it can (#228): the Host asks, a Session is running, the
- * teams are equally big (the rule that starts a Session, teamsRejection), the Event has not started as many Rounds as its
+ * teams are equally big (the rule that starts a Session, teamsRejection), no turn of Pick & Ban runs (#1068), the Event has not started as many Rounds as its
  * Game count (a Round waiting for a respin takes the draw, #231), and no Round is being drawn. Spinning (0.7-04) follows the same rule and adds an empty pool.
  */
-export function setRejection({ isHost, settings, sessions, seats, rounds, draws }: SetInput): SetRejection | null {
+export function setRejection({ isHost, settings, sessions, seats, rounds, draws, turnRunning = false }: SetInput): SetRejection | null {
   if (!isHost) return 'not_host'
   if (!runningOf(sessions)) return 'no_running_session'
   if (settings === null) return 'not_set_up'
   const teams = teamsRejection(settings.teamCount, seats)
   if (teams) return teams
+  if (turnRunning) return 'turn_running'
   // A Round that waits for a respin takes the next draw itself, so the Game count does not stand in its way (#231).
   if (roundsStarted(rounds) >= settings.gameCount && !rounds.some(round => waitsForRespin(round, draws))) return 'game_count_reached'
   return rounds.some(round => isBeingDrawn(round, draws)) ? 'round_being_drawn' : null

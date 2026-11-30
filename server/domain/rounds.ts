@@ -1,3 +1,4 @@
+import { PICK_BAN_KINDS, type PickBanKind } from '../../shared/pick-ban'
 import { asRecord } from '../../shared/record'
 import { isUuid } from './uuid'
 
@@ -11,6 +12,13 @@ import { isUuid } from './uuid'
 export function parseGameChoice(body: unknown): { ok: true, gameId: string } | { ok: false, error: 'invalid_value' } {
   const { gameId } = asRecord(body)
   return isUuid(gameId) ? { ok: true, gameId: gameId.toLowerCase() } : { ok: false, error: 'invalid_value' }
+}
+
+/** What the Host sends to start a turn of Pick & Ban (#1068): `{ kind }`, a Ban turn or a Pick turn. Whether it can start is for the rule. */
+export function parseTurnStart(body: unknown): { ok: true, kind: PickBanKind } | { ok: false, error: 'invalid_value' } {
+  const { kind } = asRecord(body)
+  const known = PICK_BAN_KINDS.find(value => value === kind)
+  return known ? { ok: true, kind: known } : { ok: false, error: 'invalid_value' }
 }
 
 export function parseSetGame(body: unknown): { ok: true, gameId: string, vetoAllowed: boolean } | { ok: false, error: 'invalid_value' } {

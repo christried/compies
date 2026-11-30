@@ -15,6 +15,7 @@ const ROOM_TYPES: Record<RoomMessageType, true> = {
   'presence.leave': true,
   'clock.pong': true,
   'veto.cast': true,
+  'turn.chosen': true,
   'emote.sent': true,
   'chat.added': true,
   'chat.deleted': true,

@@ -7,6 +7,7 @@ import {
   banTurnOf,
   bonusCountsOf,
   bonusVetoReason,
+  choiceReason,
   coinReason,
   eventStateOf,
   finishReason,
@@ -14,6 +15,7 @@ import {
   gamesLeftOf,
   lastGameReason,
   moveReason,
+  pickBanOf,
   pickReason,
   pickTurnOf,
   roundBeingDrawnOf,
@@ -23,12 +25,15 @@ import {
   teamChoiceOf,
   teamNamesOf,
   trailingOf,
+  turnStartReason,
   vetoReason,
   vetoesLeftOf,
   type BanRow,
+  type ChoiceRow,
   type MemberRow,
   type StatePart,
   type StateRows,
+  type TurnRow,
 } from '../../server/utils/event-state'
 import type { EventRow } from '../../server/utils/event-access'
 import type { DrawRow, RoundRow } from '../../server/utils/rounds'
@@ -66,6 +71,7 @@ function eventRow(fields: Partial<EventRow> = {}): EventRow {
     name: 'Abend',
     phase: 'running',
     ...wheelColumns,
+    lastGameAt: null,
     wheelUncoveredAt: null,
     finishedAt: null,
     ceremonyStartsAt: null,
@@ -124,9 +130,9 @@ const toss = (landsAt: Date): CoinRow => ({ id: 't1', eventId: 'e1', sessionId: 
 
 const banRow = (team: number, forRound: number, gameId: string | null): BanRow => ({ id: `b-${team}-${forRound}`, eventId: 'e1', team, forRound, gameId, madeAt: at(-8) })
 
-/** All nine parts, a running Event of two seated teams and a pool of three games; each case overrides what it is about. */
+/** All ten parts, a running Event of two seated teams and a pool of three games; each case overrides what it is about. */
 function state(overrides: Partial<StateRows<StatePart>> = {}, row: EventRow = eventRow()) {
-  const rows: StateRows<StatePart> = { sessions: [running()], members: seated(), teams: [], rounds: [], vetoes: [], bonus: [], pool: ['g1', 'g2', 'g3'], toss: null, bans: [], ...overrides }
+  const rows: StateRows<StatePart> = { sessions: [running()], members: seated(), teams: [], rounds: [], vetoes: [], bonus: [], pool: ['g1', 'g2', 'g3'], toss: null, bans: [], turns: [], ...overrides }
   return eventStateOf(row, NOW, rows)
 }
 const manyRounds = (count: number): JoinedRow[] => Array.from({ length: count }, (_, index) => joined(round(`r${index}`), { draw: draw(`d${index}`, `r${index}`) }))
@@ -329,6 +335,56 @@ describe('pickTurnOf, pickReason and the spin under Loser\'s Pick (#665)', () =>
 
     expect(pickReason(awaited, 'c')).toBe('result_awaited')
     expect(spinReason(awaited, true)).toBeNull()
+  })
+})
+
+describe('pickBanOf, turnStartReason, choiceReason and the set under Pick & Ban (#1068)', () => {
+  const pickBan = eventRow({ selectionMode: 'pick_ban', turnSeconds: 60, vetoAllowance: null })
+  const turnRow = (id: string, fields: Partial<TurnRow> = {}): TurnRow => ({ id, eventId: 'e1', sessionId: 's1', kind: 'pick', startedAt: at(-9), endsAt: at(-8), parties: [1, 2], outcome: 'revealed', settledAt: at(-8), places: null, drawn: null, ...fields })
+  const choiceRow = (turnId: string, team: number, gameId: string, result: ChoiceRow['result'], userId: string | null = null): ChoiceRow => ({ turnId, team, gameId, userId, chosenAt: at(-9), result })
+  const runningTurn = turnRow('t9', { startedAt: at(-1), endsAt: at(1), outcome: null, settledAt: null })
+  /** The joined rows of a turn: one per choice, one for a turn without any. */
+  const rows = (turn: TurnRow, ...choices: ChoiceRow[]) => (choices.length === 0 ? [{ turn, choice: null }] : choices.map(choice => ({ turn, choice })))
+
+  it('counts the open games, the waiting picks and the places from the revealed turns alone', () => {
+    const turns = [...rows(turnRow('t1'), choiceRow('t1', 1, 'g1', 'picked'), choiceRow('t1', 2, 'g1', 'picked')), ...rows(runningTurn, choiceRow('t9', 1, 'g2', null, 'a'))]
+
+    expect(pickBanOf(state({ turns }, pickBan))).toMatchObject({ running: { id: 't9' }, chosen: [1], waiting: [{ gameId: 'g1', by: [1, 2] }], open: ['g2', 'g3'], places: 2, started: 0, seated: [1, 2], tieGame: false })
+  })
+
+  it('lets the Host start a turn, and refuses it by the rule\'s reasons', () => {
+    expect(turnStartReason(state({ turns: [] }, pickBan), true, 'pick')).toBeNull()
+    expect(turnStartReason(state({ turns: [] }, pickBan), true, 'ban')).toBeNull()
+    expect(turnStartReason(state({ turns: [] }, pickBan), false, 'pick')).toBe('not_host')
+    expect(turnStartReason(state({ turns: [] }), true, 'pick')).toBe('no_pick_ban')
+    expect(turnStartReason(state({ turns: rows(runningTurn) }, pickBan), true, 'pick')).toBe('turn_running')
+    expect(turnStartReason(state({ turns: [], pool: ['g1', 'g2'] }, pickBan), true, 'ban')).toBe('too_few_open_games')
+    expect(turnStartReason(state({ turns: [], pool: [] }, pickBan), true, 'pick')).toBe('no_open_game')
+    expect(turnStartReason(state({ turns: [], rounds: manyRounds(3) }, pickBan), true, 'pick')).toBe('places_full')
+  })
+
+  it('refuses a turn while the game that decides a Tie is still to be played', () => {
+    const tie = eventRow({ selectionMode: 'pick_ban', turnSeconds: 60, vetoAllowance: null, gameCount: 4, lastGameAt: at(-5) })
+
+    expect(turnStartReason(state({ turns: [], rounds: played('r1', 1, [[1, 1], [2, 2]]) }, tie), true, 'pick')).toBe('tie_game_pending')
+    expect(pickBanOf(state({ turns: [], rounds: [joined(round('r2', { number: 1, resultAt: at(-2) }), { draw: draw('d2', 'r2') })] }, tie)).tieGame).toBe(false)
+  })
+
+  it('takes a Player\'s choice for their Party once, in the turn that runs', () => {
+    const turns = rows(runningTurn, choiceRow('t9', 2, 'g2', null, 'c'))
+
+    expect(choiceReason(state({ turns }, pickBan), 'a', 't9', 'g1')).toBeNull()
+    expect(choiceReason(state({ turns }, pickBan), 'host', 't9', 'g1')).toBe('not_a_player')
+    expect(choiceReason(state({ turns }, pickBan), 'a', 't1', 'g1')).toBe('turn_over')
+    expect(choiceReason(state({ turns }, pickBan), 'd', 't9', 'g1')).toBe('choice_already_made')
+    expect(choiceReason(state({ turns }, pickBan), 'a', 't9', 'gone')).toBe('game_not_open')
+  })
+
+  it('refuses the Host\'s set while a turn runs, and wants the turns of a Pick & Ban Event', () => {
+    expect(setReason(state({ turns: rows(runningTurn) }, pickBan), true)).toBe('turn_running')
+    expect(setReason(state({ turns: rows(turnRow('t1')) }, pickBan), true)).toBeNull()
+    const { turns: _turns, choices: _choices, ...without } = state({ turns: [] }, pickBan)
+    expect(() => setReason(without, true)).toThrow(/lacks the turns/)
   })
 })
 

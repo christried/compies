@@ -185,6 +185,25 @@ The Selection mode in which the Parties ban and pick the Event's games in turns 
 **Turn time**:
 The most seconds a Ban turn or Pick turn runs, set by the Host (UI: Zeit pro Zug).
 
+**Ban turn**:
+A timed turn in which every Party bans one open game at once, unseen until the reveal (UI: Bann-Zug).
+_Avoid_: Ban round, Runde
+
+**Pick turn**:
+A timed turn in which every Party picks one open game at once, unseen until the reveal (UI: Pick-Zug).
+_Avoid_: Pick round, Runde
+
+**Pick**:
+A Party's choice of an open game in a Pick turn; a game taken by it waits to be played and cannot be picked or banned again.
+_Avoid_: Draft, selection, Host pick (that is a Selection mode)
+
+**Waiting pick**:
+A picked game that has not been played; the Host chooses which is played next.
+_Avoid_: Play order, queue, playlist
+
+**Open game**:
+A game of the Game pool in a Pick & Ban Event that is neither banned, waiting nor played.
+
 **Hidden wheel**:
 A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage, Loser's Pick or Pick & Ban (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
@@ -201,7 +220,7 @@ A Party's rejection, within the Veto window, of a game the wheel has just drawn,
 _Avoid_: Ban (a ban removes a game before it is drawn), skip, reject
 
 **Ban**:
-A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn.
+A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn. In Pick & Ban a Party bans one game in a Ban turn.
 _Avoid_: Veto (a Veto rejects a game that was drawn), block, skip
 
 **Draw**:

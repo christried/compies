@@ -1,14 +1,20 @@
+import { randomInt } from 'node:crypto'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { draws, rounds, vetoes } from '../db/schema'
 import { settleAt } from '../../shared/draw-timeline'
+import type { RoomMessage } from '../../shared/realtime'
 import { drawOutcome } from '../../shared/rounds'
+import { isPickBan } from '../../shared/settings'
 import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
 import { dueDraws } from './draw-timeline'
 import type { EventRow } from './event-access'
+import { settleTurn } from './pick-ban'
 
 // Settling what an instant that has passed decides (#229, #231). Its own module because `changeEvent` calls it for every change that
 // holds the Event lock (#259), and rounds.ts imports sessions.ts, which imports `changeEvent`: the settle must not sit behind that cycle.
+// The turn's arm (#1068) reaches the Event state through pick-ban.ts, and so `changeEvent` again: that cycle is harmless, since every side only calls
+// the others' function declarations, never at load.
 
 /**
  * Settles what an instant that has passed decides (#229, #231, spec #218 § Deadlines: no timer runs, the first read or write after
@@ -17,8 +23,12 @@ import type { EventRow } from './event-access'
  * (drawOutcome). Set, its Round has the game; vetoed, the Round stays without a game and waits for a respin, and the feed gets
  * „vetoes_revealed“ with the Parties that cast them (#355: not the Players; in free-for-all, where a Party is its Player, the Player who cast each). Everything is stamped with the instant that decided it, not with `now`. Idempotent: a
  * settled draw has an outcome and is not due again.
+ * A turn of Pick & Ban that has ended is revealed (#1068, `settleTurn`): at its end time, or once every counted Party that still has a Player has
+ * chosen. Only an Event of the mode asks, so no other Event pays a statement for it. Its entries are written at the instant that ended the turn and go
+ * to `publish`: no page knows the instant of an early end, and the feed adds what the room sends.
  */
-export async function settleDue(tx: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
+export async function settleDue(tx: Db, eventRow: EventRow, now: Date, publish: (...messages: RoomMessage[]) => void): Promise<void> {
+  if (isPickBan(eventRow)) await settleTurn(tx, eventRow, now, publish, randomInt)
   for (const draw of await dueDraws(tx, eventRow.id, now)) {
     const settledAt = settleAt(draw)
     const casts = draw.vetoEndsAt ? await tx.select({ team: vetoes.team, userId: vetoes.userId }).from(vetoes).where(eq(vetoes.drawId, draw.id)).orderBy(asc(vetoes.team)) : []

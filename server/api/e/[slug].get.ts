@@ -29,7 +29,7 @@ export default defineEventHandler(async (event): Promise<EventView> => {
   const now = useClock(event).now()
   const eventRow = await loadEvent(db, getRouterParam(event, 'slug') ?? '', user.id)
   const viewer = { id: user.id, isHost: eventRow.hostId === user.id }
-  await settleBeforeRead(db, eventRow, now)
+  await settleBeforeRead(event, db, eventRow, now)
 
   const [read, polls, pool] = await Promise.all([readEventState(db, eventRow, now, READ_PARTS), readPollRows(db, eventRow), poolGamesOf(db, eventRow, viewer)])
   const state = await withParts(db, read, stageParts(read, viewer))
