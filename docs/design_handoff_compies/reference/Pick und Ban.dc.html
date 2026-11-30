@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="./tokens/compies-tokens.css">
+<script src="./tokens/lucide-subset.js"></script>
+<style>body{margin:0;background:#fff3df}a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:var(--cp-focus)}button{font:inherit;color:inherit}</style>
+</helmet>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ff4f4f"></rect><circle cx="50" cy="50" r="28" fill="#ffd23f" stroke="#151515" stroke-width="5"></circle></svg></template>
+<div data-theme="light" lang="de" style="width:max-content;min-width:100%;box-sizing:border-box;padding:80px;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-weight:500;font-size:16px;line-height:1.45;display:flex;flex-direction:column;gap:110px">
+
+  <section style="display:flex;flex-direction:column;gap:28px;max-width:1880px">
+    <span style="font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cp-ink-2)">Reference · Event page · Selection mode Pick &amp; Ban · replaces the earlier draft and screen 13</span>
+    <h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:96px;line-height:.92">Pick &amp; Ban</h1>
+    <p style="margin:0;max-width:96ch;font-size:19px;text-wrap:pretty">2 to 8 Parties, Teams or Alle gegen alle. The Host starts each turn, a <b>Bann-Zug</b> or a <b>Pick-Zug</b>; all Parties choose at once and in secret against the clock („Zeit pro Zug“), then everything is revealed together. Picked games wait in their own block until the Host plays them. No coin flip, no Vetoes, no fixed order. Every state at 1440 and 390, Hell and Dunkel; the switches force format, number of Parties and viewer on every frame that allows it. Hand-off: <b>25-pick-und-ban.md</b>. No new token, no new Compibert art. Every name, picture and game is made up. Phone frames show the whole scroll; TabBar and crown are fixed to the viewport in the app.</p>
+    <div role="radiogroup" aria-label="Teil" style="display:flex;flex-wrap:wrap;gap:10px">
+      <sc-for list="{{ toc }}" as="t" hint-placeholder-count="9"><button type="button" role="radio" aria-checked="{{ t.on }}" onClick="{{ t.pick }}" style="display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 6px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ t.bg }};color:{{ t.fg }};font-size:16px;font-weight:800;cursor:pointer" style-focus="outline:3px solid var(--cp-focus);outline-offset:3px"><span style="display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line);font-family:var(--cp-font-num);font-size:14px;box-sizing:border-box">{{ t.no }}</span>{{ t.n }}</button></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <sc-for list="{{ dec }}" as="d" hint-placeholder-count="6">
+        <div style="flex:0 0 290px;display:flex;flex-direction:column;gap:8px;padding:18px 20px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+          <b style="font-family:var(--cp-font-display);font-weight:400;font-size:24px;line-height:1">{{ d.t }}</b>
+          <span style="font-size:15px;text-wrap:pretty">{{ d.b }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;max-width:1180px">
+      <b style="font-size:18px;font-weight:800">Who sees what while a turn runs</b>
+      <div role="table" aria-label="Sichtbarkeit im Zug" style="display:grid;grid-template-columns:minmax(220px,1.3fr) repeat(4,minmax(0,1fr));border:var(--cp-bw) solid var(--cp-line);border-radius:16px;overflow:hidden;background:var(--cp-surface);font-size:15px">
+        <sc-for list="{{ vis }}" as="v" hint-placeholder-count="7"><div role="row" style="display:contents"><sc-for list="{{ v.c }}" as="c" hint-placeholder-count="5"><span role="cell" style="display:flex;align-items:center;min-height:44px;padding:8px 14px;box-sizing:border-box;border-top:{{ c.bt }};background:{{ c.bg }};font-weight:{{ c.w }};text-wrap:pretty">{{ c.t }}</span></sc-for></div></sc-for>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;padding:18px 22px;border:var(--cp-bw) solid var(--cp-line);border-radius:20px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm);align-self:flex-start">
+      <sc-for list="{{ ctrls }}" as="g" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ g.n }}</span>
+        <div role="radiogroup" aria-label="{{ g.n }}" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--cp-line);background:{{ o.bg }};color:{{ o.fg }};font-size:14px;font-weight:800;cursor:pointer" style-focus="outline:3px solid var(--cp-focus);outline-offset:3px">{{ o.n }}</button></sc-for>
+        </div>
+      </div>
+      </sc-for>
+      <span style="font-family:var(--cp-font-mono);font-size:13px;color:var(--cp-ink-2)">?theme=both|light|dark · ?fmt=teams|ffa · ?n=2|8 · ?role=chose|mate|open|stands|hostOut|hostIn · ?sec=A…H|all · ?sec=B3</span>
+    </div>
+  </section>
+
+  <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="1">
+  <section id="{{ sec.id }}" style="display:flex;flex-direction:column;gap:40px">
+    <div style="display:flex;gap:22px;align-items:flex-start;max-width:1600px">
+      <span style="flex:none;display:grid;place-items:center;min-width:64px;height:64px;box-sizing:border-box;padding:0 12px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-sm);font-family:var(--cp-font-num);font-size:24px">{{ sec.no }}</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:52px;line-height:1">{{ sec.title }}</h2>
+        <ul style="margin:0;padding-left:22px;max-width:1180px;font-size:18px;line-height:1.5;display:flex;flex-direction:column;gap:4px;text-wrap:pretty">
+          <sc-for list="{{ sec.notes }}" as="n" hint-placeholder-count="4"><li>{{ n }}</li></sc-for>
+        </ul>
+      </div>
+    </div>
+
+    <sc-for list="{{ sec.frames }}" as="f" hint-placeholder-count="2">
+    <div id="{{ f.id }}" style="display:flex;flex-direction:column;gap:14px;scroll-margin-top:40px">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;max-width:1500px"><a href="{{ f.href }}" style="display:inline-grid;place-items:center;min-width:44px;height:32px;box-sizing:border-box;padding:0 10px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-family:var(--cp-font-mono);font-size:15px;font-weight:700;text-decoration:none" style-hover="color:var(--cp-paper)">{{ f.id }}</a><b style="font-size:22px;font-weight:800">{{ f.cap }}</b><span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;border:2px solid var(--cp-line);font-size:13px;font-weight:800">{{ f.who }}</span><span style="flex-basis:100%;font-size:16px;color:var(--cp-ink-2);text-wrap:pretty;max-width:120ch">{{ f.sub }}</span></div>
+      <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+      <sc-for list="{{ f.renders }}" as="r" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ r.label }}</span>
+        <div data-theme="{{ r.theme }}" lang="de" style="box-sizing:border-box;border:3px solid #151515;border-radius:20px;overflow:hidden;background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-size:15px;line-height:1.45">
+        <div style="zoom:{{ r.z }}">
+        <div style="position:relative;width:{{ r.W }}px;height:{{ r.H }};min-height:{{ r.minH }};box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column">
+
+          <header style="flex:none;height:{{ r.hh }}px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 {{ r.hpad }}px;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+            <span style="flex:none;display:flex;align-items:center;gap:8px"><img src="./assets/compibert/compibert-head.svg" alt="COMPIES" width="{{ r.logoS }}" height="{{ r.logoS }}" style="display:block"><sc-if value="{{ r.desk }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font-family:var(--cp-font-display);font-size:22px;text-transform:uppercase;line-height:1">Compies</span></sc-if></span>
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap"><b style="font-size:15px;white-space:nowrap">Freitags-Zocken</b><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:2px solid var(--cp-line);background:{{ r.pillBg }};color:{{ r.pillFg }};font-size:12px;font-weight:800;white-space:nowrap"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:{{ r.pillDot }};border:1.5px solid var(--cp-line)"></span>{{ r.pill }}</span></div>
+            <span aria-hidden="true" style="position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ r.meAv.tint }};font-weight:800;font-size:14px;color:#151515">{{ r.meAv.ini }}<sc-if value="{{ r.host }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><dc-import name="Icon" icon="crown" size="{{ 10 }}" hint-size="10px,10px"></dc-import></span></sc-if></span>
+          </header>
+
+          <div style="flex:1;min-height:0;display:flex">
+            <div style="position:relative;flex:1;min-width:0;overflow:hidden">
+              <main style="width:100%;max-width:{{ r.mainMax }};margin:0 auto;box-sizing:border-box;padding:{{ r.pad }};display:flex;flex-direction:column;gap:{{ r.gap }}">
+
+                <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ r.kicker }}</span><h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ r.h1 }};line-height:1">{{ r.title }}</h1></div>
+
+                <sc-for list="{{ r.cells }}" as="b" hint-placeholder-count="3">
+                <div style="min-width:0;display:flex;flex-direction:column">
+                  <sc-if value="{{ b.isRounds }}" hint-placeholder-val="{{ false }}"><div role="region" aria-label="Offene Runden" style="display:flex;flex-direction:column;gap:4px;padding:12px 16px 8px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+                    <div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:18px;font-weight:800">Offene Runden</h2><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2)">{{ b.meta }}</span></div>
+                    <div style="display:flex;align-items:center;gap:12px;min-height:52px">
+                      <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ b.noBg }};color:{{ b.noFg }}"><dc-import name="Icon" icon="{{ b.icon }}" size="{{ 17 }}" hint-size="17px,17px"></dc-import></span>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3"><b style="font-size:15px">{{ b.name }}</b><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.line }}</span></div>
+                    </div>
+                  </div></sc-if>
+
+                  <sc-if value="{{ b.isPB }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="{{ b.aria }}" style="display:flex;flex-direction:column;gap:16px;padding:{{ b.pad }};border:{{ b.bd }};border-radius:16px;background:var(--cp-surface);box-shadow:{{ b.sh }}">
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                      <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ b.icBg }};color:{{ b.icFg }}"><dc-import name="Icon" icon="{{ b.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                        <div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.kick }}</span><sc-for list="{{ b.pills }}" as="p" hint-placeholder-count="1"><span style="display:inline-flex;align-items:center;height:24px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:800;white-space:nowrap">{{ p.l }}</span></sc-for></div>
+                        <h2 aria-live="polite" style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1.02;text-wrap:balance">{{ b.title }}</h2>
+                        <p style="margin:0;font-size:15px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.sub }}</p>
+                      </div>
+                    </div>
+
+                    <sc-if value="{{ b.hasNotice }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:2px solid var(--cp-line);border-radius:14px;background:{{ b.notice.bg }};color:{{ b.notice.fg }};font-size:14px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:1px"><dc-import name="Icon" icon="{{ b.notice.ic }}" size="{{ 17 }}" hint-size="17px,17px"></dc-import></span>{{ b.notice.t }}</div></sc-if>
+
+                    <sc-if value="{{ b.hasCounts }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:{{ b.countCols }};gap:10px">
+                      <sc-for list="{{ b.counts }}" as="c" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 12px;box-sizing:border-box;border:{{ c.bd }};border-radius:14px;background:{{ c.bg }}"><span style="font-family:var(--cp-font-num);font-size:26px;line-height:1">{{ c.v }}</span><span style="display:flex;flex-direction:column;line-height:1.2"><b style="font-size:14px;font-weight:800">{{ c.l }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ c.s }}</span></span></div></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasLast }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:1px"><dc-import name="Icon" icon="history" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span>{{ b.last }}</span></sc-if>
+
+                    <sc-if value="{{ b.hasStart }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Zug starten" style="display:grid;grid-template-columns:{{ b.startCols }};gap:12px">
+                      <sc-for list="{{ b.starts }}" as="s" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+                        <span role="button" aria-disabled="{{ s.dis }}" style="display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:{{ s.bd }};background:{{ s.bg }};color:{{ s.fg }};box-shadow:{{ s.sh }};font-size:16px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="{{ s.ic }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ s.l }}<sc-if value="{{ s.dis }}" hint-placeholder-val="{{ false }}"><dc-import name="Icon" icon="lock" size="{{ 15 }}" hint-size="15px,15px"></dc-import></sc-if></span>
+                        <span style="display:flex;align-items:flex-start;justify-content:center;gap:6px;text-align:center;font-size:13px;font-weight:700;color:{{ s.whyFg }};text-wrap:pretty">{{ s.why }}</span>
+                      </div></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasTimer }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+                      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
+                        <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">Zeit für diesen Zug</span><b style="font-size:15px;font-weight:800">{{ b.timer.cap }}</b></span>
+                        <span role="timer" aria-label="{{ b.timer.aria }}" style="font-family:var(--cp-font-num);font-size:{{ b.timer.fs }};line-height:.9;color:{{ b.timer.c }};font-variant-numeric:tabular-nums">{{ b.timer.v }}</span>
+                      </div>
+                      <div aria-hidden="true" style="position:relative;height:16px;box-sizing:border-box;border:2px solid var(--cp-line);border-radius:999px;background:var(--cp-paper-2);overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.timer.pct }};background:{{ b.timer.bar }}"></span></div>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasTiles }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+                      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.tilesHead }}</span><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.tilesSub }}</span></div>
+                      <div role="list" aria-label="Parteien" style="display:grid;grid-template-columns:{{ b.tileCols }};gap:10px">
+                        <sc-for list="{{ b.tiles }}" as="t" hint-placeholder-count="2"><div role="listitem" aria-label="{{ t.aria }}" style="display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;box-sizing:border-box;border:{{ t.bd }};border-radius:14px;background:{{ t.bg }};box-shadow:{{ t.sh }}">
+                          <div style="display:flex;align-items:center;gap:8px;min-width:0"><span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ t.mark.s }}px;height:{{ t.mark.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ t.mark.bg }};opacity:{{ t.mOp }}"><svg viewBox="0 0 24 24" width="{{ t.mark.is }}" height="{{ t.mark.is }}" style="display:block"><path d="{{ t.mark.d }}" fill="{{ t.mark.fg }}"></path></svg></span><b style="flex:1;min-width:0;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.n }}</b><sc-if value="{{ t.own }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:grid;place-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:11px;font-weight:800">{{ t.ownL }}</span></sc-if></div>
+                          <div style="display:flex;align-items:center;gap:10px;min-height:40px;min-width:0">
+                            <sc-if value="{{ t.hasQ }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:10px;border:2px dashed var(--cp-ink-3);background:var(--cp-paper-2);font-family:var(--cp-font-display);font-size:24px;color:var(--cp-ink-2)">?</span></sc-if>
+                            <sc-if value="{{ t.hasCover }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:10px;border:2px solid var(--cp-line);background:{{ t.cover }};font-family:var(--cp-font-display);font-size:16px;color:#151515">{{ t.ini }}</span></sc-if>
+                            <sc-if value="{{ t.hasIc }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ t.icBg }};color:{{ t.icFg }}"><dc-import name="Icon" icon="{{ t.ic }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></sc-if>
+                            <span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2"><b style="font-size:14px;font-weight:800;hyphens:auto;overflow-wrap:break-word;text-decoration:{{ t.td }}">{{ t.big }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ t.small }}</span></span>
+                          </div>
+                        </div></sc-for>
+                      </div>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasResults }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+                      <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.resHead }}</span>
+                      <ul role="list" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:{{ b.resCols }};gap:8px">
+                        <sc-for list="{{ b.results }}" as="x" hint-placeholder-count="2"><li aria-label="{{ x.aria }}" style="display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 10px;box-sizing:border-box;border:{{ x.bd }};border-radius:14px;background:{{ x.bg }}">
+                          <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:10px;border:2px solid var(--cp-line);background:{{ x.cover }};font-family:var(--cp-font-display);font-size:17px;color:#151515;opacity:{{ x.op }}">{{ x.ini }}</span>
+                          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;line-height:1.25"><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px;font-weight:800;text-decoration:{{ x.td }}">{{ x.n }}</b><sc-if value="{{ x.twice }}" hint-placeholder-val="{{ false }}"><span style="display:grid;place-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-family:var(--cp-font-num);font-size:11px">{{ x.twiceL }}</span></sc-if></span><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--cp-ink-2)"><span aria-hidden="true" style="display:flex;gap:2px"><sc-for list="{{ x.marks }}" as="m" hint-placeholder-count="1"><span style="display:inline-grid;place-items:center;flex:none;width:{{ m.s }}px;height:{{ m.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ m.bg }}"><svg viewBox="0 0 24 24" width="{{ m.is }}" height="{{ m.is }}" style="display:block"><path d="{{ m.d }}" fill="{{ m.fg }}"></path></svg></span></sc-for></span>{{ x.by }}</span></span>
+                          <span style="flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ x.stBg }};color:{{ x.stFg }};font-size:12px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="{{ x.stIc }}" size="{{ 12 }}" hint-size="12px,12px"></dc-import>{{ x.st }}</span>
+                        </li></sc-for>
+                      </ul>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasDraw }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:{{ b.drawCols }};gap:16px;align-items:stretch">
+                      <div style="position:relative;display:grid;place-items:center;min-height:{{ b.draw.boxH }}px;border:2px solid var(--cp-line);border-radius:14px;background:var(--cp-surface-2);overflow:hidden">
+                        <span aria-hidden="true" style="position:relative;display:block;width:{{ b.draw.s }}px;height:{{ b.draw.s }}px">
+                          <span style="position:absolute;inset:0;border-radius:50%;border:3px solid var(--cp-line);background:{{ b.draw.grad }};transform:rotate({{ b.draw.rot }});box-shadow:var(--cp-shadow-sm)"></span>
+                          <span style="position:absolute;left:50%;top:50%;display:grid;place-items:center;width:{{ b.draw.hub }}px;height:{{ b.draw.hub }}px;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:50%;border:3px solid var(--cp-line);background:var(--cp-surface)"><img src="./assets/compibert/compibert-head.svg" alt="" width="{{ b.draw.hubI }}" height="{{ b.draw.hubI }}" style="display:block"></span>
+                          <span style="position:absolute;left:50%;top:-12px;width:0;height:0;transform:translateX(-50%);border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--cp-line)"></span>
+                        </span>
+                        <span style="position:absolute;left:12px;top:10px;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-size:12px;font-weight:800"><dc-import name="Icon" icon="ferris-wheel" size="{{ 13 }}" hint-size="13px,13px"></dc-import>{{ b.draw.cap }}</span>
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+                        <sc-if value="{{ b.draw.hasPlaces }}" hint-placeholder-val="{{ true }}"><ol aria-label="Plätze" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">
+                          <sc-for list="{{ b.draw.places }}" as="p" hint-placeholder-count="2"><li style="display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 10px;box-sizing:border-box;border:{{ p.bd }};border-radius:12px;background:{{ p.bg }};box-shadow:{{ p.sh }}"><span style="flex:none;width:64px;font-size:13px;font-weight:800">{{ p.l }}</span><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:8px;border:{{ p.cvBd }};background:{{ p.cover }};font-family:var(--cp-font-display);font-size:13px;color:#151515">{{ p.ini }}</span><b style="flex:1;min-width:0;font-size:15px;font-weight:800">{{ p.g }}</b><sc-if value="{{ p.done }}" hint-placeholder-val="{{ false }}"><span style="flex:none;color:var(--cp-success-fg)"><dc-import name="Icon" icon="circle-check" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></sc-if></li></sc-for>
+                        </ol></sc-if>
+                        <sc-if value="{{ b.draw.hasCands }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px">
+                          <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.draw.inHead }}</span>
+                          <div style="display:flex;flex-wrap:wrap;gap:6px">
+                            <sc-for list="{{ b.draw.cands }}" as="c" hint-placeholder-count="4"><span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 6px;box-sizing:border-box;border-radius:999px;border:{{ c.bd }};background:{{ c.bg }};font-size:13px;font-weight:800;opacity:{{ c.op }}"><span aria-hidden="true" style="width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ c.dot }}"></span><span style="text-decoration:{{ c.td }}">{{ c.n }}</span></span></sc-for>
+                          </div>
+                        </div></sc-if>
+                      </div>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasPool }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+                      <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.poolHead }}</span>
+                      <div role="list" aria-label="Offene Spiele" style="display:grid;grid-template-columns:{{ b.cardCols }};gap:{{ b.cardGap }}">
+                        <sc-for list="{{ b.cards }}" as="k" hint-placeholder-count="12"><div role="{{ k.role }}" aria-label="{{ k.aria }}" style="position:relative;display:flex;flex-direction:column;border:{{ k.bd }};border-radius:14px;background:var(--cp-surface);box-shadow:{{ k.sh }}">
+                          <div aria-hidden="true" style="height:{{ b.coverH }}px;border-radius:11px 11px 0 0;background:{{ k.cover }};border-bottom:2px solid var(--cp-line);display:grid;place-items:center;font-family:var(--cp-font-display);font-size:{{ b.coverF }}px;line-height:1;color:#151515">{{ k.ini }}</div>
+                          <div style="flex:1;display:flex;flex-direction:column;gap:1px;padding:6px 8px 8px"><b style="font-size:{{ b.nameF }}px;font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;hyphens:auto;overflow-wrap:break-word">{{ k.n }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2);line-height:1.3">{{ k.meta }}</span></div>
+                          <sc-if value="{{ k.hasHold }}" hint-placeholder-val="{{ false }}"><div style="padding:0 7px 7px"><span role="button" aria-label="{{ k.holdAria }}" style="position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;height:{{ b.holdH }}px;box-sizing:border-box;border-radius:999px;border:{{ k.hb }};background:{{ k.hbg }};color:{{ k.hfg }};font-size:14px;font-weight:800"><span aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:{{ k.pct }};background:var(--cp-shadow-ink);opacity:.24"></span><span style="position:relative;display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><dc-import name="Icon" icon="{{ k.hic }}" size="{{ 15 }}" hint-size="15px,15px"></dc-import>{{ k.hl }}</span></span></div></sc-if>
+                          <sc-if value="{{ k.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:-8px;top:-10px;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2.5px solid var(--cp-line);background:{{ k.badgeBg }};color:{{ k.badgeFg }};font-size:12px;font-weight:800;white-space:nowrap;box-shadow:var(--cp-shadow-sm)"><dc-import name="Icon" icon="check" size="{{ 12 }}" hint-size="12px,12px"></dc-import>{{ k.badge }}</span></sc-if>
+                        </div></sc-for>
+                      </div>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasChips }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+                      <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.chipsHead }}</span>
+                      <div role="list" aria-label="Offene Spiele" style="display:flex;flex-wrap:wrap;gap:8px">
+                        <sc-for list="{{ b.chips }}" as="c" hint-placeholder-count="8"><span role="listitem" style="display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px 0 4px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface)"><span aria-hidden="true" style="display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ c.cover }};font-family:var(--cp-font-display);font-size:11px;color:#151515">{{ c.ini }}</span><b style="font-size:14px;font-weight:800">{{ c.n }}</b></span></sc-for>
+                        <sc-if value="{{ b.noOpen }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;height:38px;padding:0 14px;box-sizing:border-box;border-radius:999px;border:2px dashed var(--cp-ink-3);background:var(--cp-paper-2);font-size:14px;font-weight:700;color:var(--cp-ink-2)">Kein offenes Spiel mehr</span></sc-if>
+                      </div>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasBanned }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:2px solid var(--cp-line-soft)">
+                      <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.bannedHead }}</span>
+                      <sc-for list="{{ b.banned }}" as="x" hint-placeholder-count="3"><span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;box-sizing:border-box;border-radius:999px;border:2px dashed var(--cp-ink-3);background:var(--cp-paper-2)"><span style="color:var(--cp-ink-2);display:grid"><dc-import name="Icon" icon="ban" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span><span style="font-size:13px;font-weight:700;text-decoration:line-through">{{ x }}</span></span></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasBack }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--cp-ink-2)"><dc-import name="Icon" icon="clock" size="{{ 14 }}" hint-size="14px,14px"></dc-import>{{ b.back }}</span></sc-if>
+                  </section></sc-if>
+                  <sc-if value="{{ b.isWait }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="Warten aufs Spielen" style="display:flex;flex-direction:column;gap:14px;padding:{{ b.pad }};border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                      <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ b.icBg }};color:{{ b.icFg }}"><dc-import name="Icon" icon="hourglass" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                        <div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">Pick &amp; Ban</span><sc-for list="{{ b.pills }}" as="p" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;height:24px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:800;white-space:nowrap">{{ p.l }}</span></sc-for></div>
+                        <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1.02">Warten aufs Spielen</h2>
+                        <p style="margin:0;font-size:15px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.sub }}</p>
+                      </div>
+                    </div>
+                    <sc-if value="{{ b.hasOver }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:2px solid var(--cp-line);border-radius:14px;background:var(--cp-paper-2);font-size:14px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:1px"><dc-import name="Icon" icon="info" size="{{ 17 }}" hint-size="17px,17px"></dc-import></span>{{ b.over }}</div></sc-if>
+                    <sc-if value="{{ b.hasEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:14px 16px;border:2px dashed var(--cp-ink-3);border-radius:14px;background:var(--cp-paper-2);font-size:15px;font-weight:700;color:var(--cp-ink-2);text-wrap:pretty">{{ b.empty }}</p></sc-if>
+                    <sc-if value="{{ b.hasItems }}" hint-placeholder-val="{{ true }}"><ul role="list" aria-label="Wartende Picks" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:{{ b.cols }};gap:10px">
+                      <sc-for list="{{ b.items }}" as="w" hint-placeholder-count="2"><li aria-label="{{ w.aria }}" style="display:flex;flex-direction:column;gap:10px;padding:10px;box-sizing:border-box;border:{{ w.bd }};border-radius:14px;background:var(--cp-surface);box-shadow:{{ w.sh }}">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                          <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:52px;height:52px;box-sizing:border-box;border-radius:10px;border:2px solid var(--cp-line);background:{{ w.cover }};font-family:var(--cp-font-display);font-size:19px;color:#151515">{{ w.ini }}</span>
+                          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;line-height:1.25"><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px;font-weight:800">{{ w.n }}</b><sc-if value="{{ w.isNew }}" hint-placeholder-val="{{ false }}"><span style="display:grid;place-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--cp-primary);color:var(--cp-on-primary);border:1.5px solid var(--cp-line);font-size:11px;font-weight:800">Neu</span></sc-if></span><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ w.meta }}</span><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--cp-ink-2)"><span aria-hidden="true" style="display:flex;gap:2px"><sc-for list="{{ w.marks }}" as="m" hint-placeholder-count="1"><span style="display:inline-grid;place-items:center;flex:none;width:{{ m.s }}px;height:{{ m.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ m.bg }}"><svg viewBox="0 0 24 24" width="{{ m.is }}" height="{{ m.is }}" style="display:block"><path d="{{ m.d }}" fill="{{ m.fg }}"></path></svg></span></sc-for></span>{{ w.by }}</span></span>
+                        </div>
+                        <sc-if value="{{ w.hasAct }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px">
+                          <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <span role="button" aria-disabled="{{ w.dis }}" style="flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 14px;box-sizing:border-box;border-radius:999px;border:{{ w.playBd }};background:{{ w.playBg }};color:{{ w.playFg }};box-shadow:{{ w.playSh }};font-size:14px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="play" size="{{ 15 }}" hint-size="15px,15px"></dc-import>Spielen</span>
+                            <span role="button" aria-disabled="{{ w.dis }}" style="flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 14px;box-sizing:border-box;border-radius:999px;border:{{ w.outBd }};background:transparent;color:{{ w.outFg }};font-size:14px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="archive" size="{{ 15 }}" hint-size="15px,15px"></dc-import>Herausnehmen</span>
+                          </div>
+                          <sc-if value="{{ w.dis }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--cp-ink-2)"><dc-import name="Icon" icon="lock" size="{{ 12 }}" hint-size="12px,12px"></dc-import>Geht wieder, wenn der Zug vorbei ist.</span></sc-if>
+                        </div></sc-if>
+                      </li></sc-for>
+                    </ul></sc-if>
+                    <sc-if value="{{ b.hasPlayed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:2px solid var(--cp-line-soft)">
+                      <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">Gespielt</span>
+                      <sc-for list="{{ b.played }}" as="x" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 4px;box-sizing:border-box;border-radius:999px;border:{{ x.bd }};background:{{ x.bg }};color:{{ x.fg }}"><span style="display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);font-family:var(--cp-font-num);font-size:11px">{{ x.no }}</span><span style="font-size:13px;font-weight:800">{{ x.n }}</span><dc-import name="Icon" icon="{{ x.ic }}" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span></sc-for>
+                    </div></sc-if>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isTable }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="Tabelle" style="display:flex;flex-direction:column;gap:10px;padding:{{ b.pad }};border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm)">
+                    <div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-paper-2)"><dc-import name="Icon" icon="trophy" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1">Tabelle</h2><span style="margin-left:auto;font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ b.meta }}</span></div>
+                    <ol style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:{{ b.cols }};gap:4px 14px">
+                      <sc-for list="{{ b.rows }}" as="x" hint-placeholder-count="2"><li aria-label="{{ x.aria }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;box-sizing:border-box;border-radius:12px;background:{{ x.bg }};border:{{ x.bd }}">
+                        <span style="flex:none;width:24px;font-family:var(--cp-font-num);font-size:16px;text-align:center">{{ x.place }}</span>
+                        <span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ x.mark.s }}px;height:{{ x.mark.s }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:{{ x.mark.bg }}"><svg viewBox="0 0 24 24" width="{{ x.mark.is }}" height="{{ x.mark.is }}" style="display:block"><path d="{{ x.mark.d }}" fill="{{ x.mark.fg }}"></path></svg></span>
+                        <span style="flex:1;min-width:0;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap"><b style="font-size:15px;font-weight:800;overflow-wrap:anywhere">{{ x.n }}</b><sc-if value="{{ x.own }}" hint-placeholder-val="{{ false }}"><span style="display:grid;place-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:11px;font-weight:800">{{ x.ownL }}</span></sc-if></span>
+                        <span style="flex:none;font-family:var(--cp-font-num);font-size:16px">{{ x.pts }}</span>
+                      </li></sc-for>
+                    </ol>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isNote }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface);box-shadow:var(--cp-shadow-card)">
+                    <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-paper-2)"><dc-import name="Icon" icon="{{ b.ic }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><b style="font-size:17px;font-weight:800">{{ b.t }}</b><span style="font-size:15px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ b.x }}</span></span>
+                  </div></sc-if>
+
+                  <sc-if value="{{ b.isFeed }}" hint-placeholder-val="{{ false }}"><section role="region" aria-label="Aktivität" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+                    <h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:26px;line-height:1">Aktivität</h2>
+                    <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px">
+                      <sc-for list="{{ b.feed }}" as="e" hint-placeholder-count="6"><li style="display:flex;gap:10px;align-items:flex-start"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ e.bg }};color:{{ e.fg }}"><dc-import name="Icon" icon="{{ e.icon }}" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-size:14px;font-weight:700;text-wrap:pretty">{{ e.t }}</span><span style="font-size:12px;font-weight:600;color:var(--cp-ink-2)">{{ e.at }}</span></span></li></sc-for>
+                    </ol>
+                  </section></sc-if>
+
+                  <sc-if value="{{ b.isSetup }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:18px">
+                    <nav aria-label="Schritte" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <sc-for list="{{ b.steps }}" as="s" hint-placeholder-count="8"><span aria-current="{{ s.cur }}" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 {{ s.px }} 0 4px;box-sizing:border-box;border-radius:999px;border:2px solid {{ s.bc }};background:{{ s.bg }};color:{{ s.fg }};font-size:13px;font-weight:800;white-space:nowrap"><span style="display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:{{ s.nbg }};color:{{ s.nfg }};font-family:var(--cp-font-num);font-size:11px">{{ s.no }}</span>{{ s.n }}</span></sc-for>
+                    </nav>
+                    <div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ b.h2 }};line-height:1">{{ b.head }}</h2><span style="font-size:15px;font-weight:600;color:var(--cp-ink-2)">{{ b.ctx }}</span></div>
+
+                    <sc-if value="{{ b.hasModes }}" hint-placeholder-val="{{ true }}"><div role="radiogroup" aria-label="Auswahlmodus" style="display:grid;grid-template-columns:{{ b.modeCols }};gap:12px">
+                      <sc-for list="{{ b.modes }}" as="m" hint-placeholder-count="4"><div role="radio" aria-checked="{{ m.on }}" style="display:flex;align-items:flex-start;gap:12px;padding:14px;box-sizing:border-box;border:{{ m.bd }};border-radius:14px;background:var(--cp-surface);box-shadow:{{ m.sh }}">
+                        <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ m.icBg }};color:{{ m.icFg }}"><dc-import name="Icon" icon="{{ m.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><b style="font-size:16px;font-weight:800">{{ m.n }}</b><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty">{{ m.d }}</span><sc-if value="{{ m.hasRule }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;display:inline-flex;align-items:center;gap:5px;height:24px;margin-top:2px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-paper-2);font-size:12px;font-weight:800"><dc-import name="Icon" icon="users" size="{{ 12 }}" hint-size="12px,12px"></dc-import>{{ m.rule }}</span></sc-if></span>
+                        <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:var(--cp-surface)"><span style="width:12px;height:12px;border-radius:50%;background:{{ m.dot }}"></span></span>
+                      </div></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasInfo }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface-2)">
+                      <span style="display:flex;align-items:flex-start;gap:10px;font-size:15px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:2px"><dc-import name="Icon" icon="info" size="{{ 17 }}" hint-size="17px,17px"></dc-import></span>{{ b.info }}</span>
+                      <div style="display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:2px solid var(--cp-line-soft)">
+                        <span role="button" aria-expanded="{{ b.howOpen }}" style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;font-weight:800"><dc-import name="Icon" icon="{{ b.howIc }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>So wird gespielt</span>
+                        <sc-if value="{{ b.howOpen }}" hint-placeholder-val="{{ false }}"><ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+                          <sc-for list="{{ b.how }}" as="h" hint-placeholder-count="5"><li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;font-weight:600;text-wrap:pretty"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface);font-family:var(--cp-font-num);font-size:12px">{{ h.no }}</span><span style="padding-top:3px">{{ h.t }}</span></li></sc-for>
+                        </ol></sc-if>
+                      </div>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasOpts }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="{{ b.optHead }}" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+                      <b style="font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-ink-2)">{{ b.optHead }}</b>
+                      <div style="display:grid;grid-template-columns:{{ b.optCols }};gap:10px">
+                        <sc-for list="{{ b.opts }}" as="o" hint-placeholder-count="4"><div aria-disabled="{{ o.dis }}" style="display:flex;align-items:flex-start;gap:14px;padding:12px 14px;box-sizing:border-box;border:{{ o.bd }};border-radius:12px;background:{{ o.bg }}">
+                          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b style="font-size:15px;font-weight:800">{{ o.t }}</b><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;font-weight:600;color:var(--cp-ink-2);text-wrap:pretty"><sc-if value="{{ o.lock }}" hint-placeholder-val="{{ false }}"><span style="flex:none;padding-top:2px;color:var(--cp-ink)"><dc-import name="Icon" icon="lock" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span></sc-if>{{ o.h }}</span></span>
+                          <sc-if value="{{ o.isStep }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span role="spinbutton" aria-label="{{ o.t }}" aria-valuenow="{{ o.num }}" aria-valuemin="15" aria-valuemax="180" style="display:inline-flex;align-items:center;height:44px;box-sizing:border-box;border:2px solid var(--cp-line);border-radius:999px;overflow:hidden;background:var(--cp-surface)"><span style="display:grid;place-items:center;width:44px;height:100%"><dc-import name="Icon" icon="minus" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><b style="min-width:52px;text-align:center;font-family:var(--cp-font-num);font-size:15px">{{ o.val }}</b><span style="display:grid;place-items:center;width:44px;height:100%"><dc-import name="Icon" icon="plus" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span></span><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ o.range }}</span></span></sc-if>
+                          <sc-if value="{{ o.isToggle }}" hint-placeholder-val="{{ false }}"><span role="switch" aria-checked="{{ o.on }}" aria-disabled="{{ o.dis }}" aria-label="{{ o.t }}" style="flex:none;position:relative;display:block;width:52px;height:30px;box-sizing:border-box;border-radius:999px;border:{{ o.trBd }};background:{{ o.trBg }}"><span style="position:absolute;top:3px;left:{{ o.knobL }};width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface)"></span></span></sc-if>
+                        </div></sc-for>
+                      </div>
+                      <sc-for list="{{ b.optNotes }}" as="n" hint-placeholder-count="1"><span role="status" style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--cp-paper-2);font-size:14px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:2px"><dc-import name="Icon" icon="info" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span>{{ n }}</span></sc-for>
+                    </div></sc-if>
+
+                    <sc-if value="{{ b.hasPoolList }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:12px">
+                      <div role="status" style="display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:2px solid var(--cp-line);border-radius:14px;background:var(--cp-warning);color:var(--cp-on-warning)">
+                        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-family:var(--cp-font-num);font-size:30px;line-height:1">{{ b.have }}</b><span style="font-size:15px;font-weight:800">{{ b.haveL }}</span></div>
+                        <div aria-hidden="true" style="height:12px;box-sizing:border-box;border-radius:999px;border:2px solid currentColor;overflow:hidden"><span style="display:block;height:100%;width:{{ b.pct }};background:currentColor"></span></div>
+                        <span style="display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:700;text-wrap:pretty"><span style="flex:none;padding-top:2px"><dc-import name="Icon" icon="triangle-alert" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span>{{ b.warn }}</span>
+                      </div>
+                      <div style="display:grid;grid-template-columns:{{ b.listCols }};gap:8px">
+                        <sc-for list="{{ b.pool }}" as="g" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 6px 6px 8px;box-sizing:border-box;border:2px solid var(--cp-line);border-radius:12px;background:var(--cp-surface)"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:9px;border:2px solid var(--cp-line);background:{{ g.cover }};font-family:var(--cp-font-display);font-size:16px;color:#151515">{{ g.ini }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:15px;font-weight:800">{{ g.n }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ g.meta }}</span></span><span role="button" aria-label="{{ g.rm }}" style="flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%"><dc-import name="Icon" icon="x" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></div></sc-for>
+                      </div>
+                      <span role="button" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:15px;font-weight:800"><dc-import name="Icon" icon="plus" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Spiel hinzufügen</span>
+                    </div></sc-if>
+
+                    <div style="display:flex;justify-content:space-between;gap:10px">
+                      <span role="button" style="display:flex;align-items:center;gap:6px;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="chevron-left" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Zurück</span>
+                      <span role="button" style="display:flex;align-items:center;gap:6px;height:52px;padding:0 22px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800">Weiter<dc-import name="Icon" icon="chevron-right" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span>
+                    </div>
+                  </div></sc-if>
+                </div>
+                </sc-for>
+              </main>
+              <sc-if value="{{ r.hasDock }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px">
+                <sc-if value="{{ r.dockReason }}" hint-placeholder-val="{{ false }}"><span role="tooltip" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;box-sizing:border-box;border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);font-size:13px;font-weight:800;white-space:nowrap"><dc-import name="Icon" icon="lock" size="{{ 13 }}" hint-size="13px,13px"></dc-import>{{ r.dockReason }}</span></sc-if>
+                <div role="toolbar" aria-label="Host-Steuerung" style="display:flex;align-items:center;gap:6px;padding:6px;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-surface);box-shadow:var(--cp-shadow-card);white-space:nowrap">
+                  <span aria-hidden="true" style="display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line)"><dc-import name="Icon" icon="crown" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span>
+                  <sc-for list="{{ r.dock }}" as="d" hint-placeholder-count="2"><span role="button" aria-disabled="{{ d.dis }}" style="display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:{{ d.bd }};background:{{ d.bg }};color:{{ d.fg }};font-size:15px;font-weight:800"><dc-import name="Icon" icon="{{ d.icon }}" size="{{ 16 }}" hint-size="16px,16px"></dc-import>{{ d.l }}</span></sc-for>
+                </div>
+              </div></sc-if>
+            </div>
+            <sc-if value="{{ r.hasSide }}" hint-placeholder-val="{{ false }}"><aside aria-label="Seitenleiste" style="flex:none;width:340px;box-sizing:border-box;border-left:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;flex-direction:column">
+              <div role="tablist" style="display:flex;padding:10px 14px 0;border-bottom:2px solid var(--cp-line-soft)"><span role="tab" aria-selected="true" style="height:42px;display:flex;align-items:center;padding:0 6px;border-bottom:4px solid var(--cp-ink);font-size:15px;font-weight:800">Aktivität</span></div>
+              <ol style="margin:0;padding:12px 14px;list-style:none;display:flex;flex-direction:column;gap:12px">
+                <sc-for list="{{ r.feed }}" as="e" hint-placeholder-count="3"><li style="display:flex;gap:10px;align-items:flex-start"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ e.bg }};color:{{ e.fg }}"><dc-import name="Icon" icon="{{ e.icon }}" size="{{ 15 }}" hint-size="15px,15px"></dc-import></span><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-size:14px;font-weight:700;text-wrap:pretty">{{ e.t }}</span><span style="font-size:12px;font-weight:600;color:var(--cp-ink-2)">{{ e.at }}</span></span></li></sc-for>
+              </ol>
+            </aside></sc-if>
+          </div>
+          <sc-if value="{{ r.hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;left:50%;top:{{ r.toastTop }};transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:calc(100% - 28px);min-height:48px;padding:8px 16px;box-sizing:border-box;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-ink);color:var(--cp-paper);box-shadow:var(--cp-shadow-card);font-size:14px;font-weight:800;text-wrap:pretty"><dc-import name="Icon" icon="x" size="{{ 16 }}" hint-size="16px,16px"></dc-import>{{ r.toast }}</div></sc-if>
+
+          <sc-if value="{{ r.hasCrown }}" hint-placeholder-val="{{ false }}"><span role="button" aria-label="Host-Steuerung" style="position:absolute;right:14px;bottom:78px;z-index:30;display:grid;place-items:center;width:56px;height:56px;box-sizing:border-box;border-radius:50%;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn)"><dc-import name="Icon" icon="crown" size="{{ 24 }}" hint-size="24px,24px"></dc-import></span></sc-if>
+
+          <sc-if value="{{ r.hasTabs }}" hint-placeholder-val="{{ false }}"><nav aria-label="Event" style="position:absolute;left:0;right:0;bottom:0;z-index:25;height:64px;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+            <span aria-current="{{ r.tabEv }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:800;color:{{ r.tabEvFg }}"><span style="display:grid;place-items:center;width:52px;height:28px;border-radius:999px;background:{{ r.tabEvBg }};color:var(--cp-ink);border:{{ r.tabEvBd }};box-sizing:border-box"><dc-import name="Icon" icon="calendar" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span>Event</span>
+            <span aria-current="{{ r.tabAk }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:800;color:{{ r.tabAkFg }}"><span style="display:grid;place-items:center;width:52px;height:28px;border-radius:999px;background:{{ r.tabAkBg }};color:var(--cp-ink);border:{{ r.tabAkBd }};box-sizing:border-box"><dc-import name="Icon" icon="bell" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span>Aktivität</span>
+          </nav></sc-if>
+
+          <sc-if value="{{ r.hasModal }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:50;display:flex;align-items:{{ r.modalAlign }};justify-content:center;box-sizing:border-box;padding-top:{{ r.modalTop }};background:var(--cp-overlay)">
+            <div role="dialog" aria-modal="true" aria-label="{{ r.modal.t }}" style="width:{{ r.modalW }};box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:{{ r.modalPad }};border:var(--cp-bw) solid var(--cp-line);border-radius:{{ r.modalR }};background:var(--cp-surface);box-shadow:var(--cp-shadow-modal)">
+              <div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ r.modal.icBg }};color:var(--cp-on-primary)"><dc-import name="Icon" icon="{{ r.modal.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import></span><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:28px;line-height:1">{{ r.modal.t }}</h2></div>
+              <p style="margin:0;font-size:15px;font-weight:600;text-wrap:pretty">{{ r.modal.b }}</p>
+              <sc-if value="{{ r.modal.hasList }}" hint-placeholder-val="{{ false }}"><div role="radiogroup" aria-label="{{ r.modal.listL }}" style="display:flex;flex-direction:column;gap:4px">
+                <sc-for list="{{ r.modal.list }}" as="g" hint-placeholder-count="3"><div role="radio" aria-checked="{{ g.sel }}" style="display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 10px;box-sizing:border-box;border-radius:12px;border:{{ g.bd }};background:{{ g.bg }}"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:38px;height:38px;box-sizing:border-box;border-radius:8px;border:2px solid var(--cp-line);background:{{ g.cover }};font-family:var(--cp-font-display);font-size:15px;color:#151515">{{ g.ini }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:15px">{{ g.n }}</b><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">{{ g.meta }}</span></span><span style="flex:none;display:inline-flex;align-items:center;height:24px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:{{ g.tagBg }};font-size:12px;font-weight:800">{{ g.tag }}</span></div></sc-for>
+              </div></sc-if>
+              <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+                <span role="button" style="display:inline-flex;align-items:center;height:52px;padding:0 20px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800">{{ r.modal.no }}</span>
+                <span role="button" style="display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 22px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:{{ r.modal.okBg }};color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-size:16px;font-weight:800"><dc-import name="Icon" icon="{{ r.modal.icon }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{ r.modal.ok }}</span>
+              </div>
+            </div>
+          </div></sc-if>
+
+          <sc-if value="{{ r.hasSheet }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:40;display:flex;align-items:flex-end;background:var(--cp-overlay)">
+            <div role="dialog" aria-label="Host-Steuerung" style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:10px 14px 18px;border-top:var(--cp-bw) solid var(--cp-line);border-radius:20px 20px 0 0;background:var(--cp-surface)">
+              <span aria-hidden="true" style="align-self:center;width:44px;height:5px;border-radius:999px;background:var(--cp-ink-3);margin-bottom:8px"></span>
+              <div style="display:flex;align-items:center;gap:10px;padding:0 4px 8px"><span aria-hidden="true" style="display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;background:var(--cp-primary);color:var(--cp-on-primary);border:2px solid var(--cp-line)"><dc-import name="Icon" icon="crown" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><b style="font-family:var(--cp-font-display);font-weight:400;font-size:24px">Host-Steuerung</b></div>
+              <sc-for list="{{ r.sheet }}" as="d" hint-placeholder-count="4"><div role="button" aria-disabled="{{ d.dis }}" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;box-sizing:border-box;border-radius:14px;border:{{ d.bd }};background:{{ d.bg }};color:{{ d.fg }}"><dc-import name="Icon" icon="{{ d.icon }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import><span style="flex:1;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px;font-weight:800">{{ d.l }}</b><sc-if value="{{ d.sub }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ d.sub }}</span></sc-if></span></div></sc-for>
+            </div>
+          </div></sc-if>
+        </div>
+        </div>
+        </div>
+      </div>
+      </sc-for>
+      </div>
+    </div>
+    </sc-for>
+  </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = (() => { const q = new URLSearchParams(location.search); return { theme: q.get('theme') || 'light', fmt: q.get('fmt') || 'auto', role: q.get('role') || 'auto', n: q.get('n') || 'auto', sec: (q.get('sec') || 'A').toUpperCase() }; })();
+  renderVals() {
+    const S = this.state, set = o => this.setState(o);
+    const PATH = ['M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16Z','M12 3.5 21 19.5H3Z','M5 5h14v14H5Z','M12 2.5 21.5 12 12 21.5 2.5 12Z','M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z','M3 8.5h18v7H3Z','M3 17a9 9 0 0 1 18 0Z','M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z'];
+    const TINT = ['#f6d3c4','#d6ecec','#f6e3a8','#cfe9da','#e9dcc8','#f3d0e1','#e3d8f6','#d8e6f6'];
+    const FILL = ['var(--cp-primary)','var(--cp-mint)','var(--cp-pop)','var(--cp-cobalt)'];
+    const POOL = ['Laser-Lama','Pixel Panik','Kartoffelkart','Turmbau Turbo','Schneckensprint','Nebelhafen','Bananen-Bowling','Würfelwerk','Funkturm 3000','Kissenschlacht','Tintenfisch-Tennis','Mondbasis Mia','Gurkenrallye','Socken-Sumo','Quizlawine','Robo-Rodeo'];
+    const META = ['2–8 · 15 min','2–6 · 10 min','2–8 · 20 min','2–4 · 25 min','3–8 · 10 min','4–8 · 30 min','2–8 · 15 min','2–6 · 20 min','2–5 · 30 min','2–8 · 5 min','2–4 · 10 min','3–6 · 40 min','2–8 · 12 min','2–4 · 8 min','3–8 · 20 min','2–6 · 15 min'];
+    const TEAMS = [['Wilde Gurken',5,['Mats','Ronja']],['Nacht Eulen',8,['Kiki','Tilo']],['Käse Turbo',1,['Bo','Juna']],['Funkenflug',2,['Emil','Lotte']],['Rote Socken',3,['Fynn','Mira']],['Blaue Bohnen',4,['Nele','Jonas']],['Turbo Tanten',6,['Ida','Paul']],['Mondkälber',7,['Lea','Theo']]];
+    const SOLO = [['Pia',5],['Kiki',8],['Bo',1],['Juna',2],['Emil',3],['Lotte',4],['Mira',6],['Theo',7]];
+    const ini = n => n.split(/[\s-]/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    const cov = n => FILL[POOL.indexOf(n) % 4];
+    const meta = n => META[POOL.indexOf(n)];
+    const mk = (c, s) => ({ s, is: Math.round(s * .56), d: PATH[c - 1], bg: `var(--cp-team-${c})`, fg: `var(--cp-team-${c}-ink)` });
+    const tint = n => TINT[(n.charCodeAt(0) + n.length) % TINT.length];
+    const L2 = '2px solid var(--cp-line)', L3 = '3px solid var(--cp-line)', SOLID = 'var(--cp-bw) solid var(--cp-line)', DASH = 'var(--cp-bw) dashed var(--cp-ink-3)', DASH2 = '2px dashed var(--cp-ink-3)';
+    const und = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
+    const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const ROLE_N = { chose: 'Player who chose', mate: 'Teammate of the chooser', open: 'Player of a Party that hasn’t chosen', stands: 'Member on the Tribüne', hostOut: 'Host outside every Party', hostIn: 'Host who plays' };
+    const pk = (v, N) => (v && typeof v === 'object' && !Array.isArray(v) && (2 in v || 8 in v)) ? v[N] : v;
+    const pillP = (l, k) => ({ l, bg: k === 'ink' ? 'var(--cp-ink)' : k === 'hot' ? 'var(--cp-hot)' : k === 'pri' ? 'var(--cp-primary)' : 'var(--cp-paper-2)', fg: k === 'ink' ? 'var(--cp-paper)' : k === 'hot' ? 'var(--cp-on-hot)' : k === 'pri' ? 'var(--cp-on-primary)' : 'var(--cp-ink)' });
+
+    const build = (spec, vp, theme) => {
+      const desk = vp === 'desk', mob = !desk;
+      const fmt = (S.fmt !== 'auto' && spec.fmtFree !== false) ? S.fmt : spec.fmt;
+      const N = (S.n !== 'auto' && spec.nFree !== false) ? +S.n : spec.n;
+      let role = (S.role !== 'auto' && spec.roleFree !== false) ? S.role : spec.role;
+      const T = fmt === 'teams';
+      if (role === 'mate' && !T) role = 'chose';
+      const P = (T ? TEAMS : SOLO).slice(0, N).map((x, i) => ({ i, n: x[0], c: x[1], m: T ? x[2].slice() : [x[0]], empty: false }));
+      if (spec.empty && N > 2) { const e = P[N - 1]; e.empty = true; e.m = []; if (!T) e.n = `Slot ${N}`; }
+      const Nc = P.filter(p => !p.empty).length;
+      const A = P[0], B = P[1];
+      const me = { chose: A.m[0], mate: A.m[1], open: T ? B.m[1] : B.m[0], hostIn: B.m[0], stands: 'Ole', hostOut: 'Sanne' }[role];
+      const isHost = role === 'hostIn' || role === 'hostOut';
+      const host = role === 'hostIn' ? B.m[0] : 'Sanne';
+      const hostHat = isHost ? 'Du hast' : `${host} hat`;
+      const myP = P.find(p => p.m.includes(me)) || null;
+      const mine = p => !!(myP && p && p.i === myP.i);
+      const nm = p => mine(p) ? (T ? 'Ihr' : 'Du') : p.n;
+      const nmD = p => mine(p) ? (T ? 'euch' : 'dir') : p.n;
+      const hat = ps => ps.length > 1 ? (ps.some(mine) ? 'habt' : 'haben') : mine(ps[0]) ? (T ? 'habt' : 'hast') : (T ? 'haben' : 'hat');
+      const ownL = T ? 'Ihr' : 'Du';
+      const pool = POOL.slice(0, N > 2 ? 16 : 12);
+      const ph = spec.ph, ban = spec.kind === 'ban', kindN = ban ? 'Bann-Zug' : 'Pick-Zug';
+      const games = pk(spec.games, N) || 5;
+      let banned = (pk(spec.banned, N) || []).slice();
+      const played = pk(spec.played, N) || [];
+      const running = pk(spec.running, N) || null;
+      const waiting = (pk(spec.waiting, N) || []).map(w => { const by = w.by.filter(i => i < N); return { g: w.g, by: by.length ? by : [w.by[0] % N], isNew: false }; });
+      const taken = new Set(banned.concat(played, running ? [running] : [], waiting.map(w => w.g)));
+      let openG = pool.filter(g => !taken.has(g));
+      if (spec.openCount != null) { banned = banned.concat(openG.slice(spec.openCount)); openG = openG.slice(0, spec.openCount); }
+      const started = played.length + (running ? 1 : 0);
+      const places = Math.max(0, games - started - waiting.length);
+      const banNeed = Nc + 1;
+      const banWhy = places === 0 ? 'full' : openG.length < banNeed ? 'few' : '';
+      const pickWhy = places === 0 ? 'full' : openG.length === 0 ? 'none' : '';
+      const WHY = { full: [`Alle Plätze sind belegt: ${games} Spiele, ${started} gestartet, ${waiting.length} ${waiting.length === 1 ? 'wartet' : 'warten'}.`, 'Alle Plätze belegt'],
+        few: [`Bannen geht nur mit mehr offenen Spielen als Parteien: mindestens ${banNeed}, offen ${openG.length === 1 ? 'ist' : 'sind'} ${openG.length}.`, 'Zu wenig offene Spiele'],
+        none: ['Kein offenes Spiel mehr im Pool.', 'Kein offenes Spiel'] };
+      const t = spec.t != null ? spec.t : 42, tot = 60;
+      const turnOn = ph === 'turn';
+      const pad = desk ? '20px 22px' : '16px', h2 = desk ? '32px' : '28px';
+
+      let groups = [], res = [], fits = true, drawing = false, drawn = [], step = 0;
+      if (ph === 'reveal') {
+        res = (pk(spec.res, N) || []).slice(0, N).map(g => g == null ? null : (openG.includes(g) ? g : openG[0]));
+        res.forEach((g, i) => { if (P[i].empty || g == null) return; let x = groups.find(y => y.g === g); if (!x) { x = { g, by: [] }; groups.push(x); } x.by.push(P[i]); });
+        if (!ban) { fits = groups.length <= places; if (!fits) { const ord = (spec.order || [0, 1, 2, 3, 4, 5, 6, 7]).filter(i => i < groups.length); drawn = ord.slice(0, places).map(i => groups[i]); step = spec.step != null ? Math.min(spec.step, drawn.length) : drawn.length; drawing = step < drawn.length; } }
+      }
+      let waitShown = waiting.slice();
+      if (ph === 'reveal' && !ban) waitShown = waitShown.concat((fits ? groups : drawn.slice(0, step)).map(gr => ({ g: gr.g, by: gr.by.map(p => p.i), isNew: true })));
+      const placesAfter = Math.max(0, games - started - waitShown.length);
+
+      const r = { theme, desk, host: isHost, label: `${desk ? '1440' : '390'} · ${theme === 'light' ? 'Hell' : 'Dunkel'}`,
+        W: desk ? 1440 : 390, H: 'auto', minH: desk ? '820px' : '760px', z: desk ? .55 : .8, hh: desk ? 64 : 56, hpad: desk ? 24 : 14, logoS: desk ? 34 : 30,
+        pill: `Läuft · Spiel ${Math.min(started + 1, games)} von ${games}`, pillBg: 'var(--cp-primary)', pillFg: 'var(--cp-on-primary)', pillDot: 'var(--cp-hot)', meAv: { ini: me[0], tint: tint(me) },
+        mainMax: '1100px', pad: desk ? '24px 24px 140px' : '16px 14px 160px', gap: desk ? '22px' : '16px', h1: desk ? '44px' : '34px',
+        kicker: 'Session 1 von 1 läuft seit 20:34', title: 'Session 1 läuft', cells: [], hasSide: desk, hasTabs: mob,
+        hasDock: false, hasCrown: false, hasModal: false, hasSheet: false, hasToast: false, toast: '', toastTop: desk ? '84px' : '72px', feed: [], dock: [], sheet: [], dockReason: '' };
+      const tabs = ak => Object.assign(r, { tabEv: ak ? 'false' : 'page', tabAk: ak ? 'page' : 'false', tabEvBg: ak ? 'transparent' : 'var(--cp-primary)', tabEvBd: ak ? '0' : L2, tabEvFg: ak ? 'var(--cp-ink-2)' : 'var(--cp-ink)', tabAkBg: ak ? 'var(--cp-primary)' : 'transparent', tabAkBd: ak ? L2 : '0', tabAkFg: ak ? 'var(--cp-ink)' : 'var(--cp-ink-2)' });
+      tabs(false);
+
+      // ---------- setup ----------
+      if (ph === 'setup' || ph === 'pool' || ph === 'veto') {
+        Object.assign(r, { hasSide: false, hasTabs: false, pill: 'Event einrichten', pillBg: 'var(--cp-surface-2)', pillFg: 'var(--cp-ink)', pillDot: 'var(--cp-ink-3)', mainMax: '880px', pad: desk ? '28px 24px 40px' : '16px 14px 28px', kicker: 'Neues Event · Freitags-Zocken', title: 'Event einrichten', h1: desk ? '44px' : '32px', meAv: { ini: 'S', tint: tint('Sanne') }, host: true });
+        const stepsOf = ci => ['Name', 'Format', 'Spiele', 'Punkte', 'Auswahlmodus', 'Spielepool', 'Gleichstand', 'Termin'].map((n, i) => { const c = i === ci, done = i < ci, show = desk || c; return { n: show ? n : '', no: done ? '✓' : String(i + 1), cur: c ? 'step' : 'false', px: show ? '12px' : '4px', bc: c ? 'var(--cp-line)' : 'var(--cp-line-soft)', bg: c ? 'var(--cp-primary)' : 'var(--cp-surface)', fg: c ? 'var(--cp-on-primary)' : 'var(--cp-ink-2)', nbg: c ? 'var(--cp-surface)' : done ? 'var(--cp-success)' : 'var(--cp-paper-2)', nfg: c ? 'var(--cp-ink)' : done ? 'var(--cp-on-success)' : 'var(--cp-ink-2)' }; });
+        const base = { isSetup: true, h2: desk ? '30px' : '24px', hasModes: false, hasInfo: false, hasOpts: false, hasPoolList: false, modes: [], opts: [], optNotes: [], how: [], pool: [] };
+        if (ph === 'pool') {
+          const have = 4;
+          r.cells = [Object.assign(base, { steps: stepsOf(5), head: 'Welche Spiele kommen in den Pool?', ctx: 'Auswahlmodus: Pick & Ban · 5 Spiele', hasPoolList: true, have: String(have), haveL: 'Spiele im Pool, die Session hat 5', pct: '80%',
+            warn: 'Im Pool sind weniger Spiele, als die Session hat. Pick & Ban kann dann nicht jeden Platz füllen; fehlende Spiele setzt du während der Session direkt. Du kannst trotzdem weiter.',
+            listCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', pool: POOL.slice(0, have).map(n => ({ n, ini: ini(n), cover: cov(n), meta: meta(n), rm: `${n} aus dem Pool nehmen` })) })];
+          return r;
+        }
+        const sel = ph === 'veto' ? 'wheel' : 'pickban';
+        const MODES = [['admin', 'Admin-Wahl', 'crown', 'Du bestimmst jedes Spiel selbst.'], ['wheel', 'Lucky Wheel', 'ferris-wheel', 'Das Glücksrad entscheidet, danach gibt es Vetos.'], ['pickban', 'Pick & Ban', 'ban', 'Alle Parteien bannen und picken gleichzeitig, Zug für Zug. Der Host startet jeden Zug.'], ['loserpick', 'Loser’s Pick', 'users', 'Wer hinten liegt, sucht aus.']];
+        const modes = MODES.map(([k, n, icon, d]) => { const on = k === sel; return { n, icon, d, on, hasRule: k === 'pickban', rule: '2 bis 8 Parteien', bd: on ? L3 : SOLID, sh: on ? 'var(--cp-shadow-card)' : 'none', icBg: on ? 'var(--cp-primary)' : 'var(--cp-paper-2)', icFg: on ? 'var(--cp-on-primary)' : 'var(--cp-ink)', dot: on ? 'var(--cp-ink)' : 'transparent' }; });
+        const O = (tt, h, o = {}) => Object.assign({ t: tt, h, isStep: false, isToggle: false, on: false, dis: false, lock: false, val: '', num: '', range: '', bd: L2, bg: 'var(--cp-surface)', trBd: L2, trBg: 'var(--cp-paper-2)', knobL: '3px' }, o);
+        const tog = (on, dis) => ({ isToggle: true, on, dis, lock: dis, trBd: dis ? DASH2 : L2, trBg: on ? (dis ? 'var(--cp-ink-3)' : 'var(--cp-primary)') : 'var(--cp-paper-2)', knobL: on ? '25px' : '3px', bd: dis ? DASH2 : L2, bg: dis ? 'var(--cp-paper-2)' : 'var(--cp-surface)' });
+        const stepO = (v, rng) => ({ isStep: true, val: `${v} s`, num: String(v), range: rng });
+        let opts, optHead, optNotes = [];
+        if (ph === 'veto') {
+          optHead = 'Lucky Wheel';
+          opts = [O('Vetos pro Partei', 'Wie oft jede Partei pro Session ein gezogenes Spiel wegschicken kann.', { isStep: true, val: '1', num: '1', range: 'pro Session' }), O('Veto-Zeit', 'So lange bleibt das Veto-Fenster nach dem Clip offen.', stepO(30, '15 bis 180 s'))];
+          optNotes = ['„Veto-Zeit“ gibt es in jedem Modus mit Vetos, auch bei Loser’s Pick. Pick & Ban hat keine Vetos.'];
+        } else {
+          optHead = 'Pick & Ban';
+          opts = [O('Zeit pro Zug', 'So lange hat jede Partei pro Zug. Wer zu spät ist, geht in diesem Zug leer aus.', stepO(60, '15 bis 180 s')),
+            O('Pool vorher zeigen', 'Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.', tog(true, true)),
+            O('Vetos', 'Gibt es bei Pick & Ban nicht: Bannen ersetzt das Veto.', tog(false, true)),
+            O('Handicap', 'Gibt es bei Pick & Ban nicht: Jede Partei wählt pro Zug genau ein Spiel, alle gleich.', tog(false, true)),
+            O('Pseudo-Games', 'Gibt es bei Pick & Ban nicht: Wer bannt und pickt, muss die echten Spiele sehen.', tog(false, true)),
+            O('Loser’s Advantage', 'Gibt es bei Pick & Ban nicht: Es gehört zum Lucky Wheel.', tog(false, true))];
+        }
+        const how = ['Der Host startet einen Bann-Zug oder einen Pick-Zug, wann es passt. Dazwischen könnt ihr in Ruhe reden.', `Jede Partei wählt in der „Zeit pro Zug“ ein offenes Spiel: 1 Sekunde gedrückt halten. ${T ? 'Im Team gilt, wer zuerst fertig hält.' : 'Deine Wahl gilt sofort.'}`, 'Am Ende des Zugs wird alles gleichzeitig aufgedeckt. Gebannte Spiele fliegen raus, gepickte warten aufs Spielen.', 'Mehr neue Picks als freie Plätze? Dann zieht das Glücksrad, welche drankommen. Die anderen bleiben offen.', 'Der Host entscheidet, welches wartende Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto.'].map((x, i) => ({ no: String(i + 1), t: x }));
+        r.cells = [Object.assign(base, { steps: stepsOf(4), head: 'Wie wird das nächste Spiel bestimmt?', ctx: 'Format: ' + (T ? `${N} Teams · 5 Spiele` : `Alle gegen alle · ${N} Slots · 5 Spiele`), hasModes: true, modes, modeCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)',
+          hasInfo: ph === 'setup', info: 'Pick & Ban: Ihr bestimmt die Spiele gemeinsam. Der Host startet Zug für Zug ein Bannen oder ein Picken. Alle Parteien wählen gleichzeitig und geheim, dann wird aufgedeckt.', howOpen: !!spec.how, howIc: spec.how ? 'chevron-up' : 'chevron-down', how,
+          hasOpts: true, optHead, opts, optCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', optNotes })];
+        return r;
+      }
+
+      // ---------- stage blocks ----------
+      const roundsB = () => {
+        const b = { isRounds: true, meta: `Spiel ${Math.min(started + 1, games)} von ${games}`, icon: 'hourglass', noBg: 'var(--cp-paper-2)', noFg: 'var(--cp-ink)', name: '', line: '' };
+        if (turnOn) Object.assign(b, { icon: ban ? 'ban' : 'check', name: `${kindN} läuft`, line: `Noch ${clock(t)}, dann wird aufgedeckt.` + (running ? ` ${running} läuft weiter.` : ''), noBg: ban ? 'var(--cp-hot)' : 'var(--cp-primary)', noFg: ban ? 'var(--cp-on-hot)' : 'var(--cp-on-primary)' });
+        else if (drawing) Object.assign(b, { icon: 'ferris-wheel', name: 'Das Glücksrad zieht', line: `Platz ${step + 1} von ${drawn.length}, dann geht’s weiter.` })
+        else if (ph === 'tie') Object.assign(b, { icon: 'ferris-wheel', meta: `${games} von ${games} gespielt`, name: 'Letztes Spiel', line: isHost ? 'Du drehst das Glücksrad.' : `${host} dreht das Glücksrad.` });
+        else if (running) Object.assign(b, { icon: 'play', name: running, line: isHost ? 'Läuft seit 21:40. Danach trägst du das Ergebnis ein.' : `Läuft seit 21:40. Danach trägt ${host} das Ergebnis ein.`, noBg: 'var(--cp-hot)', noFg: 'var(--cp-on-hot)' });
+        else Object.assign(b, { name: `Spiel ${started + 1}`, line: waitShown.length ? (isHost ? 'Du startest ein wartendes Spiel oder einen Zug.' : `${host} startet ein wartendes Spiel oder einen Zug.`) : (isHost ? 'Du startest den nächsten Zug.' : `${host} startet den nächsten Zug.`) });
+        return b;
+      };
+      const pbBase = () => ({ isPB: true, pad, h2, aria: 'Pick & Ban', bd: SOLID, sh: 'var(--cp-shadow-sm)', icon: 'ban', icBg: 'var(--cp-paper-2)', icFg: 'var(--cp-ink)', kick: 'Pick & Ban', pills: [], title: '', sub: '',
+        hasNotice: false, notice: { t: '', ic: 'info', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink)' }, hasCounts: false, counts: [], countCols: desk ? 'repeat(4,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', hasLast: false, last: '',
+        hasStart: false, starts: [], startCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', hasTimer: false, timer: {},
+        hasTiles: false, tiles: [], tilesHead: 'Parteien', tilesSub: '', tileCols: desk ? (N > 4 ? 'repeat(4,minmax(0,1fr))' : `repeat(${N},minmax(0,1fr))`) : 'repeat(2,minmax(0,1fr))',
+        hasResults: false, results: [], resHead: '', resCols: desk ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', hasDraw: false, draw: { places: [], cands: [] }, drawCols: desk ? '300px minmax(0,1fr)' : 'minmax(0,1fr)',
+        hasPool: false, cards: [], poolHead: '', cardCols: desk ? (openG.length > 8 ? 'repeat(6,minmax(0,1fr))' : 'repeat(4,minmax(0,1fr))') : 'repeat(3,minmax(0,1fr))', cardGap: desk ? '12px' : '8px', coverH: desk ? 52 : 44, coverF: desk ? 22 : 18, nameF: desk ? 14 : 13, holdH: desk ? 40 : 44,
+        hasChips: false, chips: [], chipsHead: '', noOpen: false, hasBanned: false, banned: [], bannedHead: '', hasBack: false, back: '' });
+      const stBtn = (l, ic, k, why, help) => ({ l, ic, dis: !!why, bd: why ? DASH : SOLID, bg: why ? 'var(--cp-paper-2)' : (k === 'hot' ? 'var(--cp-hot)' : 'var(--cp-primary)'), fg: why ? 'var(--cp-ink-2)' : (k === 'hot' ? 'var(--cp-on-hot)' : 'var(--cp-on-primary)'), sh: why ? 'none' : 'var(--cp-shadow-btn)', why: why ? WHY[why][0] : help, whyFg: why ? 'var(--cp-ink)' : 'var(--cp-ink-2)' });
+      const tileBase = p => ({ mark: mk(p.c, 26), mOp: 1, n: p.n, own: mine(p), ownL, bd: L2, bg: 'var(--cp-surface)', sh: 'none', hasQ: true, hasCover: false, hasIc: false, ic: 'clock', icBg: 'var(--cp-paper-2)', icFg: 'var(--cp-ink)', cover: '', ini: '', big: 'Geheim', small: 'bis der Zug endet', td: 'none', aria: `${p.n}: geheim` });
+      const emptyTile = (o, p) => Object.assign(o, { hasQ: false, hasIc: true, ic: 'user', big: 'Niemand da', small: 'zählt nicht', bd: DASH2, bg: 'var(--cp-paper-2)', mOp: .45, aria: `${p.n}: niemand da, zählt nicht` });
+      const standsNote = { stands: 'Du schaust von der Tribüne zu. Bannen und picken können nur Parteien.', hostOut: 'Du sitzt in keiner Partei und wählst nicht mit. Im Zug siehst du so viel wie die Tribüne.' };
+      const col = (i, k) => (k > 1 && i === k - 1 && k % 4 === 1) ? FILL[2] : FILL[i % 4];
+      const wheel = list => { const k = Math.max(1, list.length); return list.length ? `conic-gradient(${list.map((g, i) => `${col(i, k)} ${Math.round(i * 360 / k)}deg ${Math.round((i + 1) * 360 / k)}deg`).join(', ')})` : 'var(--cp-paper-2)'; };
+      const wheelBox = () => ({ boxH: desk ? 260 : 220, s: desk ? 190 : 160, hub: desk ? 54 : 46, hubI: desk ? 40 : 34 });
+
+      const idleB = () => {
+        const b = pbBase(), fullUp = places === 0;
+        Object.assign(b, { icon: 'layout-grid', pills: [pillP(`Zeit pro Zug: ${tot} s`, 'paper')],
+          title: spec.first ? 'Der Pool liegt bereit' : fullUp ? 'Alle Plätze sind belegt' : 'Kein Zug läuft',
+          sub: spec.first ? `${isHost ? 'Du startest' : host + ' startet'} den ersten Zug, Bannen oder Picken, wann es passt. Bis dahin könnt ihr in Ruhe über den Pool reden.`
+            : fullUp ? 'Jedes Spiel der Session hat seinen Platz. Es gibt keinen Zug mehr, jetzt wird gespielt.'
+            : `${isHost ? 'Du startest' : host + ' startet'} den nächsten Zug, wenn ihr so weit seid.` });
+        const C = (v, l, s, hi) => ({ v: String(v), l, s, bd: hi ? L3 : L2, bg: hi ? 'var(--cp-surface)' : 'var(--cp-paper-2)' });
+        b.hasCounts = true; b.counts = [C(openG.length, 'Offen', 'im Pool'), C(banned.length, 'Gebannt', 'für immer raus'), C(waitShown.length, 'Warten', 'aufs Spielen'), C(places, places === 1 ? 'Platz frei' : 'Plätze frei', `von ${games} Spielen`, true)];
+        if (spec.cancelled) { b.hasNotice = true; b.notice = { t: `${hostHat} den ${spec.cancelled === 'ban' ? 'Bann-Zug' : 'Pick-Zug'} abgebrochen. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.`, ic: 'x', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink)' }; }
+        else if (role === 'stands') { b.hasNotice = true; b.notice = { t: standsNote.stands, ic: 'eye', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink)' }; }
+        if (spec.last === 'ban') { b.hasLast = true; b.last = `Letzter Zug: Bann-Zug. Mondbasis Mia ist raus, ${und([A, B].map(nm))} ${hat([A, B])} es beide gewählt.`; }
+        if (spec.last === 'pick') { b.hasLast = true; b.last = `Letzter Zug: Pick-Zug. Laser-Lama wartet jetzt aufs Spielen, gepickt von ${nmD(B)}.`; }
+        if (isHost) { b.hasStart = true; b.starts = [stBtn('Bannen starten', 'ban', 'hot', banWhy, `Jede Partei bannt ein offenes Spiel. ${tot} s pro Zug.`), stBtn('Picken starten', 'check', 'pri', pickWhy, `Jede Partei pickt ein offenes Spiel, für ${places === 1 ? 'den freien Platz' : places + ' freie Plätze'}. ${tot} s pro Zug.`)]; }
+        b.hasChips = true; b.chipsHead = `Offen · ${openG.length}`; b.chips = openG.map(n => ({ n, ini: ini(n), cover: cov(n) })); b.noOpen = openG.length === 0;
+        if (banned.length) { b.hasBanned = true; b.bannedHead = `Gebannt · ${banned.length}`; b.banned = banned; }
+        return b;
+      };
+
+      const turnB = () => {
+        const b = pbBase();
+        const ownTurn = !!myP && (role === 'open' || role === 'hostIn');
+        const aG = spec.aGame && openG.includes(spec.aGame) ? spec.aGame : openG[1];
+        const hot = ban ? 'var(--cp-hot)' : 'var(--cp-primary)', onHot = ban ? 'var(--cp-on-hot)' : 'var(--cp-on-primary)';
+        Object.assign(b, { aria: `Pick & Ban: ${kindN}`, icon: ban ? 'ban' : 'check', kick: `Pick & Ban · ${kindN}`, pills: [ban ? pillP(`${openG.length} offen`, 'paper') : pillP(`${pl(places, 'Platz', 'Plätze')} frei`, 'paper')],
+          bd: ownTurn ? L3 : SOLID, sh: ownTurn ? 'var(--cp-shadow-card)' : 'var(--cp-shadow-sm)', icBg: ownTurn ? hot : 'var(--cp-paper-2)', icFg: ownTurn ? onHot : 'var(--cp-ink)' });
+        const eff = ban ? 'Gebannte Spiele fliegen für immer aus dem Pool.' : 'Gepickte Spiele warten danach aufs Spielen.';
+        if (role === 'chose') { b.title = ban ? (T ? 'Du hast für euch gebannt' : 'Du hast gebannt') : (T ? 'Du hast für euch gepickt' : 'Du hast gepickt'); b.sub = `${aG} ist ${T ? 'eure' : 'deine'} Wahl, endgültig. Was die anderen wählen, siehst du, wenn der Zug endet.`; }
+        else if (role === 'mate') { b.title = 'Eure Partei hat gewählt'; b.sub = `Jemand von euch hat schon ${ban ? 'gebannt' : 'gepickt'}. Wer und was, seht ihr, wenn der Zug endet.`; }
+        else if (ownTurn) { b.title = ban ? (T ? 'Bannt ein Spiel' : 'Bann ein Spiel') : (T ? 'Pickt ein Spiel' : 'Pick ein Spiel'); b.sub = (T ? 'Haltet ein offenes Spiel 1 Sekunde gedrückt. Wer von euch zuerst fertig hält, wählt für alle, endgültig. ' : 'Halte ein offenes Spiel 1 Sekunde gedrückt. Deine Wahl gilt endgültig. ') + eff; }
+        else { b.title = `${kindN} läuft`; b.sub = `Alle Parteien ${ban ? 'bannen' : 'picken'} gleichzeitig, jede ein Spiel. Was sie wählen und wer schon fertig ist, sieht niemand, bis der Zug endet.`; }
+        if (standsNote[role]) { b.hasNotice = true; b.notice = { t: standsNote[role], ic: 'eye', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink)' }; }
+        const low = t <= 10;
+        b.hasTimer = true; b.timer = { v: clock(t), aria: `Noch ${t} Sekunden`, cap: ownTurn ? (T ? 'Wer zu spät ist, geht leer aus' : 'Zu spät heißt: leer ausgehen') : 'Dann wird aufgedeckt', fs: desk ? '64px' : '52px', c: low ? 'var(--cp-hot)' : 'var(--cp-ink)', pct: Math.round(t / tot * 100) + '%', bar: low ? 'var(--cp-hot)' : 'var(--cp-ink)' };
+        b.hasTiles = true; b.tilesSub = 'Aufgedeckt wird, wenn der Zug endet.';
+        b.tiles = P.map(p => { const o = tileBase(p);
+          if (p.empty) return emptyTile(o, p);
+          if (mine(p) && role === 'chose') return Object.assign(o, { hasQ: false, hasCover: true, cover: cov(aG), ini: ini(aG), big: aG, small: 'Deine Wahl', bd: L3, sh: 'var(--cp-shadow-card)', aria: `${p.n}: deine Wahl, ${aG}` });
+          if (mine(p) && role === 'mate') return Object.assign(o, { hasQ: false, hasIc: true, ic: 'check', icBg: 'var(--cp-success)', icFg: 'var(--cp-on-success)', big: 'Gewählt', small: 'Wer und was: am Ende', bd: L3, aria: `${p.n}: gewählt` });
+          if (mine(p)) return Object.assign(o, { hasQ: false, hasIc: true, ic: 'hourglass', icBg: hot, icFg: onHot, big: 'Noch offen', small: T ? 'Wer zuerst hält, wählt' : 'Halte ein Spiel', bd: L3, sh: 'var(--cp-shadow-card)', aria: `${p.n}: noch offen` });
+          return o; });
+        const holdG = ownTurn ? spec.hold : null;
+        b.hasPool = true; b.poolHead = `${ban ? 'Was fliegt raus?' : 'Was soll gespielt werden?'} · ${pl(openG.length, 'offenes Spiel', 'offene Spiele')}`;
+        b.cards = openG.map(n => { const h = holdG === n, sel = role === 'chose' && n === aG;
+          return { n, ini: ini(n), cover: cov(n), meta: meta(n), role: ownTurn ? 'group' : 'listitem', aria: sel ? `${n}, deine Wahl` : n, bd: h || sel ? L3 : L2, sh: h || sel ? 'var(--cp-shadow-card)' : 'var(--cp-shadow-sm)',
+            hasHold: ownTurn, hl: h ? 'Halten …' : (ban ? 'Bannen' : 'Picken'), hic: ban ? 'ban' : 'check', pct: h ? (spec.pct || 60) + '%' : '0%', hb: h ? L3 : L2, hbg: h ? hot : 'var(--cp-surface)', hfg: h ? onHot : 'var(--cp-ink)', holdAria: `${n} ${ban ? 'bannen' : 'picken'}, 1 Sekunde halten`,
+            hasBadge: sel, badge: 'Deine Wahl', badgeBg: hot, badgeFg: onHot }; });
+        if (banned.length) { b.hasBanned = true; b.bannedHead = `Gebannt · ${banned.length}`; b.banned = banned; }
+        return b;
+      };
+
+      const revealB = () => {
+        const b = pbBase(), n = groups.length;
+        Object.assign(b, { aria: `Pick & Ban: ${kindN} aufgedeckt`, icon: !ban && !fits ? 'ferris-wheel' : (ban ? 'ban' : 'check'), kick: `Pick & Ban · ${kindN}`, pills: [pillP('Aufgedeckt', 'ink')], bd: L3, sh: 'var(--cp-shadow-card)', icBg: ban ? 'var(--cp-hot)' : 'var(--cp-primary)', icFg: ban ? 'var(--cp-on-hot)' : 'var(--cp-on-primary)' });
+        const twice = groups.some(g => g.by.length > 1), late = P.some((p, i) => !p.empty && res[i] == null);
+        const extra = (twice ? ' Doppelt gewählt zählt einmal.' : '') + (late ? ' Wer zu spät war, geht leer aus.' : '');
+        if (ban) { b.title = n ? `${pl(n, 'Spiel', 'Spiele')} gebannt` : 'Nichts gebannt'; b.sub = 'Alle Wahlen auf einmal. Gebannte Spiele sind für immer raus.' + extra; }
+        else if (fits) { b.title = n === 1 ? '1 Spiel wartet jetzt' : `${n} Spiele warten jetzt`; b.sub = `Alle Wahlen auf einmal.${extra} Welches zuerst läuft, entscheidet ${isHost ? 'du' : host}.`; }
+        else { b.title = 'Mehr Picks als Plätze'; b.sub = `${n} neue Spiele, ${pl(places, 'Platz', 'Plätze')} frei. Das Glücksrad zieht Platz für Platz, jedes Spiel mit der gleichen Chance. Die anderen bleiben offen.${extra}`; }
+        b.hasTiles = true; b.tilesHead = 'Wahlen';
+        b.tiles = P.map((p, i) => { const o = tileBase(p), g = res[i];
+          if (p.empty) return emptyTile(o, p);
+          if (g == null) return Object.assign(o, { hasQ: false, hasIc: true, ic: 'clock', big: 'Keine Wahl', small: 'zu spät', bd: DASH2, bg: 'var(--cp-paper-2)', aria: `${p.n}: keine Wahl, zu spät` });
+          const gr = groups.find(x => x.g === g);
+          return Object.assign(o, { hasQ: false, hasCover: true, cover: cov(g), ini: ini(g), big: g, small: gr.by.length > 1 ? `${gr.by.length} × gewählt` : (ban ? 'gebannt' : 'gepickt'), td: ban ? 'line-through' : 'none', bd: mine(p) ? L3 : L2, aria: `${p.n}: ${g}` }); });
+        b.hasResults = n > 0; b.resHead = ban ? 'Raus aus dem Pool' : fits ? 'Wartet aufs Spielen' : 'Neue Picks';
+        b.results = groups.map(gr => { const di = drawn.indexOf(gr), isD = di > -1 && di < step;
+          let st, stBg, stFg, stIc, bd = L2, bg = 'var(--cp-surface)', op = 1;
+          if (ban) { st = 'Raus'; stBg = 'var(--cp-hot)'; stFg = 'var(--cp-on-hot)'; stIc = 'ban'; op = .5; }
+          else if (fits) { st = 'Wartet'; stBg = 'var(--cp-primary)'; stFg = 'var(--cp-on-primary)'; stIc = 'hourglass'; }
+          else if (isD) { st = `Platz ${di + 1}`; stBg = 'var(--cp-primary)'; stFg = 'var(--cp-on-primary)'; stIc = 'check'; bd = L3; }
+          else if (!drawing) { st = 'Bleibt offen'; stBg = 'var(--cp-surface)'; stFg = 'var(--cp-ink)'; stIc = 'layout-grid'; bd = DASH2; bg = 'var(--cp-paper-2)'; }
+          else { st = 'Im Rad'; stBg = 'var(--cp-paper-2)'; stFg = 'var(--cp-ink)'; stIc = 'ferris-wheel'; }
+          return { cover: cov(gr.g), ini: ini(gr.g), n: gr.g, td: ban ? 'line-through' : 'none', op, twice: gr.by.length > 1, twiceL: `${gr.by.length} ×`, marks: gr.by.map(p => mk(p.c, 20)), by: `${ban ? 'Gebannt' : 'Gepickt'} von ${und(gr.by.map(nmD))}`, st, stBg, stFg, stIc, bd, bg, aria: `${gr.g}, ${ban ? 'gebannt' : 'gepickt'} von ${und(gr.by.map(p => p.n))}, ${st}` }; });
+        if (!ban && !fits) {
+          const inWheel = groups.filter(gr => { const di = drawn.indexOf(gr); return !(di > -1 && di < step); });
+          b.hasDraw = true; b.draw = Object.assign(wheelBox(), { grad: wheel(drawing ? inWheel : []), rot: drawing ? '38deg' : '0deg', cap: drawing ? `Platz ${step + 1} von ${drawn.length}` : 'Fertig gezogen', hasPlaces: true,
+            places: drawn.map((gr, i) => { const d = i < step, spin = i === step && drawing;
+              return { l: `Platz ${i + 1}`, g: d ? gr.g : spin ? 'Das Rad dreht …' : 'Danach', ini: d ? ini(gr.g) : '', cover: d ? cov(gr.g) : 'var(--cp-paper-2)', cvBd: d ? L2 : DASH2, done: d, bd: spin || d ? L3 : L2, bg: d ? 'var(--cp-surface)' : 'var(--cp-paper-2)', sh: spin ? 'var(--cp-shadow-card)' : 'none' }; }),
+            hasCands: drawing, inHead: `Im Rad · ${inWheel.length}`, cands: inWheel.map((gr, i) => ({ n: gr.g, dot: col(i, inWheel.length), bd: L2, bg: 'var(--cp-surface)', op: 1, td: 'none' })) });
+        }
+        b.hasBack = !drawing; b.back = 'Gleich geht’s zurück zur Übersicht.';
+        return b;
+      };
+
+      const tieB = () => {
+        const b = pbBase(), cands = openG.concat(waiting.map(w => w.g)), tied = [A, B], pts = pk(spec.pts, N) || [7, 7];
+        Object.assign(b, { icon: 'ferris-wheel', kick: 'Pick & Ban · Letztes Spiel', pills: [pillP(`${pl(cands.length, 'Spiel', 'Spiele')} im Rad`, 'paper')], bd: L3, sh: 'var(--cp-shadow-card)', icBg: 'var(--cp-primary)', icFg: 'var(--cp-on-primary)', title: 'Gleichstand auf Platz 1!',
+          sub: `${und(tied.map(nm))} ${hat(tied)} je ${pts[0]} Punkte. Das letzte Spiel kommt vom Glücksrad, aus allen offenen und wartenden Spielen. Ohne Zug, ohne Wahl.` });
+        b.hasDraw = true; b.draw = Object.assign(wheelBox(), { grad: wheel(cands), rot: '0deg', cap: 'Letztes Spiel', hasPlaces: false, places: [], hasCands: true, inHead: `Im Rad · ${cands.length}`, cands: cands.map((n, i) => ({ n, dot: col(i, cands.length), bd: L2, bg: 'var(--cp-surface)', op: 1, td: 'none' })) });
+        if (isHost) { b.hasStart = true; b.startCols = 'minmax(0,1fr)'; b.starts = [stBtn('„Letztes Spiel“ drehen', 'ferris-wheel', 'pri', '', 'Alle sehen den Dreh gleichzeitig.')]; }
+        else { b.hasNotice = true; b.notice = { t: `${host} dreht gleich das Glücksrad.`, ic: 'clock', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink)' }; }
+        return b;
+      };
+
+      const waitB = () => {
+        const ws = waitShown, nW = ws.length, rem = Math.max(0, games - started), busy = turnOn || drawing;
+        return { isWait: true, pad, h2: desk ? '28px' : '26px', icBg: nW ? 'var(--cp-primary)' : 'var(--cp-paper-2)', icFg: nW ? 'var(--cp-on-primary)' : 'var(--cp-ink)',
+          pills: [pillP(`${nW} ${nW === 1 ? 'wartet' : 'warten'}`, nW ? 'ink' : 'paper'), pillP(`${pl(placesAfter, 'Platz', 'Plätze')} frei`, 'paper')],
+          sub: (isHost ? 'Du entscheidest, welches Spiel als Nächstes läuft.' : `${host} entscheidet, welches Spiel als Nächstes läuft.`) + ' Es startet mit seinem Clip, ohne Veto-Fenster.',
+          hasOver: nW > rem, over: `${nW} Picks warten, aber es ${rem === 1 ? 'fehlt' : 'fehlen'} nur noch ${pl(rem, 'Spiel', 'Spiele')} bis ${games}. Alle bleiben im Angebot, bis die Session ${games} Spiele hat.`,
+          hasEmpty: nW === 0, empty: 'Noch wartet kein Pick.' + (isHost ? ' Starte einen Pick-Zug, dann landen die Picks hier.' : ' Nach dem nächsten Pick-Zug landen die Picks hier.'),
+          hasItems: nW > 0, cols: desk ? 'repeat(3,minmax(0,1fr))' : 'minmax(0,1fr)',
+          items: ws.map(w => { const ps = w.by.map(i => P[i]);
+            return { n: w.g, ini: ini(w.g), cover: cov(w.g), meta: meta(w.g), isNew: w.isNew, marks: ps.map(p => mk(p.c, 20)), by: `Pick von ${und(ps.map(nmD))}`, bd: w.isNew ? L3 : L2, sh: w.isNew ? 'var(--cp-shadow-card)' : 'none',
+              hasAct: isHost, dis: busy, playBd: busy ? DASH2 : L2, playBg: busy ? 'var(--cp-paper-2)' : 'var(--cp-surface)', playFg: busy ? 'var(--cp-ink-2)' : 'var(--cp-ink)', playSh: busy ? 'none' : 'var(--cp-shadow-btn)', outBd: busy ? DASH2 : '2px solid transparent', outFg: busy ? 'var(--cp-ink-2)' : 'var(--cp-ink)',
+              aria: `${w.g}, Pick von ${und(ps.map(p => p.n))}` }; }),
+          hasPlayed: started > 0, played: played.map((g, i) => ({ no: String(i + 1), n: g, ic: 'check', bd: '2px solid var(--cp-line-soft)', bg: 'var(--cp-paper-2)', fg: 'var(--cp-ink-2)' })).concat(running ? [{ no: String(played.length + 1), n: running, ic: 'play', bd: L2, bg: 'var(--cp-hot)', fg: 'var(--cp-on-hot)' }] : []) };
+      };
+
+      const tableB = () => {
+        const live = P.filter(p => !p.empty), base = pk(spec.pts, N) || (played.length ? [6, 9, 4, 7, 2, 5, 1, 3] : [0, 0, 0, 0, 0, 0, 0, 0]);
+        const rows = live.map(p => ({ p, pts: base[p.i] || 0 })).sort((a, c) => c.pts - a.pts).map(x => { const place = 1 + live.filter(q => (base[q.i] || 0) > x.pts).length, p = x.p;
+          return { place: String(place), mark: mk(p.c, 26), n: p.n, pts: String(x.pts), own: mine(p), ownL, bg: mine(p) ? 'var(--cp-paper-2)' : 'transparent', bd: mine(p) ? L2 : '2px solid transparent', aria: `Platz ${place}, ${p.n}, ${x.pts} Punkte` }; });
+        return { isTable: true, pad, h2: desk ? '26px' : '24px', meta: played.length ? `nach ${pl(played.length, 'Spiel', 'Spielen')}` : 'Noch kein Spiel gespielt', cols: desk && live.length > 4 ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', rows };
+      };
+
+      // ---------- activity ----------
+      const fe = (icon, tx, k) => ({ icon, t: tx, at: '', bg: k === 'hot' ? 'var(--cp-hot)' : k === 'pri' ? 'var(--cp-primary)' : 'var(--cp-paper-2)', fg: k === 'hot' ? 'var(--cp-on-hot)' : k === 'pri' ? 'var(--cp-on-primary)' : 'var(--cp-ink)' });
+      const Lf = { ban: (ps, g) => fe('ban', `${und(ps.map(nm))} ${hat(ps)} ${g} gebannt`, 'hot'), pick: (ps, g) => fe('check', `${und(ps.map(nm))} ${hat(ps)} ${g} gepickt`, 'pri'), start: k => fe('timer', `${hostHat} einen ${k} gestartet`),
+        late: p => fe('clock', `${nm(p)} ${hat([p])} nichts gewählt, zu spät`), nodraw: (ps, g) => fe('ferris-wheel', `Glücksrad: ${g} hat keinen Platz bekommen und bleibt offen. Pick von ${und(ps.map(nmD))}.`), draw: (g, k) => fe('ferris-wheel', `Glücksrad: ${g} bekommt Platz ${k}`),
+        out: g => fe('archive', `${hostHat} ${g} herausgenommen. Der Platz ist wieder frei.`), cancel: k => fe('x', `${hostHat} den ${k} abgebrochen. Er zählt nicht.`), game: (n, g) => fe('play', `Spiel ${n} gestartet: ${g}`) };
+      let feed = [fe('play', `${hostHat} die Session gestartet`)];
+      if (ph === 'feed') {
+        feed = feed.concat([Lf.start('Bann-Zug'), Lf.ban([A], 'Pixel Panik'), Lf.ban([A, B], 'Turmbau Turbo'), Lf.late(P[Nc - 1]), Lf.start('Pick-Zug'), Lf.pick([A], 'Laser-Lama'), Lf.pick([B], 'Würfelwerk'), Lf.draw('Laser-Lama', 1), Lf.nodraw([B], 'Würfelwerk'), Lf.game(1, 'Laser-Lama'), Lf.start('Bann-Zug'), Lf.cancel('Bann-Zug'), Lf.out('Kartoffelkart')]);
+      } else {
+        banned.slice(0, 3).forEach((g, i) => feed.push(Lf.ban([P[i % Nc]], g)));
+        waiting.slice(0, 2).forEach(w => feed.push(Lf.pick(w.by.map(i => P[i]), w.g)));
+        played.forEach((g, i) => feed.push(Lf.game(i + 1, g)));
+        if (running) feed.push(Lf.game(played.length + 1, running));
+        if (spec.cancelled) feed.push(Lf.start(spec.cancelled === 'ban' ? 'Bann-Zug' : 'Pick-Zug'), Lf.cancel(spec.cancelled === 'ban' ? 'Bann-Zug' : 'Pick-Zug'));
+        if (turnOn) feed.push(Lf.start(kindN));
+        if (ph === 'reveal') { feed.push(Lf.start(kindN)); P.forEach((p, i) => { if (!p.empty && res[i] == null) feed.push(Lf.late(p)); });
+          groups.forEach(gr => { const di = drawn.indexOf(gr); if (ban) feed.push(Lf.ban(gr.by, gr.g)); else if (fits) feed.push(Lf.pick(gr.by, gr.g)); else if (di > -1 && di < step) { feed.push(Lf.pick(gr.by, gr.g)); feed.push(Lf.draw(gr.g, di + 1)); } else if (!drawing) feed.push(Lf.nodraw(gr.by, gr.g)); }); }
+      }
+      feed.forEach((e, i) => { e.at = i === 0 ? '20:34' : `${20 + Math.floor((36 + i * 4) / 60)}:${String((36 + i * 4) % 60).padStart(2, '0')}`; });
+      r.feed = feed.slice().reverse().slice(0, ph === 'feed' ? 20 : 8);
+
+      // ---------- cells ----------
+      if (ph === 'ended') {
+        Object.assign(r, { kicker: 'Session 1 von 1 · beendet um 23:10', title: 'Session 1 ist zu Ende', pill: 'Beendet', pillBg: 'var(--cp-surface-2)', pillFg: 'var(--cp-ink)', pillDot: 'var(--cp-ink-3)' });
+        r.cells = [{ isNote: true, ic: 'info', t: `Der ${kindN} zählt nicht`, x: `${hostHat} die Session beendet, während noch ein ${kindN} lief. Nichts davon zählt, und was gewählt war, bleibt geheim.` }, tableB()];
+      } else if (ph === 'feed' && mob) { tabs(true); r.cells = [{ isFeed: true, feed: r.feed }]; }
+      else r.cells = [roundsB(), turnOn ? turnB() : ph === 'reveal' ? revealB() : ph === 'tie' ? tieB() : idleB(), waitB(), tableB()];
+      if (spec.cancelled) { r.hasToast = true; r.toast = `${hostHat} den ${spec.cancelled === 'ban' ? 'Bann-Zug' : 'Pick-Zug'} abgebrochen.`; }
+
+      // ---------- host dock ----------
+      if (isHost && ph !== 'ended' && !(ph === 'feed' && mob)) {
+        const D = (l, icon, o = {}) => ({ l, icon, dis: !!o.dis, sub: o.sub || '', bd: o.dis ? DASH2 : o.primary ? L2 : '2px solid transparent', bg: o.primary ? (o.dis ? 'var(--cp-paper-2)' : 'var(--cp-primary)') : 'transparent', fg: o.dis ? 'var(--cp-ink-2)' : o.primary ? 'var(--cp-on-primary)' : 'var(--cp-ink)' });
+        const more = D('Mehr', 'chevron-up'), busy = turnOn || drawing, wN = waitShown.length;
+        const setD = D('Spiel direkt setzen', 'gamepad-2', busy ? { dis: true, sub: 'Geht wieder, wenn der Zug vorbei ist' } : {});
+        const backD = running ? D('Spiel zurücklegen', 'rotate-ccw', { sub: `${running} wartet dann wieder` }) : null;
+        let acts = [], extra = [], reason = '';
+        if (turnOn) { acts = [running ? D('Ergebnis eintragen', 'list-ordered', { primary: true }) : D(`${kindN} läuft · ${clock(t)}`, 'timer', { primary: true, dis: true, sub: 'Endet, wenn alle gewählt haben oder die Zeit um ist' }), D('Zug abbrechen', 'x'), more]; extra = [setD].concat(backD ? [backD] : []); }
+        else if (drawing) { acts = [D('Glücksrad zieht …', 'ferris-wheel', { primary: true, dis: true, sub: 'Gleich fertig' }), more]; extra = [setD]; }
+        else if (ph === 'tie') { acts = [D('„Letztes Spiel“ drehen', 'ferris-wheel', { primary: true }), D('Spiel direkt setzen', 'gamepad-2'), more]; }
+        else {
+          const pickD = D('Picken starten', 'check', { primary: !running && !wN, dis: !!pickWhy, sub: pickWhy ? WHY[pickWhy][1] : '' });
+          const banD = D('Bannen starten', 'ban', { dis: !!banWhy, sub: banWhy ? WHY[banWhy][1] : '' });
+          if (running) { acts = [D('Ergebnis eintragen', 'list-ordered', { primary: true }), pickD, banD, more]; extra = (wN ? [D('Spiel starten', 'play')] : []).concat([backD, setD]); }
+          else if (wN) { acts = [D('Spiel starten', 'play', { primary: true }), pickD, banD, more]; extra = [setD]; }
+          else { acts = [pickD, banD, more]; extra = [setD]; }
+          reason = pickWhy && pickWhy === banWhy ? WHY[pickWhy][1] : [pickWhy ? `Picken: ${WHY[pickWhy][1]}` : '', banWhy ? `Bannen: ${WHY[banWhy][1]}` : ''].filter(Boolean).join(' · ');
+        }
+        if (desk) { r.hasDock = true; r.dock = acts; r.dockReason = reason; }
+        else if (spec.sheet) { r.hasSheet = true; r.sheet = acts.filter(a => a.l !== 'Mehr').concat(extra, [D('Einladen', 'link'), D('Einstellungen', 'settings')]); }
+        else r.hasCrown = true;
+      }
+
+      // ---------- dialogs ----------
+      const M = o => { r.hasModal = true; r.modal = Object.assign({ icBg: 'var(--cp-primary)', okBg: 'var(--cp-primary)', hasList: false, list: [], listL: '', no: 'Zurück' }, o); };
+      const row = (n, tag, sel) => ({ n, ini: ini(n), cover: cov(n), meta: meta(n), tag, tagBg: tag === 'Wartet' ? 'var(--cp-primary)' : 'var(--cp-surface)', sel, bd: sel ? '3px solid var(--cp-focus)' : '2px solid transparent', bg: sel ? 'var(--cp-paper-2)' : 'transparent' });
+      if (spec.modal === 'cancel') M({ icon: 'x', icBg: 'var(--cp-hot)', okBg: 'var(--cp-hot)', t: `${kindN} abbrechen?`, b: 'Nichts aus diesem Zug zählt. Was schon gewählt ist, bleibt geheim und verfällt. Danach kannst du einen neuen Zug starten.', no: 'Weiterlaufen lassen', ok: 'Zug abbrechen' });
+      if (spec.modal === 'out') M({ icon: 'archive', icBg: 'var(--cp-hot)', okBg: 'var(--cp-hot)', t: `${spec.outG} herausnehmen?`, b: `${spec.outG} fliegt aus dem Pool und wird heute nicht gespielt. Sein Platz ist wieder frei.`, ok: 'Herausnehmen' });
+      if (spec.modal === 'next') M({ icon: 'play', t: 'Welches Spiel kommt jetzt?', b: 'Es startet für alle mit seinem Clip, ohne Veto-Fenster.', hasList: true, listL: 'Wartende Picks', list: waitShown.map((w, i) => row(w.g, 'Wartet', i === 1)), no: 'Abbrechen', ok: 'Spiel starten' });
+      if (spec.modal === 'set') M({ icon: 'gamepad-2', t: 'Spiel direkt setzen', b: 'Das Spiel startet sofort mit seinem Clip und belegt einen Platz. Ein wartender Pick wartet dann nicht mehr.', hasList: true, listL: 'Spiele', list: waitShown.map(w => row(w.g, 'Wartet', false)).concat(openG.slice(0, desk ? 4 : 3).map((n, i) => row(n, 'Offen', i === 0))), no: 'Abbrechen', ok: 'Setzen' });
+      if (r.hasModal) Object.assign(r, { modalAlign: desk ? 'flex-start' : 'flex-end', modalTop: desk ? '140px' : '0', modalW: desk ? '540px' : '100%', modalPad: desk ? '24px' : '20px 16px 22px', modalR: desk ? '20px' : '20px 20px 0 0' });
+      if (r.hasModal || r.hasSheet) r.H = desk ? '900px' : '844px';
+      return r;
+    };
+
+    // ---------- frames ----------
+    const MID = { banned: { 2: ['Pixel Panik', 'Turmbau Turbo'], 8: ['Pixel Panik', 'Turmbau Turbo', 'Kissenschlacht', 'Funkturm 3000'] }, played: ['Kartoffelkart'], waiting: { 2: [{ g: 'Laser-Lama', by: [1] }], 8: [{ g: 'Laser-Lama', by: [1, 4] }, { g: 'Gurkenrallye', by: [2] }] }, games: { 2: 5, 8: 6 } };
+    const W3 = Object.assign({}, MID, { waiting: { 2: [{ g: 'Laser-Lama', by: [1] }, { g: 'Würfelwerk', by: [0] }, { g: 'Nebelhafen', by: [0, 1] }], 8: [{ g: 'Laser-Lama', by: [1, 4] }, { g: 'Würfelwerk', by: [0] }, { g: 'Nebelhafen', by: [3] }] } });
+    const DRAW = Object.assign({}, MID, { played: { 2: ['Kartoffelkart', 'Bananen-Bowling'], 8: ['Kartoffelkart'] }, waiting: { 2: [{ g: 'Laser-Lama', by: [1] }, { g: 'Tintenfisch-Tennis', by: [0] }], 8: [{ g: 'Laser-Lama', by: [1, 4] }, { g: 'Gurkenrallye', by: [2] }] },
+      res: { 2: ['Würfelwerk', 'Nebelhafen'], 8: ['Würfelwerk', 'Nebelhafen', 'Würfelwerk', 'Schneckensprint', 'Robo-Rodeo', null, 'Mondbasis Mia', 'Quizlawine'] }, order: [1, 3, 0, 5, 2, 4] });
+    const TIE = { banned: MID.banned, played: ['Kartoffelkart', 'Laser-Lama', 'Würfelwerk', 'Bananen-Bowling', 'Schneckensprint'], waiting: [{ g: 'Nebelhafen', by: [0] }], games: 5, pts: { 2: [7, 7], 8: [9, 9, 7, 6, 4, 3, 2, 1] } };
+    const Fr = (id, cap, sub, spec) => ({ id, cap, sub, spec });
+    const X = (...o) => Object.assign({}, ...o);
+    const SECS = [
+      { id: 'A', title: 'Ruhe auf der Bühne', notes: [
+        'While no turn runs, the Pick & Ban block holds the wheel’s place: Kopf · Offene Runden · Pick & Ban · Warten aufs Spielen · Tabelle · Spielbrett · Karten.',
+        'Four counts say where the Session stands: Offen, Gebannt, Warten, Plätze frei (= number of games − started − waiting picks). The open games are listed as chips; banned ones below, struck.',
+        'Only the Host sees „Bannen starten“ and „Picken starten“, in the block and in the dock. A blocked button keeps its place, turns dashed with a lock and shows the reason underneath: all places filled · fewer open games than Parties + 1 (ban) · no open game (pick).',
+        'Nothing starts by itself. The text says who starts the next turn; everyone else just talks.'
+      ], frames: [
+        Fr('A1', 'Vor dem ersten Zug, Host', 'Sanne is not in a Party.', { ph: 'idle', first: true, banned: [], played: [], waiting: [], games: { 2: 5, 8: 6 }, role: 'hostOut', fmt: 'teams', n: 2 }),
+        Fr('A2', 'Vor dem ersten Zug, Spielerin', '8 Players in Alle gegen alle.', { ph: 'idle', first: true, banned: [], played: [], waiting: [], games: { 2: 5, 8: 6 }, role: 'open', fmt: 'ffa', n: 8 }),
+        Fr('A3', 'Zwischen zwei Zügen, Host spielt mit', 'Kiki hosts and plays for Nacht Eulen. The last turn is summed up in one line.', X(MID, { ph: 'idle', last: 'pick', role: 'hostIn', fmt: 'teams', n: 2 })),
+        Fr('A4', 'Bannen gesperrt: zu wenig offene Spiele', '8 Teams need 9 open games for a ban; 7 are open. Picking still works.', { ph: 'idle', games: 6, banned: ['Pixel Panik', 'Turmbau Turbo', 'Kissenschlacht', 'Funkturm 3000', 'Socken-Sumo', 'Quizlawine'], played: ['Kartoffelkart'], waiting: [{ g: 'Laser-Lama', by: [1, 4] }, { g: 'Gurkenrallye', by: [2] }], role: 'hostOut', fmt: 'teams', n: 8, nFree: false }),
+        Fr('A5', 'Alle Plätze belegt', 'Both turns are blocked; the dock’s primary is „Spiel starten“.', { ph: 'idle', games: 5, banned: ['Pixel Panik'], played: ['Kartoffelkart', 'Würfelwerk'], waiting: [{ g: 'Laser-Lama', by: [1] }, { g: 'Nebelhafen', by: [0] }, { g: 'Bananen-Bowling', by: [0, 1] }], role: 'hostOut', fmt: 'ffa', n: 2, nFree: false }),
+        Fr('A6', 'Kein offenes Spiel mehr', 'Places are free but the pool is used up. Both buttons show their own reason; the Host can still set a game directly.', { ph: 'idle', games: 5, banned: [], played: ['Kartoffelkart'], waiting: [{ g: 'Laser-Lama', by: [1] }], openCount: 0, role: 'hostOut', fmt: 'teams', n: 2, nFree: false }),
+        Fr('A7', 'Zwischen zwei Zügen, Tribüne', 'A game is running; the stage still shows the pool.', X(MID, { ph: 'idle', running: 'Würfelwerk', role: 'stands', fmt: 'ffa', n: 8 }))
+      ] },
+      { id: 'B', title: 'Ein Zug läuft', notes: [
+        'The block turns into the turn: kicker „Pick & Ban · Bann-Zug“ / „Pick-Zug“, countdown (VetoWindow timer + bar, „Zeit pro Zug“), one tile per Party, and the open games as GameCards.',
+        'A Party that has not chosen gets a hold on every open game („Bannen“ / „Picken“, HoldToConfirmButton calm, 1 s). The first teammate to finish the hold chooses for the Party, for good; the holds disappear for the whole Party at once.',
+        'Secrecy: the chooser sees their game (tile + „Deine Wahl“ on the card). Teammates see „Gewählt“, not who and not which. Every other tile is „Geheim“ for everyone, including the Tribüne and a Host outside every Party, so nobody learns which Parties are done.',
+        'Waiting picks are not in the grid: they can no longer be banned or picked. A Team or Slot without a Player shows as „Niemand da · zählt nicht“.',
+        'Last 10 s: timer and bar turn Glut and tick (VetoWindow rule).'
+      ], frames: [
+        Fr('B1', 'Bann-Zug: ich habe gewählt', 'Mats banned Mondbasis Mia for Wilde Gurken.', X(MID, { ph: 'turn', kind: 'ban', t: 42, aGame: 'Mondbasis Mia', role: 'chose', fmt: 'teams', n: 2 })),
+        Fr('B2', 'Bann-Zug: mein Team hat gewählt', 'Ronja sees that Wilde Gurken have chosen, not who and not what.', X(MID, { ph: 'turn', kind: 'ban', t: 31, aGame: 'Mondbasis Mia', role: 'mate', fmt: 'teams', n: 8 })),
+        Fr('B3', 'Bann-Zug: wir wählen noch, gehalten', 'Kiki holds Nebelhafen; the fill sweeps for 1 s, the label reads „Halten …“.', X(MID, { ph: 'turn', kind: 'ban', t: 18, hold: 'Nebelhafen', pct: 60, role: 'open', fmt: 'ffa', n: 2 })),
+        Fr('B4', 'Pick-Zug: letzte 10 Sekunden', 'Tilo’s Team has not chosen yet.', X(MID, { ph: 'turn', kind: 'pick', t: 7, role: 'open', fmt: 'teams', n: 8 })),
+        Fr('B5', 'Pick-Zug, Tribüne', 'Every tile is „Geheim“.', X(MID, { ph: 'turn', kind: 'pick', t: 45, role: 'stands', fmt: 'ffa', n: 8 })),
+        Fr('B6', 'Pick-Zug, Host außerhalb jeder Partei', 'A game is still waiting for its Result, so the dock’s primary stays „Ergebnis eintragen“.', X(MID, { ph: 'turn', kind: 'pick', t: 38, running: 'Würfelwerk', role: 'hostOut', fmt: 'teams', n: 2 })),
+        Fr('B7', 'Pick-Zug, Host spielt mit', 'Kiki gets the holds like any Player, plus the dock.', X(MID, { ph: 'turn', kind: 'pick', t: 50, role: 'hostIn', fmt: 'ffa', n: 2 })),
+        Fr('B8', 'Bann-Zug mit 8: ich habe gewählt', '', X(MID, { ph: 'turn', kind: 'ban', t: 26, aGame: 'Robo-Rodeo', role: 'chose', fmt: 'ffa', n: 8 }))
+      ] },
+      { id: 'C', title: 'Aufdecken', notes: [
+        'When every Party has chosen or the time is up, all tiles flip at once (VetoWindow reveal) and show each Party’s game. Below: one row per game with every Party that chose it; a game chosen by several Parties counts once („2 ×“).',
+        'A Party that was too late: „Keine Wahl · zu spät“. A Team or Slot without a Player: „Niemand da · zählt nicht“.',
+        'Pick-Zug with more new games than places: the little Glücksrad draws one place after the other, every game with the same chance. Drawn games move to „Warten aufs Spielen“ (marked „Neu“), the others stay open.',
+        'The reveal holds for 10 s after the last tile or draw, then folds back into the calm block with a „Letzter Zug“ line. The Host can start the next turn during the hold; that ends it at once.'
+      ], frames: [
+        Fr('C1', 'Bann-Zug: dasselbe Spiel zweimal', 'Both Parties banned Mondbasis Mia; it counts once.', X(MID, { ph: 'reveal', kind: 'ban', res: { 2: ['Mondbasis Mia', 'Mondbasis Mia'], 8: ['Mondbasis Mia', 'Nebelhafen', null, 'Mondbasis Mia', 'Schneckensprint', 'Robo-Rodeo', 'Socken-Sumo', 'Quizlawine'] }, role: 'chose', fmt: 'teams', n: 2 })),
+        Fr('C2', 'Bann-Zug mit 8: zu spät und ohne Spieler', 'Käse Turbo were too late; Mondkälber have no Player tonight.', X(MID, { ph: 'reveal', kind: 'ban', empty: true, res: { 2: ['Nebelhafen', 'Würfelwerk'], 8: ['Mondbasis Mia', 'Nebelhafen', null, 'Mondbasis Mia', 'Schneckensprint', 'Robo-Rodeo', 'Socken-Sumo', null] }, role: 'stands', fmt: 'teams', n: 8, nFree: false })),
+        Fr('C3', 'Pick-Zug: passt in die freien Plätze', 'Both picks go straight to „Warten aufs Spielen“.', X(MID, { ph: 'reveal', kind: 'pick', res: { 2: ['Würfelwerk', 'Nebelhafen'], 8: ['Würfelwerk', 'Nebelhafen', 'Würfelwerk', null, 'Nebelhafen', 'Robo-Rodeo', null, 'Robo-Rodeo'] }, role: 'open', fmt: 'ffa', n: 2 })),
+        Fr('C4', 'Pick-Zug: das Glücksrad zieht', 'Place 1 is drawn, the wheel spins for place 2.', X(DRAW, { ph: 'reveal', kind: 'pick', step: 1, role: 'hostOut', fmt: 'teams', n: 8 })),
+        Fr('C5', 'Glücksrad fertig', 'The games without a place stay open.', X(DRAW, { ph: 'reveal', kind: 'pick', role: 'chose', fmt: 'ffa', n: 8 })),
+        Fr('C6', 'Zurück zur Übersicht', 'After the hold the block is calm again; „Letzter Zug“ sums up the turn.', X(MID, { banned: { 2: ['Pixel Panik', 'Turmbau Turbo', 'Mondbasis Mia'], 8: ['Pixel Panik', 'Turmbau Turbo', 'Kissenschlacht', 'Funkturm 3000', 'Mondbasis Mia'] }, ph: 'idle', last: 'ban', role: 'mate', fmt: 'teams', n: 2 }))
+      ] },
+      { id: 'D', title: 'Warten aufs Spielen', notes: [
+        'The lasting block under Pick & Ban: every waiting pick with the Parties that picked it, and the played games (and the running one) as a strip below.',
+        'The Host plays any waiting pick, in any order: „Spielen“ on its card, or „Spiel starten“ in the dock (opens the choice). It starts with its Clip and no Veto window.',
+        '„Herausnehmen“ asks once; the game leaves the pool and its place is free again.',
+        'More waiting picks than games left (number of games lowered, a game set directly): a note says so, and all stay on offer until the number of games is reached.',
+        'While a turn runs (or the Glücksrad draws), „Spielen“ and „Herausnehmen“ are locked with the reason.'
+      ], frames: [
+        Fr('D1', 'Der Host wählt das nächste Spiel', '„Spiel starten“ in the dock opens the waiting picks.', X(W3, { ph: 'idle', modal: 'next', role: 'hostOut', fmt: 'teams', n: 2 })),
+        Fr('D2', '„Herausnehmen“', '', X(W3, { ph: 'idle', modal: 'out', outG: 'Würfelwerk', role: 'hostIn', fmt: 'ffa', n: 2 })),
+        Fr('D3', 'Mehr Picks als Plätze', 'Sanne lowered the Session to 5 games: 4 picks wait, 3 games are left.', { ph: 'idle', games: 5, banned: ['Pixel Panik', 'Turmbau Turbo'], played: ['Kartoffelkart', 'Bananen-Bowling'], waiting: [{ g: 'Laser-Lama', by: [1, 4] }, { g: 'Gurkenrallye', by: [2] }, { g: 'Würfelwerk', by: [0] }, { g: 'Nebelhafen', by: [6] }], role: 'hostOut', fmt: 'teams', n: 8, nFree: false }),
+        Fr('D4', 'Kein Pick wartet, ein Spiel läuft', '', { ph: 'idle', games: 6, banned: ['Pixel Panik'], played: ['Kartoffelkart', 'Bananen-Bowling'], running: 'Würfelwerk', waiting: [], role: 'open', fmt: 'ffa', n: 8 }),
+        Fr('D5', 'Während eines Zugs, Host', 'Playing and taking out wait for the end of the turn.', X(W3, { ph: 'turn', kind: 'ban', t: 40, role: 'hostOut', fmt: 'teams', n: 2 }))
+      ] },
+      { id: 'E', title: 'Abbrechen', notes: [
+        'The Host can cancel a running turn with „Zug abbrechen“ (dock) after one confirmation. The end of the Session discards a running turn too.',
+        'Nothing of a cancelled turn counts and nothing is revealed: not who had chosen, not what. Everyone gets a toast and a line in the calm block; the Aktivität keeps one line.'
+      ], frames: [
+        Fr('E1', '„Pick-Zug abbrechen?“', '', X(MID, { ph: 'turn', kind: 'pick', t: 33, modal: 'cancel', role: 'hostOut', fmt: 'teams', n: 8 })),
+        Fr('E2', 'Nach dem Abbruch', 'Mats had chosen; his choice is gone.', X(MID, { ph: 'idle', cancelled: 'ban', role: 'chose', fmt: 'teams', n: 2 })),
+        Fr('E3', 'Session beendet, während ein Zug lief', '', X(MID, { ph: 'ended', kind: 'pick', role: 'open', fmt: 'ffa', n: 8 }))
+      ] },
+      { id: 'F', title: 'Host-Dock', notes: [
+        'Max 3 + „Mehr“, exactly one primary. Calm: primary = „Ergebnis eintragen“ while a game runs, else „Spiel starten“ while picks wait, else „Picken starten“; „Bannen starten“ always beside it. A blocked start stays in the dock, dashed, with its short reason (desktop: pill above the dock; phone: sub line).',
+        'Turn: primary „Bann-Zug läuft · 0:42“ (disabled, like „Veto-Fenster läuft“) unless a game waits for its Result; secondary „Zug abbrechen“. „Spiel direkt setzen“ is locked with its reason until the turn ends.',
+        '„Mehr“ holds „Spiel direkt setzen“, „Spiel zurücklegen“ (a running game; a put-back pick waits again), Einladen, Einstellungen.',
+        'Tie after the last game: „Letztes Spiel“ is spun on the Glücksrad over the open and the waiting games; no turn, no choosing.'
+      ], frames: [
+        Fr('F1', 'Phone: Host-Sheet, kein Zug', 'A game runs and picks wait.', X(MID, { ph: 'idle', running: 'Würfelwerk', sheet: true, role: 'hostOut', fmt: 'ffa', n: 2 })),
+        Fr('F2', 'Phone: Host-Sheet, Zug läuft', '', X(MID, { ph: 'turn', kind: 'ban', t: 29, sheet: true, role: 'hostIn', fmt: 'teams', n: 2 })),
+        Fr('F3', '„Spiel direkt setzen“', 'NextGamePicker with the waiting and the open games.', X(MID, { ph: 'idle', modal: 'set', role: 'hostOut', fmt: 'teams', n: 2 })),
+        Fr('F4', 'Gleichstand: „Letztes Spiel“, Host', '', X(TIE, { ph: 'tie', role: 'hostOut', fmt: 'teams', n: 2 })),
+        Fr('F5', 'Gleichstand, Spielerin', '', X(TIE, { ph: 'tie', role: 'open', fmt: 'ffa', n: 8 }))
+      ] },
+      { id: 'G', title: 'Einrichten', notes: [
+        'Step 5 „Auswahlmodus“ (EventStepper unchanged): the Pick & Ban card carries its rule chip „2 bis 8 Parteien“; the mode info text and „So wird gespielt“ sit under the cards.',
+        'Options: „Zeit pro Zug“ (NumberStepper, 60 s, 15 to 180 s in steps of 15). The options this mode does not offer stay visible, locked, each with its reason; „Pool vorher zeigen“ is locked on.',
+        'Step 6 „Spielepool“: a pool smaller than the number of games warns but never blocks.',
+        'In the modes with Vetoes, „Veto-Zeit“ (30 s, 15 to 180 s) sets how long the Veto window stays open after the Clip.'
+      ], frames: [
+        Fr('G1', 'Auswahlmodus: Pick & Ban, Teams', '', { ph: 'setup', role: 'hostOut', fmt: 'teams', n: 2, roleFree: false }),
+        Fr('G2', 'Alle gegen alle, „So wird gespielt“ offen', '', { ph: 'setup', how: true, role: 'hostOut', fmt: 'ffa', n: 8, roleFree: false }),
+        Fr('G3', 'Spielepool kleiner als die Spiele', '', { ph: 'pool', role: 'hostOut', fmt: 'teams', n: 2, roleFree: false, nFree: false }),
+        Fr('G4', '„Veto-Zeit“ beim Lucky Wheel', '', { ph: 'veto', role: 'hostOut', fmt: 'teams', n: 2, roleFree: false, nFree: false })
+      ] },
+      { id: 'H', title: 'Aktivität', notes: [
+        'Feed lines are written at the reveal, one per game and Party set: a ban (Glut disc), a pick (Sonne disc), a pick the Glücksrad did not take, „Herausnehmen“, a late Party, a cancelled turn. Nothing is logged during a turn.',
+        'Desktop: SidePanel „Aktivität“. Phone: the „Aktivität“ tab.'
+      ], frames: [
+        Fr('H1', 'Alle neuen Zeilen', '', X(MID, { ph: 'feed', role: 'hostOut', fmt: 'teams', n: 2 }))
+      ] }
+    ];
+
+    const themes = S.theme === 'both' ? ['light', 'dark'] : [S.theme];
+    const allS = S.sec === 'ALL', secF = allS ? '' : S.sec.replace(/\d+$/, '');
+    const sections = SECS.filter(s => !secF || s.id === secF).map(s => ({ id: s.id, no: s.id, title: s.title, notes: s.notes, frames: s.frames.filter(f => allS || S.sec.length === 1 || f.id === S.sec).map(f => {
+      const renders = [];
+      themes.forEach(th => ['desk', 'mob'].forEach(vp => renders.push(build(f.spec, vp, th))));
+      const sp = f.spec, fmt = (S.fmt !== 'auto' && sp.fmtFree !== false) ? S.fmt : sp.fmt, N = (S.n !== 'auto' && sp.nFree !== false) ? +S.n : sp.n;
+      let role = (S.role !== 'auto' && sp.roleFree !== false) ? S.role : sp.role; if (role === 'mate' && fmt !== 'teams') role = 'chose';
+      const setupF = ['setup', 'pool', 'veto'].includes(sp.ph);
+      return { id: f.id, cap: f.cap, sub: f.sub, href: '?sec=' + f.id, who: (fmt === 'teams' ? `${N} Teams` : `Alle gegen alle · ${N}`) + (setupF ? ' · Host' : ' · ' + ROLE_N[role]), renders };
+    }) }));
+
+    const opt = (key, list) => list.map(([v, n]) => ({ n, on: S[key] === v, pick: () => set({ [key]: v }), bg: S[key] === v ? 'var(--cp-ink)' : 'var(--cp-surface)', fg: S[key] === v ? 'var(--cp-paper)' : 'var(--cp-ink)' }));
+    const ctrls = [
+      { n: 'Theme', opts: opt('theme', [['both', 'Hell + Dunkel'], ['light', 'Hell'], ['dark', 'Dunkel']]) },
+      { n: 'Format', opts: opt('fmt', [['auto', 'Wie gezeigt'], ['teams', 'Teams'], ['ffa', 'Alle gegen alle']]) },
+      { n: 'Parteien', opts: opt('n', [['auto', 'Wie gezeigt'], ['2', '2'], ['8', '8']]) },
+      { n: 'Sicht', opts: opt('role', [['auto', 'Wie gezeigt'], ['chose', 'Hat gewählt'], ['mate', 'Teamkollegin'], ['open', 'Noch offen'], ['stands', 'Tribüne'], ['hostOut', 'Host außerhalb'], ['hostIn', 'Host spielt mit']]) }
+    ];
+    const curS = allS ? 'ALL' : secF;
+    const toc = SECS.map(s => ({ id: s.id, no: s.id, n: s.title })).concat([{ id: 'ALL', no: '∗', n: 'Alles (langsam)' }])
+      .map(x => ({ ...x, on: curS === x.id, pick: () => set({ sec: x.id }), bg: curS === x.id ? 'var(--cp-ink)' : 'var(--cp-surface)', fg: curS === x.id ? 'var(--cp-paper)' : 'var(--cp-ink)' }));
+    const dec = [
+      { t: 'Ein Block, vier Gesichter', b: 'Ruhe, Zug, Aufdecken, Glücksrad: always in the wheel’s place. Waiting picks get their own lasting block below.' },
+      { t: 'Wählen heißt halten', b: 'One hold per open game. The first finished hold in a Party is the choice, for good.' },
+      { t: 'Geheim bis zum Ende', b: 'Only the chooser knows the game; teammates know only that it is done; nobody else knows anything.' },
+      { t: 'Der Host gibt den Takt', b: 'Nothing starts by itself. Blocked starts stay in place with their reason.' },
+      { t: 'Alles auf einmal', b: 'One reveal for all Parties. Same game twice counts once; a late Party gets nothing.' },
+      { t: 'Abbruch zählt nicht', b: 'Cancelled or cut by the Session’s end: nothing counts, nothing is revealed.' }
+    ];
+    const VIS = [['Viewer', 'Own Party done?', 'Which game?', 'Who chose?', 'Other Parties done?'],
+      ['Player who chose', 'Yes', 'Yes', 'Yes (self)', 'No'], ['Teammate', 'Yes', 'No', 'No', 'No'], ['Player whose Party has not chosen', 'Yes: „Noch offen“', '—', '—', 'No'],
+      ['Member on the Tribüne', '—', 'No', 'No', 'No'], ['Host outside every Party', '—', 'No', 'No', 'No'], ['Host who plays', 'as their Party', 'as their Party', 'as their Party', 'No']];
+    const vis = VIS.map((row, ri) => ({ c: row.map((x, ci) => ({ t: x, bt: ri ? '2px solid var(--cp-line-soft)' : '0', bg: ri === 0 ? 'var(--cp-paper-2)' : 'transparent', w: ri === 0 || ci === 0 ? '800' : '600' })) }));
+    return { toc, dec, vis, ctrls, sections };
+  }
+}
+</script>
+</body>
+</html>
