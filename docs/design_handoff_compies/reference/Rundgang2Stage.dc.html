@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+</helmet>
+<div ref="{{ fr }}" data-theme="{{ theme }}" lang="de" style="position:relative;width:{{ W }}px;height:{{ Hs }};overflow:hidden;contain:{{ cont }};border-radius:{{ frameR }}px;outline:2px solid rgba(21,21,21,.22);background-color:var(--cp-paper);background-image:var(--cp-tex-image);background-size:var(--cp-tex-size);color:var(--cp-ink);font-family:var(--cp-font-sans);font-weight:500;font-size:15px;line-height:1.45;padding:{{ framePad }};box-sizing:border-box">
+<sc-if value="{{ on }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ page }}">
+
+  <sc-if value="{{ realWide }}">
+  <header style="position:absolute;left:0;top:0;right:0;height:64px;z-index:10;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+    <span style="flex:none;display:flex;align-items:center;gap:8px"><img src="./assets/compibert/compibert-head.svg" alt="" width="34" height="34" style="display:block"></img><span style="font-family:var(--cp-font-display);font-size:22px;line-height:1">COMPIES</span></span>
+    <nav aria-label="Hauptnavigation" style="flex:0 1 auto;min-width:0;display:flex;gap:2px;margin-left:14px">
+      <span style="flex:0 1 auto;min-width:130px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;height:61px;padding:0 11px;box-sizing:border-box;border-bottom:3px solid var(--cp-hot)">
+        <span style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;line-height:16px"><span aria-hidden="true" style="display:block;flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.house }};mask:{{ I.house }}"></span>Events</span>
+        <span aria-hidden="true" style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;line-height:16px;font-weight:600;color:var(--cp-ink-2);white-space:nowrap">Freitags-Zocken</span><span style="flex:none;display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 7px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-size:11px;line-height:1;font-weight:800;white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;background:var(--cp-success);border:1.5px solid var(--cp-line)"></span>Termin steht</span></span>
+      </span>
+      <span style="flex:none;display:flex;align-items:center;gap:6px;height:61px;padding:0 11px;box-sizing:border-box;color:var(--cp-ink-2);font-weight:600;font-size:14px"><span aria-hidden="true" style="display:block;flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.archive }};mask:{{ I.archive }}"></span>Archiv</span>
+      <span style="flex:none;display:flex;align-items:center;gap:6px;height:61px;padding:0 11px;box-sizing:border-box;color:var(--cp-ink-2);font-weight:600;font-size:14px"><span aria-hidden="true" style="display:block;flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.user }};mask:{{ I.user }}"></span>Profil</span>
+    </nav>
+    <span style="flex:1 1 0"></span>
+    <span style="flex:none;display:grid;place-items:center;width:44px;height:44px"><span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface)"><span aria-hidden="true" style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ I.vol }};mask:{{ I.vol }}"></span></span></span>
+    <span style="flex:none;display:grid;place-items:center;width:44px;height:44px"><span style="display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:#cfe9da;font-weight:800;font-size:14px;line-height:1;color:#151515">N</span></span>
+  </header>
+  </sc-if>
+
+  <sc-if value="{{ realNarrow }}">
+  <header style="position:absolute;left:0;top:0;right:0;height:56px;z-index:10;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+    <img src="./assets/compibert/compibert-head.svg" alt="" width="30" height="30" style="flex:none;display:block"></img>
+    <div style="flex:1;min-width:0;display:flex;align-items:center;gap:0 8px;flex-wrap:wrap;line-height:1.2"><b style="font-size:15px;white-space:nowrap">Freitags-Zocken</b><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-size:12px;font-weight:800;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:var(--cp-success);border:1.5px solid var(--cp-line)"></span>Termin steht</span></div>
+    <span style="flex:none;display:grid;place-items:center;width:44px;height:44px"><span style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-surface)"><span aria-hidden="true" style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ I.vol }};mask:{{ I.vol }}"></span></span></span>
+    <span style="flex:none;display:grid;place-items:center;width:44px;height:44px"><span style="display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:#cfe9da;font-weight:800;font-size:14px;line-height:1;color:#151515">N</span></span>
+  </header>
+  </sc-if>
+
+  <sc-if value="{{ demoWide }}">
+  <header data-demo-mark="1" style="position:absolute;left:0;top:0;right:0;height:64px;z-index:56;box-sizing:border-box;display:flex;align-items:center;gap:16px;padding:0 24px;background:var(--cp-ink);color:var(--cp-paper)">
+    <span style="flex:none;display:inline-flex;align-items:center;height:34px;padding:0 12px;box-sizing:border-box;border-radius:8px;border:2px solid var(--cp-paper);background:var(--cp-primary);color:var(--cp-on-primary);font-family:var(--cp-font-display);font-size:21px;line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)">Demo</span>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px;font-weight:800">Probe-Abend mit Compibert</b><span style="font-size:13px;font-weight:600">Alles hier ist erfunden. Nichts davon landet in deinem Event.</span></div>
+    <span style="flex:none;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{ markCount }}</span>
+    <button type="button" style="flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-paper);background:transparent;color:var(--cp-paper);font:inherit;font-size:15px;font-weight:800;cursor:pointer"><span aria-hidden="true" style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ I.x }};mask:{{ I.x }}"></span>Demo beenden</button>
+  </header>
+  </sc-if>
+
+  <sc-if value="{{ demoNarrow }}">
+  <header data-demo-mark="1" style="position:absolute;left:0;top:0;right:0;height:56px;z-index:56;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 6px 0 12px;background:var(--cp-ink);color:var(--cp-paper)">
+    <span style="flex:none;display:inline-flex;align-items:center;height:28px;padding:0 9px;box-sizing:border-box;border-radius:7px;border:2px solid var(--cp-paper);background:var(--cp-primary);color:var(--cp-on-primary);font-family:var(--cp-font-display);font-size:17px;line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)">Demo</span>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2"><b style="font-size:15px;font-weight:800;white-space:nowrap">Probe-Abend</b><span style="font-size:12px;font-weight:600;white-space:nowrap">Alles erfunden · {{ markCount }}</span></div>
+    <button type="button" aria-label="Demo beenden" style="flex:none;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-paper);background:transparent;color:var(--cp-paper);font:inherit;font-size:14px;font-weight:800;cursor:pointer"><span aria-hidden="true" style="display:block;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.x }};mask:{{ I.x }}"></span>Beenden</button>
+  </header>
+  </sc-if>
+
+  <div style="position:absolute;left:0;right:0;top:{{ D.hh }}px;bottom:{{ D.tabH }}px;display:flex">
+    <div style="flex:1;min-width:0;position:relative">
+      <div ref="{{ sc }}" style="position:absolute;inset:0;overflow:hidden">
+        <main ref="{{ mainRef }}" style="width:100%;max-width:1100px;margin:0 auto;box-sizing:border-box;padding:{{ D.mainPad }};padding-bottom:{{ mainPB }}px;display:flex;flex-direction:column;gap:{{ D.gap }}px;transform:translateY({{ scrollNeg }}px)">
+
+          <div style="align-self:flex-start;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ head.k }}</span>
+            <h1 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ D.h1 }}px;line-height:1">{{ head.t }}</h1>
+          </div>
+
+          <sc-if value="{{ offerWide }}">
+            <section data-t="offer" aria-labelledby="{{ ids.o }}" style="display:flex;align-items:center;gap:18px;padding:14px 16px 14px 18px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <div style="flex:none;width:64px;height:64px;display:grid;place-items:center"><dc-import name="RundgangFace" size="{{ 64 }}" expr="hallo" dir="{{ 0 }}" opt="{{ faceOpt }}" hint-size="64px,64px"></dc-import></div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                <h2 id="{{ ids.o }}" style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:23px;line-height:1.05">Erster Spieleabend? Kurz erklärt</h2>
+                <p style="margin:0;font-size:15px;line-height:1.45;text-wrap:pretty;max-width:560px">Spiel mit Compibert eine Proberunde mit erfundenen Leuten: Platz nehmen, Glücksrad, Veto. Dauert etwa zwei Minuten.</p>
+              </div>
+              <button type="button" style="flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;box-sizing:border-box;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn);font:inherit;font-size:15px;font-weight:800;cursor:pointer"><span aria-hidden="true" style="display:block;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.play }};mask:{{ I.play }}"></span>Proberunde starten</button>
+              <button type="button" aria-label="Ausblenden" title="Ausblenden" style="flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-4px;border:0;border-radius:50%;background:transparent;color:var(--cp-ink-2);cursor:pointer"><span aria-hidden="true" style="display:grid;place-items:center;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line-soft)"><span style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ I.x }};mask:{{ I.x }}"></span></span></button>
+            </section>
+          </sc-if>
+          <sc-if value="{{ offerNarrow }}">
+            <section data-t="offer" aria-labelledby="{{ ids.o }}" style="position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <div style="display:flex;align-items:center;gap:12px;padding-right:36px">
+                <div style="flex:none;width:52px;height:52px;display:grid;place-items:center"><dc-import name="RundgangFace" size="{{ 52 }}" expr="hallo" dir="{{ 0 }}" opt="{{ faceOpt }}" hint-size="52px,52px"></dc-import></div>
+                <h2 id="{{ ids.o }}" style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:20px;line-height:1.05;text-wrap:balance">Erster Spieleabend? Kurz erklärt</h2>
+              </div>
+              <p style="margin:0;font-size:15px;line-height:1.45;text-wrap:pretty">Spiel mit Compibert eine Proberunde mit erfundenen Leuten: Platz nehmen, Glücksrad, Veto. Dauert etwa zwei Minuten.</p>
+              <button type="button" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;box-sizing:border-box;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn);font:inherit;font-size:15px;font-weight:800;cursor:pointer"><span aria-hidden="true" style="display:block;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.play }};mask:{{ I.play }}"></span>Proberunde starten</button>
+              <button type="button" aria-label="Ausblenden" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--cp-ink-2);cursor:pointer"><span aria-hidden="true" style="display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line-soft)"><span style="display:block;width:16px;height:16px;background:currentColor;-webkit-mask:{{ I.x }};mask:{{ I.x }}"></span></span></button>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{ showRound }}">
+            <section data-t="round" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px"><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ D.h2 }}px;line-height:1">Spiel 1 von 6</h2><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">Runde 1 · vom Glücksrad gezogen</span></div>
+              <div style="display:grid;grid-template-columns:{{ D.roundCols }};gap:16px;align-items:start">
+                <div data-t="round-game" style="display:flex;flex-direction:column;border:var(--cp-bw) solid var(--cp-line);border-radius:14px;background:var(--cp-surface);box-shadow:var(--cp-shadow-sm);overflow:hidden">
+                  <div style="position:relative;height:{{ D.coverH }}px;background:{{ drawn.bg }};border-bottom:2px solid var(--cp-line);display:flex;align-items:flex-end;padding:0 12px 6px;box-sizing:border-box"><span aria-hidden="true" style="font-family:var(--cp-font-display);font-size:38px;line-height:1;color:#151515">{{ drawn.ini }}</span><span style="position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;box-sizing:border-box;border-radius:8px;border:2px solid var(--cp-line);background:var(--cp-surface);color:var(--cp-ink);font-family:var(--cp-font-display);font-size:14px;text-transform:uppercase">Vom Rad</span></div>
+                  <div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">{{ drawn.t }}</b><span style="font-size:12px;color:var(--cp-ink-2)">{{ drawn.p }} · {{ drawn.f }}</span></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <span style="font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--cp-ink-2)">Im Rad</span>
+                  <div style="display:grid;grid-template-columns:{{ D.poolCols }};gap:6px 14px">
+                    <sc-for list="{{ pool }}" as="g" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:10px;min-height:40px"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:8px;border:2px solid var(--cp-line);background:{{ g.bg }};font-family:var(--cp-font-display);font-size:15px;color:#151515">{{ g.ini }}</span><span style="min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.t }}</span></div></sc-for>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <section style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px"><h2 style="margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ D.h2 }}px;line-height:1">Spielbrett</h2><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">{{ boardMeta }}</span></div>
+            <div style="display:grid;grid-template-columns:{{ D.teamCols }};gap:{{ D.teamGap }}px">
+              <sc-for list="{{ teams }}" as="t" hint-placeholder-count="4">
+                <div data-t="{{ t.tour }}" style="border:{{ t.bd }};border-radius:14px;background:var(--cp-surface);overflow:hidden">
+                  <div style="display:flex;align-items:center;gap:8px;padding:{{ D.thPad }};background-color:var(--cp-team-{{ t.n }});background-image:var(--cp-team-{{ t.n }}-pattern);border-bottom:2px solid var(--cp-line)"><span aria-hidden="true" style="display:inline-grid;place-items:center;flex:none;width:{{ D.tm }}px;height:{{ D.tm }}px;border-radius:50%;box-sizing:border-box;border:2px solid var(--cp-line);background:var(--cp-team-{{ t.n }})"><svg viewBox="0 0 24 24" width="{{ D.tmi }}" height="{{ D.tmi }}" style="display:block"><path d="{{ t.d }}" fill="var(--cp-team-{{ t.n }}-ink)"></path></svg></span><span style="min-width:0;padding:1px 8px;border-radius:6px;background:var(--cp-team-{{ t.n }});color:var(--cp-team-{{ t.n }}-ink);font-family:var(--cp-font-display);font-size:{{ D.tnS }}px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</span><span style="margin-left:auto;flex:none;padding:0 7px;border-radius:999px;background:var(--cp-surface);border:2px solid var(--cp-line);font-weight:800;font-size:12px">{{ t.count }}</span></div>
+                  <div style="display:flex;gap:{{ D.avGap }}px;padding:{{ D.tbPad }}">
+                    <sc-for list="{{ t.slots }}" as="s" hint-placeholder-count="2">
+                      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;width:{{ D.cell }}px">
+                        <sc-if value="{{ s.f }}"><span style="position:relative;display:grid;place-items:center;flex:none;width:{{ D.av }}px;height:{{ D.av }}px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ s.tint }};box-shadow:0 0 0 3px var(--cp-team-{{ t.n }}), 0 0 0 5px var(--cp-line);font-weight:800;font-size:{{ D.zfs }}px;line-height:1;color:#151515">{{ s.ini }}</span></sc-if>
+                        <sc-if value="{{ s.e }}"><span data-t="{{ s.tour }}" style="display:grid;place-items:center;flex:none;width:{{ D.av }}px;height:{{ D.av }}px;box-sizing:border-box;border-radius:50%;border:{{ s.bd }};background:{{ s.bg }};color:{{ s.c }}"><span aria-hidden="true" style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ I.plus }};mask:{{ I.plus }}"></span></span></sc-if>
+                        <span style="font-size:12px;font-weight:{{ s.w }};white-space:nowrap;color:{{ s.lc }}">{{ s.l }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:grid;grid-template-columns:{{ D.zoneCols }};gap:12px">
+              <sc-for list="{{ zones }}" as="z" hint-placeholder-count="2">
+                <div style="display:flex;flex-direction:column;gap:10px;padding:12px;border:var(--cp-bw) solid var(--cp-line);border-radius:14px;background:var(--cp-surface)">
+                  <div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ z.m }};mask:{{ z.m }}"></span><b>{{ z.n }}</b><span style="font-size:12px;color:var(--cp-ink-2)">{{ z.d }}</span><span style="margin-left:auto;padding:0 8px;border-radius:999px;border:2px solid var(--cp-line);font-weight:800;font-size:12px">{{ z.count }}</span></div>
+                  <div style="display:flex;gap:{{ D.avGap }}px;flex-wrap:wrap">
+                    <sc-for list="{{ z.ppl }}" as="p" hint-placeholder-count="3">
+                      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;width:{{ D.cell }}px">
+                        <span style="position:relative;display:grid;place-items:center;flex:none;width:{{ D.zav }}px;height:{{ D.zav }}px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--cp-line);background:{{ p.tint }};font-weight:800;font-size:{{ D.zfs }}px;line-height:1;color:#151515">
+                          <sc-if value="{{ p.img }}"><img src="./assets/compibert/compibert-head.svg" alt="" style="position:absolute;left:8%;top:6%;width:84%;height:84%;display:block"></img></sc-if>
+                          <sc-if value="{{ p.txt }}">{{ p.ini }}</sc-if>
+                          <sc-if value="{{ p.host }}"><span style="position:absolute;right:-4px;top:-4px;display:grid;place-items:center;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary)"><span aria-hidden="true" style="display:block;width:9px;height:9px;background:currentColor;-webkit-mask:{{ I.crown }};mask:{{ I.crown }}"></span></span></sc-if>
+                        </span>
+                        <span style="font-size:12px;font-weight:{{ p.w }};white-space:nowrap">{{ p.l }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+
+          <div style="display:grid;grid-template-columns:{{ D.cardCols }};gap:16px;align-items:start">
+            <div style="display:flex;flex-direction:column;gap:4px;padding:16px 16px 8px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:18px;font-weight:800">Sessions</h2><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2)">{{ sess.meta }}</span></div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:60px;padding:8px 0">
+                <span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ sess.disc }};font-family:var(--cp-font-num);font-size:15px">1</span>
+                <div style="flex:1;min-width:120px;display:flex;flex-direction:column;line-height:1.3"><b style="font-size:15px">Session 1</b><span style="font-size:13px;font-weight:600;color:var(--cp-ink-2)">{{ sess.sub }}</span></div>
+                <span style="flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;box-sizing:border-box;border-radius:999px;border:2px solid var(--cp-line);background:var(--cp-surface);font-size:12px;font-weight:800;white-space:nowrap"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;border:1.5px solid var(--cp-line);background:{{ sess.dot }}"></span>{{ sess.pill }}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--cp-bw) solid var(--cp-line);border-radius:16px;background:var(--cp-surface)">
+              <h2 style="margin:0;font-size:18px;font-weight:800">So wird gespielt</h2>
+              <dl style="margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:14px;line-height:1.35"><sc-for list="{{ how }}" as="r" hint-placeholder-count="4"><div style="display:contents"><dt style="font-weight:700;color:var(--cp-ink-2)">{{ r.k }}</dt><dd style="margin:0;font-weight:700;text-wrap:pretty">{{ r.v }}</dd></div></sc-for></dl>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <sc-if value="{{ vetoWide }}">
+        <div data-t="veto-bar" style="position:absolute;left:0;right:0;bottom:0;z-index:46;box-sizing:border-box;display:flex;align-items:center;gap:28px;padding:14px 24px 16px;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">Vom Glücksrad gezogen</span><span style="font-family:var(--cp-font-display);font-size:30px;line-height:1">Socken Golf</span></div>
+          <div style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font-size:13px;font-weight:700;color:var(--cp-ink-2)">Bedenkzeit</span><span style="font-family:var(--cp-font-num);font-size:34px;line-height:1;font-variant-numeric:tabular-nums">0:42</span></div>
+          <div style="flex:none;display:flex;flex-direction:column;gap:6px;width:330px">
+            <span data-t="veto-btn" style="position:relative;overflow:visible;display:flex;align-items:center;gap:10px;height:56px;padding:0 20px;border-radius:999px;box-sizing:border-box;border:{{ vb.bd }};background:{{ vb.bg }};color:{{ vb.fg }};box-shadow:{{ vb.sh }};font-weight:800;font-size:17px">
+              <span style="position:absolute;inset:0;border-radius:999px;overflow:hidden;pointer-events:none"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ vb.prog }};background:var(--cp-ink);opacity:.2"></span></span>
+              <span aria-hidden="true" style="position:relative;display:block;width:22px;height:22px;background:currentColor;-webkit-mask:{{ vb.ic }};mask:{{ vb.ic }}"></span>
+              <span style="position:relative;flex:1;min-width:0;white-space:nowrap">{{ vb.label }}</span>
+              <span style="position:relative;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{ vb.aside }}</span>
+              <sc-if value="{{ vb.stamp }}"><span style="position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-8deg);padding:1px 10px;border-radius:9px;border:3px solid var(--cp-line);background:var(--cp-hot);color:var(--cp-on-hot);font-family:var(--cp-font-display);font-size:19px;text-transform:uppercase;box-shadow:var(--cp-shadow-sm)">Veto</span></sc-if>
+            </span>
+            <span style="font-size:13px;font-weight:600;color:var(--cp-ink-2)">{{ vb.hint }}</span>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ wide }}">
+    <aside style="flex:none;width:340px;box-sizing:border-box;border-left:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);display:flex;flex-direction:column">
+      <div style="flex:none;display:flex;gap:4px;padding:6px 10px 0;border-bottom:2px solid var(--cp-line-soft)">
+        <span style="display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;box-shadow:inset 0 -3px 0 var(--cp-hot);margin-bottom:-2px;font-weight:800"><span aria-hidden="true" style="display:block;width:18px;height:18px;background:currentColor;-webkit-mask:{{ I.hist }};mask:{{ I.hist }}"></span>Aktivität</span>
+      </div>
+      <div style="flex:1;min-height:0;overflow:hidden;padding:0 12px 12px;display:flex;flex-direction:column">
+        <div style="padding:12px 0 6px;font-size:12px;font-weight:800;color:var(--cp-ink-2);text-transform:uppercase;letter-spacing:.04em">{{ feedGroup }}</div>
+        <sc-for list="{{ feed }}" as="e" hint-placeholder-count="5">
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line);background:{{ e.bg }};color:var(--cp-ink)"><span style="display:block;width:14px;height:14px;background:currentColor;-webkit-mask:{{ e.m }};mask:{{ e.m }}"></span></span><span style="flex:1;min-width:0;font-size:14px;line-height:1.4;text-wrap:pretty;padding-top:3px"><b>{{ e.who }}</b> {{ e.t }}</span><span style="flex:none;font-size:12px;color:var(--cp-ink-2);padding-top:5px">{{ e.at }}</span></div>
+        </sc-for>
+      </div>
+    </aside>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ narrow }}">
+  <nav style="position:absolute;left:0;right:0;bottom:0;height:79px;z-index:10;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;padding:0 4px 18px;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+    <span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:58px;border-top:3px solid var(--cp-ink);margin-top:-3px;font-size:12px;font-weight:800"><span aria-hidden="true" style="display:block;width:22px;height:22px;background:currentColor;-webkit-mask:{{ I.grid }};mask:{{ I.grid }}"></span>Event</span>
+    <span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:58px;color:var(--cp-ink-2);font-size:12px;font-weight:600"><span aria-hidden="true" style="display:block;width:22px;height:22px;background:currentColor;-webkit-mask:{{ I.hist22 }};mask:{{ I.hist22 }}"></span>Aktivität</span>
+  </nav>
+  </sc-if>
+
+  <sc-if value="{{ vetoNarrow }}">
+    <div data-t="veto-bar" style="position:absolute;left:0;right:0;bottom:79px;z-index:46;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px 14px 10px;border-top:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><span style="font-family:var(--cp-font-display);font-size:22px;line-height:1">Socken Golf</span><span style="display:flex;align-items:baseline;gap:6px"><span style="font-size:12px;font-weight:700;color:var(--cp-ink-2)">Bedenkzeit</span><span style="font-family:var(--cp-font-num);font-size:24px;line-height:1;font-variant-numeric:tabular-nums">0:42</span></span></div>
+      <span data-t="veto-btn" style="position:relative;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-radius:999px;box-sizing:border-box;border:{{ vb.bd }};background:{{ vb.bg }};color:{{ vb.fg }};box-shadow:{{ vb.sh }};font-weight:800;font-size:17px">
+        <span style="position:absolute;inset:0;border-radius:999px;overflow:hidden;pointer-events:none"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ vb.prog }};background:var(--cp-ink);opacity:.2"></span></span>
+        <span aria-hidden="true" style="position:relative;display:block;width:22px;height:22px;background:currentColor;-webkit-mask:{{ vb.ic }};mask:{{ vb.ic }}"></span>
+        <span style="position:relative;flex:1;min-width:0;white-space:nowrap">{{ vb.label }}</span>
+        <span style="position:relative;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{ vb.aside }}</span>
+        <sc-if value="{{ vb.stamp }}"><span style="position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-8deg);padding:1px 10px;border-radius:9px;border:3px solid var(--cp-line);background:var(--cp-hot);color:var(--cp-on-hot);font-family:var(--cp-font-display);font-size:18px;text-transform:uppercase;box-shadow:var(--cp-shadow-sm)">Veto</span></sc-if>
+      </span>
+      <span style="font-size:12px;font-weight:600;color:var(--cp-ink-2)">{{ vb.hint }}</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ toast }}">
+    <div role="status" style="position:absolute;left:{{ toastX }};bottom:{{ D.toastB }}px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:{{ toastMax }}px;box-sizing:border-box;padding:10px 10px 10px 14px;border:var(--cp-bw) solid var(--cp-line);border-radius:14px;background:var(--cp-surface);box-shadow:var(--cp-shadow-soft);font-size:14px;font-weight:700;line-height:1.35">
+      <span aria-hidden="true" style="flex:none;display:block;width:20px;height:20px;background:currentColor;-webkit-mask:{{ I.ok }};mask:{{ I.ok }}"></span>
+      <span style="flex:1;min-width:0;text-wrap:pretty">Ausgeblendet. Die Proberunde findest du in deinem Profil.</span>
+      <button type="button" style="flex:none;height:44px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--cp-ink);font:inherit;font-size:14px;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer">Rückgängig</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ tour }}">
+    <div aria-hidden="true" style="position:absolute;left:0;right:0;top:{{ D.hh }}px;bottom:0;overflow:hidden;z-index:50;pointer-events:none">
+      <div style="position:absolute;left:{{ hole.x }}px;top:{{ hole.y }}px;width:{{ hole.w }}px;height:{{ hole.h }}px;border-radius:{{ hole.r }}px;box-shadow:0 0 0 3000px var(--cp-overlay);outline:3px solid var(--cp-primary);outline-offset:0"></div>
+      <sc-if value="{{ pulse }}"><div style="position:absolute;left:{{ hole.x }}px;top:{{ hole.y }}px;width:{{ hole.w }}px;height:{{ hole.h }}px;border-radius:{{ hole.r }}px;outline:3px solid var(--cp-primary);outline-offset:7px;opacity:.5"></div></sc-if>
+    </div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{ hasBubble }}">
+  <div ref="{{ bubRef }}" role="dialog" aria-modal="{{ modal }}" aria-labelledby="{{ ids.t }}" aria-describedby="{{ ids.b }}" style="position:{{ bpos }};left:{{ bub.x }}px;top:{{ bub.y }}px;width:{{ bw }}px;visibility:{{ bubVis }};z-index:58">
+    <div style="position:relative;filter:drop-shadow(10px 10px 0 {{ shCol }})">
+      <div style="position:relative;box-sizing:border-box;border:var(--cp-bw) solid var(--cp-line);border-radius:18px;background:var(--cp-surface);padding:{{ D.bPad }}">
+        <div style="display:flex;align-items:flex-start;gap:10px;min-height:{{ D.tRow }}px;padding-left:{{ D.tInd }}px"><h2 id="{{ ids.t }}" style="flex:1;min-width:0;margin:0;font-family:var(--cp-font-display);font-weight:400;font-size:{{ D.bT }}px;line-height:1.05;text-wrap:balance;padding-top:2px">{{ bc.title }}</h2><span aria-label="{{ bc.countA }}" style="flex:none;padding-top:4px;font-size:13px;font-weight:700;color:var(--cp-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap">{{ bc.count }}</span></div>
+        <p id="{{ ids.b }}" style="margin:8px 0 0;font-size:{{ D.bB }}px;line-height:1.45;text-wrap:pretty">{{ bc.body }}</p>
+        <sc-if value="{{ bc.hasTask }}">
+          <div id="{{ ids.k }}" role="status" style="position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:48px;margin-top:14px;padding:8px 12px;box-sizing:border-box;border-radius:12px;border:{{ tk.bd }};background:{{ tk.bg }};color:{{ tk.fg }};font-size:{{ D.bTask }}px;font-weight:800;line-height:1.3">
+            <span style="position:absolute;left:0;top:0;bottom:0;width:{{ tk.prog }};background:var(--cp-ink);opacity:.2;pointer-events:none"></span>
+            <span aria-hidden="true" style="position:relative;flex:none;display:block;width:20px;height:20px;background:currentColor;-webkit-mask:{{ tk.ic }};mask:{{ tk.ic }}"></span>
+            <span style="position:relative;flex:1;min-width:0;text-wrap:pretty">{{ tk.text }}</span>
+            <span style="position:relative;flex:none;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{ tk.aside }}</span>
+          </div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:16px">
+          <sc-if value="{{ bc.skip }}"><button type="button" style="flex:none;display:inline-flex;align-items:center;height:44px;margin-left:-8px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--cp-ink-2);font:inherit;font-size:{{ D.bBtn }}px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--cp-line-soft);text-underline-offset:4px;cursor:pointer">Überspringen</button></sc-if>
+          <span style="flex:1"></span>
+          <button type="button" style="flex:none;display:inline-flex;align-items:center;height:44px;padding:0 16px;box-sizing:border-box;border:var(--cp-bw) solid var(--cp-line);border-radius:999px;background:var(--cp-surface);color:var(--cp-ink);box-shadow:var(--cp-shadow-btn);font:inherit;font-size:{{ D.bBtn }}px;font-weight:800;cursor:pointer">Zurück</button>
+          <button type="button" aria-disabled="{{ bc.nextOff }}" aria-describedby="{{ bc.nextDesc }}" style="flex:none;display:inline-flex;align-items:center;height:44px;padding:0 18px;box-sizing:border-box;border:{{ nx.bd }};border-radius:999px;background:{{ nx.bg }};color:{{ nx.fg }};box-shadow:{{ nx.sh }};font:inherit;font-size:{{ D.bBtn }}px;font-weight:800;cursor:{{ nx.cur }}">Weiter</button>
+        </div>
+      </div>
+      <sc-if value="{{ hasTail }}"><span style="position:absolute;left:{{ tl.l }}px;top:{{ tl.t }}px;width:{{ C.tail }}px;height:{{ C.tail }}px;box-sizing:border-box;background:var(--cp-surface);border-top:{{ tl.bt }};border-right:{{ tl.br }};border-bottom:{{ tl.bb }};border-left:{{ tl.bl }};border-radius:{{ tl.rad }};transform:rotate(45deg)"></span></sc-if>
+    </div>
+    <div style="position:absolute;left:{{ C.faceL }}px;top:{{ C.faceT }}px;width:{{ C.S }}px;height:{{ C.S }}px">
+      <dc-import name="RundgangFace" size="{{ C.S }}" expr="{{ face.expr }}" dir="{{ face.dir }}" opt="{{ faceOpt }}" reduced="{{ reduced }}" hint-size="72px,72px"></dc-import>
+    </div>
+  </div>
+</sc-if>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;w&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[1440,390],&quot;default&quot;:1440,&quot;tsType&quot;:&quot;number&quot;},&quot;h&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:900,&quot;tsType&quot;:&quot;number&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;offer&quot;,&quot;demo&quot;,&quot;bubble&quot;],&quot;default&quot;:&quot;demo&quot;,&quot;tsType&quot;:&quot;'offer'|'demo'|'bubble'&quot;},&quot;step&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;seat&quot;,&quot;wheel&quot;,&quot;veto&quot;],&quot;default&quot;:&quot;seat&quot;,&quot;tsType&quot;:&quot;'seat'|'wheel'|'veto'&quot;},&quot;moment&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ask&quot;,&quot;wait&quot;,&quot;done&quot;],&quot;default&quot;:&quot;ask&quot;,&quot;tsType&quot;:&quot;'ask'|'wait'|'done'&quot;},&quot;offer&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;on&quot;,&quot;gone&quot;],&quot;default&quot;:&quot;on&quot;,&quot;tsType&quot;:&quot;'on'|'gone'&quot;},&quot;reduced&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const CFG={wide:{pad:8,gap:24,margin:24,S:72,faceL:14,faceT:-20,faceZone:92,tail:20,lead:24,sh:10,safe:0},narrow:{pad:6,gap:20,margin:12,S:56,faceL:8,faceT:-16,faceZone:70,tail:16,lead:16,sh:10,safe:18}};
+const WIDE={wide:true,hh:64,tabH:0,mainPad:'24px 24px 40px',pb:40,gap:22,h1:44,h2:30,teamCols:'repeat(4,minmax(0,1fr))',teamGap:12,zoneCols:'1fr 1fr',cardCols:'minmax(0,1fr) minmax(0,1fr)',roundCols:'260px minmax(0,1fr)',poolCols:'1fr 1fr',coverH:150,thPad:'8px 10px',tm:24,tmi:13,tnS:17,tbPad:'12px',avGap:12,cell:56,av:44,zav:40,zfs:17,frameR:14,bPad:'18px 20px 18px',tRow:34,tInd:72,bT:23,bB:16,bBtn:15,bTask:15,vetoH:114,toastB:24};
+const NARROW={wide:false,hh:56,tabH:79,mainPad:'16px 14px 28px',pb:28,gap:18,h1:34,h2:24,teamCols:'1fr 1fr',teamGap:8,zoneCols:'1fr',cardCols:'1fr',roundCols:'1fr',poolCols:'1fr 1fr',coverH:110,thPad:'6px 8px',tm:20,tmi:11,tnS:14,tbPad:'10px 8px',avGap:10,cell:46,av:36,zav:34,zfs:14,frameR:30,bPad:'16px',tRow:30,tInd:54,bT:20,bB:15,bBtn:14,bTask:14,vetoH:136,toastB:91};
+const TMP=['M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16Z','M12 3.5 21 19.5H3Z','M5 5h14v14H5Z','M12 2.5 21.5 12 12 21.5 2.5 12Z','M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z','M3 8.5h18v7H3Z','M3 17a9 9 0 0 1 18 0Z','M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z'];
+const TINT=['#f6d3c4','#e3d8f6','#cfe9da','#f6e3a8','#d2e3f3','#f3d0e1','#e9dcc8','#d6ecec'];
+const hsh=w=>{let h=0;for(const c of w)h=(h*31+c.charCodeAt(0))>>>0;return h;};
+const tint=w=>w==='Du'?'#cfe9da':TINT[hsh(w)%TINT.length];
+const ACC=['var(--cp-primary)','var(--cp-mint)','var(--cp-pop)','var(--cp-cobalt)'];
+const cover=t=>{const tok=t.split(/[\s-]+/);return {bg:ACC[hsh(t)%4],ini:(tok[0][0]+(tok[1]?tok[1][0]:'')).toUpperCase()};};
+const ICACHE={};
+const icm=(name,size,sw)=>{const w=sw||(size<=16?2:2.5),k=name+'|'+w;let m=ICACHE[k];
+  if(!m&&window.CP_ICONS){const raw=window.CP_ICONS[name]||[];const body=raw.map(([t,a])=>'<'+t+' '+Object.entries(a).map(([q,v])=>q+'="'+v+'"').join(' ')+'/>').join('');
+    m=ICACHE[k]='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>')+'") center / contain no-repeat';}
+  return m||'none';};
+const GAMES=[['Socken Golf','2–8','Teams'],['Kartoffel Kart','2–8','Alle gegen alle'],['Toast Royale','4–16','Teams'],['Turm Tumult','2–8','Teams'],['Nudel Derby','2–12','Alle gegen alle'],['Pixel Pogo','2–8','Teams']];
+const DEMO_TEAMS=[{n:3,name:'Nudel',m:['Pit']},{n:5,name:'Socken Sturm',m:['Frieda','Bodo']},{n:6,name:'Toaster Bande',m:['Ulli','Hanne']},{n:7,name:'Pixel Pudel',m:['Ronja','Edda']}];
+const REAL_TEAMS=[{n:1,name:'Team Rot',m:['Kitty','Larsi']},{n:2,name:'Team Orange',m:['Olli']},{n:4,name:'Team Himmel',m:['Tom']},{n:8,name:'Team Nacht',m:['Ben','Bea']}];
+const STEPS={
+  seat:{n:2,t:'seat-team',a:'seat-slot',act:'seat',title:'Such dir einen Platz',body:'Steht der Termin, setzt sich jeder in ein Team. Bei Nudel ist noch ein Platz frei.'},
+  wheel:{n:3,t:'round',tn:'round-game',a:'round-game',title:'Das Glücksrad',body:'Der Host dreht, das Rad zieht ein Spiel aus eurem Pool. Alle sehen es im selben Moment.'},
+  veto:{n:4,t:'veto-bar',a:'veto-btn',act:'veto',title:'Kein Bock? Veto!',body:'Das Rad hat Socken Golf gezogen. Will dein Team das nicht spielen, legt ihr ein Veto ein: eins pro Team und Spiel.'}
+};
+const ACT={
+  seat:{icon:'mouse-pointer-click',ask:{w:'Klick auf „Hier rein“.',n:'Tipp auf „Hier rein“.'},wait:{w:'Der gelbe Platz bei Nudel. Ein Klick reicht.',n:'Der gelbe Platz bei Nudel. Einmal antippen reicht.'},
+    done:{title:'Du sitzt!',body:'Du spielst mit Pit im Team Nudel. Im echten Event bleibt dein Team den ganzen Abend.',task:'Du bist in Nudel'}},
+  veto:{icon:'hand',ask:{w:'Halt den Veto-Knopf gedrückt, bis er voll ist.',n:'Halt den Veto-Knopf gedrückt, bis er voll ist.'},wait:{w:'Weiter halten …',n:'Weiter halten …',aside:'0,4 s',prog:'60%'},
+    done:{title:'Veto eingelegt',body:'Die anderen sehen es erst, wenn die Zeit um ist. Dann wird für alle gleichzeitig aufgedeckt.',task:'Euer Veto ist drin'}}
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+class Component extends DCLogic {
+  fr=React.createRef(); sc=React.createRef(); mainRef=React.createRef(); bubRef=React.createRef();
+  state={on:false,L:null};
+  componentDidMount(){
+    const H=document.head;
+    if(!getComputedStyle(document.documentElement).getPropertyValue('--cp-paper').trim()&&!document.querySelector('link[data-rg-tokens]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href='./tokens/compies-tokens.css'; l.dataset.rgTokens='1'; H.appendChild(l); }
+    if(!window.CP_ICONS&&!document.querySelector('script[data-rg-icons]')){ const s=document.createElement('script'); s.src='./tokens/lucide-subset.js'; s.dataset.rgIcons='1'; H.appendChild(s); }
+    if(!window.CP_ICONS){ this._ih=()=>{ if(this.state.on) this.forceUpdate(); }; window.addEventListener('cp-icons',this._ih); }
+    const go=()=>{ if(this._q) return; this._q=true;
+      const q=window.__rg2Q||Promise.resolve();
+      window.__rg2Q=q.then(()=>new Promise(res=>{ if(this._dead) return res(); const tm=setTimeout(res,600); this.setState({on:true},()=>{ clearTimeout(tm); setTimeout(res,120); this.afterOn(); }); })); };
+    const near=()=>{ const el=this.fr.current; if(!el) return false; const r=el.getBoundingClientRect(), m=900; return r.bottom>-m&&r.top<innerHeight+m&&r.right>-m&&r.left<innerWidth+m; };
+    const poll=()=>{ if(this._dead||this._q) return; if(near()) go(); else this._pl=setTimeout(poll,700); };
+    this._pl=setTimeout(poll,100);
+  }
+  componentWillUnmount(){ this._dead=true; clearTimeout(this._t); clearTimeout(this._pl); this._ih&&window.removeEventListener('cp-icons',this._ih); }
+  afterOn(){
+    if(!this.isTour()) return;
+    this._n=0;
+    this._f=0; const tick=()=>{ if(this._dead) return; if(this.measure()){ if(++this._n<2) this._t=setTimeout(tick,900); } else if(++this._f<40) this._t=setTimeout(tick,250); };
+    const ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+    ready.then(()=>{ this._t=setTimeout(tick,60); });
+  }
+  componentDidUpdate(pp){ if(this.isTour()&&(pp.step!==this.props.step||pp.moment!==this.props.moment||pp.w!==this.props.w)){ this._ms=null; this._n=0; clearTimeout(this._t); this._t=setTimeout(()=>this.measure(),80); } }
+  isTour(){ return (this.props.view||'demo')==='demo'; }
+  geom(){ const p=this.props, W=p.w||1440, wide=W>=600, H=p.h||(wide?900:844); return {W,H,wide,D:wide?WIDE:NARROW,C:wide?CFG.wide:CFG.narrow,bw:wide?400:W-24}; }
+  measure(){
+    const fr=this.fr.current, sc=this.sc.current, mn=this.mainRef.current, bub=this.bubRef.current; if(!fr||!sc||!mn||!bub) return false;
+    let ap=0; try{ ap=-new DOMMatrix(getComputedStyle(mn).transform).m42||0; }catch(e){}
+    const {W}=this.geom(), fb=fr.getBoundingClientRect(), k=fb.width/W; if(!k||!isFinite(k)) return false;
+    const els={};
+    fr.querySelectorAll('[data-t]').forEach(el=>{ const key=el.getAttribute('data-t'); if(!key) return; const b=el.getBoundingClientRect(), inSc=sc.contains(el), w=b.width/k, h=b.height/k; const rs=getComputedStyle(el).borderTopLeftRadius||'0';
+      const r=rs.indexOf('%')>-1?Math.min(w,h)/2:(parseFloat(rs)||0);
+      els[key]={x:(b.left-fb.left)/k,y:(b.top-fb.top)/k+(inSc?ap:0),w,h,r,sc:inSc}; });
+    const bh=bub.offsetHeight; if(!bh) return false;
+    const M={els,bh,max:Math.max(0,mn.offsetHeight-sc.clientHeight)};
+    const s=JSON.stringify(M); if(s===this._ms) return true; this._ms=s;
+    const L=this.lay(M); if(!L) return false; this.setState({L}); return true;
+  }
+  lay(M){
+    const {W,H,wide,D,C,bw}=this.geom(), s=STEPS[this.props.step||'seat'], hh=D.hh, bh=M.bh;
+    const minY=hh+C.margin-C.faceT, maxY=H-C.margin-C.safe;
+    const g=M.els[(!wide&&s.tn)?s.tn:s.t], ga=s.a&&M.els[s.a]; if(!g) return null;
+    const at=(e,sc)=>({x:e.x,y:e.sc?e.y-sc:e.y,w:e.w,h:e.h,r:e.r});
+    const build=sc=>{ const T=at(g,sc), pad=C.pad; const x=T.x-pad,y=T.y-pad,x2=T.x+T.w+pad,y2=T.y+T.h+pad;
+      const circ=T.r>=Math.min(T.w,T.h)/2-.5; const r=circ?Math.min(x2-x,y2-y)/2:T.r+pad;
+      const A=ga?(()=>{const a=at(ga,sc);return {x:a.x+a.w/2,y:a.y+a.h/2};})():{x:T.x+T.w/2,y:T.y+T.h/2};
+      return {T,hole:{x,y,w:x2-x,h:y2-y,r},A}; };
+    let scroll=g.sc?clamp(g.y-(hh+C.lead),0,M.max):0, B=build(scroll), side, bx, by;
+    const ht=Math.max(B.hole.y,hh), hb=Math.min(B.hole.y+B.hole.h,H);
+    const hx=c=>clamp(c-bw/2,C.margin,W-C.margin-C.sh-bw);
+    if(hb+C.gap+bh<=maxY){ side='top'; by=hb+C.gap; }
+    else if(ht-C.gap-bh>=minY){ side='bottom'; by=ht-C.gap-bh; }
+    else { side='top'; by=maxY-bh; if(g.sc){ const lim=by-C.gap-24; if(B.A.y>lim){ scroll=clamp(scroll+(B.A.y-lim),0,M.max); B=build(scroll); } } }
+    bx=hx(B.A.x); if(side==='top'&&B.A.x-bx<C.faceZone+14) bx=clamp(B.A.x-C.faceZone-14,C.margin,W-C.margin-C.sh-bw);
+    const tmin=18+C.tail*.7;
+    const tail=side==='top'?{x:clamp(B.A.x-bx,C.faceZone+C.tail*.7,bw-tmin),y:0}:{x:clamp(B.A.x-bx,tmin,bw-tmin),y:bh};
+    const fx=bx+C.faceL+C.S/2, fy=by+C.faceT+C.S/2;
+    return {side,scroll,bub:{x:Math.round(bx),y:Math.round(by)},hole:B.hole,A:B.A,tail,bh,dir:Math.round(Math.atan2(B.A.y-fy,B.A.x-fx)*180/Math.PI)};
+  }
+  renderVals(){
+    const p=this.props, {W,H,wide,D,C,bw}=this.geom(), view=p.view||'demo', dark=(p.theme||'light')==='dark';
+    const demo=view==='demo', only=view==='bubble', real=view==='offer';
+    const stepK=p.step||'seat', s=STEPS[stepK]||STEPS.seat, mo=p.moment||'ask', act=s.act?ACT[s.act]:null;
+    const I={house:icm('house',16),archive:icm('archive',16),user:icm('user',16),vol:icm('volume-2',18),crown:icm('crown',9,3),hist:icm('history',18),hist22:icm('history',22),grid:icm('layout-grid',22),x:icm('x',18,2.5),play:icm('play',16),plus:icm('plus',18,2.5),ok:icm('circle-check',20)};
+    const seated=demo&&!(stepK==='seat'&&mo!=='done');
+    const P=(n,o)=>Object.assign({ini:n[0],tint:tint(n),l:n,w:600,host:false,img:false,txt:true},o||{});
+    const src=demo?DEMO_TEAMS:REAL_TEAMS;
+    const teams=src.map(t=>{ const m=t.m.slice(); if(demo&&t.n===3&&seated) m.push('Du'); const mine=demo&&t.n===3&&seated;
+      const slots=[0,1].map(i=>{ if(m[i]){ const me=m[i]==='Du'; return {f:true,e:false,ini:me?'N':m[i][0],tint:me?'#cfe9da':tint(m[i]),l:m[i],w:me?800:600,lc:'var(--cp-ink)'}; }
+        const hi=demo&&t.n===3; return {f:false,e:true,tour:hi?'seat-slot':'',bd:hi?'2.5px solid var(--cp-line)':'2.5px dashed var(--cp-ink-3)',bg:hi?'var(--cp-primary)':'transparent',c:hi?'var(--cp-on-primary)':'var(--cp-ink-2)',l:hi?'Hier rein':'Frei',w:hi?800:600,lc:hi?'var(--cp-ink)':'var(--cp-ink-2)'}; });
+      return {n:t.n,d:TMP[t.n-1],name:t.name,count:m.length+'/2',slots,tour:demo&&t.n===3?'seat-team':'',bd:mine?'3px solid var(--cp-line)':'var(--cp-bw) solid var(--cp-line)'}; });
+    const filled=teams.reduce((a,t)=>a+t.slots.filter(x=>x.f).length,0);
+    const zones=(demo?[
+      {n:'Bench',m:icm('armchair',18),d:'Ersatz',ppl:[P('Mo')].concat(seated?[]:[P('Du',{ini:'N',tint:'#cfe9da',l:'Du',w:800})])},
+      {n:'Tribüne',m:icm('eye',18),d:'Zuschauen',ppl:[P('Compibert',{host:true,img:true,txt:false,tint:'var(--cp-primary)'})]}
+    ]:[
+      {n:'Bench',m:icm('armchair',18),d:'Ersatz',ppl:[P('Nele',{l:'Du',w:800,tint:'#cfe9da'}),P('Jo'),P('Ida')]},
+      {n:'Tribüne',m:icm('eye',18),d:'Zuschauen',ppl:[P('Sanne',{host:true}),P('Chris')]}
+    ]).map(z=>({...z,count:String(z.ppl.length)}));
+    const head=real?{k:'Session 1: Sa 25.10., 20:30 · Teamwahl offen',t:'Rein in die Teams'}:{k:stepK==='seat'?'Demo · Session 1: heute, 20:00 · Teamwahl offen':'Demo · Session 1 läuft seit 20:00',t:'Probe-Abend'};
+    const sess=real?{meta:'1 Session',sub:'Sa 25.10., 20:30',pill:'Termin steht',dot:'var(--cp-success)',disc:'var(--cp-surface)'}:(stepK==='seat'?{meta:'1 Session',sub:'Heute, 20:00',pill:'Termin steht',dot:'var(--cp-success)',disc:'var(--cp-surface)'}:{meta:'1 Session',sub:'Läuft seit 20:00',pill:'Läuft',dot:'var(--cp-hot)',disc:'var(--cp-primary)'});
+    const how=demo?[{k:'Format',v:'4 Teams à 2'},{k:'Spiele',v:'6 im Pool'},{k:'Auswahl',v:'Glücksrad, 1 Veto pro Team und Spiel'},{k:'Punkte',v:'4 · 3 · 2 · 1 pro Spiel'}]:[{k:'Format',v:'4 Teams à 2'},{k:'Spiele',v:'6 pro Session'},{k:'Auswahl',v:'Glücksrad, 1 Veto pro Team und Spiel'},{k:'Punkte',v:'4 · 3 · 2 · 1 pro Spiel'}];
+    const F=(ic,t,who,txt,at)=>({m:icm(ic,14),bg:t==='p'?'var(--cp-primary)':'var(--cp-surface)',who,t:txt,at});
+    const feed=demo?[F('sparkles','p','Compibert','hat den Probe-Abend erstellt','20:00'),F('user-plus','s','Frieda, Bodo und 5 weitere','sind dabei','20:00'),F('users','s','Socken Sturm','ist voll','20:01')]
+      .concat(seated?[F('user-plus','s','Du','sitzt jetzt in Nudel','20:02')]:[]).concat(stepK!=='seat'?[F('ferris-wheel','s','Compibert','hat das Glücksrad gedreht','20:03'),F('gamepad-2','s','Das Rad','hat Socken Golf gezogen','20:03')]:[])
+      :[F('sparkles','p','Sanne','hat das Event erstellt','Mo 18:02'),F('calendar-check','s','Sanne','hat den Termin festgelegt: Sa 25.10., 20:30','Mi 21:14'),F('user-plus','s','Kitty','ist jetzt in Team Rot','Mi 21:20'),F('user-plus','s','Olli','ist jetzt in Team Orange','Do 08:12'),F('user-plus','s','Ben und Bea','sind jetzt in Team Nacht','Do 19:40')];
+    const showRound=demo&&stepK!=='seat';
+    const pool=GAMES.slice(1).map(([t])=>({t,...cover(t)}));
+    const dg=GAMES[0], drawn={t:dg[0],p:dg[1],f:dg[2],...cover(dg[0])};
+    const vetoOn=demo&&stepK==='veto';
+    const vm=vetoOn?mo:'ask', bd='var(--cp-bw) solid var(--cp-line)';
+    const vb=vm==='done'?{bd,bg:'var(--cp-surface-2)',fg:'var(--cp-ink)',sh:'none',ic:icm('lock',22),label:'Veto eingelegt',aside:'',prog:'0%',stamp:true,hint:'Wird nach Ablauf aufgedeckt.'}
+      :vm==='wait'?{bd,bg:'var(--cp-hot)',fg:'var(--cp-on-hot)',sh:'var(--cp-shadow-btn)',ic:icm('ban',22),label:'Halten …',aside:'0,6 s',prog:'60%',stamp:false,hint:'1 Sekunde halten'}
+      :{bd,bg:'var(--cp-hot)',fg:'var(--cp-on-hot)',sh:'var(--cp-shadow-btn)',ic:icm('ban',22),label:'Veto halten',aside:'1 übrig',prog:'0%',stamp:false,hint:'1 Sekunde halten'};
+    const L=this.state.L, tour=demo&&!!L;
+    const bc={title:act&&mo==='done'?act.done.title:s.title,body:act&&mo==='done'?act.done.body:s.body,count:s.n+' von 8',countA:'Schritt '+s.n+' von 8',skip:!!act&&mo!=='done',hasTask:!!act,nextOff:!!act&&mo!=='done'?'true':'false',nextDesc:''};
+    const uid=this._uid||(this._uid='r2'+Math.random().toString(36).slice(2,7)); const ids={t:uid+'t',b:uid+'b',k:uid+'k',o:uid+'o'};
+    if(act&&mo!=='done') bc.nextDesc=ids.k;
+    let tk={bd:'0',bg:'transparent',fg:'var(--cp-ink)',ic:'none',text:'',aside:'',prog:'0%'};
+    if(act){ const nw=wide?'w':'n';
+      if(mo==='ask') tk={bd:'2px dashed var(--cp-line)',bg:'transparent',fg:'var(--cp-ink)',ic:icm(act.icon,20),text:act.ask[nw],aside:'',prog:'0%'};
+      else if(mo==='wait') tk={bd:'2px solid var(--cp-line)',bg:'var(--cp-surface-2)',fg:'var(--cp-ink)',ic:icm(act.icon,20),text:act.wait[nw],aside:act.wait.aside||'',prog:act.wait.prog||'0%'};
+      else tk={bd:'2px solid var(--cp-line)',bg:'var(--cp-success)',fg:'var(--cp-on-success)',ic:icm('circle-check',20,2.5),text:act.done.task,aside:'',prog:'0%'}; }
+    const nxOn=!act||mo==='done';
+    const nx=nxOn?{bd,bg:'var(--cp-primary)',fg:'var(--cp-on-primary)',sh:'var(--cp-shadow-btn)',cur:'pointer'}:{bd:'var(--cp-bw) dashed var(--cp-ink-3)',bg:'var(--cp-paper-2)',fg:'var(--cp-ink-2)',sh:'none',cur:'not-allowed'};
+    let bub={x:0,y:0}, bubVis='visible', side='top', tl=null, hole={x:0,y:0,w:0,h:0,r:0}, dir=-50, scroll=0, bpos='absolute';
+    const t=C.tail, bwv=dark?2.5:3, line='var(--cp-bw) solid var(--cp-line)';
+    if(only){ bpos='relative'; side='top'; const tx=Math.round(bw*.62); tl={l:tx-t/2,t:bwv/2-t/2,bt:line,bl:line,br:'0',bb:'0',rad:'3px 0 0 0'}; dir=-48; }
+    else if(demo){
+      if(L){ bub=L.bub; side=L.side; scroll=L.scroll; hole={x:L.hole.x,y:L.hole.y-D.hh,w:L.hole.w,h:L.hole.h,r:L.hole.r}; dir=L.dir;
+        const tx=L.tail.x; tl=side==='top'?{l:tx-t/2,t:bwv/2-t/2,bt:line,bl:line,br:'0',bb:'0',rad:'3px 0 0 0'}:{l:tx-t/2,t:L.bh-bwv/2-t/2,bb:line,br:line,bt:'0',bl:'0',rad:'0 0 3px 0'}; }
+      else { bub={x:-9999,y:0}; bubVis='hidden'; }
+    }
+    const expr=act&&mo==='done'?'freut':'zeigt';
+    return {fr:this.fr,sc:this.sc,mainRef:this.mainRef,bubRef:this.bubRef,on:this.state.on,
+      W,Hs:only?'auto':H+'px',cont:only?'layout paint style':'strict',frameR:only?20:D.frameR,framePad:only?(wide?'40px 30px 30px 22px':'36px 24px 28px 12px'):'0',page:!only,
+      wide,narrow:!wide,realWide:real&&wide,realNarrow:real&&!wide,demoWide:demo&&wide,demoNarrow:demo&&!wide,
+      D,C,bw,theme:dark?'dark':'light',I,head,ids,markCount:'Schritt '+s.n+' von 8',
+      offerWide:real&&wide&&p.offer!=='gone',offerNarrow:real&&!wide&&p.offer!=='gone',toast:real&&p.offer==='gone',toastX:wide?'calc((100% - 340px) / 2)':'50%',toastMax:wide?600:W-24,
+      showRound,pool,drawn,teams,zones,boardMeta:real?filled+' von 8 Plätzen besetzt':(seated?'8 von 8 Plätzen besetzt':'7 von 8 Plätzen besetzt'),
+      sess,how,feed,feedGroup:demo&&stepK!=='seat'?'Session 1':'Vor dem Start',
+      vetoWide:vetoOn&&wide,vetoNarrow:vetoOn&&!wide,vb,mainPB:D.pb+(vetoOn?D.vetoH:0),scrollNeg:-(scroll||0),
+      tour,hole,pulse:tour&&stepK==='seat'&&mo==='wait',
+      hasBubble:demo||only,modal:act?'false':'true',bpos,bub,bubVis,shCol:dark?'var(--cp-hot)':'var(--cp-shadow-ink)',bc,tk,nx,hasTail:!!tl,tl:tl||{},
+      face:{expr,dir},reduced:!!p.reduced,faceOpt:p.live?'B':'A'};
+  }
+}
+</script>
+</body>
+</html>

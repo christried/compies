@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;family=JetBrains+Mono:wght@700&amp;display=swap">
+<link rel="stylesheet" href="./tokens/compies-tokens.css">
+<style>body{margin:0;background:#f3e8d4}a{color:#151515;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:#1f5fe0}</style>
+</helmet>
+<div style="width:max-content;min-width:100%;box-sizing:border-box;padding:56px 64px 140px;display:flex;flex-direction:column;gap:110px;background:#f3e8d4;color:#151515;font-family:'Bricolage Grotesque',sans-serif">
+
+  <div style="display:flex;flex-direction:column;gap:12px;max-width:1080px">
+    <div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font:700 11px 'JetBrains Mono',monospace;padding:3px 8px;background:#151515;color:#fff3df">26</span><span style="font-weight:700;font-size:13px">Ergebnis-Bild · Dunkel · 1b „Anzeigetafel“</span></div>
+    <h1 style="margin:0;font-family:'Lilita One',sans-serif;font-weight:400;font-size:80px;line-height:.9">Gleiche Tafel, Licht aus.</h1>
+    <p style="margin:0;font-size:18px;line-height:1.5;text-wrap:pretty">Layout, type, sizes and overflow rules of 1b stay exactly as in <a href="ShareImage.dc.html">ShareImage.dc.html</a>. Only the fixed colours change. One rule decides every line: an edge that sits on the paper turns cream (Linie), an edge between two colour fields stays dark (Fuge). The eight Team colours and their ink stay as they are.</p>
+    <div style="display:flex;gap:18px;font:700 12px 'JetBrains Mono',monospace"><a href="#palette">1 · Palette</a><a href="#teams">2 · Team colours</a><a href="#vergleich">3 · Dunkel ↔ Hell</a><a href="#dialog">4 · Share dialog</a></div>
+  </div>
+
+  <section id="palette" style="display:flex;flex-direction:column;gap:22px;max-width:1240px">
+    <div style="display:flex;align-items:center;gap:12px"><a href="#palette" style="font:700 12px 'JetBrains Mono',monospace;padding:4px 9px;background:#151515;color:#fff3df;text-decoration:none">1</a><span style="font-family:'Lilita One',sans-serif;font-size:40px;line-height:1">Palette Dunkel</span></div>
+    <p style="margin:0;font-size:15px;line-height:1.5;max-width:860px;text-wrap:pretty">Every fixed colour of the light image and its dark counterpart, all from the DS dark tokens („Bühne“). Fuge is the one new role: in Hell it is the same #151515 as Linie, so the light image does not change.</p>
+    <div style="display:flex;flex-direction:column;border:3px solid #151515;background:#fffdf8">
+      <div style="display:flex;align-items:center;gap:16px;height:40px;padding:0 16px;background:#151515;color:#fff3df;font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase">
+        <span style="flex:none;width:300px">Role · where</span><span style="flex:none;width:170px">Hell</span><span style="flex:none;width:170px">Dunkel</span><span style="flex:1">Pair · ratio (Dunkel)</span>
+      </div>
+      <sc-for list="{{ pal }}" as="r" hint-placeholder-count="14">
+        <div style="display:flex;align-items:center;gap:16px;min-height:52px;padding:6px 16px;box-sizing:border-box;border-top:2px solid #dacfbf">
+          <div style="flex:none;width:300px;display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">{{ r.n }}</b><span style="font-size:13px;color:#5d5650;text-wrap:pretty">{{ r.w }}</span></div>
+          <div style="flex:none;width:170px;display:flex;align-items:center;gap:10px"><span style="flex:none;width:28px;height:28px;box-sizing:border-box;border:2px solid #151515;background:{{ r.l }}"></span><span style="font:700 13px 'JetBrains Mono',monospace">{{ r.l }}</span></div>
+          <div style="flex:none;width:170px;display:flex;align-items:center;gap:10px"><span style="flex:none;width:28px;height:28px;box-sizing:border-box;border:2px solid #151515;background:{{ r.d }}"></span><span style="font:700 13px 'JetBrains Mono',monospace">{{ r.d }}</span></div>
+          <span style="flex:1;min-width:0;font-size:14px;line-height:1.4;text-wrap:pretty">{{ r.c }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="teams" style="display:flex;flex-direction:column;gap:22px;max-width:1240px">
+    <div style="display:flex;align-items:center;gap:12px"><a href="#teams" style="font:700 12px 'JetBrains Mono',monospace;padding:4px 9px;background:#151515;color:#fff3df;text-decoration:none">2</a><span style="font-family:'Lilita One',sans-serif;font-size:40px;line-height:1">Team colours: unchanged</span><span style="font:700 11px 'JetBrains Mono',monospace;padding:3px 8px;background:#ffd23f;border:2px solid #151515;white-space:nowrap">Empfehlung</span></div>
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:900px;font-size:15px;line-height:1.5">
+      <span style="text-wrap:pretty"><b>Keep all eight as they are, text on them too.</b> The DS defines them as the same in both modes, so a Team keeps its colour from the app into the post, and the Hell and Dunkel image of one Event match.</span>
+      <span style="text-wrap:pretty">Text on a Team colour does not change: #151515 or #fffdf8, 4.96:1 (Rot) up to 13.5:1 (Gelb).</span>
+      <span style="text-wrap:pretty">On the dark paper, 7 of 8 fills reach 3:1 or more. Nacht drops to 1.73:1, just as Gelb drops to 1.2:1 on the light paper. Nothing depends on the fill alone. Every mark and stripe on the paper has a cream ring (16.1:1), and the symbol tells the Teams apart (Nacht ✦ / Blau ▬, Rot ● / Orange ▲).</span>
+      <span style="text-wrap:pretty">Dark variants would add eight more hex values and break the link to the app. Nacht would have to get so light that it moves towards Blau and Himmel.</span>
+    </div>
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <sc-for list="{{ strips }}" as="s" hint-placeholder-count="2">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase">{{ s.n }}</span>
+          <div style="display:flex;align-items:center;gap:18px;padding:16px 20px;border:3px solid #151515;background:{{ s.bg }}">
+            <sc-for list="{{ s.t }}" as="t" hint-placeholder-count="8">
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:none;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2.5px solid {{ s.line }};background:{{ t.c }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" style="display:block"><path d="{{ t.d }}" fill="{{ t.ink }}"></path></svg></div>
+                <div style="flex:none;width:12px;height:28px;box-sizing:border-box;border:2px solid {{ s.line }};background:{{ t.c }}"></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-direction:column;border:3px solid #151515;background:#fffdf8;max-width:1100px">
+      <div style="display:flex;align-items:center;gap:16px;height:40px;padding:0 16px;background:#151515;color:#fff3df;font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase">
+        <span style="flex:none;width:200px">Team</span><span style="flex:none;width:130px">Fill vs #fff3df</span><span style="flex:none;width:130px">Fill vs #17121d</span><span style="flex:none;width:170px">Ink on colour</span><span style="flex:1">In Dunkel</span>
+      </div>
+      <sc-for list="{{ teams }}" as="t" hint-placeholder-count="8">
+        <div style="display:flex;align-items:center;gap:16px;height:46px;padding:0 16px;border-top:2px solid #dacfbf;font-size:14px">
+          <div style="flex:none;width:200px;display:flex;align-items:center;gap:10px"><span style="flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2.5px solid #151515;background:{{ t.c }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" style="display:block"><path d="{{ t.d }}" fill="{{ t.ink }}"></path></svg></span><b>{{ t.n }}</b><span style="font:700 12px 'JetBrains Mono',monospace;color:#5d5650">{{ t.c }}</span></div>
+          <span style="flex:none;width:130px;font:700 13px 'JetBrains Mono',monospace">{{ t.rl }}</span>
+          <span style="flex:none;width:130px;font:700 13px 'JetBrains Mono',monospace">{{ t.rd }}</span>
+          <span style="flex:none;width:170px;font:700 13px 'JetBrains Mono',monospace">{{ t.ri }}</span>
+          <span style="flex:1;min-width:0;color:#5d5650">{{ t.v }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="vergleich" style="display:flex;flex-direction:column;gap:30px">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1000px">
+      <div style="display:flex;align-items:center;gap:12px"><a href="#vergleich" style="font:700 12px 'JetBrains Mono',monospace;padding:4px 9px;background:#151515;color:#fff3df;text-decoration:none">3</a><span style="font-family:'Lilita One',sans-serif;font-size:40px;line-height:1">Dunkel ↔ Hell</span></div>
+      <p style="margin:0;font-size:15px;line-height:1.5;text-wrap:pretty">Five cases, each in both shapes, shown at 50 %. Dunkel on the left, the unchanged Hell on the right. Compibert and the sunburst are the same files in both: they sit only on the Winner's Team colour, never on the paper.</p>
+    </div>
+    <div style="display:flex;gap:56px;font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase"><span style="width:1168px">Dunkel · 1200 × 630 · 1080 × 1080</span><span>Hell · 1200 × 630 · 1080 × 1080</span></div>
+    <sc-for list="{{ cases }}" as="c" hint-placeholder-count="5">
+      <div id="{{ c.id }}" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:baseline;gap:12px"><a href="#{{ c.id }}" style="font:700 11px 'JetBrains Mono',monospace;padding:3px 8px;background:#151515;color:#fff3df;text-decoration:none">{{ c.id }}</a><b style="font-size:17px">{{ c.n }}</b><span style="font-size:14px;color:#5d5650">{{ c.d }}</span></div>
+        <div style="display:flex;align-items:flex-start;gap:56px">
+          <sc-for list="{{ c.sides }}" as="sd" hint-placeholder-count="2">
+            <div style="display:flex;align-items:flex-start;gap:28px">
+              <sc-for list="{{ sd.f }}" as="f" hint-placeholder-count="2">
+                <div style="flex:none;outline:3px solid #151515;box-shadow:6px 6px 0 3px #151515;display:flex"><dc-import name="ErgebnisBildFrame" theme="{{ f.th }}" fmt="{{ f.fmt }}" st="{{ c.st }}" pw="{{ f.pw }}" hint-size="600px,315px"></dc-import></div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <section id="dialog" style="display:flex;flex-direction:column;gap:30px">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:1000px">
+      <div style="display:flex;align-items:center;gap:12px"><a href="#dialog" style="font:700 12px 'JetBrains Mono',monospace;padding:4px 9px;background:#151515;color:#fff3df;text-decoration:none">4</a><span style="font-family:'Lilita One',sans-serif;font-size:40px;line-height:1">Share dialog: Hell oder Dunkel</span></div>
+      <p style="margin:0;font-size:15px;line-height:1.5;text-wrap:pretty">A second segmented control „Darstellung“ sits beside „Format“ (desktop) or under it (phone). It starts on the app's current appearance, and the preview swaps at once. Download and link both use the choice: the copied link carries <span style="font:700 13px 'JetBrains Mono',monospace">?bild=hell|dunkel</span>, so Discord shows the same picture. Both controls are 44 high, as Touch 44 requires. All four mocks can be clicked.</p>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:56px">
+      <sc-for list="{{ mocks }}" as="m" hint-placeholder-count="4">
+        <div id="{{ m.id }}" style="flex:none;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:baseline;gap:12px;white-space:nowrap"><a href="#{{ m.id }}" style="font:700 11px 'JetBrains Mono',monospace;padding:3px 8px;background:#151515;color:#fff3df;text-decoration:none">{{ m.id }}</a><b style="font-size:17px">{{ m.n }}</b><span style="font-size:14px;color:#5d5650">{{ m.d }}</span></div>
+          <div data-theme="{{ m.dt }}" style="position:relative;flex:none;width:{{ m.w }}px;height:{{ m.h }}px;overflow:hidden;outline:3px solid #151515;box-shadow:6px 6px 0 3px #151515;background:var(--cp-paper);color:var(--cp-ink);font-family:var(--cp-font-sans)">
+            <div aria-hidden="true" style="display:flex;flex-direction:column;opacity:.35">
+              <div style="height:{{ m.hh }}px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--cp-line);background:var(--cp-surface)"><span style="font-family:var(--cp-font-display);font-size:26px;line-height:1">COMPIES</span><span style="flex:1"></span><span style="font-weight:700;font-size:14px">Freitags-Zocken</span></div>
+              <div style="display:flex;flex-direction:column;gap:14px;padding:{{ m.bp }}"><span style="font-family:var(--cp-font-display);font-size:{{ m.hs }}px;line-height:1">Wilde Gurken gewinnt!</span><span style="height:{{ m.bh }}px;border-radius:16px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface)"></span></div>
+            </div>
+            <div style="position:absolute;inset:0;background:var(--cp-overlay);display:flex;align-items:{{ m.al }};justify-content:center;padding:{{ m.op }}">
+              <div role="dialog" aria-label="Ergebnis teilen" style="width:100%;max-width:{{ m.max }}px;max-height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px;border:var(--cp-bw) solid var(--cp-line);border-radius:{{ m.r }};background:var(--cp-surface);box-shadow:var(--cp-shadow-modal)">
+                <div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-family:var(--cp-font-display);font-size:28px;line-height:1">Ergebnis teilen</span><span aria-label="Schließen" style="flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:2px solid var(--cp-line)"><dc-import name="Icon" icon="x" size="{{ 18 }}" hint-size="18px,18px"></dc-import></span></div>
+                <div style="display:flex;flex-direction:{{ m.cd }};flex-wrap:wrap;gap:10px">
+                  <sc-for list="{{ m.groups }}" as="g" hint-placeholder-count="2">
+                    <div role="radiogroup" aria-label="{{ g.aria }}" style="display:flex;align-self:{{ m.as }};border:2px solid var(--cp-line);border-radius:999px;overflow:hidden">
+                      <sc-for list="{{ g.o }}" as="o" hint-placeholder-count="2">
+                        <span role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="flex:{{ m.sf }};display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;box-sizing:border-box;border-left:{{ o.bl }};background:{{ o.bg }};color:{{ o.fg }};font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer"><sc-if value="{{ o.ic }}"><dc-import name="Icon" icon="{{ o.icon }}" size="{{ 16 }}" hint-size="16px,16px"></dc-import></sc-if>{{ o.n }}</span>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="align-self:center;display:flex;border:var(--cp-bw) solid var(--cp-line);border-radius:12px;overflow:hidden;box-shadow:var(--cp-shadow-card)"><div data-theme="light" style="display:flex"><dc-import name="ErgebnisBildFrame" theme="{{ m.th }}" fmt="{{ m.fmt }}" st="one" pw="{{ m.pv }}" hint-size="344px,181px"></dc-import></div></div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                  <span style="flex:1 1 180px;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-primary);color:var(--cp-on-primary);box-shadow:var(--cp-shadow-btn);font-weight:800"><dc-import name="Icon" icon="download" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Bild herunterladen</span>
+                  <span style="flex:1 1 180px;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;box-sizing:border-box;border-radius:999px;border:var(--cp-bw) solid var(--cp-line);background:var(--cp-surface);box-shadow:var(--cp-shadow-btn);font-weight:800"><dc-import name="Icon" icon="link" size="{{ 18 }}" hint-size="18px,18px"></dc-import>Link kopieren</span>
+                </div>
+                <span style="font-size:13px;color:var(--cp-ink-2);text-wrap:pretty">Der Link zeigt das Bild mit Vorschau (z. B. im Discord) und führt Eingeloggte ins Archiv. Alle anderen sehen nur das Bild.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const HEX = ['#e4572e', '#f0a202', '#f3e04a', '#56b4e9', '#009e73', '#0072b2', '#cc79a7', '#3d2d8f'];
+const NM = ['Rot', 'Orange', 'Gelb', 'Himmel', 'Grün', 'Blau', 'Pink', 'Nacht'];
+const SYM = ['M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16Z', 'M12 3.5 21 19.5H3Z', 'M5 5h14v14H5Z', 'M12 2.5 21.5 12 12 21.5 2.5 12Z', 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z', 'M3 8.5h18v7H3Z', 'M3 17a9 9 0 0 1 18 0Z', 'M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z'];
+const TINK = i => (i === 5 || i === 7) ? '#fffdf8' : '#151515';
+const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const cr = (a, b) => { const x = lum(a), y = lum(b); return ((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2) + ':1'; };
+const PAL = [
+  ['Papier', 'Image ground', '#fff3df', '#17121d', 'Ground for all text below'],
+  ['Fläche', '„+N weitere“ band', '#fffdf8', '#221b2b', 'Tinte on it ' + cr('#f7efe1', '#221b2b') + ' · AA'],
+  ['Tinte', 'Text, places, points on the paper', '#151515', '#f7efe1', cr('#f7efe1', '#17121d') + ' on Papier · AAA'],
+  ['Tinte 2', '„{n} Parteien“, „+N weitere …“, „gleichauf“', '#5d5650', '#b9ad9f', cr('#b9ad9f', '#17121d') + ' on Papier · AAA'],
+  ['Linie', 'Frame 6/8, panel edge 6/8, head rules 3, TeamMark rings, stripe outlines', '#151515', '#f7efe1', cr('#f7efe1', '#17121d') + ' against Papier · non-text ≥ 3:1'],
+  ['Fuge (new role)', 'Edges between colour fields: band border-top 3/3.5, stripe segments 2, ring of the mark on colour', '#151515', '#0b0810', 'vs Team 1–7 ' + cr('#0b0810', '#e4572e') + ' to ' + cr('#0b0810', '#f3e04a') + '; on primary ' + cr('#0b0810', '#ffd23f')],
+  ['Kopfzeile', 'Header band 92 / 196', '#151515', '#0b0810', 'Tone step against Papier, no reading across it'],
+  ['Kopfzeile · Event', 'Event name in the header', '#fff3df', '#f7efe1', cr('#f7efe1', '#0b0810') + ' on Kopfzeile · AAA'],
+  ['Kopfzeile · sekundär', 'Dates in the header', '#b9ad9f', '#b9ad9f', cr('#b9ad9f', '#0b0810') + ' on Kopfzeile · AAA (unchanged)'],
+  ['Kopfzeile · Trenner', 'Divider 3 × 44 in the wide header', '#5d5650', '#75697f', cr('#75697f', '#0b0810') + ' · decoration'],
+  ['Weiche Linie', 'Row rules 2 px', '#dacfbf', '#3f3a40', cr('#3f3a40', '#17121d') + ' · decoration (= line-soft 18 % on Papier)'],
+  ['Primär', '„COMPIES“, tie bar', '#ffd23f', '#ffd23f', cr('#ffd23f', '#0b0810') + ' on Kopfzeile · AAA (unchanged)'],
+  ['Auf Primär', 'Tie bar text', '#151515', '#17121d', cr('#17121d', '#ffd23f') + ' on Primär · AAA'],
+  ['Marke auf Farbe · Scheibe', 'TeamMark in the Winner panel and bands', '#fffdf8', '#221b2b', 'Ring = Fuge #0b0810'],
+  ['Marke auf Farbe · Symbol', 'Symbol in that mark', '#151515', '#f7efe1', cr('#f7efe1', '#221b2b') + ' on Scheibe; ≥ ' + cr('#f7efe1', '#0072b2') + ' on any Team colour']
+];
+const CASES = [
+  ['3a', 'one', 'Ein Sieger', 'Wilde Gurken (Rot), 4 Parteien, 6 Spiele'],
+  ['3b', 'tie', 'Unentschieden', '2 Sieger (Rot, Nacht), a tied game in the stripes'],
+  ['3c', 'eight', 'Acht Parteien', 'Nacht wins: the darkest Team colour as the panel; Standings 2, 3, „+4 weitere Parteien“, 8'],
+  ['3d', 'ffa', 'Alle gegen alle', 'Players in place of Teams, Seat colours, „6 Leute“, „+n weitere“'],
+  ['3e', 'long', 'Langer Event-Name', '61 characters, 3 Sessions, long Team names, 12 Spiele']
+];
+const MOCKS = [
+  { id: '4a', vp: 'desk', dt: 'light', n: '1440 · App in Hell', d: 'Start: Darstellung = Hell, Querformat', fmt: 'wide', th: 'hell' },
+  { id: '4b', vp: 'desk', dt: 'dark', n: '1440 · App in Dunkel', d: 'Start: Darstellung = Dunkel, Querformat', fmt: 'wide', th: 'dunkel' },
+  { id: '4c', vp: 'mob', dt: 'light', n: '390 · App in Hell', d: 'Switched to Dunkel and Quadrat', fmt: 'square', th: 'dunkel' },
+  { id: '4d', vp: 'mob', dt: 'dark', n: '390 · App in Dunkel', d: 'Switched to Hell', fmt: 'wide', th: 'hell' }
+];
+class Component extends DCLogic {
+  state = { mk: MOCKS.map(m => ({ fmt: m.fmt, th: m.th })) };
+  set(i, k, v) { this.setState(s => { const mk = s.mk.slice(); mk[i] = Object.assign({}, mk[i], { [k]: v }); return { mk }; }); }
+  renderVals() {
+    const pal = PAL.map(([n, w, l, d, c]) => ({ n, w, l, d, c }));
+    const teams = HEX.map((c, i) => ({ n: (i + 1) + ' ' + NM[i], c, d: SYM[i], ink: TINK(i), rl: cr(c, '#fff3df'), rd: cr(c, '#17121d'), ri: cr(TINK(i), c) + ' · ' + TINK(i),
+      v: i === 7 ? 'Fill 1.73:1 → cream ring + ✦ carry it' : i === 5 ? 'Just above 3:1; ring + ▬' : 'Fill alone ≥ 3:1' }));
+    const strip = (n, bg, line) => ({ n, bg, line, t: HEX.map((c, i) => ({ c, d: SYM[i], ink: TINK(i) })) });
+    const strips = [strip('Hell · on #fff3df · ring #151515', '#fff3df', '#151515'), strip('Dunkel · on #17121d · ring #f7efe1', '#17121d', '#f7efe1')];
+    const cases = CASES.map(([id, st, n, d]) => ({ id, st, n, d, sides: ['dunkel', 'hell'].map(th => ({ f: [{ th, fmt: 'wide', pw: 600 }, { th, fmt: 'square', pw: 540 }] })) }));
+    const mocks = MOCKS.map((m, i) => {
+      const S = this.state.mk[i], desk = m.vp === 'desk', sq = S.fmt === 'square', dark = m.dt === 'dark';
+      const opt = (k, v, n, icon, j) => { const a = S[k] === v; return { n, on: a ? 'true' : 'false', ic: !!icon, icon: icon || '', bl: j ? '2px solid var(--cp-line)' : '0', bg: a ? 'var(--cp-ink)' : 'transparent', fg: a ? 'var(--cp-paper)' : 'var(--cp-ink)', pick: () => this.set(i, k, v) }; };
+      const groups = [
+        { aria: 'Format', o: [opt('fmt', 'wide', 'Querformat', '', 0), opt('fmt', 'square', 'Quadrat', '', 1)] },
+        { aria: 'Darstellung', o: [opt('th', 'hell', 'Hell', 'sun', 0), opt('th', 'dunkel', 'Dunkel', 'moon', 1)] }
+      ];
+      return Object.assign({}, m, { fmt: S.fmt, th: S.th, groups,
+        w: desk ? 1440 : 390, h: desk ? 900 : 844, hh: desk ? 64 : 56, bp: desk ? '40px 48px' : '20px 16px', hs: desk ? 56 : 34, bh: desk ? 420 : 300,
+        al: desk ? 'center' : 'flex-end', op: desk ? '24px' : '0', r: desk ? '20px' : '24px 24px 0 0', max: desk ? (sq ? 520 : 720) : 390,
+        pv: desk ? (sq ? 380 : 664) : 336, cd: desk ? 'row' : 'column', as: desk ? 'flex-start' : 'stretch', sf: desk ? '0 0 auto' : '1 1 0' });
+    });
+    let q = ''; try { q = new URLSearchParams(location.search).get('teil') || ''; } catch (e) {}
+    const lim = q.match(/^(\d)$/);
+    return { pal, teams, strips, cases: q === 'dialog' ? [] : lim ? cases.slice(+lim[1] - 1, +lim[1]) : cases, mocks: q && q !== 'dialog' ? [] : mocks };
+  }
+}
+</script>
+</body>
+</html>
