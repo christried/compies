@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { Crown, Medal, Trophy } from '@lucide/vue'
 import { teamName } from '~/utils/board/board'
+import { shownPerson } from '~/utils/common/shown-person'
 import { teamSurfaceStyle, teamVar } from '~/utils/common/team-style'
 import { teamsText } from '~/utils/setup/settings-summary'
-import type { ArchiveEntry } from '~~/shared/archive'
+import type { ArchiveEntry, ArchiveWinner } from '~~/shared/archive'
 import { eventPath } from '~~/shared/links'
 import { berlinDay } from '~~/shared/time'
 
 // One finished Event in the Archive (#882, spec #683; artboard „App Ende & Archiv“): the Winner strip or, until the Award ceremony has run, the
 // sentence that holds it back (#883), the name, the day it was finished with its games and people, and the viewer's own part in one row of
 // pills (rank, Tribüne, Host) and the Format. The whole card is one link to the Event's page, which is the detail (ArchiveDetail is not built).
-// Its name is the Event's name alone (`aria-labelledby`), so the other lines do not read as part of it.
+// Its name is the Event's name alone (`aria-labelledby`), so the other lines do not read as part of it. A free-for-all Event (#1058) names its Winner
+// by the Player on the Seat (a Deleted User as „Gelöschtes Konto“) and counts its Players in the Format's line.
 // A closed entry carries no `winners` and no `rank` (the server leaves the keys out), so there is nothing here to hide: the strip draws from
 // `winners` and the rank pill from `rank`, and the card derives no result of its own.
 
@@ -26,6 +28,9 @@ const meta = computed(() => {
     ? t('archiveList.meta', { date: berlinDay(new Date(props.entry.finishedAt), true), games, people })
     : t('archiveList.metaNoDate', { games, people })
 })
+
+/** A Winner's name: its Player's in free-for-all, else its Team name. */
+const winnerName = (winner: ArchiveWinner) => (winner.player ? shownPerson(winner.player, t).name : teamName(winner, t))
 
 const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line px-2 text-[11px] font-extrabold'
 </script>
@@ -53,7 +58,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
           :size="28"
         />
         <CutText
-          :text="teamName(winner, t)"
+          :text="winnerName(winner)"
           data-part="winner-name"
           class="min-w-0 truncate rounded-[8px] px-2 py-px font-display text-[17px]"
           :style="{ backgroundColor: teamVar(winner.position), color: teamVar(winner.position, 'ink') }"

@@ -44,7 +44,9 @@ const synced = computed(() => props.view.ceremony)
 const replayed = ref<{ of: string, run: CeremonyView } | null>(null)
 /** What the layer plays: the viewer's replay while it belongs to the current start, else the synced start. A new start drops the replay by itself. */
 const ceremony = computed(() => (replayed.value && replayed.value.of === synced.value?.startsAt ? replayed.value.run : synced.value))
-const model = computed(() => ceremonyModel(props.view, t))
+// The Event page's Parties (#1058): in free-for-all the Winners and rows are its Players; without a provider, the read's teams.
+const { parties } = useParties(() => props.view.teams)
+const model = computed(() => ceremonyModel(props.view, t, parties.value))
 const startsMs = computed(() => (ceremony.value ? Date.parse(ceremony.value.startsAt) : null))
 /** Every Party has a Standing, so this is the Party count the server stored the end for. */
 const partyCount = computed(() => props.view.standings?.length ?? 0)

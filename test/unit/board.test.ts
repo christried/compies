@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composedTeamName, moveRejection, parsePlace, placeOf, teamChoiceOpen, composeTeamName, composeTeamNames, teamWords, type MoveCheck, type Place } from '../../shared/board'
+import { composedTeamName, moveRejection, parsePlace, placeOf, teamChoiceOpen, composeTeamName, composeTeamNames, seatedPlayers, teamWords, type MoveCheck, type Place } from '../../shared/board'
 import type { EventSettings } from '../../shared/settings'
 import { defaultSettings } from '../../shared/settings'
 
@@ -254,5 +254,19 @@ describe('composeTeamNames', () => {
   it('gives an empty list for no teams', () => {
     expect(composeTeamNames({ members, teamCount: 0, stored: [] })).toEqual([])
     expect(composeTeamNames({ members: [], teamCount: 0, stored: null })).toEqual([])
+  })
+})
+
+describe('seatedPlayers (#1058)', () => {
+  const row = (name: string, zone: 'team' | 'stands' | 'bench', team: number | null) => ({ name, zone, team })
+
+  it('gives each free-for-all Party the Member on its Seat, in position order, and nobody for a free Seat', () => {
+    const members = [row('Bo', 'team', 3), row('Ole', 'stands', null), row('Kiki', 'team', 1)]
+
+    expect(seatedPlayers(members, 3)).toEqual([{ position: 1, member: members[2] }, { position: 3, member: members[0] }])
+  })
+
+  it('takes no legacy Bench row and no Seat beyond the number of Players', () => {
+    expect(seatedPlayers([row('Alt', 'bench', 2), row('Weit', 'team', 5)], 4)).toEqual([])
   })
 })

@@ -671,6 +671,41 @@ describe('GET /api/archive', () => {
       })
     })
 
+    // Free-for-all (#1058, spec #1053 stories 31 and 32): the card counts the Players, and a Winner is the Player on the Seat at the Finish.
+    describe('in free-for-all', () => {
+      async function ffaEvent(placed: Placed, ceremonyShown = true) {
+        const hostUser = await signInAs(host)
+        const a = await signInAs(one)
+        const b = await signInAs(two)
+        const c = await signInAs(three)
+        const ev = await insertEvent({ hostId: hostUser.id, teams: 3, ceremonyShown, members: [{ userId: a.id, team: 1 }, { userId: b.id, team: 2 }, { userId: c.id, team: 3 }], placed: [placed] })
+        await testDb.db.update(events).set({ format: 'ffa', teamSize: 1 }).where(eq(events.id, ev.eventId))
+        return { a, b, c, ev }
+      }
+
+      it('says the Format with its number of Players, and names the Winner by their Player’s shown name', async () => {
+        const { a, b } = await ffaEvent([[2, 1], [1, 2], [3, 3]])
+        await testDb.db.update(users).set({ displayName: 'Die Zwei' }).where(eq(users.id, b.id))
+
+        expect((await read(a.cookie)).events[0]).toMatchObject({ format: { format: 'ffa', teamCount: 3, teamSize: 1 }, winners: [{ position: 2, name: null, player: { name: 'Die Zwei' } }], rank: 2 })
+      })
+
+      it('names the Players of a Tie, a Deleted User only by the mark', async () => {
+        const { a, c } = await ffaEvent([[1, 1], [3, 1], [2, 3]])
+        await testDb.db.update(users).set({ deletedAt: new Date(T0) }).where(eq(users.id, c.id))
+
+        expect((await read(a.cookie)).events[0]!.winners).toEqual([{ position: 1, name: null, player: { name: 'Eins' } }, { position: 3, name: null, player: { name: '', deleted: true } }])
+      })
+
+      it('carries no Player and no Winner while the result is closed', async () => {
+        const { a } = await ffaEvent([[1, 1], [2, 2], [3, 3]], false)
+        const text = await (await list(a.cookie)).text()
+
+        expect(JSON.parse(text).events[0]).toMatchObject({ resultOpen: false, format: { format: 'ffa' } })
+        for (const secret of ['winners', 'player', 'Eins', 'Zwei', 'Drei']) expect(text).not.toContain(secret)
+      })
+    })
+
     it('answers the list of several Events in one read, each with its own result', async () => {
       const hostUser = await signInAs(host)
       const a = await signInAs(one)

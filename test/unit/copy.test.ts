@@ -140,6 +140,7 @@ const NEVER_ONE: Record<string, string> = {
   'board.meta.open': 'places is the team count times the team size, at least 2',
   'mvp.home.datesStanding': 'the Home card shows it only for an Event with several Sessions',
   'share.image.datesMany': 'shown from 4 Termine on (#510)',
+  'share.image.people': 'n counts the Players of a free-for-all Event, at least TEAM_COUNT_MIN (2) (#1058)',
   'library.shownOf': 'the status line shows only above one page of 40 cards (#369), so total is at least 41',
 }
 

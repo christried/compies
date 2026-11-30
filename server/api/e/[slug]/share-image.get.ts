@@ -19,8 +19,8 @@ import { requireUser } from '../../../utils/user'
 // after both, so a non-Member never learns whether it was valid.
 // The picture is made on every request from the Event read's own section builders and stores nothing: no file, no cache of finished PNGs
 // or SVGs, nothing in the room or the Activity feed. `Cache-Control: private`. It shows the Event's name, the Dates, the Standings, the
-// played games and a count of Players, and no Player's name, picture, Vote or Note. The fonts, pictures and WebAssembly ship with the
-// server, so nothing leaves it on the way.
+// played games and a count of Players, and no Player's picture, Vote or Note; a Player's Display name only in free-for-all, where it names their
+// Party in place of a Team name (#1058). The fonts, pictures and WebAssembly ship with the server, so nothing leaves it on the way.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const db = useDb(event)
@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
   if (format === null) throw apiError('invalid_value')
 
   const source = await shareImageSource(db, eventRow, { id: user.id, isHost: eventRow.hostId === user.id }, useClock(event).now())
-  const model = shareImageModel(source, format, { share: de.share, team: de.team })
+  const model = shareImageModel(source, format, { share: de.share, team: de.team, common: { deletedUser: de.common.deletedUser } })
   // A finished Event always has Standings; this only guards an Event that was never set up.
   if (!model) throw createError({ statusCode: 404, statusMessage: 'No result to show' })
   const png = await renderShareImage(model, useShareAssets(event))

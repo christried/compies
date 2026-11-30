@@ -13,6 +13,8 @@ import type { RigState } from '~/utils/compibert/compibert-rig'
 // plate „Platz 1“: a chain of cards joined by „=“ (2 Winners, on a wide screen 3) or a grid of compact cards, each with its Party's people.
 // The stage keeps the banner, the lists with their `aria-label`s and `data-rows`, the people's `<li>`s, Compibert, the trophy, the share row and the
 // confetti; a Winner's card (`CeremonyWinnerCard`) and a Standing's row (`CeremonyStandingRow`) are components (#364), and every size comes from `sizes`.
+// In free-for-all (#1058, 23-alle-gegen-alle § E) a Winner is one Player: `CeremonyPlayerCard` with their picture takes the place of the card and
+// its people, the rows show Players, and a sole Winner's banner is „Gewonnen!“ (decision 7: the name is on the card, a long one fits no banner).
 const props = defineProps<{
   model: CeremonyModel
   /** The id of the banner's heading, which names the dialog the layer puts around this. */
@@ -28,8 +30,10 @@ const { t } = useI18n()
 const roomy = useRoomy()
 const winners = computed(() => props.model.winners)
 const first = computed(() => winners.value[0]!)
+/** The model gives a face exactly in free-for-all. */
+const ffa = computed(() => first.value.face !== undefined)
 // Every number that changes with `roomy` (the single card's people, a Tie's chain, grid and plate, Compibert, the ground, the confetti): `app/utils/ceremony/ceremony-sizes.ts` (#328, #364).
-const sizes = computed(() => ceremonySizes(roomy.value, props.layout, winners.value.length))
+const sizes = computed(() => ceremonySizes(roomy.value, props.layout, winners.value.length, ffa.value))
 
 /** What a screen reader hears of a grid card's stack: the Party and its Players' names, the rest counted. */
 function stackLabel(winner: CeremonyWinner) {
@@ -78,7 +82,7 @@ defineExpose({ root, burst })
       <span
         data-part="banner"
         class="-rotate-4 rounded-[14px] border-(length:--cp-bw) border-line bg-primary px-6 py-2 font-display text-[clamp(32px,5vw,52px)] leading-none text-on-primary shadow-card"
-      >{{ t('ceremony.banner') }}</span>
+      >{{ ffa && winners.length === 1 ? t('ceremony.won') : t('ceremony.banner') }}</span>
     </h2>
     <p
       v-if="model.sub"
@@ -92,12 +96,20 @@ defineExpose({ root, burst })
       class="flex w-full max-w-[820px] flex-wrap items-start justify-center gap-x-7 gap-y-5"
     >
       <div class="flex max-w-full flex-none flex-col items-center gap-4">
+        <CeremonyPlayerCard
+          v-if="sizes.player"
+          :winner="first"
+          stage="single"
+          :card="sizes.player"
+        />
         <CeremonyWinnerCard
+          v-else
           :winner="first"
           :stage="sizes.stage"
         />
 
         <ul
+          v-if="first.people.length > 0"
           :aria-label="t('ceremony.players')"
           class="m-0 flex list-none flex-wrap justify-center gap-x-2.5 gap-y-3 p-0"
           :style="{ maxWidth: `${sizes.stage.peopleMaxWidth}px` }"
@@ -181,11 +193,19 @@ defineExpose({ root, burst })
                 class="flex flex-col items-center"
                 :style="{ gap: `${sizes.stage.peopleGap}px` }"
               >
+                <CeremonyPlayerCard
+                  v-if="sizes.player"
+                  :winner="winner"
+                  stage="chain"
+                  :card="sizes.player"
+                />
                 <CeremonyWinnerCard
+                  v-else
                   :winner="winner"
                   :stage="sizes.stage"
                 />
                 <ul
+                  v-if="winner.people.length > 0"
                   :aria-label="winner.name"
                   data-part="party"
                   class="m-0 flex list-none flex-wrap justify-center p-0"
@@ -211,7 +231,7 @@ defineExpose({ root, burst })
                 data-part="badge"
                 aria-hidden="true"
                 class="flex flex-none items-center justify-center"
-                :style="{ width: `${sizes.stage.badgeGap}px`, height: `${sizes.stage.cardHeight}px` }"
+                :style="{ width: `${sizes.stage.badgeGap}px`, height: `${sizes.player?.cardHeight ?? sizes.stage.cardHeight}px` }"
               >
                 <span
                   class="box-border grid place-items-center rounded-pill border-[2.5px] border-line bg-primary text-on-primary shadow-sm"
@@ -234,31 +254,42 @@ defineExpose({ root, burst })
             class="m-0 flex list-none flex-wrap justify-center p-0"
             :style="{ gap: `${sizes.stage.cardGap}px`, width: `${sizes.groupWidth}px` }"
           >
-            <CeremonyWinnerCard
-              v-for="winner in winners"
-              :key="winner.team"
-              :winner="winner"
-              :stage="sizes.stage"
-            >
-              <ul
-                :aria-label="stackLabel(winner)"
-                data-part="stack"
-                class="m-0 flex list-none items-center p-0"
+            <template v-if="sizes.player">
+              <CeremonyPlayerCard
+                v-for="winner in winners"
+                :key="winner.team"
+                :winner="winner"
+                stage="grid"
+                :card="sizes.player"
+              />
+            </template>
+            <template v-else>
+              <CeremonyWinnerCard
+                v-for="winner in winners"
+                :key="winner.team"
+                :winner="winner"
+                :stage="sizes.stage"
               >
-                <li
-                  v-for="(person, at) in winner.people"
-                  :key="at"
-                  class="flex"
-                  :style="{ marginLeft: at > 0 ? `${-sizes.stage.avatarOverlap}px` : '0' }"
+                <ul
+                  :aria-label="stackLabel(winner)"
+                  data-part="stack"
+                  class="m-0 flex list-none items-center p-0"
                 >
-                  <CeremonyPersonCell
-                    :person="person"
-                    :size="sizes.stage.avatarSize"
-                    stack
-                  />
-                </li>
-              </ul>
-            </CeremonyWinnerCard>
+                  <li
+                    v-for="(person, at) in winner.people"
+                    :key="at"
+                    class="flex"
+                    :style="{ marginLeft: at > 0 ? `${-sizes.stage.avatarOverlap}px` : '0' }"
+                  >
+                    <CeremonyPersonCell
+                      :person="person"
+                      :size="sizes.stage.avatarSize"
+                      stack
+                    />
+                  </li>
+                </ul>
+              </CeremonyWinnerCard>
+            </template>
           </ol>
         </div>
 

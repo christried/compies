@@ -24,6 +24,7 @@ export function shareImageCopy(t: Translate): ShareImageCopy {
         winner: t('share.image.winner'),
         standings: t('share.image.standings'),
         parties: keep('share.image.parties', 'n'),
+        people: keep('share.image.people', 'n'),
         points: forms(t, 'share.image.points'),
         pointsLabel: forms(t, 'share.image.pointsLabel'),
         games: forms(t, 'share.image.games'),
@@ -51,5 +52,6 @@ export function shareImageCopy(t: Translate): ShareImageCopy {
       defaultName: keep('team.defaultName', 'color'),
       colors: Object.fromEntries(Array.from({ length: 8 }, (_, index) => [String(index + 1), t(`team.colors.${index + 1}`)])),
     },
+    common: { deletedUser: t('common.deletedUser') },
   }
 }
