@@ -19,17 +19,20 @@ const props = defineProps<{
   dropTarget: boolean
   /** The viewer's own Seat. */
   mine: boolean
+  /** Its Player is being dragged off it (hand-off 23 § A, „Herkunft“): dashed `ink-3` on `paper-2` until the drop. */
+  origin?: boolean
 }>()
 
 const { t } = useI18n()
 const colour = computed(() => colourName(props.position, t))
 const label = computed(() => seatStateLabel(props.position, props.player, t))
-const state = computed(() => (props.player !== null ? (props.mine ? 'mine' : 'taken') : props.dropTarget ? 'target' : props.lockReason ? 'closed' : 'free'))
+const state = computed(() => (props.player !== null ? (props.origin ? 'origin' : props.mine ? 'mine' : 'taken') : props.dropTarget ? 'target' : props.lockReason ? 'closed' : 'free'))
 const LOOK = {
   free: 'border-(length:--cp-bw) border-dashed border-line bg-surface-2',
   taken: 'border-(length:--cp-bw) border-line bg-surface shadow-sm',
   mine: 'border-[3px] border-focus bg-surface shadow-sm',
   closed: 'border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2',
+  origin: 'border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2',
   target: 'border-[3px] border-line bg-primary text-on-primary shadow-sm',
 } as const
 </script>

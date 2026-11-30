@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PartyFace } from '~/utils/board/party-face'
+import { isOwn, type PartyFace } from '~/utils/board/party-face'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile, vetoStamp } from '~/utils/common/motion'
 import { clockText } from '~/utils/rounds/veto-bar'
@@ -49,6 +49,8 @@ interface Tile {
   left: number
   /** The Party vetoed (known from the reveal on). */
   cast: boolean
+  /** The viewer's own free-for-all Party while the window runs (hand-off 23 § D, „Own, running“): the 3 px focus border. */
+  ownRunning: boolean
 }
 const tiles = computed((): Tile[] => vetoes.value.left.map((left, index) => {
   const team = index + 1
@@ -57,6 +59,7 @@ const tiles = computed((): Tile[] => vetoes.value.left.map((left, index) => {
     face: faceOf(team),
     left,
     cast: revealed.value?.some(entry => entry.team === team) ?? false,
+    ownRunning: open.value && isOwn(faceOf(team)),
   }
 }))
 
@@ -126,9 +129,9 @@ watch(revealed, (now, before) => {
         :key="tile.team"
         ref="tile"
         data-testid="veto-tile"
-        class="flex min-h-20 flex-col gap-1 rounded-[14px] border-(length:--cp-bw) p-2.5"
-        :class="revealed !== null && !tile.cast ? 'bg-paper-2' : 'bg-surface'"
-        :style="{ borderColor: teamVar(tile.team) }"
+        class="flex min-h-20 flex-col gap-1 rounded-[14px] p-2.5"
+        :class="[revealed !== null && !tile.cast ? 'bg-paper-2' : 'bg-surface', tile.ownRunning ? 'border-[3px] border-focus' : 'border-(length:--cp-bw)']"
+        :style="tile.ownRunning ? undefined : { borderColor: teamVar(tile.team) }"
       >
         <span
           v-if="ffa"

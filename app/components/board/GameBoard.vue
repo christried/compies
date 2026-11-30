@@ -434,6 +434,7 @@ const meta = computed(() => {
           :lock-label="phase === 'running' ? 'locked' : 'closed'"
           :drop-target="drag.overZone.value === `team-${team.position}`"
           :mine="placeKey(currentPlace(viewerId)) === `team-${team.position}`"
+          :origin="drag.dragging.value !== null && drag.dragging.value.userId === playerOn(team.position)?.id"
         >
           <BoardPerson
             v-for="person in inPlace({ zone: 'team', team: team.position })"

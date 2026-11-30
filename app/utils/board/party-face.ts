@@ -40,6 +40,11 @@ export function partyFace(position: number, parties: Parties, t: Translate): Par
   return { kind: 'player', position, userId: player.id, name, image, deleted, own: player.id === parties.viewerId }
 }
 
+/** Whether a face is the viewer's own Party: only a free-for-all Player can be (its „Du“, the own row's fill, the own tile's border). */
+export function isOwn(face: PartyFace | null | undefined): boolean {
+  return face?.kind === 'player' && face.own
+}
+
 /**
  * The name of an Archive card's Winner (#1058), by the same rule for a card that reads no Event: its Team name in Teams; in free-for-all the Player
  * who sat on the Seat at the Finish (`shownPerson`, a Deleted User „Gelöschtes Konto“), or the colour's name while it was empty, as the Award

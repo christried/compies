@@ -293,6 +293,19 @@ describe('the Veto window in free-for-all', () => {
     expect(tilesOf()[2]!.text()).toContain(LONG_NAME)
   })
 
+  // Hand-off 23 § D, „Own, running“: the viewer's own tile has the 3 px focus border while the window runs; the others keep their colour's.
+  it('marks the viewer\'s own tile with the focus border while the window runs, and no longer after the reveal', async () => {
+    await mountFfa(wheelOf({ left: [1, 1, 1, 1, 1, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: null }))
+
+    expect(tilesOf().map((tile: { classes: () => string[] }) => tile.classes().includes('border-focus'))).toEqual([false, true, false, false, false, false, false, false])
+    expect(tilesOf()[1]!.classes()).toContain('border-[3px]')
+
+    page!.unmount()
+    serverMs = END + 1000
+    await mountFfa(wheelOf({ left: [1, 1, 1, 1, 1, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: [] }))
+    expect(tilesOf().some((tile: { classes: () => string[] }) => tile.classes().includes('border-focus'))).toBe(false)
+  })
+
   it('names the Players who cast a Veto at the reveal, in the tiles and in the outcome', async () => {
     serverMs = END + 1000
     await mountFfa(wheelOf({ left: [0, 1, 0, 1, 1, 1, 1, 1], own: { team: 2, cast: false, rejection: null }, revealed: [{ team: 1 }, { team: 3 }] }))

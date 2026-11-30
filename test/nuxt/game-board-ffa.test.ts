@@ -150,6 +150,29 @@ describe('GameBoard in free-for-all', () => {
       await vi.waitFor(() => expect(page.get('.sr-only[role="status"]').text()).toBe('Kitty sitzt jetzt auf Slot Gelb.'))
     })
 
+    // Hand-off 23 § A, „Herkunft (dragging)“: the Seat a held Player comes from turns dashed `ink-3` on `paper-2` until the drop.
+    it('shows the Seat a held Player comes from as their origin while they are dragged', async () => {
+      const at: Record<string, number> = { 'team-1': 0, 'team-2': 200, 'team-3': 400, 'stands': 600 }
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const key = this.getAttribute('data-drop-zone') ?? this.closest('[data-drop-zone]')?.getAttribute('data-drop-zone') ?? ''
+        const left = at[key] ?? -1000
+        return { left, top: 0, right: left + 150, bottom: 150, x: left, y: 0, width: 150, height: 150, toJSON: () => ({}) }
+      })
+      const { page } = await mountBoard({ members: [kittyAt(seat(1)), larsiAt(seat(2))] })
+      const origin = (n: number) => ['border-dashed', 'border-ink-3', 'bg-paper-2'].every(name => seatAt(page, n).classes().includes(name))
+      expect(origin(1)).toBe(false)
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('pointerdown', { button: 0, pointerId: 1, pointerType: 'mouse', clientX: 20, clientY: 20 })
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 450, clientY: 50, bubbles: true }))
+      await nextTick()
+
+      expect(origin(1)).toBe(true)
+      expect(origin(2)).toBe(false)
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }))
+      await nextTick()
+      expect(origin(1)).toBe(false)
+    })
+
     it('gives the own Seat up to the Tribüne through the menu', async () => {
       const { page, posted } = await mountBoard({ members: [kittyAt(seat(1)), larsiAt(seat(2))] })
 
