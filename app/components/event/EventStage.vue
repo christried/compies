@@ -6,6 +6,7 @@ import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/
 import { catchupPills } from '~/utils/standings/catchup-pills'
 import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, stageRoomClass, type StageCounted } from '~/utils/event/event-stage'
 import { catchupBarDue } from '~/utils/rounds/catchup-acting'
+import { turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import type { StandingsNews } from '~/utils/standings/standings-news'
@@ -79,7 +80,7 @@ watch(() => props.view.countdown === null, (none) => {
 
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
 /** The kind of the turn a Session's end discarded (#1069), for the ended stage's notice. */
-const endedTurn = computed(() => t(props.view.pickBan?.last?.kind === 'pick' ? 'pickBan.turnPick' : 'pickBan.turnBan'))
+const endedTurn = computed(() => t(turnWordKey(props.view.pickBan?.last?.kind ?? 'ban')))
 
 // Whether this stage has shown the finished Event with its Hidden wheel still covered (#1031): a finished wheel that arrives after that was uncovered while the
 // page is open, and it plays the uncover and announces it. A stage that opens on an uncovered wheel (load, a client navigation) shows the names at once.

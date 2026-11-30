@@ -1,4 +1,4 @@
-import { TURN_SECONDS_DEFAULT, hasWheel, isFfa, isPickBan, knowsVetoes, vetoSecondsOf, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
+import { hasWheel, isFfa, isPickBan, knowsVetoes, turnSecondsOf, vetoSecondsOf, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
 // (verdeckt), 6 Spiele.“) and the key/value list under it (Format, Spiele, Auswahl, Vetos, Punkte, Pool, Termin).
@@ -33,7 +33,7 @@ export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hidden
   // Loser's Advantage (#1063) is named with the wheel: „Glücksrad · Loser’s Advantage“. It never comes with a Hidden wheel.
   const name = t(MODE_NAME[settings.selectionMode])
   // Its Pool preview is always on (poolAlwaysShown), so nothing else is said of it.
-  if (isPickBan(settings)) return t('stepper.summary.turnTime', { mode: name, s: settings.turnSeconds ?? TURN_SECONDS_DEFAULT })
+  if (isPickBan(settings)) return t('stepper.summary.turnTime', { mode: name, s: turnSecondsOf(settings) })
   const mode = settings.loserAdvantage === true ? t('stepper.summary.withAdvantage', { mode: name }) : name
   if (hasWheel(settings.selectionMode) && settings.hiddenWheel) return t('stepper.summary.hidden', { mode })
   if (settings.poolPreview) return mode

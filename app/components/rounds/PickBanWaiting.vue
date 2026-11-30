@@ -3,8 +3,7 @@ import { Archive, Check, Gamepad2, Hourglass, Lock, Play } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { leaveInPlace, CARD_REFLOW_CLASS, unwatched } from '~/utils/common/motion'
-import { gameCover } from '~/utils/library/game-cover'
-import { describeGame } from '~/utils/library/describe-game'
+import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { drawEnd, pickIsNew, pickNewWindow, waitingLocked } from '~/utils/rounds/pick-ban-stage'
 import type { EventView } from '~~/shared/event'
 
@@ -25,7 +24,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { ffa, faceOf, nameOf } = useParties(() => props.view.teams)
+const { faceOf, nameOf } = useParties(() => props.view.teams)
 const headingId = useId()
 
 const pb = computed(() => props.view.pickBan!)
@@ -38,19 +37,9 @@ const until = computed(() => Math.max(drawEnd(pb.value) ?? 0, ...pb.value.waitin
 const ticker = useServerTicker(props.serverNow, { until: () => until.value, every: 250 })
 const now = computed(() => ticker.value ?? props.serverNow())
 
-const ownTeam = computed(() => {
-  const me = props.view.members.find(member => member.id === props.view.viewerId)
-  return me?.zone === 'team' ? me.team : null
-})
-/** „euch“ / „dir“ for the viewer's own Party, else its name. */
-const partyOf = (team: number) => (team === ownTeam.value ? t(ffa.value ? 'pickBan.usFfa' : 'pickBan.us') : nameOf(team))
-
-/** A game's name, cover and players: the pool's face (a waiting pick is in the pool), else the name a Round or Result carries. */
-function gameOf(id: string) {
-  const face = props.view.pool?.find(game => game.id === id)
-  if (face) return { id, name: face.name, cover: gameCover(face), players: describeGame({ playersMin: face.playersMin ?? null, playersMax: face.playersMax ?? null, suitabilities: [] }, t).playersCompact }
-  return { id, name: '', cover: null, players: null }
-}
+const { partyOf, poolGameOf } = usePickBanNames(() => props.view)
+/** A game's name, cover and players: the pool's face (a waiting pick is in the pool). */
+const gameOf = (id: string): PickBanGameFace => poolGameOf(id) ?? { id, name: '', cover: null, players: null }
 
 const items = computed(() => pb.value.waiting.map((pick) => {
   const game = gameOf(pick.gameId)

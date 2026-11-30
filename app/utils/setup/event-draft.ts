@@ -1,7 +1,7 @@
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, TURN_SECONDS_DEFAULT, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, poolAlwaysShown, vetoSecondsOf, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -92,11 +92,6 @@ export function withVetoAllowance(draft: EventDraft, allowance: number): EventDr
   return hasWheel(draft.settings.selectionMode) ? { ...draft, vetoAllowance: allowance } : { ...draft, hostPickVetoAllowance: allowance }
 }
 
-/** Pick & Ban's turn time (#1071, spec #1066 story 2): the Host's, or TURN_SECONDS_DEFAULT until they set one. */
-export function turnSecondsOf(draft: Pick<EventDraft, 'settings'>): number {
-  return draft.settings.turnSeconds ?? TURN_SECONDS_DEFAULT
-}
-
 /** The draft with Pick & Ban's turn time set; it stays while another mode is chosen. */
 export function withTurnSeconds(draft: EventDraft, seconds: number): EventDraft {
   return { ...draft, settings: { ...draft.settings, turnSeconds: seconds } }
@@ -132,7 +127,7 @@ export function settingsOf(draft: EventDraft): EventSettings {
   // Loser's Pick sends the Pool preview on whatever the draft keeps for the other modes (#1064, `poolAlwaysShown`): the server refuses it off.
   // Pick & Ban (#1071) sends its turn time and no Veto allowance, Handicap or Veto time, which the server refuses there; every other mode sends no turn time.
   const mode = draft.settings.selectionMode
-  if (isPickBan(draft.settings)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: null, handicap: null, poolPreview: true, turnSeconds: turnSecondsOf(draft), vetoSeconds: null }
+  if (isPickBan(draft.settings)) return { ...draft.settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: null, handicap: null, poolPreview: true, turnSeconds: turnSecondsOf(draft.settings), vetoSeconds: null }
   const settings = { ...draft.settings, turnSeconds: null, vetoSeconds: vetoSecondsOf(draft.settings) }
   if (!hasWheelOptions(mode)) return { ...settings, hiddenWheel: false, loserAdvantage: false, vetoAllowance: vetoAllowanceOf(draft), poolPreview: poolAlwaysShown(mode) || draft.poolPreview }
   return { ...settings, hiddenWheel: draft.hiddenWheel, vetoAllowance: vetoAllowanceOf(draft), poolPreview: draft.hiddenWheel ? false : draft.poolPreview }

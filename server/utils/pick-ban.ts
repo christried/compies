@@ -5,7 +5,7 @@ import { placeOf } from '../../shared/board'
 import { revealChoices, turnComplete, type ChoiceResult, type PickBanKind } from '../../shared/pick-ban'
 import type { RoomMessage } from '../../shared/realtime'
 import { runningOf } from '../../shared/session-state'
-import { TURN_SECONDS_DEFAULT } from '../../shared/settings'
+import { turnSecondsOf } from '../../shared/settings'
 import type { PickTakenOut, TurnCancelled, TurnChoice, TurnStarted } from '../../shared/stage'
 import { feedParties, recordActivities, recordActivity, type ActivityWrite } from './activity'
 import type { Db } from './db'
@@ -44,7 +44,7 @@ export async function startTurn({ tx, eventRow, user, now }: ChangeCore, kind: P
   if (rejection) throw apiError(rejection)
   // No rejection: a Session runs and the Event is set up.
   const session = runningOf(state.sessions)!
-  const endsAt = new Date(now.getTime() + (state.settings!.turnSeconds ?? TURN_SECONDS_DEFAULT) * 1000)
+  const endsAt = new Date(now.getTime() + turnSecondsOf(state.settings!) * 1000)
   const [turn] = await tx.insert(pickbanTurns).values({ eventId: eventRow.id, sessionId: session.id, kind, startedAt: now, endsAt, parties: facts.seated }).returning({ id: pickbanTurns.id })
   return { turnId: turn!.id, kind, startedAt: now.toISOString(), endsAt: endsAt.toISOString() }
 }

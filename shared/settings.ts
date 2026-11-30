@@ -217,6 +217,11 @@ export function vetoSecondsOf(settings: Pick<EventSettings, 'vetoSeconds'>): num
   return settings.vetoSeconds ?? VETO_SECONDS_DEFAULT
 }
 
+/** The turn time of Pick & Ban (#664) on any settings (an Event's, a draft's): the Host's, or TURN_SECONDS_DEFAULT until they set one. */
+export function turnSecondsOf(settings: { turnSeconds?: number | null }): number {
+  return settings.turnSeconds ?? TURN_SECONDS_DEFAULT
+}
+
 /** The Veto allowance Host pick starts with (#816): none, so Host pick without Vetoes stays the default. */
 export const HOST_PICK_VETO_ALLOWANCE = 0
 
@@ -524,8 +529,8 @@ export function settingsFromRow(row: {
   const vetoAllowance = vetoes ? (row.vetoAllowance ?? 0) : null
   const handicap = vetoes && row.handicap ? handicapFor(teamCount, vetoAllowance ?? 0, row.handicap) : null
   const loserAdvantage = hasWheelOptions(selectionMode) && row.loserAdvantage === true
-  const turnSeconds = isPickBan(row) ? (row.turnSeconds ?? TURN_SECONDS_DEFAULT) : null
-  const vetoSeconds = vetoes ? (row.vetoSeconds ?? VETO_SECONDS_DEFAULT) : null
+  const turnSeconds = isPickBan(row) ? turnSecondsOf(row) : null
+  const vetoSeconds = vetoes ? vetoSecondsOf(row) : null
   return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), loserAdvantage, vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel), turnSeconds, vetoSeconds }
 }
 

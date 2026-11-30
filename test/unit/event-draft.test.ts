@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, turnSecondsOf, vetoAllowanceOf, wheelPoolSize, withFormat, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft } from '../../app/utils/setup/event-draft'
+import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, withFormat, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft } from '../../app/utils/setup/event-draft'
 import type { EventView } from '../../shared/event'
 import type { PoolGame } from '../../shared/game'
-import { defaultSettings, parseSettings, type EventSettings } from '../../shared/settings'
+import { defaultSettings, parseSettings, turnSecondsOf, type EventSettings } from '../../shared/settings'
 
 // The stepper's draft (#144): what the Host has entered so far, and the body that „Event erstellen“ sends.
 
@@ -214,7 +214,7 @@ describe('the stored settings', () => {
     it('send the turn time the Host set, and keep it while another mode is chosen, which then sends none', () => {
       const draft = withTurnSeconds(pickBan(), 90)
       expect(settingsOf(draft).turnSeconds).toBe(90)
-      expect(turnSecondsOf(draft)).toBe(90)
+      expect(turnSecondsOf(draft.settings)).toBe(90)
 
       const wheel = { ...draft, settings: { ...draft.settings, selectionMode: 'lucky_wheel' as const } }
       expect(settingsOf(wheel).turnSeconds).toBeNull()

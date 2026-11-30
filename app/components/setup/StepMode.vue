@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, Crown, FerrisWheel, Hand, Info, Lock, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
-import { turnSecondsOf, vetoAllowanceOf, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
-import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, vetoSecondsOf, type SelectionMode } from '~~/shared/settings'
+import { vetoAllowanceOf, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
+import { AVAILABLE_SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, type SelectionMode } from '~~/shared/settings'
 
 // The Selection mode (#145). Every mode is open since Pick & Ban (#1071); a mode the setup does not offer would show as „Bald
 // verfügbar“ on its card (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
@@ -155,7 +155,7 @@ function hideWheel(hidden: boolean) {
         >
           <div class="flex flex-none flex-col items-end gap-1">
             <NumberStepper
-              :model-value="turnSecondsOf(draft)"
+              :model-value="turnSecondsOf(draft.settings)"
               :min="TURN_SECONDS_MIN"
               :max="TURN_SECONDS_MAX"
               :step="TURN_SECONDS_STEP"

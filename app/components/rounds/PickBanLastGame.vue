@@ -28,11 +28,9 @@ const pb = computed(() => props.view.pickBan!)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
 
-/** A game's name and cover, by id: the pool's face. */
-function gameOf(id: string) {
-  const face = props.view.pool?.find(game => game.id === id)
-  return { id, name: face?.name ?? '' }
-}
+const { poolGameOf } = usePickBanNames(() => props.view)
+/** A game's name, by id: the pool's face. */
+const gameOf = (id: string) => ({ id, name: poolGameOf(id)?.name ?? '' })
 
 const tieSpin = computed(() => (pb.value.tieSpin ? tieDrawSpin(pb.value.tieSpin) : null))
 const ticker = useServerTicker(props.serverNow, { until: () => tieSpin.value?.stopAt ?? null })
