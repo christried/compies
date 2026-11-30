@@ -392,7 +392,7 @@ const spin = (stopOffset: number, withGame: boolean): SpinView => ({
   roundId: 'r1', drawId: 'd1', spinStartAt: iso(stopOffset - 6000), stopAt: iso(stopOffset), slices: 4, resultIndex: 1, resultOffset: 0.5, labels: null, game: withGame ? game : null, current: true,
 })
 const vetoes = (draw: { endsOffset: number } | null, revealed: VetoView['revealed']): VetoView => ({
-  left: [1, 1], own: null, revealed, draw: draw && { drawId: 'd1', kind: 'spin', stopAt: iso(draw.endsOffset - 60_000), vetoEndsAt: iso(draw.endsOffset), game },
+  left: [1, 1], own: null, revealed, draw: draw && { drawId: 'd1', kind: 'spin', team: null, stopAt: iso(draw.endsOffset - 60_000), vetoEndsAt: iso(draw.endsOffset), game },
 })
 /** A Lucky Wheel Event's read: the wheel, and its Vetoes in `vetoes` too (#816). */
 const wheelView = (wheel: { spin?: SpinView | null, vetoes?: VetoView } | null): Pick<EventView, 'wheel' | 'vetoes'> => {
@@ -478,7 +478,7 @@ describe('a read that still waits for a passed instant', () => {
   it('reads again at the stop for a Member\'s read before it, with no end of the window yet, and waits there until the game and the end arrive', () => {
     const before = wheelView({
       spin: spin(5000, false),
-      vetoes: { left: [1, 1], own: null, revealed: null, draw: { drawId: 'd1', kind: 'spin', stopAt: iso(5000), vetoEndsAt: null, game: null } },
+      vetoes: { left: [1, 1], own: null, revealed: null, draw: { drawId: 'd1', kind: 'spin', team: null, stopAt: iso(5000), vetoEndsAt: null, game: null } },
     })
 
     expect(new Set(instants(before))).toEqual(new Set([NOW + 5000]))
@@ -517,7 +517,7 @@ const wheelWith = ({ spun, set, ...veto }: { spun?: number, set?: number } & Par
     left: [1, 1],
     own: null,
     revealed: null,
-    draw: set === undefined ? null : { drawId: 'd2', kind: 'set', stopAt: at(set), vetoEndsAt: at(set + 60_000), game },
+    draw: set === undefined ? null : { drawId: 'd2', kind: 'set', team: null, stopAt: at(set), vetoEndsAt: at(set + 60_000), game },
     ...veto,
   },
 })
@@ -592,12 +592,12 @@ describe('the stage follows the game (#441)', () => {
     })
 
     it('reads a spin\'s commit and not its stop: a spin with a window lifts at the commit, 7.5 s before the wheel stops', () => {
-      const wheel = wheelWith({ spun: ago(10_000), draw: { drawId: 'd1', kind: 'spin', stopAt: at(ago(2500)), vetoEndsAt: at(ago(2500) + 60_000), game } })
+      const wheel = wheelWith({ spun: ago(10_000), draw: { drawId: 'd1', kind: 'spin', team: null, stopAt: at(ago(2500)), vetoEndsAt: at(ago(2500) + 60_000), game } })
       expect(momentsOf({ wheel })).toEqual({ wheel: ago(10_000) })
     })
 
     it('reads a picked game as a set one: its stop is its commit, and it is no spin (#665)', () => {
-      const picked = { drawId: 'd3', kind: 'pick', stopAt: at(ago(1000)), vetoEndsAt: at(ago(1000) + 60_000), game } as const
+      const picked = { drawId: 'd3', kind: 'pick', team: 2, stopAt: at(ago(1000)), vetoEndsAt: at(ago(1000) + 60_000), game } as const
 
       expect(momentsOf({ wheel: wheelWith({ draw: picked }) })).toEqual({ wheel: ago(1000) })
       expect(momentsOf({ wheel: wheelWith({ spun: ago(10_000), draw: picked }) })).toEqual({ wheel: ago(1000) })

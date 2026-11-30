@@ -282,7 +282,7 @@ function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Vie
       }
   const revealed = windowDraw && windowEnded(windowDraw, now) ? castOnDraw.map(({ team }) => ({ team })).sort((a, b) => a.team - b.team) : null
   // The window's end is the drawn game's clip length plus 30 s (#505), a fact of the game: it goes out with the game, from the stop on (`drawGameKnown`, via `windowGameKnown`).
-  const draw = windowDraw ? { drawId: windowDraw.id, kind: windowDraw.kind, stopAt: windowDraw.stopAt.toISOString(), vetoEndsAt: windowGameKnown ? windowDraw.vetoEndsAt!.toISOString() : null, game } : null
+  const draw = windowDraw ? { drawId: windowDraw.id, kind: windowDraw.kind, team: windowDraw.team, stopAt: windowDraw.stopAt.toISOString(), vetoEndsAt: windowGameKnown ? windowDraw.vetoEndsAt!.toISOString() : null, game } : null
   return { left, own, revealed, draw }
 }
 

@@ -131,6 +131,14 @@ const poolLeft = computed(() => {
 // by default under Host pick and not under the Lucky Wheel.
 const vetoSwitch = computed(() => eventKnowsVetoes(props.view.settings) && opensWindow(props.view.vetoes?.left ?? []))
 const vetoByDefault = computed(() => !eventHasWheel(props.view.settings))
+// Loser's Pick (#1064, 24-aufholjagd § NextGamePicker C6, decision 9): while a Party picks, the sheet says that the Host's set ends that pick.
+const { faceOf: partyFaceOf } = useParties(() => props.view.teams)
+const interrupts = computed(() => {
+  const picks = props.view.picks
+  if (!picks || picks.closed !== null || picks.picker === null) return null
+  const ffa = formatScreen(props.view.settings) === 'ffa'
+  return t(ffa ? 'nextGame.interruptsPickFfa' : 'nextGame.interruptsPick', { party: partyFaceOf(picks.picker).name, n: picks.number })
+})
 
 /** Sets the game as the next Round, with a Veto window when the Host allowed one; the picker closes once the server took it. */
 function setNextGame(gameId: string, vetoAllowed: boolean) {
@@ -289,6 +297,7 @@ defineExpose({
     :veto-switch="vetoSwitch"
     :veto-by-default="vetoByDefault"
     :banned="view.setGame.banned"
+    :interrupts="interrupts"
     @close="pickerOpen = false"
     @pick="setNextGame"
   />

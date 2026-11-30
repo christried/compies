@@ -258,6 +258,33 @@ describe('the sentence of an entry', () => {
     })
   })
 
+  // Loser's Pick (#1064, spec #1060 stories 28, 33, 36 and 37, decision 2): the turn and the pick name the Party, never a Player; the wheel's turn names nobody.
+  describe('the pick entries (#1064)', () => {
+    const teamNames = { 3: 'Wilde Gurken' }
+    const turn = { ...base, actor: null, type: 'pick_turn', params: { team: 3, number: 4, teamNames } } as ActivityEntry
+    const picked = { ...base, actor: null, games: { g1: 'Laser-Lama' }, type: 'game_picked', params: { roundId: 'r', drawId: 'd', gameId: 'g1', team: 3, teamNames } } as ActivityEntry
+    const wheel = { ...base, actor: null, type: 'wheel_decides', params: { number: 4 } } as ActivityEntry
+
+    it('says which Party picks which game, what it picked, and that the wheel decides', () => {
+      expect(text(turn)).toBe('Wilde Gurken liegt hinten und sucht Spiel 4 aus')
+      expect(text(picked)).toBe('Wilde Gurken hat Laser-Lama gewählt')
+      expect(text(wheel)).toBe('Gleichauf hinten: Das Glücksrad bestimmt Spiel 4')
+    })
+
+    it('names the Player in free-for-all', () => {
+      expect(text({ ...turn, people: { k: 'Kiki' }, params: { team: 1, number: 2, teamNames: { 1: null }, partyPlayers: { 1: 'k' } } } as ActivityEntry)).toBe('Kiki liegt hinten und sucht Spiel 2 aus')
+    })
+
+    it('leaves out a pick whose game it may not name', () => {
+      expect(text({ ...picked, games: {} })).toBeNull()
+    })
+
+    it('draws the three quietly, each with an icon of its own', () => {
+      expect([turn, picked, wheel].map(entry => activityIcon(entry).tone)).toEqual(['surface', 'surface', 'surface'])
+      expect(new Set([turn, picked, wheel].map(entry => activityIcon(entry).icon)).size).toBe(3)
+    })
+  })
+
   it('draws a game set, a game put back and a game drawn with an icon of their own', () => {
     const set = activityIcon({ ...base, type: 'game_set', params: { roundId: 'r', gameId: 'g1' } })
     const back = activityIcon({ ...base, type: 'game_put_back', params: { roundId: 'r', gameId: 'g1' } })

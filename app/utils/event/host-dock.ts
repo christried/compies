@@ -14,6 +14,7 @@ import { pageFacts, type PageFacts } from './event-page'
 // place is not shared, „Event abschließen“ is the primary in every state that plays (#277); with a Tie the primary is „Unentschieden“
 // and „Letztes Spiel“ sits next to it (#278), and a finished Event has „Siegerehrung starten“ (#309), „Rad aufdecken“ while the uncover is open (#1028) and „Einladen“. In a running Session „Nächstes Spiel setzen“ is the
 // primary of Host pick; in the Lucky Wheel „Rad drehen“ is (#229), disabled with its reason, and „Nächstes Spiel setzen“ waits in „Mehr“.
+// Under Loser's Pick (#1064) the set never leaves the pill: it is the primary while a Party picks and sits beside the spin otherwise.
 // The end is decided once, as `closing` (#285): the kinds that play take its primary over their own, and dockLayout lays it out on top of their layout.
 
 export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & Partial<Pick<EventView, 'bans'>> & { event: Pick<EventView['event'], 'phase'> }
@@ -40,6 +41,11 @@ export interface HostDockState {
    * „Ohne Ban drehen“ sits beside it. Empty when nobody bans, and while the spin rule refuses anyway; the server never refuses the spin for an open ban.
    */
   banWaiting: number[]
+  /**
+   * „Nächstes Spiel setzen“ stays in the dock beside the spin (#1064, Loser's Pick, 24-aufholjagd § HostDock C7): the Host moves the evening on while the wheel decides
+   * or a Veto window runs. While a Party picks, the set is the primary instead (the spin is refused then, `party_picks`).
+   */
+  setBesideSpin: boolean
   /** Why the last game cannot be added now (#278), or null when it can (or when no Tie stands: then nothing offers it). */
   lastGameRejection: LastGameRejection | null
   /**
@@ -76,7 +82,7 @@ export function hostDockState(input: DockInput): HostDockState {
 
 /** The state of the page's kind as if nothing closed the Event: the Sessions and the Host's start rule decide it. */
 function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'earlyFinish' | 'uncover'> {
-  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, banWaiting: [], lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
+  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, banWaiting: [], setBesideSpin: false, lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
   switch (page.kind) {
     case 'setup': return { ...base, primary: 'setup' }
     case 'poll': return { ...base, primary: 'setDate' }
@@ -84,9 +90,12 @@ function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'early
     case 'running': {
       const wheel = eventHasWheel(input.settings)
       const spinRejection = wheel ? input.setGame?.spinRejection ?? null : null
+      // Loser's Pick (#1064): while the one Trailing Party picks, the Host's way on is the set, so it takes the primary from the refused spin.
+      const partyPicks = spinRejection === 'party_picks'
       return {
         ...base,
-        primary: wheel ? 'spin' : 'setGame',
+        primary: wheel && !partyPicks ? 'spin' : 'setGame',
+        setBesideSpin: input.settings?.selectionMode === 'losers_pick',
         number: page.running.number,
         setRejection: input.setGame?.rejection ?? null,
         spinRejection,
@@ -159,9 +168,11 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
       case 'start': return { primary: ['start'], secondary: [...dates, 'invite'], more: [...slots, ...bonus, 'settings'] }
       case 'setGame': return { primary: ['setGame'], secondary: ['end', 'invite'], more: [...dates, ...slots, ...game, 'settings'] }
       // While a Party may still ban (#1063, 24-aufholjagd § HostDock C1): „Ohne Ban drehen“ beside the spin that waits, Einladen in Mehr after the set.
-      case 'spin': return state.banWaiting.length > 0
-        ? { primary: ['spin'], secondary: ['spinNoBan', 'end'], more: ['setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
-        : { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
+      case 'spin':
+        if (state.banWaiting.length > 0) return { primary: ['spin'], secondary: ['spinNoBan', 'end'], more: ['setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
+        // Loser's Pick (#1064, C7): the set beside the spin, Einladen in Mehr, so the pill keeps three.
+        if (state.setBesideSpin) return { primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', ...dates, ...slots, ...game, 'settings'] }
+        return { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
       case 'setDate': return { primary: dates, secondary: ['invite'], more: [...slots, ...bonus, 'settings'] }
       default: return { primary: [], secondary: ['invite'], more: [...bonus, 'settings'] }
     }

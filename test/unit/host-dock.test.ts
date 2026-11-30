@@ -321,6 +321,35 @@ describe('the primary of a running Session (#228)', () => {
     })
   })
 
+  // Loser's Pick (#1064, spec #1060 story 34, 24-aufholjagd § HostDock C5 and C7): „Nächstes Spiel setzen“ stays in the dock throughout. While a Party
+  // picks it is the primary (the spin is refused then); while the wheel decides the spin is, with the set beside it.
+  describe('under Loser’s Pick', () => {
+    const losersPick = { ...settings, selectionMode: 'losers_pick' } as DockInput['settings']
+    const SET = { rejection: null, spinRejection: null, respin: false, left: [], banned: [], poolWarning: null }
+    const open = { pollOpen: false, bonusVetoOpen: false }
+
+    it('offers the set as the primary while a Party picks, and no spin', () => {
+      const state = hostDockState(input({ settings: losersPick, sessions: RUNNING, setGame: { ...SET, spinRejection: 'party_picks' } }))
+
+      expect(state).toMatchObject({ kind: 'running', primary: 'setGame', setRejection: null })
+      expect(dockLayout(state, open)).toEqual({ primary: ['setGame'], secondary: ['end', 'invite'], more: ['coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('offers the spin while the wheel decides, with the set beside it', () => {
+      const state = hostDockState(input({ settings: losersPick, sessions: RUNNING, setGame: SET }))
+
+      expect(state).toMatchObject({ primary: 'spin', spinRejection: null })
+      expect(dockLayout(state, open)).toEqual({ primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('keeps the set beside the spin while the spin waits for a Veto window', () => {
+      const state = hostDockState(input({ settings: losersPick, sessions: RUNNING, setGame: { ...SET, rejection: 'round_being_drawn', spinRejection: 'round_being_drawn' } }))
+
+      expect(state).toMatchObject({ primary: 'spin', spinRejection: 'round_being_drawn' })
+      expect(dockLayout(state, open).secondary).toEqual(['setGame', 'end'])
+    })
+  })
+
   it('has no spin reason under Host pick: the wheel is not there', () => {
     expect(hostDockState(input({ settings: hostPick, sessions: RUNNING, setGame: { rejection: null, spinRejection: 'no_wheel', respin: false, left: [], banned: [], poolWarning: null } }))).toMatchObject({ primary: 'setGame', spinRejection: null })
   })

@@ -224,7 +224,8 @@ describe('Loser\'s Pick (#665)', () => {
       // Every Member knows the game from the commit on: the Veto window's card and the Clip.
       for (const viewer of [ev.players.a1, ev.players.c1, ev.players.stands]) {
         const view = await read(ev, viewer)
-        expect(view.vetoes?.draw).toMatchObject({ drawId, kind: 'pick', stopAt: row!.stopAt.toISOString(), game: { name: 'Charlie' } })
+        // The window names the picking Party (#1064): its block says who picked, never the Player.
+        expect(view.vetoes?.draw).toMatchObject({ drawId, kind: 'pick', team: 3, stopAt: row!.stopAt.toISOString(), game: { name: 'Charlie' } })
         expect(view.clip).toMatchObject({ drawId, startAt: row!.stopAt.toISOString(), game: { name: 'Charlie' } })
         // The pick is no spin: the wheel replays nothing.
         expect(view.wheel?.spin).toBeNull()
@@ -388,7 +389,7 @@ describe('Loser\'s Pick (#665)', () => {
       const response = await send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.Bravo.id, vetoAllowed: true })
       expect(response.status).toBe(200)
 
-      expect((await read(ev, ev.players.c1)).vetoes).toMatchObject({ draw: { kind: 'set' }, own: { team: 3, rejection: null } })
+      expect((await read(ev, ev.players.c1)).vetoes).toMatchObject({ draw: { kind: 'set', team: null }, own: { team: 3, rejection: null } })
     })
   })
 

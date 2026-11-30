@@ -2,7 +2,7 @@
 // Copy: heading `setup.info.sections.<section>`, paragraph `setup.info.<topic>.<part>`. The table, not the existence of a
 // translation, decides what shows; test/unit/info-sections.test.ts checks that every listed key is in de.json.
 
-export const INFO_TOPICS = ['teams', 'ffa', 'admin', 'wheel', 'end'] as const
+export const INFO_TOPICS = ['teams', 'ffa', 'admin', 'wheel', 'loserPick', 'end'] as const
 export type InfoTopic = (typeof INFO_TOPICS)[number]
 
 export type InfoSection = 'how' | 'hideWheel' | 'loserAdv' | 'good' | 'warn'
@@ -44,6 +44,13 @@ export const INFO_SECTIONS: Record<InfoTopic, InfoSectionParts[]> = {
     { section: 'how', parts: ['how', 'vetoHidden'] },
     { section: 'hideWheel', parts: ['hideWheel', 'hostSees'] },
     { section: 'loserAdv', parts: ['loserAdv', 'loserAdvLocked'] },
+    { section: 'good', parts: ['good'] },
+    { section: 'warn', parts: ['warn'] },
+  ],
+  // Loser's Pick (#1064, spec #1060 story 39): who picks, the wheel that decides when nobody or several trail, and the Vetoes as the wheel's. The words say
+  // „liegt hinten“, never „letzter Platz“ (decision 17), and no Team, so free-for-all reads them as they are.
+  loserPick: [
+    { section: 'how', parts: ['how', 'vetoHidden'] },
     { section: 'good', parts: ['good'] },
     { section: 'warn', parts: ['warn'] },
   ],

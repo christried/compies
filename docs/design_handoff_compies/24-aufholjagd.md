@@ -24,6 +24,7 @@ Words: *Trailing Party* = the Party (Team, or one Player in Alle gegen alle) on 
 - [Copy keys](#copy-keys)
 - [Decisions](#decisions)
 - [Open questions → issues to file](#open-questions--issues-to-file)
+- [Deviations](#deviations) (what the build of 0.30 did differently)
 
 ---
 
@@ -290,3 +291,40 @@ Existing keys reused: `activity.ban`, `activity.veto`, `hold.holding` („Halten
 4. **Pseudo-Games and Loser's Pick wheel turns.** Should the wheel's turn in Loser's Pick (tie / game 1) honour Pseudo-Games? This hand-off says no (the pool is public by „Pool-Vorschau“). Label: question.
 5. **Optional clock.** If groups stall, a 60 s clock (Host setting) could auto-pass the ban / hand the pick to the wheel. Label: post-1.0.
 6. **Picking Party loses last place mid-turn** (Host corrects a result while they pick): the turn restarts for the new Trailing Party with „{party} liegen jetzt hinten“; the mark is dropped. Needs a toast key. Label: question.
+
+## Deviations
+
+What Release 0.30 (spec #1060, tickets #1062 to #1064, #665, #666) built differently from this note, and why. Where the decisions of the build and this note differ, the build follows the decisions.
+
+**Rules**
+
+- **Several Trailing Parties ban at the same time** (Decisions 6 here): no Team or Seat order, no order strip, no „Jetzt dran“, no „Gleichauf hinten · 2 von 2“ pill and no `pb-turn` sound. Each Trailing Party bans or passes once; when two ban the same game, both bans count and the game leaves once. A viewer outside sees one row per Party with its state; the acting Party sees the other's ban as a struck chip.
+- **When a turn opens:** a ban or pick turn opens only while no drawn game awaits its Result (the operator's decision after #666). While a Round waits for its Result the Host may spin, also under Loser's Pick, and nobody bans or picks.
+- **A ban lasts for the whole Event,** not for the Session (Decisions 5): a banned game is never on the wheel again, the Host's direct set refuses it, and the picker of the next game lists it as „Gebannt“.
+- **A Party, never a Player:** no ban, pass or pick names or stores the Player who pressed („Gebannt von Wilde Gurken“, not „· Ronja“; no „Ronja war schneller“ toast: a lost race is the server's refusal, which names nobody).
+- **No shared mark** (Decisions 2): a Player's marked chip or card stays on their device; no mate avatar, no „{name} hat {game} markiert“ line, no `catchup.mark` message.
+- **The turn entries are written by the Event read,** once per Party and Round, when the first read finds the turn open: a turn is derived, so no write opens it. A Party that bans or picks before any read gets no turn entry.
+- **„Pool vorher zeigen“ off under Loser's Pick is refused** by the server (`pool_preview_fixed`), as a Hidden wheel is; the setup always sends it on.
+- **Pseudo-Games and Loser's Advantage lock each other** with their reasons; neither switches the other off, so there is no status line „Pseudo-Games ist jetzt aus“. The switch has no „Aufholjagd“ badge (it would repeat the label).
+
+**Words** (decision 17)
+
+- No „Letzter Platz“, „auf dem letzten Platz“ or „die Letzten“: „liegt hinten“. So the pill „Letzter Platz“ is gone; the block's pill only counts a repeated pick („2. Pick“).
+- No „60 Sekunden“ and no Veto line where no window opens: a pick tells the others that they „können danach ein Veto einlegen“ only while a Party other than the picker has one left, and says „Was ihr wählt, wird gespielt“ otherwise.
+- The switch says „vor jedem neuen Spiel“, not „vor jedem Dreh“ (a re-spin brings no ban); the confirm „Ohne Ban drehen?“ says that the ban lapses for this game and that the next game brings a new one.
+- The NextGamePicker's pick line drops „Vetos gibt es danach nicht“ (decision 9): „Veto erlauben“ works as in every mode.
+- The feed's verbs are singular in Teams too („Wilde Gurken liegt hinten und sucht Spiel 4 aus“), as the feed's other sentences; the pick's own lines in the block keep the plural.
+- The keys live in the app's namespaces, not the note's: `catchup.*` for both blocks, `table.catchup.*` for the pill, `dock.*`, `nextGame.*`, `veto.*`, `setup.mode.*`, `activity.<name>` (flat).
+
+**Screens**
+
+- **No phone action bar** above the TabBar for either panel: the holds and „Kein Ban“ stay inside the block on every width. A later pass builds one bar for both panels, together with the motion below.
+- **Motion not built:** the ban and „Veto“ stamps' scale-in, the chip-to-result cross-fade, the pick card's Flip into the result, the Leaderboard pill's in and out. A banned slice leaves with the wheel's existing refill motion when each device reads the Event again; the block enters and leaves with the stage's own motion.
+- **The hub is no spin button,** and there is no „Du drehst: Mitte antippen oder Dock“: the wheel's status pill shows only during a ban turn („Wartet auf den Ban“, „Bereit zum Drehen“).
+- **Who acts next** is not repeated in „Offene Runden“; the block and the Standings' pill say it.
+- **Host dock:** a waiting spin's reason is the dock's tooltip and sheet line, not a pill above the dock. While a Party picks, „Nächstes Spiel setzen“ is the primary with no sub line (the block and the pill say who picks), and the refused spin is not in the dock; while the wheel decides, the set sits beside the spin and „Einladen“ moves into Mehr. A Host inside the acting Party gets the panel and the dock.
+- **LoserPickPanel:** the cards show cover and name, not the players and minutes line; a card that left the pool says „Gespielt“ (it has a Result) or „Veto“ (any other way out). The block's title after the pick is „Ihr habt gewählt“ / „Du hast gewählt“ for the picking Party.
+- **The wheel's turn under Loser's Pick** tells „first game“ and „everyone level“ apart, and lists the tied Parties with their points; it names no Party in the feed („Gleichauf hinten: Das Glücksrad bestimmt Spiel 4“, only while several Parties trail).
+- **The Stands** get no Veto bar, so no „Von der Tribüne kein Veto“ lock: the block and the Veto window tell them who may veto. The picking Party's Veto bar shows „Euer Pick, kein Veto“ / „Dein Pick, kein Veto“, locked, without a hold.
+- **A banned game's cover** shows only to a viewer who may see the pool's pictures; else a ban icon tile with the name.
+- The setup's info sheet for Loser's Pick and the line under the mode's options say why Pseudo-Games is not there; the note's `setup.loserPick.wheelNote` is folded into that line.

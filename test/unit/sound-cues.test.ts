@@ -375,7 +375,7 @@ describe('vetoCuePlan, a window shorter than its cues (the code makes none)', ()
 describe('vetoCuePlan keeps the Vetoes secret', () => {
   const sealed: VetoView = {
     left: [0, 0], own: { team: 1, cast: true, rejection: null }, revealed: [{ team: 1 }, { team: 2 }],
-    draw: { ...drawOf(40_000), game: null },
+    draw: { ...drawOf(40_000), team: null, game: null },
   }
 
   it('never holds a veto-seal: the stamps are arrival cues, not planned', () => {

@@ -185,7 +185,7 @@ describe('the voice\'s files', () => {
 
   it('bring no voice cue to the Veto reveal', async () => {
     const now = Date.now()
-    const draw = { drawId: 'd1', kind: 'spin' as const, stopAt: iso(now - 2000), vetoEndsAt: iso(now + 38_000), game: kart }
+    const draw = { drawId: 'd1', kind: 'spin' as const, team: null, stopAt: iso(now - 2000), vetoEndsAt: iso(now + 38_000), game: kart }
     const served = serveWheel(wheelWith(null, { draw, own: { team: 1, cast: false, rejection: null }, revealed: null }))
     page = await mountSuspended(EventPage, { route: `/e/${served.slug}` })
     await vi.waitFor(() => expect(startedOf('veto-reveal')).toHaveLength(1))

@@ -40,6 +40,22 @@ afterEach(() => {
   page = undefined
 })
 
+// Loser's Pick (#1064, 24-aufholjagd § NextGamePicker C6, decision 9): while a Party picks, one line says what the Host's set ends.
+describe('the line about a pick the set ends', () => {
+  it('stands under the title while a Party picks', async () => {
+    page = await mountSuspended(NextGamePicker, { props: { open: true, pool: [halo], busy: false, interrupts: 'Wilde Gurken suchen gerade aus.' }, global: eventNotesContext({ notes: null }).global })
+    await flushPromises()
+
+    expect(dialog()!.textContent).toContain('Wilde Gurken suchen gerade aus.')
+  })
+
+  it('is not there otherwise', async () => {
+    await mount()
+
+    expect(dialog()!.querySelector('[data-interrupts]')).toBeNull()
+  })
+})
+
 describe('the Veto switch of the picker', () => {
   it('is off by default, named „Veto erlauben“ with the 60 seconds as its help', async () => {
     await mount({ vetoSwitch: true })

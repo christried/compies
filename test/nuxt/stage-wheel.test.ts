@@ -33,7 +33,7 @@ function wheelOf(draw: boolean): WheelView {
     spin: draw ? spin : null,
     vetoes: {
       left: [2, 2], own: null, revealed: null,
-      draw: draw ? { drawId: 'd1', kind: 'spin', stopAt: iso(STOP), vetoEndsAt: iso(STOP + WINDOW_MS), game: halo } : null,
+      draw: draw ? { drawId: 'd1', kind: 'spin', team: null, stopAt: iso(STOP), vetoEndsAt: iso(STOP + WINDOW_MS), game: halo } : null,
     },
   }
 }
@@ -94,6 +94,40 @@ describe('StageWheel', () => {
     expect(text()).not.toContain('Halo')
     expect(text()).not.toContain('???')
     expect(text()).toContain('Liga der Lemminge')
+  })
+})
+
+// Loser's Pick (#1064, 24-aufholjagd § EventPage, frames B1 to B10): the pick panel takes the wheel's place while a Party picks and while its pick's Veto
+// window runs; while the wheel decides, the block stands before the wheel (beside it from 980 px). The panel's states are in loser-pick-panel.test.ts.
+describe('StageWheel with Loser’s Pick', () => {
+  const picksOf = (fields: Partial<NonNullable<EventView['picks']>>): EventView['picks'] => ({ forRound: 2, number: 2, closed: null, trailing: [2], picker: 2, vetoed: 0, own: null, ...fields })
+  const withPicks = (picks: EventView['picks'], wheel = wheelOf(false)) => ({ ...viewOf(wheel, { selectionMode: 'losers_pick', poolPreview: true }), picks }) as EventView
+
+  it('puts the panel in the wheel’s place while a Party picks', async () => {
+    await mount(withPicks(picksOf({})))
+
+    expect(headings()).toEqual(['Team Orange suchen aus'])
+    expect(page!.find('[role="img"]').exists()).toBe(false)
+  })
+
+  it('shows the pick and its Veto window in the wheel’s place while the window runs', async () => {
+    const wheel = wheelOf(true)
+    const window = { ...wheel, spin: null, vetoes: { ...wheel.vetoes, draw: { ...wheel.vetoes.draw!, kind: 'pick' as const, team: 2 } } }
+    await mount(withPicks(picksOf({ closed: 'round_being_drawn', trailing: [], picker: null }), window))
+
+    expect(headings()).toEqual(['Team Orange haben gewählt', 'Veto-Fenster'])
+  })
+
+  it('puts the block before the wheel while the wheel decides', async () => {
+    await mount(withPicks(picksOf({ trailing: [1, 2], picker: null })))
+
+    expect(headings()).toEqual(['Diesmal dreht das Rad', 'Glücksrad'])
+  })
+
+  it('shows the wheel alone while no turn is open', async () => {
+    await mount(withPicks(picksOf({ closed: 'result_awaited', trailing: [], picker: null })))
+
+    expect(headings()).toEqual(['Glücksrad'])
   })
 })
 

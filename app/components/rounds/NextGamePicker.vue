@@ -20,6 +20,8 @@ const props = defineProps<{
   vetoByDefault?: boolean
   /** The games a ban took out of the Event (#1063, decision 26, `setGame.banned`): the library lists them without a way to set them, as the server refuses them. */
   banned?: readonly string[]
+  /** Under Loser's Pick while a Party picks (#1064, 24-aufholjagd § NextGamePicker C6): the line that says the set ends that pick; none otherwise. */
+  interrupts?: string | null
 }>()
 
 const emit = defineEmits<{ close: [], pick: [gameId: string, vetoAllowed: boolean] }>()
@@ -51,6 +53,13 @@ const isChosen = (id: string) => chosen.value?.id === id
     :title="t('nextGame.title')"
     @close="emit('close')"
   >
+    <p
+      v-if="interrupts"
+      data-interrupts
+      class="m-0 text-[14px] font-semibold text-pretty text-ink-2"
+    >
+      {{ interrupts }}
+    </p>
     <section class="flex flex-col gap-2">
       <h3 class="m-0 text-[15px] font-extrabold">
         {{ t('nextGame.poolCount', { n: pool.length }) }}
