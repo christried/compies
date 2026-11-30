@@ -336,6 +336,9 @@ export interface ResultView { roundId: string, number: number, game: RoundGame, 
 /** A Party's row in the Standings (#274): its team position, its rank (1 + the Parties with more points, so equal points share a rank) and its points. */
 export type StandingView = Standing
 
+/** Why the Host cannot add the last game now: the rule of the Tie, and under Pick & Ban a running turn and the spin that comes with it (#1070). */
+export type LastGameRefusal = LastGameRejection | HostSpinRejection
+
 /**
  * How far the Event is (#274, #277): the Rounds with a Result out of the Game count. `complete`: they reach the Game count, so the Host may
  * finish (nothing finishes by itself). `tie`: the team positions on rank 1 when `complete` and more than one holds it (GLOSSARY: Tie), else null.
@@ -345,5 +348,5 @@ export type StandingView = Standing
  */
 export interface EndView extends EndFacts {
   finish: { rejection: FinishRejection | null } | null
-  lastGame: { rejection: LastGameRejection | null } | null
+  lastGame: { rejection: LastGameRefusal | null } | null
 }

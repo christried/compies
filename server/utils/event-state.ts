@@ -5,7 +5,7 @@ import { countSeats, composeTeamNames, moveRejection, placeOf, teamChoiceOpen, t
 import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type BanRejection, type BanTurn, type HostSpinRejection, type PickRejection, type PickTurn, type RoundInput } from '../../shared/catchup'
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
-import { finishRejection, lastGameRejection, standingsAndEnd, trailingTeams, type FinishRejection, type FinishRequest, type LastGameRejection } from '../../shared/finish'
+import { finishRejection, lastGameRejection, standingsAndEnd, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
 import {
   bonusVetoCounts,
   bonusVetoRejection,
@@ -26,6 +26,7 @@ import { choiceRejection, lastGameSpinRejection, openGames, placesFree, runningT
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
 import { eventKnowsVetoes, isPickBan, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
+import type { LastGameRefusal } from '../../shared/stage'
 import type { CoinRow } from './coin'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
@@ -558,11 +559,24 @@ export function finishReason(state: EventState<'rounds'>, isHost: boolean, reque
   return finishRejection({ isHost, phase: state.eventRow.phase, end: standing.end, waiting, standings: standing.standings, ...request })
 }
 
-/** Why the Host cannot add the last game now, or null (shared/finish.ts lastGameRejection); `wrong_phase` for an Event that is not set up, as `finishReason`. Parts: rounds. */
-export function lastGameReason(state: EventState<'rounds'>, isHost: boolean): LastGameRejection | null {
+/**
+ * Why the Host cannot add the last game now, or null (shared/finish.ts lastGameRejection); `wrong_phase` for an Event that is not set up, as `finishReason`.
+ * The route and the read ask it alike. Under Pick & Ban the action also spins when a game is left (#1070, decision 4 on #1066), so a running turn refuses
+ * it and so does the spin's own rule on the raised Game count (`no_running_session` between Sessions); without a game left the raise stands alone.
+ * Parts: rounds; under Pick & Ban sessions, members, pool and turns too.
+ */
+export function lastGameReason(state: EventState<'rounds'> & Partial<EventState<'sessions' | 'members' | 'pool' | 'turns'>>, isHost: boolean): LastGameRefusal | null {
   const { standing, settings } = state
   if (standing === null || settings === null) return isHost ? 'wrong_phase' : 'not_host'
-  return lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount })
+  const rejection = lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount })
+  if (rejection || !isPickBan(settings)) return rejection
+  if (state.sessions === undefined || state.members === undefined || state.pool === undefined || state.turns === undefined) {
+    throw new Error('The Event state lacks the parts of the spin: Pick & Ban\'s last game spins (#1070)')
+  }
+  const full = { ...state, sessions: state.sessions, members: state.members, pool: state.pool, turns: state.turns }
+  if (runningTurn(full.turns)) return 'turn_running'
+  if (gamesLeftOf(full).length === 0) return null
+  return spinReason(withEventRow(full, { ...state.eventRow, gameCount: settings.gameCount + 1, lastGameAt: state.now }), isHost)
 }
 
 /**

@@ -6,7 +6,7 @@ import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import type { ActivityEntry } from '../../shared/activity'
 import { createTestApp, errorOf, sendVia, type TestRequest } from './app'
 import { createTestDb, resetDatabase } from './harness'
-import { hostEntersResult, hostFinishes, hostPutsBack, hostSets, readEvent, readFeed, startRunningEvent, type Rig, type Signed } from './scenario'
+import { hostEndsSession, hostEntersResult, hostFinishes, hostPutsBack, hostSets, readEvent, readFeed, startRunningEvent, type Rig, type Signed } from './scenario'
 import { stubAuthEnv } from './sign-in'
 
 // The platform's random source with an override the tests set: otherwise it is the real one.
@@ -317,6 +317,26 @@ describe('playing the picks of Pick & Ban (#1070)', () => {
       pass(MINUTE)
       await hostEntersResult(rig, ev, roundId, TWO_WINS)
       expect((await pickBan(ev)).tieGame).toBe(false)
+    })
+
+    it('between Sessions the read refuses it with the spin\'s reason, the POST is refused and nothing changes', async () => {
+      const ev = await running()
+      await tied(ev)
+      await hostEndsSession(rig, ev)
+
+      expect((await read(ev)).end).toMatchObject({ tie: [1, 2], lastGame: { rejection: 'no_running_session' } })
+      expect(await errorOf(await lastGame(ev))).toEqual({ status: 409, code: 'no_running_session' })
+      expect((await testDb.db.select().from(events).where(eq(events.id, ev.eventId)))[0]).toMatchObject({ gameCount: 3, lastGameAt: null })
+      expect(await testDb.db.select().from(rounds).where(eq(rounds.eventId, ev.eventId))).toHaveLength(3)
+    })
+
+    it('without a game left between Sessions it raises the Game count alone, as in a Running Session', async () => {
+      const ev = await running({}, ['Alpha', 'Bravo', 'Charlie'])
+      await tied(ev)
+      await hostEndsSession(rig, ev)
+
+      expect((await read(ev)).end).toMatchObject({ lastGame: { rejection: null } })
+      expect(await (await lastGame(ev)).json()).toEqual({ gameCount: 4, spin: null })
     })
 
     it('is refused while a turn runs, and the Glücksrad spins for nothing else in this mode', async () => {

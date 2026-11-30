@@ -5,7 +5,7 @@ import { coinRejection, type CoinRejection } from '~~/shared/coin'
 import { ceremonyRejection, type CeremonyRejection } from '~~/shared/ceremony'
 import type { HostSpinRejection } from '~~/shared/catchup'
 import type { SetRejection } from '~~/shared/rounds'
-import type { LastGameRejection } from '~~/shared/finish'
+import type { LastGameRefusal } from '~~/shared/stage'
 import type { StartRejection } from '~~/shared/session-state'
 import type { EventView } from '~~/shared/event'
 import { pageFacts, type PageFacts } from './event-page'
@@ -65,7 +65,7 @@ export interface HostDockState {
   /** Pick & Ban (#1070): the game that decides a Tie is still to be played (`PickBanView.tieGame`): the Host spins for it or sets it, and starts no turn. */
   tieGame: boolean
   /** Why the last game cannot be added now (#278), or null when it can (or when no Tie stands: then nothing offers it). */
-  lastGameRejection: LastGameRejection | null
+  lastGameRejection: LastGameRefusal | null
   /**
    * The early Finish is open (#953, GLOSSARY: Finish): the Host's finish rule passes while the Game count is not reached (the Event is decided and no
    * Round waits for its Result), in a kind that plays. It is no closing: the primary stays the next game, and „Vorzeitig abschließen“ waits in Mehr.
