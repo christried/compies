@@ -116,6 +116,21 @@ describe('statements under the Event row lock (#416)', () => {
       await clockToStop(rig, drawId)
       return () => send('POST', `/api/e/${ev.slug}/draws/${drawId}/veto`, ev.players.a.cookie)
     }],
+    // A ban and a pass under Loser's Advantage (#666): the spin's parts and the bans, the row, and the entry with the Party's Team name. Team 2 trails after `rich`.
+    ['POST bans', async () => {
+      const { ev } = await rich({ ...wheel, loserAdvantage: true })
+      return () => send('POST', `/api/e/${ev.slug}/bans`, ev.players.c.cookie, { gameId: ev.games.G4.id })
+    }],
+    ['POST bans/pass', async () => {
+      const { ev } = await rich({ ...wheel, loserAdvantage: true })
+      return () => send('POST', `/api/e/${ev.slug}/bans/pass`, ev.players.d.cookie)
+    }],
+    // The Host's set asks whether the game was banned with the game's own row: no statement more than without a ban.
+    ['POST rounds (set, after a ban)', async () => {
+      const { ev } = await rich({ ...wheel, loserAdvantage: true })
+      await ok(send('POST', `/api/e/${ev.slug}/bans`, ev.players.c.cookie, { gameId: ev.games.G4.id }))
+      return () => send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.G5.id, vetoAllowed: true })
+    }],
     ['DELETE rounds/:id', async () => {
       const { ev, open } = await rich()
       return () => send('DELETE', `/api/e/${ev.slug}/rounds/${open}`, ev.host.cookie)

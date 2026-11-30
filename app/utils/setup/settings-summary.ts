@@ -11,7 +11,6 @@ const MODE_NAME: Record<SelectionMode, string> = {
   admin_pick: 'setup.mode.admin.name',
   pick_ban: 'setup.mode.pickBan.name',
   losers_pick: 'setup.mode.loserPick.name',
-  losers_advantage: 'setup.mode.loserAdv.name',
 }
 
 const PRESET_NAME: Record<PointsPreset, string> = {

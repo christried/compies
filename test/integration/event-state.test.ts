@@ -142,7 +142,9 @@ describe('the Event state', () => {
       expect((await read(['rounds'])).map(tablesOf)).toEqual([['rounds', 'games', 'draws', 'round_places']])
       expect((await read(['vetoes'])).map(tablesOf)).toEqual([['vetoes', 'draws', 'rounds']])
       expect((await read(['bonus'])).map(tablesOf)).toEqual([['bonus_vetoes']])
-      expect((await read(['pool'])).map(tablesOf)).toEqual([['event_pool_games', 'games']])
+      // The pool's statement leaves the banned games out itself (#666), so the games left cost no statement more.
+      expect((await read(['pool'])).map(tablesOf)).toEqual([['event_pool_games', 'games', 'bans']])
+      expect((await read(['bans'])).map(tablesOf)).toEqual([['bans']])
       expect(await read([])).toEqual([])
     })
 

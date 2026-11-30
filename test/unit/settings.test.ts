@@ -150,6 +150,7 @@ describe('defaults and helpers', () => {
       pointsTable: { preset: 'linear', values: [1, 0] },
       selectionMode: 'admin_pick',
       hiddenWheel: false,
+      loserAdvantage: false,
       vetoAllowance: null,
       handicap: null,
       poolPreview: true,
@@ -220,7 +221,7 @@ describe('poolHint', () => {
   const admin = { gameCount: 10, teamCount: 2, selectionMode: 'admin_pick', vetoAllowance: null } as const
 
   it('names the worst case on the Glücksrad: Games, the vetoes of all Parties and the possible last game', () => {
-    expect(poolHint(lucky, 12)).toEqual({ games: 10, vetoes: 6, extra: 1, needed: 17, have: 12 })
+    expect(poolHint(lucky, 12)).toEqual({ games: 10, vetoes: 6, bans: 0, extra: 1, needed: 17, have: 12 })
   })
 
   it('is null at and above the recommended size', () => {
@@ -229,45 +230,45 @@ describe('poolHint', () => {
   })
 
   it('has no possible last game at an odd Game count with two Parties', () => {
-    expect(poolHint({ ...lucky, gameCount: 9 }, 12)).toEqual({ games: 9, vetoes: 6, extra: 0, needed: 15, have: 12 })
+    expect(poolHint({ ...lucky, gameCount: 9 }, 12)).toEqual({ games: 9, vetoes: 6, bans: 0, extra: 0, needed: 15, have: 12 })
   })
 
   it('needs the Game count plus the possible last game with Host pick', () => {
-    expect(poolHint(admin, 10)).toEqual({ games: 10, vetoes: 0, extra: 1, needed: 11, have: 10 })
+    expect(poolHint(admin, 10)).toEqual({ games: 10, vetoes: 0, bans: 0, extra: 1, needed: 11, have: 10 })
     expect(poolHint(admin, 11)).toBeNull()
   })
 
   it('needs only the Game count with Host pick at an odd Game count', () => {
-    expect(poolHint({ ...admin, gameCount: 9 }, 8)).toEqual({ games: 9, vetoes: 0, extra: 0, needed: 9, have: 8 })
+    expect(poolHint({ ...admin, gameCount: 9 }, 8)).toEqual({ games: 9, vetoes: 0, bans: 0, extra: 0, needed: 9, have: 8 })
     expect(poolHint({ ...admin, gameCount: 9 }, 9)).toBeNull()
   })
 
   it('counts an empty pool, with and without the possible last game', () => {
-    expect(poolHint({ ...admin, gameCount: 1 }, 0)).toEqual({ games: 1, vetoes: 0, extra: 0, needed: 1, have: 0 })
-    expect(poolHint({ ...admin, gameCount: 1, teamCount: 3 }, 0)).toEqual({ games: 1, vetoes: 0, extra: 1, needed: 2, have: 0 })
+    expect(poolHint({ ...admin, gameCount: 1 }, 0)).toEqual({ games: 1, vetoes: 0, bans: 0, extra: 0, needed: 1, have: 0 })
+    expect(poolHint({ ...admin, gameCount: 1, teamCount: 3 }, 0)).toEqual({ games: 1, vetoes: 0, bans: 0, extra: 1, needed: 2, have: 0 })
   })
 })
 
 describe('poolNeed (#288)', () => {
   // The three parts of the recommended Game pool size, the sum recommendedPoolSize returns.
   it('needs the Game count and the possible last game with Host pick', () => {
-    expect(poolNeed({ gameCount: 10, teamCount: 4, selectionMode: 'admin_pick', vetoAllowance: null })).toEqual({ games: 10, vetoes: 0, extra: 1 })
+    expect(poolNeed({ gameCount: 10, teamCount: 4, selectionMode: 'admin_pick', vetoAllowance: null })).toEqual({ games: 10, vetoes: 0, bans: 0, extra: 1 })
   })
 
   it('needs the vetoes of all Parties under Host pick with a Veto allowance (#816)', () => {
-    expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2 })).toEqual({ games: 10, vetoes: 6, extra: 1 })
+    expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2 })).toEqual({ games: 10, vetoes: 6, bans: 0, extra: 1 })
   })
 
   it('needs the vetoes of all Parties on the Lucky Wheel, and the possible last game', () => {
-    expect(poolNeed({ gameCount: 10, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 5 })).toEqual({ games: 10, vetoes: 10, extra: 1 })
+    expect(poolNeed({ gameCount: 10, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 5 })).toEqual({ games: 10, vetoes: 10, bans: 0, extra: 1 })
   })
 
   it('needs no last game at an odd Game count with two Parties', () => {
-    expect(poolNeed({ gameCount: 9, teamCount: 2, selectionMode: 'admin_pick', vetoAllowance: null })).toEqual({ games: 9, vetoes: 0, extra: 0 })
+    expect(poolNeed({ gameCount: 9, teamCount: 2, selectionMode: 'admin_pick', vetoAllowance: null })).toEqual({ games: 9, vetoes: 0, bans: 0, extra: 0 })
   })
 
   it('needs no vetoes on the Lucky Wheel without a Veto allowance', () => {
-    expect(poolNeed({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: null })).toEqual({ games: 9, vetoes: 0, extra: 0 })
+    expect(poolNeed({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: null })).toEqual({ games: 9, vetoes: 0, bans: 0, extra: 0 })
   })
 })
 
@@ -280,7 +281,7 @@ describe('settingsFromRow', () => {
 
   it('any missing required column means not set up', () => {
     const full = { ...empty, format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false }
-    expect(settingsFromRow(full)).toEqual({ ...full, vetoAllowance: 0, handicap: null, poolPreview: true })
+    expect(settingsFromRow(full)).toEqual({ ...full, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true })
     expect(settingsFromRow({ ...full, gameCount: null })).toBeNull()
     expect(settingsFromRow({ ...full, pointsTable: null })).toBeNull()
   })
@@ -312,7 +313,7 @@ describe('settingsFromRow', () => {
   })
 
   it('keeps the wheel options of a Glücksrad Event', () => {
-    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, vetoAllowance: 4, handicap: null, poolPreview: false }
+    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, loserAdvantage: false, vetoAllowance: 4, handicap: null, poolPreview: false }
     expect(settingsFromRow(row)).toEqual(row)
   })
 })
@@ -323,7 +324,7 @@ describe('parseSettings', () => {
       ok: true,
       settings: {
         format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
-        selectionMode: 'admin_pick', hiddenWheel: false, vetoAllowance: 0, handicap: null, poolPreview: true,
+        selectionMode: 'admin_pick', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true,
       },
     })
   })
@@ -398,7 +399,7 @@ describe('parseSettings', () => {
     })
 
     it('reads from a stored row as it was stored', () => {
-      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, vetoAllowance: 1, handicap: null, poolPreview: true }
+      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 1, handicap: null, poolPreview: true }
 
       expect(settingsFromRow(row)).toEqual(row)
     })
@@ -501,7 +502,7 @@ describe('parseSettings', () => {
       expect(errorOf(payload({ selectionMode: 'bogus' }))).toBe('invalid_settings')
     })
 
-    it.each(['pick_ban', 'losers_pick', 'losers_advantage'])('refuses %s as not available yet', (selectionMode) => {
+    it.each(['pick_ban', 'losers_pick'])('refuses %s as not available yet', (selectionMode) => {
       expect(errorOf(payload({ selectionMode }))).toBe('mode_unavailable')
     })
 
@@ -640,7 +641,7 @@ describe('mergeSettings', () => {
   it('drops the wheel values that are left over when the change switches to Host pick', () => {
     const merged = mergeSettings(wheelSettings, { selectionMode: 'admin_pick' })
 
-    expect(merged).toEqual({ ...defaultSettings(), hiddenWheel: undefined, vetoAllowance: undefined, poolPreview: false, selectionMode: 'admin_pick' })
+    expect(merged).toEqual({ ...defaultSettings(), hiddenWheel: undefined, loserAdvantage: undefined, vetoAllowance: undefined, poolPreview: false, selectionMode: 'admin_pick' })
     expect('hiddenWheel' in merged).toBe(false)
     expect('vetoAllowance' in merged).toBe(false)
   })
@@ -870,8 +871,8 @@ describe('checkSettingsChange', () => {
   })
 
   describe('while a Round is being drawn (#231, review 1.4 A3)', () => {
-    it('names the settings that stay fixed meanwhile: Pseudo-Games, the Veto allowance and the Handicap (#817)', () => {
-      expect([...LOCKED_WHILE_DRAWN]).toEqual(['hiddenWheel', 'vetoAllowance', 'handicap'])
+    it('names the settings that stay fixed meanwhile: Pseudo-Games, the Veto allowance, the Handicap (#817) and Loser\'s Advantage (#666)', () => {
+      expect([...LOCKED_WHILE_DRAWN]).toEqual(['hiddenWheel', 'vetoAllowance', 'handicap', 'loserAdvantage'])
     })
 
     it('refuses a changed Hidden wheel with locked_while_drawn, in a running Event too', () => {
@@ -1210,9 +1211,9 @@ describe('Handicap (#817)', () => {
 
   describe('the pool hint', () => {
     it('adds up the teams\' numbers', () => {
-      expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2, handicap: [0, 1, 4] })).toEqual({ games: 10, vetoes: 5, extra: 1 })
+      expect(poolNeed({ gameCount: 10, teamCount: 3, selectionMode: 'admin_pick', vetoAllowance: 2, handicap: [0, 1, 4] })).toEqual({ games: 10, vetoes: 5, bans: 0, extra: 1 })
       expect(recommendedPoolSize({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [1, 6] })).toBe(16)
-      expect(poolHint({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [1, 6] }, 12)).toEqual({ games: 9, vetoes: 7, extra: 0, needed: 16, have: 12 })
+      expect(poolHint({ gameCount: 9, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 3, handicap: [1, 6] }, 12)).toEqual({ games: 9, vetoes: 7, bans: 0, extra: 0, needed: 16, have: 12 })
     })
 
     it('counts the common number for every team without a Handicap, as before', () => {
@@ -1241,5 +1242,110 @@ describe('Handicap (#817)', () => {
     expect(changedKeys(uneven, { ...uneven, handicap: [1, 5] })).toEqual(['handicap'])
     expect(changedKeys(common, uneven)).toEqual(['handicap'])
     expect(changedKeys(uneven, common)).toEqual(['handicap'])
+  })
+})
+
+describe('Loser\'s Advantage (#666)', () => {
+  const floors: SettingsFloors = { teamSize: 1, vetoAllowance: 0, handicap: [0, 0], gameCount: 0 }
+  const wheel = (overrides: Record<string, unknown> = {}) => payload({ selectionMode: 'lucky_wheel', ...overrides })
+  const parsed = (input: unknown) => {
+    const result = parseSettings(input)
+    if (!result.ok) throw new Error(result.error)
+    return result.settings
+  }
+  const off = parsed(wheel())
+  const on = parsed(wheel({ loserAdvantage: true }))
+
+  function check(change: unknown, from: EventSettings, context: { phase?: Phase, drawing?: boolean } = {}) {
+    return checkSettingsChange(from, change, { phase: context.phase ?? 'running', floors: () => floors, roundBeingDrawn: context.drawing ?? false })
+  }
+
+  describe('the setting', () => {
+    it('is off by default and for a payload that leaves it out', () => {
+      expect(defaultSettings().loserAdvantage).toBe(false)
+      expect(off.loserAdvantage).toBe(false)
+      expect(parsed(payload()).loserAdvantage).toBe(false)
+    })
+
+    it('is an option of the Lucky Wheel', () => {
+      expect(on).toMatchObject({ selectionMode: 'lucky_wheel', loserAdvantage: true, hiddenWheel: false })
+    })
+
+    it('is refused together with a Hidden wheel', () => {
+      expect(errorOf(wheel({ loserAdvantage: true, hiddenWheel: true }))).toBe('loser_advantage_hidden_wheel')
+    })
+
+    it('is refused with another Selection mode, and off is fine there', () => {
+      expect(errorOf(payload({ selectionMode: 'admin_pick', loserAdvantage: true }))).toBe('wheel_options_without_wheel')
+      expect(errorOf(payload({ selectionMode: 'admin_pick', loserAdvantage: false }))).toBeNull()
+    })
+
+    it.each(['yes', 1, null])('refuses %j as its value', (loserAdvantage) => {
+      expect(errorOf(wheel({ loserAdvantage }))).toBe('invalid_settings')
+    })
+
+    it('is no Selection mode any more', () => {
+      expect(errorOf(payload({ selectionMode: 'losers_advantage' }))).toBe('invalid_settings')
+    })
+  })
+
+  describe('a stored row', () => {
+    const row = { format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, vetoAllowance: 3, poolPreview: true }
+
+    it('reads a column that is not stored as off: every row from before 0.30', () => {
+      expect(settingsFromRow(row)?.loserAdvantage).toBe(false)
+      expect(settingsFromRow({ ...row, loserAdvantage: null })?.loserAdvantage).toBe(false)
+    })
+
+    it('reads the stored value', () => {
+      expect(settingsFromRow({ ...row, loserAdvantage: true })?.loserAdvantage).toBe(true)
+      expect(settingsFromRow({ ...row, loserAdvantage: false })?.loserAdvantage).toBe(false)
+    })
+  })
+
+  describe('changing it', () => {
+    it('turns on and off while the Event runs', () => {
+      expect(check({ loserAdvantage: true }, off)).toEqual({ ok: true, settings: on })
+      expect(check({ loserAdvantage: false }, on)).toEqual({ ok: true, settings: off })
+    })
+
+    it('stays fixed while a game is being drawn', () => {
+      expect([...LOCKED_WHILE_DRAWN]).toContain('loserAdvantage')
+      expect(check({ loserAdvantage: true }, off, { drawing: true })).toEqual({ ok: false, error: 'locked_while_drawn' })
+      expect(check({ loserAdvantage: false }, on, { drawing: true })).toEqual({ ok: false, error: 'locked_while_drawn' })
+      expect(check({ loserAdvantage: true, gameCount: 12 }, on, { drawing: true }).ok).toBe(true)
+    })
+
+    it('and the Hidden wheel lock each other: neither switches the other off', () => {
+      expect(check({ hiddenWheel: true }, on)).toEqual({ ok: false, error: 'loser_advantage_hidden_wheel' })
+      expect(check({ loserAdvantage: true }, { ...off, hiddenWheel: true, poolPreview: false })).toEqual({ ok: false, error: 'loser_advantage_hidden_wheel' })
+      expect(check({ hiddenWheel: true, loserAdvantage: false }, on)).toMatchObject({ ok: true, settings: { hiddenWheel: true, loserAdvantage: false } })
+    })
+
+    it('goes with the Lucky Wheel: a change to another Selection mode drops the carried-over one', () => {
+      expect(mergeSettings(on, { selectionMode: 'admin_pick' })).not.toHaveProperty('loserAdvantage')
+      expect(check({ selectionMode: 'admin_pick' }, on, { phase: 'poll' })).toMatchObject({ ok: true, settings: { selectionMode: 'admin_pick', loserAdvantage: false } })
+      expect(check({ selectionMode: 'admin_pick', loserAdvantage: true }, on, { phase: 'poll' })).toEqual({ ok: false, error: 'wheel_options_without_wheel' })
+    })
+
+    it('is named among the changed settings', () => {
+      expect(changedKeys(off, on)).toEqual(['loserAdvantage'])
+    })
+  })
+
+  describe('the pool hint', () => {
+    const lucky = { gameCount: 10, teamCount: 2, selectionMode: 'lucky_wheel', vetoAllowance: 3 } as const
+
+    it('adds one ban per Round after the first', () => {
+      expect(poolNeed({ ...lucky, loserAdvantage: true })).toEqual({ games: 10, vetoes: 6, bans: 9, extra: 1 })
+      expect(recommendedPoolSize({ ...lucky, loserAdvantage: true })).toBe(26)
+      expect(poolHint({ ...lucky, loserAdvantage: true }, 20)).toEqual({ games: 10, vetoes: 6, bans: 9, extra: 1, needed: 26, have: 20 })
+    })
+
+    it('adds none for one game, and none without the option', () => {
+      expect(poolNeed({ ...lucky, gameCount: 1, loserAdvantage: true }).bans).toBe(0)
+      expect(poolNeed({ ...lucky, loserAdvantage: false }).bans).toBe(0)
+      expect(poolNeed(lucky).bans).toBe(0)
+    })
   })
 })

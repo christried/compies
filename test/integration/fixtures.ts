@@ -1,7 +1,7 @@
 import type { EventSettings } from '../../shared/settings'
 
-/** A valid settings payload for POST /api/e (#144): 2 teams of 3, linear points, Host pick, 10 Games. The Pool preview is left out, as a payload may (#225): it defaults to on, and to off under a Hidden wheel. So is the Handicap (#817): it defaults to off. */
-export const TEST_SETTINGS: Omit<EventSettings, 'poolPreview' | 'handicap'> = {
+/** A valid settings payload for POST /api/e (#144): 2 teams of 3, linear points, Host pick, 10 Games. The Pool preview is left out, as a payload may (#225): it defaults to on, and to off under a Hidden wheel. So are the Handicap (#817) and Loser's Advantage (#666): they default to off. */
+export const TEST_SETTINGS: Omit<EventSettings, 'poolPreview' | 'handicap' | 'loserAdvantage'> = {
   format: 'teams',
   teamCount: 2,
   teamSize: 3,

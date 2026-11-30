@@ -6,6 +6,7 @@ import { boardSection, inviteSection, membersSection, poolGamesOf, poolsSection,
 import { readEventState, withParts } from '../../utils/event-state'
 import { readEventNotes } from '../../utils/event-notes'
 import { hostGameIds, readHostGameFacts } from '../../utils/library'
+import { announceTurns } from '../../utils/catchup'
 import { READ_PARTS, stageParts, stageSections, type StageFields } from '../../utils/stage-read'
 import { settleBeforeRead } from '../../utils/rounds'
 import { requireUser } from '../../utils/user'
@@ -21,6 +22,7 @@ import type { EventView } from '../../../shared/event'
 // parts this viewer's sections need (`stageParts`): a Member who does not see the wheel reads nothing more. No part is read twice.
 // A draw whose stop has passed is settled first (#229, ADR 0013: no timer runs, the first read or write after an instant settles
 // it): a cheap select finds it, and only then a locked transaction sets its game. A read with nothing due takes no lock.
+// A catch-up turn that has opened is told to the Activity feed the same way (#666, announceTurns): by the first read that finds it open.
 export default defineEventHandler(async (event): Promise<EventView> => {
   const user = await requireUser(event)
   const db = useDb(event)
@@ -31,6 +33,7 @@ export default defineEventHandler(async (event): Promise<EventView> => {
 
   const [read, polls, pool] = await Promise.all([readEventState(db, eventRow, now, READ_PARTS), readPollRows(db, eventRow), poolGamesOf(db, eventRow, viewer)])
   const state = await withParts(db, read, stageParts(read, viewer))
+  await announceTurns(event, db, state, now)
   const fixed = {
     event: {
       slug: eventRow.slug,

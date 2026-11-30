@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Crown, FerrisWheel, Hand, Lock, Scale, Swords } from '@lucide/vue'
+import { Crown, FerrisWheel, Hand, Lock, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { vetoAllowanceOf, withVetoAllowance, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_SELECTION_MODES, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, hasWheel, type SelectionMode } from '~~/shared/settings'
@@ -25,7 +25,6 @@ const options = computed<{ value: SelectionMode, label: string, desc: string, ic
   { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: FerrisWheel },
   { value: 'pick_ban', label: t('setup.mode.pickBan.name'), desc: t('setup.mode.pickBan.desc'), icon: Swords },
   { value: 'losers_pick', label: t('setup.mode.loserPick.name'), desc: t('setup.mode.loserPick.desc'), icon: Hand },
-  { value: 'losers_advantage', label: t('setup.mode.loserAdv.name'), desc: t('setup.mode.loserAdv.desc'), icon: Scale },
 ] as const).map(option => ({ ...option, locked: !AVAILABLE_SELECTION_MODES.includes(option.value) })))
 
 function choose(value: SelectionMode) {

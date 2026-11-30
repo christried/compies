@@ -483,4 +483,10 @@ describe('the pool warning (#234)', () => {
     expect(poolWarning({ left: 1, gameCount: 3, roundsStarted: 2, roundsWaiting: 1, vetoesLeft: [0, 0] })).toEqual({ needed: 2, have: 1 })
     expect(poolWarning({ left: 2, gameCount: 3, roundsStarted: 2, roundsWaiting: 1, vetoesLeft: [0, 0] })).toBeNull()
   })
+
+  it('adds the bans that can still come under Loser\'s Advantage (#666)', () => {
+    // Four Rounds still to start, two Vetoes left and four bans to come.
+    expect(poolWarning({ left: 9, gameCount: 5, roundsStarted: 1, roundsWaiting: 0, vetoesLeft: [1, 1], bansToCome: 4 })).toEqual({ needed: 10, have: 9 })
+    expect(poolWarning({ left: 10, gameCount: 5, roundsStarted: 1, roundsWaiting: 0, vetoesLeft: [1, 1], bansToCome: 4 })).toBeNull()
+  })
 })

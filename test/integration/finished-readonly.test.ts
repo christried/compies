@@ -3,7 +3,7 @@ import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { activity, countdowns, eventGameNotes, events, messages, rounds, sessions } from '../../server/db/schema'
+import { activity, bans, catchupTurns, countdowns, eventGameNotes, events, messages, rounds, sessions } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
 import { notesFromLines } from '../../shared/notes-doc'
@@ -120,6 +120,8 @@ describe('a finished Event is read-only', () => {
       { file: 'teams/[position]/reset-name.post.ts', name: 'reset a Team name', as: 'host', method: 'POST', path: `/api/e/${slug}/teams/1/reset-name` },
       { file: 'bonus-vetoes.post.ts', name: 'grant a Bonus Veto', as: 'host', method: 'POST', path: `/api/e/${slug}/bonus-vetoes`, body: { team: 1 } },
       { file: 'draws/[drawId]/veto.post.ts', name: 'cast a Veto', as: 'player', method: 'POST', path: `/api/e/${slug}/draws/${round}/veto`, body: {} },
+      { file: 'bans/index.post.ts', name: 'ban a game', as: 'player', method: 'POST', path: `/api/e/${slug}/bans`, body: { gameId: kart } },
+      { file: 'bans/pass.post.ts', name: 'pass the ban', as: 'player', method: 'POST', path: `/api/e/${slug}/bans/pass` },
       { file: 'clip/skip.post.ts', name: 'skip the clip', as: 'host', method: 'POST', path: `/api/e/${slug}/clip/skip` },
       { file: 'coin.post.ts', name: 'toss the coin', as: 'host', method: 'POST', path: `/api/e/${slug}/coin` },
       { file: 'countdown/index.put.ts', name: 'set the Countdown', as: 'host', method: 'PUT', path: `/api/e/${slug}/countdown`, body: { seconds: 60 } },
@@ -149,6 +151,8 @@ describe('a finished Event is read-only', () => {
       activity: await testDb.db.select().from(activity).where(eq(activity.eventId, eventId)),
       eventGameNotes: await testDb.db.select().from(eventGameNotes).where(eq(eventGameNotes.eventId, eventId)),
       messages: await testDb.db.select().from(messages).where(eq(messages.eventId, eventId)),
+      bans: await testDb.db.select().from(bans).where(eq(bans.eventId, eventId)),
+      catchupTurns: await testDb.db.select().from(catchupTurns).where(eq(catchupTurns.eventId, eventId)),
     }
   }
 
