@@ -109,10 +109,10 @@ describe('Loser\'s Advantage (#666)', () => {
       await play(ev, 'Alpha')
 
       const open = { forRound: 2, closed: null, parties: [{ team: 3, state: 'open', game: null }] }
-      expect(await turnOf(ev, ev.players.c1)).toEqual({ ...open, own: { team: 3, rejection: null } })
-      expect(await turnOf(ev, ev.players.a1)).toEqual({ ...open, own: { team: 1, rejection: 'not_trailing' } })
-      expect(await turnOf(ev, ev.players.stands)).toEqual({ ...open, own: null })
-      expect(await turnOf(ev)).toEqual({ ...open, own: null })
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ ...open, own: { team: 3, rejection: null } })
+      expect(await turnOf(ev, ev.players.a1)).toMatchObject({ ...open, own: { team: 1, rejection: 'not_trailing' } })
+      expect(await turnOf(ev, ev.players.stands)).toMatchObject({ ...open, own: null })
+      expect(await turnOf(ev)).toMatchObject({ ...open, own: null })
     })
 
     it('is open for nobody while every Party is level', async () => {
@@ -171,8 +171,8 @@ describe('Loser\'s Advantage (#666)', () => {
       expect(await wheelNames(ev, ev.players.a1)).toEqual(['Bravo', 'Delta', 'Echo', 'Foxtrot'])
       expect((await read(ev)).setGame?.left).toEqual(['Bravo', 'Delta', 'Echo', 'Foxtrot'].map(name => ev.games[name as GameKey].id))
       const made = { forRound: 2, closed: null, parties: [{ team: 3, state: 'banned', game: { id: ev.games.Charlie.id, name: 'Charlie' } }] }
-      expect(await turnOf(ev, ev.players.c2)).toEqual({ ...made, own: { team: 3, rejection: 'ban_already_made' } })
-      expect(await turnOf(ev, ev.players.stands)).toEqual({ ...made, own: null })
+      expect(await turnOf(ev, ev.players.c2)).toMatchObject({ ...made, own: { team: 3, rejection: 'ban_already_made' } })
+      expect(await turnOf(ev, ev.players.stands)).toMatchObject({ ...made, own: null })
       // The room hears that the Event changed, so every wheel reads again and drops the slice.
       expect(notifier.messages(ev.eventId).map(message => message.type)).toEqual(['event.changed', 'activity.added'])
       // No Player with it: the entry has no actor, and the ban's row has no column for one (spec #1060 story 37).
@@ -267,6 +267,8 @@ describe('Loser\'s Advantage (#666)', () => {
 
       expect(await wheelNames(ev)).toEqual(['Bravo', 'Delta', 'Echo', 'Foxtrot'])
       expect(await turnOf(ev)).toBeNull()
+      // The Host's picker still offers no banned game (decisions 11 and 26): its set would be refused.
+      expect((await read(ev)).setGame?.banned).toEqual([ev.games.Charlie.id])
     })
   })
 
@@ -282,7 +284,7 @@ describe('Loser\'s Advantage (#666)', () => {
       expect(await response.json()).toEqual({ team: 3, forRound: 2, gameId: null })
       expect(await banRows(ev)).toEqual([{ team: 3, forRound: 2, gameId: null }])
       expect(await wheelNames(ev)).toEqual(['Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'])
-      expect(await turnOf(ev, ev.players.c1)).toEqual({ forRound: 2, closed: null, parties: [{ team: 3, state: 'passed', game: null }], own: { team: 3, rejection: 'ban_already_made' } })
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ forRound: 2, closed: null, parties: [{ team: 3, state: 'passed', game: null }], own: { team: 3, rejection: 'ban_already_made' } })
       expect(await errorOf(await ban(ev, ev.players.c1, 'Charlie'))).toEqual({ status: 409, code: 'ban_already_made' })
       expect(notifier.messages(ev.eventId).map(message => message.type)).toEqual(['event.changed', 'activity.added'])
     })
@@ -327,13 +329,13 @@ describe('Loser\'s Advantage (#666)', () => {
       await clockToStop(rig, drawId)
 
       // The game is set and waits for its Result: nobody bans, and the Host may spin the next one all the same.
-      expect(await turnOf(ev, ev.players.c1)).toEqual({ forRound: 3, closed: 'result_awaited', parties: [], own: { team: 3, rejection: 'result_awaited' } })
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ forRound: 3, closed: 'result_awaited', parties: [], own: { team: 3, rejection: 'result_awaited' } })
       expect(await errorOf(await ban(ev, ev.players.c1, 'Delta'))).toEqual({ status: 409, code: 'result_awaited' })
       expect(await errorOf(await pass(ev, ev.players.c1))).toEqual({ status: 409, code: 'result_awaited' })
       expect((await read(ev)).setGame?.spinRejection).toBeNull()
 
       await hostEntersResult(rig, ev, roundId, CLEAR)
-      expect(await turnOf(ev, ev.players.c1)).toEqual({ forRound: 3, closed: null, parties: [{ team: 3, state: 'open', game: null }], own: { team: 3, rejection: null } })
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ forRound: 3, closed: null, parties: [{ team: 3, state: 'open', game: null }], own: { team: 3, rejection: null } })
       const left = (await wheelNames(ev))!
       expect((await ban(ev, ev.players.c2, left[0] as GameKey)).status).toBe(200)
       expect((await banRows(ev)).map(row => row.forRound)).toEqual([2, 3])

@@ -2,8 +2,10 @@
 import { Ban, Check, X } from '@lucide/vue'
 import { isOwn } from '~/utils/board/party-face'
 import { joinNames } from '~/utils/common/list'
+import { shownPerson } from '~/utils/common/shown-person'
 import { gameCover } from '~/utils/library/game-cover'
 import { banActing } from '~/utils/rounds/catchup-acting'
+import { catchupForm, thinkingOf } from '~/utils/rounds/catchup-copy'
 import { catchupFade, catchupStamp, MARK_CHIP_CLASS } from '~/utils/rounds/catchup-motion'
 import { sliceFill } from '~/utils/rounds/wheel-look'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
@@ -45,11 +47,15 @@ const ownTeam = computed(() => props.bans.own?.team ?? null)
 const acting = computed(() => banActing(props.bans))
 const emphasis = computed(() => (acting.value ? 'act' : openParties.value.length > 0 ? 'wait' : 'result'))
 
-const hostName = computed(() => props.members.find(member => member.isHost)?.name ?? '')
+// A deleted Host reads „Gelöschtes Konto“ (shownPerson), as every person a read sends.
+const hostName = computed(() => {
+  const host = props.members.find(member => member.isHost)
+  return host ? shownPerson(host, t).name : ''
+})
 const nameOf = (team: number) => faceOf(team).name
 const names = (teams: number[]) => joinNames(teams.map(nameOf))
 const thenSpins = computed(() => (props.isHost ? t('catchup.thenYouSpin') : t('catchup.thenHostSpins', { host: hostName.value })))
-const form = (key: string) => (ffa.value ? `${key}Ffa` : key)
+const form = (key: string) => catchupForm(key, ffa.value)
 
 /** The banned games of this turn, in the Parties' order. */
 const bannedGames = computed(() => parties.value.flatMap(party => (party.game ? [party.game] : [])))
@@ -79,13 +85,8 @@ const text = computed(() => {
 /** Whom the Stands are told why they only watch: a Member without a Party who is not the Host. */
 const stands = computed(() => emphasis.value === 'wait' && props.bans.own === null && !props.isHost)
 
-// The Players of a Party, for its „überlegen“ line: in Teams the team's Members, in free-for-all the Party is its Player.
-const playersOf = (team: number) => props.members.filter(member => member.zone === 'team' && member.team === team)
-function thinking(team: number): string {
-  const players = ffa.value ? [] : playersOf(team)
-  if (players.length === 0) return t('catchup.thinking', { names: nameOf(team) }, 1)
-  return t('catchup.thinking', { names: joinNames(players.map(player => player.name)) }, players.length)
-}
+// A row's „überlegen“ line, the one CatchupThinking shows in a Party's card.
+const thinking = (team: number) => thinkingOf(team, props.members, { ffa: ffa.value, partyName: nameOf(team) }, t).line
 
 const coverOf = (gameId: string) => {
   const game = props.pool?.find(entry => entry.id === gameId)

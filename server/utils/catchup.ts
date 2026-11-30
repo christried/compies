@@ -1,15 +1,16 @@
 import { and, eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
-import { bans, catchupTurns, events, games } from '../db/schema'
-import { banGameRejection, banRejection, pickGameRejection, pickRejection, type TURN_KINDS } from '../../shared/catchup'
+import { bans, catchupTurns, games } from '../db/schema'
+import { banGameRejection, banRejection, comingGameNumber, pickGameRejection, pickRejection, type TURN_KINDS } from '../../shared/catchup'
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
 import type { RoomMessage } from '../../shared/realtime'
 import { opensWindow } from '../../shared/rounds'
+import { isLosersPick } from '../../shared/settings'
 import type { BanMade, GamePicked } from '../../shared/stage'
 import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
-import { afterCommit, type ChangeCore, type EventRow } from './event-access'
+import { afterCommit, writeBeforeRead, type ChangeCore, type EventRow } from './event-access'
 import { banTurnOf, gamesLeftOf, hasParts, partyOf, pickTurnOf, readEventState, roundRowsOf, vetoesLeftOf, withParts, type BaseState, type EventState, type StatePart } from './event-state'
 import { insertDraw, roundForDraw } from './rounds'
 
@@ -112,7 +113,7 @@ function openTurns(state: TurnState): OpenTurn[] {
 
 /** Whether the Event's settings know a catch-up turn at all: Loser's Advantage or Loser's Pick. */
 function hasTurns(state: BaseState): boolean {
-  return state.settings !== null && (state.settings.loserAdvantage || state.settings.selectionMode === 'losers_pick')
+  return state.settings !== null && (state.settings.loserAdvantage || isLosersPick(state.settings))
 }
 
 /**
@@ -120,8 +121,8 @@ function hasTurns(state: BaseState): boolean {
  * because several Parties trail together, when that turn goes from closed to open, once per Party and Round. A turn is derived (the Standings, the
  * Rounds, the Session, the Game pool), so nothing writes when it opens: a Result, a settled Draw, a Seat, the settings or the pool can each open
  * it. As for a draw that is due (settleBeforeRead), the first read after it does: every change makes the pages read again, so that is at once. A
- * read with no open turn costs nothing; with one, a single select of the turns already told; only a turn not told yet takes the Event's lock,
- * asks the rule again and writes its row (`catchup_turns`, the once-only) and its entry. The room hears the entry alone, not `event.changed`:
+ * read with no open turn costs nothing; with one, a single select of the turns already told; only a turn not told yet takes the Event's lock
+ * (writeBeforeRead, as settleBeforeRead does), asks the rule again and writes its row (`catchup_turns`, the once-only) and its entry. The room hears the entry alone, not `event.changed`:
  * nothing a page reads has changed. A Party that bans or picks before any read has no turn entry: its ban or pick is the news. A pick that was
  * vetoed sends the turn back to the same Party for the same Round, so that turn is told once.
  */
@@ -134,11 +135,9 @@ export async function announceTurns(event: H3Event, db: Db, state: BaseState, no
   if (open.every(turn => told.some(row => row.kind === turn.kind && row.team === turn.team))) return
 
   const messages: RoomMessage[] = []
-  await db.transaction(async (tx) => {
-    // The whole row, under its lock: the settings may have changed since the read above.
-    const [eventRow] = await tx.select().from(events).where(eq(events.id, state.eventRow.id)).for('update')
-    if (!eventRow || eventRow.deletedAt !== null) return
-    await tellTurns(tx, eventRow, now, message => void messages.push(message))
+  // The whole row, under its lock: the settings may have changed since the read above.
+  await writeBeforeRead(db, state.eventRow.id, async (tx, eventRow) => {
+    if (eventRow.deletedAt === null) await tellTurns(tx, eventRow, now, message => void messages.push(message))
   })
   if (messages.length > 0) afterCommit(event, state.eventRow, messages, [], false)
 }
@@ -147,8 +146,7 @@ export async function announceTurns(event: H3Event, db: Db, state: BaseState, no
 async function tellTurns(tx: Db, eventRow: EventRow, now: Date, publish: (message: RoomMessage) => void): Promise<void> {
   const state = await readEventState(tx, eventRow, now, BAN_PARTS)
   if (!hasTurns(state)) return
-  // The number the coming Round's game will be shown with („Spiel 3“): a turn is open only while every game drawn so far has its Result.
-  const number = state.results.length + 1
+  const number = comingGameNumber(state.results.length)
   for (const { kind, forRound, team } of openTurns(state)) {
     const [opened] = await tx.insert(catchupTurns).values({ eventId: eventRow.id, forRound, kind, team, openedAt: now }).onConflictDoNothing().returning({ id: catchupTurns.id })
     if (!opened) continue

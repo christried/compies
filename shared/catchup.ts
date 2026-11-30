@@ -5,6 +5,7 @@
 // import this file.
 
 import { isOpen, spinRejection, waitsForRespin, type SpinInput, type SpinRejection } from './rounds'
+import { isLosersPick } from './settings'
 
 /**
  * A Party's ban or pass (GLOSSARY: Ban): the Party's team number, the Round it was made for (`comingRound` at that moment) and the banned game,
@@ -25,6 +26,14 @@ export interface BanFacts {
  */
 export function comingRound(roundsBegun: number): number {
   return roundsBegun + 1
+}
+
+/**
+ * The number the coming Round's game will be shown with („Spiel 3“): the Results so far plus one, since a turn is open only while every game drawn
+ * so far has its Result (turnRejection). The pick turn's view and the feed's turn entries both show it.
+ */
+export function comingGameNumber(resultCount: number): number {
+  return resultCount + 1
 }
 
 /**
@@ -214,7 +223,7 @@ export interface PickTurnInput {
 export function pickTurn({ round, trailing }: PickTurnInput): PickTurn {
   const waiting = round.rounds.some(entry => waitsForRespin(entry, round.draws))
   const forRound = waiting ? round.rounds.length : comingRound(round.rounds.length)
-  const closed = round.settings?.selectionMode === 'losers_pick' ? turnRejection(round) : 'no_losers_pick'
+  const closed = isLosersPick(round.settings) ? turnRejection(round) : 'no_losers_pick'
   if (closed !== null) return { forRound, closed, trailing: [], picker: null }
   const parties = [...trailing].sort((a, b) => a - b)
   return { forRound, closed, trailing: parties, picker: parties.length === 1 ? parties[0]! : null }

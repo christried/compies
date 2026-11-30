@@ -123,6 +123,19 @@ export function afterCommit(event: H3Event, eventRow: Pick<EventRow, 'id'>, mess
   for (const group of closing) closeAfterResponse(event, eventRow.id, group.users, group.messages.map(message => envelope(message, now)))
 }
 
+/**
+ * A write the Event read makes before it reads (CODING_STANDARDS § One home): one transaction on the Event's row, locked `for update` as every change
+ * locks it, in which `write` runs on the row as it stands under the lock. A row that is gone by then runs nothing. The caller has checked lock-free
+ * that something is due and `write` checks again under the lock, so two readers write it once. Its callers are `settleBeforeRead` (a due draw) and
+ * `announceTurns` (a catch-up turn's feed entry); a GET never opens its own `for('update')`.
+ */
+export async function writeBeforeRead(db: Db, eventId: string, write: (tx: Db, eventRow: EventRow) => Promise<void>): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [eventRow] = await tx.select().from(events).where(eq(events.id, eventId)).for('update')
+    if (eventRow) await write(tx, eventRow)
+  })
+}
+
 export interface LoadEventOptions {
   /** Only the Host of this Event may go on; other Members get 403 not_host. */
   hostOnly?: boolean

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { joinNames } from '~/utils/common/list'
+import { thinkingOf } from '~/utils/rounds/catchup-copy'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 
 // A Trailing Party while it thinks (#1063, #1064, 24-aufholjagd § LoserBanPanel „they ban“, § LoserPickPanel „they pick“, frames A3, A4, B3, B4): its
 // mark, in Teams its Players' pictures, and „Mats und Ronja überlegen“ / „Pia überlegt“ with three static dots (nothing loops). What the Party has
-// marked is never shown here: a mark stays on the device (decision 5). The ban and the pick panel both draw it inside their own card.
+// marked is never shown here: a mark stays on the device (decision 5). The ban and the pick panel both draw it inside their own card. A Player is
+// shown as `shownPerson` shows them (thinkingOf): a Deleted User keeps the Seat and reads „Gelöschtes Konto“.
 const props = defineProps<{
   team: number
   members: readonly MemberView[]
@@ -14,11 +15,9 @@ const props = defineProps<{
 const { t } = useI18n()
 const { ffa, faceOf } = useParties(() => props.teams)
 
-// In Teams the team's Members, in free-for-all the Party is its Player and its mark carries the picture already.
-const players = computed(() => (ffa.value ? [] : props.members.filter(member => member.zone === 'team' && member.team === props.team)))
-const line = computed(() => (players.value.length === 0
-  ? t('catchup.thinking', { names: faceOf(props.team).name }, 1)
-  : t('catchup.thinking', { names: joinNames(players.value.map(player => player.name)) }, players.value.length)))
+const thinking = computed(() => thinkingOf(props.team, props.members, { ffa: ffa.value, partyName: faceOf(props.team).name }, t))
+const players = computed(() => thinking.value.players)
+const line = computed(() => thinking.value.line)
 </script>
 
 <template>

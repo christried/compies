@@ -314,6 +314,21 @@ describe('the primary of a running Session (#228)', () => {
       expect(dockLayout(state, { pollOpen: false, bonusVetoOpen: false })).toEqual({ primary: ['spin'], secondary: ['spinNoBan', 'end'], more: ['setGame', 'invite', 'coin', 'countdown', 'settings', 'delete'] })
     })
 
+    // 24-aufholjagd § HostDock, row „Banned / passed“: once every Trailing Party decided, the spin with „Spiel direkt setzen“ beside it.
+    it('puts the set beside the spin once every Party banned or passed', () => {
+      const state = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['banned', 'passed']) }))
+
+      expect(state).toMatchObject({ primary: 'spin', banWaiting: [] })
+      expect(dockLayout(state, { pollOpen: false, bonusVetoOpen: false })).toEqual({ primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', 'coin', 'countdown', 'settings', 'delete'] })
+    })
+
+    it('keeps the plain spin layout while nobody trails or the turn is closed', () => {
+      const nobody = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans([]) }))
+      const closed = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: { forRound: 2, closed: 'result_awaited', parties: [], own: null } }))
+
+      for (const state of [nobody, closed]) expect(dockLayout(state, { pollOpen: false, bonusVetoOpen: false }).secondary).toEqual(['end', 'invite'])
+    })
+
     it('keeps the closing layout while a ban would be open', () => {
       const state = hostDockState(input({ settings, sessions: RUNNING, setGame: SET, bans: bans(['open']) }))
 

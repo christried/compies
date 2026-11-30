@@ -155,6 +155,14 @@ export function isFfa<S extends { format?: Format | null }>(settings: S | null |
 }
 
 /**
+ * Whether an Event's settings are Loser's Pick (#665, GLOSSARY: Loser's Pick): the one spelling of the check on settings (an Event read's, a draft's,
+ * the state's, a merged change's), beside `isFfa`. Without settings an Event is no Loser's Pick.
+ */
+export function isLosersPick(settings: { selectionMode?: unknown } | null | undefined): boolean {
+  return settings?.selectionMode === 'losers_pick'
+}
+
+/**
  * The Veto allowance a Lucky Wheel starts with: in Teams at least 3, or one per Player of a team; in free-for-all 1, so that eight Players do not
  * reject game after game (#663).
  */
@@ -550,7 +558,7 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
   const merged: Record<string, unknown> = { ...current, ...change }
   if (change.hiddenWheel === true && !('poolPreview' in change)) delete merged.poolPreview
   if (merged.selectionMode !== 'lucky_wheel' && !('hiddenWheel' in change)) delete merged.hiddenWheel
-  if (merged.selectionMode === 'losers_pick' && !('poolPreview' in change)) delete merged.poolPreview
+  if (isLosersPick(merged) && !('poolPreview' in change)) delete merged.poolPreview
   if (merged.selectionMode !== 'lucky_wheel' && !('loserAdvantage' in change)) delete merged.loserAdvantage
   if (merged.format === 'ffa' && !('teamSize' in change)) merged.teamSize = FFA_TEAM_SIZE
   const freshVetoes = merged.selectionMode !== current.selectionMode || merged.format !== current.format

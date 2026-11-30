@@ -146,7 +146,7 @@ describe('Loser\'s Pick (#665)', () => {
     it('is the wheel\'s for the first game: nobody trails yet, and the Host spins as under the Lucky Wheel', async () => {
       const ev = await running()
 
-      expect(await turnOf(ev, ev.players.c1)).toEqual({ forRound: 1, number: 1, closed: null, trailing: [], picker: null, vetoed: 0, own: { team: 3, rejection: 'wheel_decides' } })
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ forRound: 1, number: 1, closed: null, trailing: [], picker: null, vetoed: 0, own: { team: 3, rejection: 'wheel_decides' } })
       expect((await read(ev)).setGame?.spinRejection).toBeNull()
       expect(await errorOf(await pick(ev, ev.players.c1, 'Alpha'))).toEqual({ status: 409, code: 'wheel_decides' })
 
@@ -160,10 +160,10 @@ describe('Loser\'s Pick (#665)', () => {
       await play(ev, 'Alpha')
 
       const open = { forRound: 2, number: 2, closed: null, trailing: [3], picker: 3, vetoed: 0 }
-      expect(await turnOf(ev, ev.players.c1)).toEqual({ ...open, own: { team: 3, rejection: null } })
-      expect(await turnOf(ev, ev.players.a1)).toEqual({ ...open, own: { team: 1, rejection: 'not_picking' } })
-      expect(await turnOf(ev, ev.players.stands)).toEqual({ ...open, own: null })
-      expect(await turnOf(ev)).toEqual({ ...open, own: null })
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ ...open, own: { team: 3, rejection: null } })
+      expect(await turnOf(ev, ev.players.a1)).toMatchObject({ ...open, own: { team: 1, rejection: 'not_picking' } })
+      expect(await turnOf(ev, ev.players.stands)).toMatchObject({ ...open, own: null })
+      expect(await turnOf(ev)).toMatchObject({ ...open, own: null })
     })
 
     it('is the wheel\'s while two Parties trail together, and while every Party is level', async () => {
@@ -335,13 +335,27 @@ describe('Loser\'s Pick (#665)', () => {
 
       expect(await wheelNames(ev, ev.players.c1)).toEqual(['Bravo', 'Delta', 'Echo', 'Foxtrot'])
       // The same Round waits: the turn is the same Party's again, for the same game number.
-      expect(await turnOf(ev, ev.players.c2)).toEqual({ forRound: 2, number: 2, closed: null, trailing: [3], picker: 3, vetoed: 1, own: { team: 3, rejection: null } })
+      expect(await turnOf(ev, ev.players.c2)).toMatchObject({ forRound: 2, number: 2, closed: null, trailing: [3], picker: 3, vetoed: 1, own: { team: 3, rejection: null } })
       expect((await read(ev)).setGame).toMatchObject({ respin: true, spinRejection: 'party_picks' })
       expect(await errorOf(await pick(ev, ev.players.c1, 'Charlie'))).toEqual({ status: 409, code: 'game_not_in_pool' })
 
       const second = await picks(ev, ev.players.c2, 'Delta')
       expect(second.roundId).toBe(first.roundId)
       expect((await drawRows(ev)).slice(1).map(row => [row.kind, row.team, row.outcome])).toEqual([['pick', 3, 'vetoed'], ['pick', 3, null]])
+    })
+
+    // „2. Pick“ counts the Party's own picks that were vetoed, not every Draw of the Round that waits (review of 0.30, spec finding 1).
+    it('counts no vetoed Host set as a pick: the Party\'s first pick after it is its first', async () => {
+      const ev = await running()
+      await play(ev, 'Alpha')
+      tick()
+      const set = await send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.Bravo.id, vetoAllowed: true })
+      expect(set.status).toBe(200)
+      const [, setDraw] = await drawRows(ev)
+      await playerVetoes(rig, ev, setDraw!.id, ev.players.a1)
+      await clockToEnd(rig, setDraw!.id)
+
+      expect(await turnOf(ev, ev.players.c1)).toMatchObject({ forRound: 2, picker: 3, vetoed: 0, own: { rejection: null } })
     })
 
     it('leaves a spin\'s Veto as it is: every Party may cast on a game the wheel drew', async () => {

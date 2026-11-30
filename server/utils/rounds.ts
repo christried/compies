@@ -1,5 +1,5 @@
-import { and, eq, exists } from 'drizzle-orm'
-import { bans, draws, events, games, rounds, vetoes } from '../db/schema'
+import { and, eq } from 'drizzle-orm'
+import { draws, games, rounds, vetoes } from '../db/schema'
 import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
 import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
@@ -8,10 +8,10 @@ import { knowsVetoes } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
-import type { ChangeCore, EventChange, EventRow } from './event-access'
+import { writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
 import { dueDraws } from './draw-timeline'
 import { gamesLeftOf, partyOf, readEventState, roundRowsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
-import { notArchived, ownedBy } from './library'
+import { bannedIn, notArchived, ownedBy } from './library'
 import { settleDue } from './settle'
 
 // The Event's Rounds (GLOSSARY: Round, #228): the changes the Host makes, setting the next game, spinning the wheel and putting a Round
@@ -27,10 +27,7 @@ export type DrawRow = typeof draws.$inferSelect
  */
 export async function settleBeforeRead(db: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
   if ((await dueDraws(db, eventRow.id, now).limit(1)).length === 0) return
-  await db.transaction(async (tx) => {
-    await tx.select({ id: events.id }).from(events).where(eq(events.id, eventRow.id)).for('update')
-    await settleDue(tx, eventRow, now)
-  })
+  await writeBeforeRead(db, eventRow.id, tx => settleDue(tx, eventRow, now))
 }
 
 /**
@@ -68,8 +65,7 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings.
   if (vetoAllowed && !knowsVetoes(state.settings!.selectionMode)) throw apiError('no_vetoes')
-  const banned = exists(tx.select({ id: bans.id }).from(bans).where(and(eq(bans.eventId, eventRow.id), eq(bans.gameId, games.id))))
-  const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength, banned: banned.mapWith(Boolean) }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
+  const [game] = await tx.select({ id: games.id, youtubeId: games.youtubeId, clipLength: games.clipLength, banned: bannedIn(tx, eventRow.id).mapWith(Boolean) }).from(games).where(and(eq(games.id, gameId), ownedBy(eventRow.hostId), notArchived))
   if (!game) throw apiError('unknown_game')
   if (game.banned) throw apiError('game_banned')
   const roundRows = roundRowsOf(state)

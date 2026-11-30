@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoserPickPanel from '~/components/rounds/LoserPickPanel.vue'
 import type { BoardTeam, MemberView } from '~~/shared/event'
-import type { PoolGameFace } from '~~/shared/game'
+import { GAME_NAME_MAX, type PoolGameFace } from '~~/shared/game'
 import type { PickView, ResultView, StandingView, VetoView } from '~~/shared/stage'
 import { MARK_CARD_CLASS } from '~/utils/rounds/catchup-motion'
 import { memberView, restoreScreen, stubScreen } from './event-page'
@@ -52,7 +52,7 @@ const CLOSED = { closed: 'round_being_drawn' as const, trailing: [], picker: nul
 
 let pick = vi.fn(async (_gameId: string) => true)
 
-interface Options { isHost?: boolean, vetoes?: VetoView, slices?: typeof LEFT, results?: ResultView[], members?: MemberView[], provide?: ReturnType<typeof withParties> }
+interface Options { isHost?: boolean, vetoes?: VetoView, slices?: typeof LEFT, pool?: PoolGameFace[], results?: ResultView[], members?: MemberView[], provide?: ReturnType<typeof withParties> }
 async function mount(picks: PickView, options: Options = {}) {
   pick = vi.fn(async (_gameId: string) => true)
   return mountSuspended(LoserPickPanel, {
@@ -60,7 +60,7 @@ async function mount(picks: PickView, options: Options = {}) {
       picks,
       vetoes: options.vetoes ?? vetoes([1, 1, 1]),
       slices: options.slices ?? LEFT,
-      pool: POOL,
+      pool: options.pool ?? POOL,
       results: options.results ?? RESULTS,
       standings: STANDINGS,
       members: options.members ?? members,
@@ -299,6 +299,56 @@ describe('LoserPickPanel in free-for-all', () => {
     expect(title(page)).toBe('Du hast gewählt')
     expect(text(page)).toContain('Bei deinem eigenen Pick hast du keins.')
     expect(teamWording(text(page))).toEqual([])
+  })
+})
+
+// The grid at its edges (CODING_STANDARDS § Tests): no game, one, two, and a name of GAME_NAME_MAX characters.
+describe('LoserPickPanel at the pool’s edges', () => {
+  const only = (count: number) => ({ pool: POOL.slice(0, count), slices: LEFT.slice(0, count), results: [] })
+
+  it('shows no card and keeps the hold disabled when no game is left', async () => {
+    const page = await show(turn(3), only(0))
+
+    expect(page.find('[role="radiogroup"]').exists()).toBe(true)
+    expect(cards(page)).toHaveLength(0)
+    expect(holdButton(page)!.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('offers one game as one card that takes the focus and keeps the mark under the arrow keys', async () => {
+    const page = await show(turn(3), only(1))
+
+    expect(cards(page).map(card => card.attributes('tabindex'))).toEqual(['0'])
+    await cards(page)[0]!.trigger('keydown', { key: 'ArrowRight' })
+    expect(cards(page).map(card => card.attributes('aria-checked'))).toEqual(['true'])
+    expect(holdButton(page)!.text()).toBe('Halo wählen')
+  })
+
+  it('offers two games as two cards side by side', async () => {
+    const page = await show(turn(3), only(2))
+
+    expect(cards(page).map(card => card.attributes('aria-label'))).toEqual(['Halo', 'Kart'])
+    expect(page.get('[role="radiogroup"]').classes()).toContain('grid-cols-2')
+  })
+
+  it('keeps a game name of GAME_NAME_MAX characters whole on its card, and in the hold', async () => {
+    const long = 'W'.repeat(GAME_NAME_MAX)
+    const page = await show(turn(3), { pool: [game('g1', long), ...POOL.slice(1)], slices: [{ id: 'g1', name: long }, ...LEFT.slice(1)] })
+
+    const card = cards(page)[0]!
+    expect(card.text()).toContain(long)
+    expect(card.classes()).toContain('min-w-0')
+    expect(card.get('span.block').classes()).toContain('[overflow-wrap:break-word]')
+    await card.trigger('click')
+    expect(holdButton(page)!.text()).toBe(`${long} wählen`)
+  })
+})
+
+// A Deleted User keeps their Seat with an empty name (#915): the Party that thinks names them „Gelöschtes Konto“ (shownPerson).
+describe('LoserPickPanel with a Deleted User', () => {
+  it('names a Deleted User of the Party that picks as „Gelöschtes Konto“', async () => {
+    const page = await show(turn(1), { members: members.map(member => (member.id === 'u-mats' ? { ...member, name: '', image: null, deleted: true as const } : member)) })
+
+    expect(text(page)).toContain('Gelöschtes Konto und Ronja überlegen')
   })
 })
 
