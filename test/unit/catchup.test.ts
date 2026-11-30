@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { banGameRejection, banRejection, banTurn, bansToCome, comingRound, newRoundRejection, type BanFacts, type BanTurnInput } from '../../shared/catchup'
+import { banGameRejection, banRejection, banTurn, bansToCome, comingRound, hostSpinRejection, newRoundRejection, pickGameRejection, pickRejection, pickTurn, turnRejection, type BanFacts, type BanTurnInput, type PickTurnInput } from '../../shared/catchup'
 import { trailingTeams } from '../../shared/finish'
 import { standingsOf } from '../../shared/results'
 import type { DrawFacts, RoundFacts } from '../../shared/rounds'
@@ -64,6 +64,27 @@ describe('whether a new Round can be drawn', () => {
 
     expect(newRoundRejection(input({ rounds, draws: [...playedDraws, draw('b', 'halo', { outcome: 'vetoed' })] }).round)).toBe('respin_waiting')
   })
+
+  it('is refused for a turn while a drawn game awaits its Result (decision 25): the Standings that say who trails are not in yet', () => {
+    const rounds = [...played, round('b', { resultAt: null })]
+    const draws = [...playedDraws, draw('b', 'kart')]
+
+    expect(turnRejection(input({ rounds, draws }).round)).toBe('result_awaited')
+    expect(newRoundRejection(input({ rounds, draws }).round)).toBe('result_awaited')
+    // A put-back Round awaits nothing, and neither does a Round with its Result.
+    expect(turnRejection(input({ rounds: [...played, round('b', { resultAt: null, putBackAt: at(21) })], draws }).round)).toBeNull()
+    expect(turnRejection(input().round)).toBeNull()
+  })
+
+  it('names what stops the spin before the awaited Result, and the respin before it too', () => {
+    const open = round('b', { resultAt: null })
+
+    expect(turnRejection(input({ rounds: [...played, open], draws: [...playedDraws, draw('b', 'kart')], sessions: [] }).round)).toBe('no_running_session')
+    const waiting = round('c', { setAt: null, resultAt: null })
+    expect(newRoundRejection(input({ rounds: [...played, open, waiting], draws: [...playedDraws, draw('b', 'kart'), draw('c', 'halo', { outcome: 'vetoed' })] }).round)).toBe('respin_waiting')
+    // A turn that a waiting Round does not close (Loser's Pick) is still closed by the awaited Result.
+    expect(turnRejection(input({ rounds: [...played, open, waiting], draws: [...playedDraws, draw('b', 'kart'), draw('c', 'halo', { outcome: 'vetoed' })] }).round)).toBe('result_awaited')
+  })
 })
 
 describe('when a ban is open', () => {
@@ -126,8 +147,16 @@ describe('when a ban is open', () => {
     expect(banRejection(turn, 3)).toBe('respin_waiting')
   })
 
-  it('is open again for the Round after: a ban made for an earlier Round does not count', () => {
+  it('stays closed while the game of the Round before awaits its Result (decision 25): nobody bans, though the Host may spin', () => {
     const rounds = [...played, round('b', { resultAt: null })]
+    const turn = banTurn(input({ rounds, draws: [...playedDraws, draw('b', 'kart')], left: ['chess', 'go'] }))
+
+    expect(turn).toMatchObject({ forRound: 3, closed: 'result_awaited', parties: [] })
+    expect(banRejection(turn, 3)).toBe('result_awaited')
+  })
+
+  it('is open again for the Round after, once the Result is in: a ban made for an earlier Round does not count', () => {
+    const rounds = [...played, round('b')]
     const turn = banTurn(input({ rounds, draws: [...playedDraws, draw('b', 'kart')], bans: [ban(3, 2, 'halo')], left: ['chess', 'go'] }))
 
     expect(turn).toMatchObject({ forRound: 3, closed: null, parties: [{ team: 3, state: 'open', gameId: null }], banned: [] })
@@ -187,7 +216,7 @@ describe('the game of a ban', () => {
   })
 
   it('is no game banned for an earlier Round', () => {
-    const rounds = [...played, round('b', { resultAt: null })]
+    const rounds = [...played, round('b')]
     const turn = banTurn(input({ rounds, draws: [...playedDraws, draw('b', 'kart')], bans: [ban(3, 2, 'halo')], left: ['chess', 'go'] }))
 
     expect(banGameRejection(turn, 'halo', ['chess', 'go'])).toBe('game_not_on_wheel')
@@ -215,5 +244,140 @@ describe('the bans that can still come', () => {
     expect(come({ loserAdvantage: false })).toBe(0)
     expect(come({ trailing: [] })).toBe(0)
     expect(come({ forRound: 6, roundsStarted: 5, bans: [ban(3, 6, 'halo')] })).toBe(0)
+  })
+})
+
+// Loser's Pick (#665, spec #1060 § Loser's Pick): whose turn it is when a game is to be drawn, the Trailing Party's or the wheel's.
+
+const PICK = { teamCount: 3, gameCount: 5, selectionMode: 'losers_pick' } as const
+
+function pickInput(fields: Partial<PickTurnInput> & Partial<PickTurnInput['round']> = {}): PickTurnInput {
+  const { trailing = [3], ...roundFields } = fields
+  return { trailing, round: { settings: PICK, sessions, seats: { 1: 1, 2: 1, 3: 1 }, rounds: played, draws: playedDraws, left: wheel, ...roundFields } }
+}
+
+describe('whose turn it is under Loser\'s Pick', () => {
+  it('is the wheel\'s before the first Result: nobody trails yet', () => {
+    const turn = pickTurn(pickInput({ trailing: trailingTeams(standingsOf([0, 0, 0]), false), rounds: [], draws: [] }))
+
+    expect(turn).toEqual({ forRound: 1, closed: null, trailing: [], picker: null })
+    expect(pickRejection(turn, 3)).toBe('wheel_decides')
+  })
+
+  it('is the one Trailing Party\'s', () => {
+    const turn = pickTurn(pickInput({ trailing: trailingTeams(standingsOf([2, 1, 0]), true) }))
+
+    expect(turn).toEqual({ forRound: 2, closed: null, trailing: [3], picker: 3 })
+    expect(pickRejection(turn, 3)).toBeNull()
+    expect(pickRejection(turn, 1)).toBe('not_picking')
+    expect(pickRejection(turn, null)).toBe('not_a_player')
+  })
+
+  it('is the wheel\'s while two Parties trail together', () => {
+    const turn = pickTurn(pickInput({ trailing: trailingTeams(standingsOf([2, 0, 0]), true) }))
+
+    expect(turn).toEqual({ forRound: 2, closed: null, trailing: [2, 3], picker: null })
+    expect(pickRejection(turn, 2)).toBe('wheel_decides')
+    expect(pickRejection(turn, 3)).toBe('wheel_decides')
+  })
+
+  it('is the wheel\'s while every Party is level', () => {
+    const turn = pickTurn(pickInput({ trailing: trailingTeams(standingsOf([1, 1, 1]), true) }))
+
+    expect(turn).toMatchObject({ closed: null, trailing: [], picker: null })
+    expect(pickRejection(turn, 3)).toBe('wheel_decides')
+  })
+
+  it('is nobody\'s in another Selection mode', () => {
+    const turn = pickTurn(pickInput({ settings: { ...PICK, selectionMode: 'lucky_wheel' } }))
+
+    expect(turn).toMatchObject({ closed: 'no_losers_pick', trailing: [], picker: null })
+    expect(pickRejection(turn, 3)).toBe('no_losers_pick')
+    expect(pickRejection(pickTurn(pickInput({ settings: null })), 3)).toBe('no_losers_pick')
+  })
+
+  it('is closed with whatever stops the spin', () => {
+    expect(pickRejection(pickTurn(pickInput({ sessions: [] })), 3)).toBe('no_running_session')
+    expect(pickRejection(pickTurn(pickInput({ seats: { 1: 2, 2: 1, 3: 1 } })), 3)).toBe('teams_uneven')
+    expect(pickRejection(pickTurn(pickInput({ settings: { ...PICK, gameCount: 1 } })), 3)).toBe('game_count_reached')
+    expect(pickRejection(pickTurn(pickInput({ left: [] })), 3)).toBe('pool_empty')
+  })
+
+  it('is closed while a Draw is open: the Party\'s own pick, the wheel or a game the Host sets, so a second Player\'s pick is refused', () => {
+    const rounds = [...played, round('b', { setAt: null, resultAt: null })]
+    const turn = pickTurn(pickInput({ rounds, draws: [...playedDraws, draw('b', 'halo', { outcome: null })] }))
+
+    expect(turn).toMatchObject({ closed: 'round_being_drawn', trailing: [], picker: null })
+    expect(pickRejection(turn, 3)).toBe('round_being_drawn')
+  })
+
+  it('is closed while a drawn game awaits its Result (decision 25): nobody picks, and the Host may spin', () => {
+    const rounds = [...played, round('b', { resultAt: null })]
+    const turn = pickTurn(pickInput({ rounds, draws: [...playedDraws, draw('b', 'kart')] }))
+
+    expect(turn).toMatchObject({ forRound: 3, closed: 'result_awaited', picker: null })
+    expect(pickRejection(turn, 3)).toBe('result_awaited')
+  })
+
+  it('goes back to the same Party after a Veto: the turn is decided again by the same rule, for the Round that waits', () => {
+    const rounds = [...played, round('b', { setAt: null, resultAt: null })]
+    const turn = pickTurn(pickInput({ rounds, draws: [...playedDraws, draw('b', 'halo', { outcome: 'vetoed' })], left: ['kart', 'chess'] }))
+
+    expect(turn).toEqual({ forRound: 2, closed: null, trailing: [3], picker: 3 })
+    expect(pickRejection(turn, 3)).toBeNull()
+  })
+
+  it('follows the Tie\'s last game too: the Game count is raised, and the Party below the tied leaders picks', () => {
+    const tied = trailingTeams(standingsOf([3, 3, 0]), true)
+
+    expect(pickTurn(pickInput({ settings: { ...PICK, gameCount: 1 }, trailing: tied })).closed).toBe('game_count_reached')
+    expect(pickTurn(pickInput({ settings: { ...PICK, gameCount: 2 }, trailing: tied })).picker).toBe(3)
+  })
+})
+
+describe('the game of a pick', () => {
+  it('is a game left in the Game pool', () => {
+    expect(pickGameRejection('halo', wheel)).toBeNull()
+    expect(pickGameRejection('uno', wheel)).toBe('game_not_in_pool')
+    expect(pickGameRejection('halo', [])).toBe('game_not_in_pool')
+  })
+})
+
+describe('the Host\'s spin under Loser\'s Pick', () => {
+  const spin = (fields: Parameters<typeof pickInput>[0] = {}, isHost = true) => {
+    const { trailing, round: facts } = pickInput(fields)
+    return hostSpinRejection({ ...facts, isHost, trailing })
+  }
+
+  it('is refused while exactly one Party trails: that Party picks', () => {
+    expect(spin()).toBe('party_picks')
+  })
+
+  it('is open while nobody trails, and while several do', () => {
+    expect(spin({ trailing: [], rounds: [], draws: [] })).toBeNull()
+    expect(spin({ trailing: [] })).toBeNull()
+    expect(spin({ trailing: [2, 3] })).toBeNull()
+  })
+
+  it('is open while a drawn game awaits its Result: no pick is open then (decision 25)', () => {
+    expect(spin({ rounds: [...played, round('b', { resultAt: null })], draws: [...playedDraws, draw('b', 'kart')] })).toBeNull()
+  })
+
+  it('is refused after a vetoed pick too: the same Party picks again', () => {
+    const rounds = [...played, round('b', { setAt: null, resultAt: null })]
+
+    expect(spin({ rounds, draws: [...playedDraws, draw('b', 'halo', { outcome: 'vetoed' })] })).toBe('party_picks')
+  })
+
+  it('keeps the spin\'s own reasons first, and its order', () => {
+    expect(spin({}, false)).toBe('not_host')
+    expect(spin({ sessions: [] })).toBe('no_running_session')
+    expect(spin({ left: [] })).toBe('pool_empty')
+    expect(spin({ rounds: [...played, round('b', { setAt: null, resultAt: null })], draws: [...playedDraws, draw('b', 'halo', { outcome: null })] })).toBe('round_being_drawn')
+  })
+
+  it('never refuses the Lucky Wheel\'s spin for a Trailing Party, with or without Loser\'s Advantage', () => {
+    expect(spin({ settings: { ...PICK, selectionMode: 'lucky_wheel' } })).toBeNull()
+    expect(spin({ settings: { ...PICK, selectionMode: 'admin_pick' } })).toBe('no_wheel')
   })
 })

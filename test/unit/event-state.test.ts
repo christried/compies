@@ -14,6 +14,8 @@ import {
   gamesLeftOf,
   lastGameReason,
   moveReason,
+  pickReason,
+  pickTurnOf,
   roundBeingDrawnOf,
   setReason,
   spinReason,
@@ -280,8 +282,52 @@ describe('trailingOf, banTurnOf and banReason (#666)', () => {
   it('counts the Party\'s ban or pass for the coming Round, and none for an earlier one', () => {
     expect(banTurnOf(state({ rounds: afterOne, bans: [banRow(2, 2, 'g2')] }, advantage)).parties).toEqual([{ team: 2, state: 'banned', gameId: 'g2' }])
     expect(banReason(state({ rounds: afterOne, bans: [banRow(2, 2, null)] }, advantage), 'd')).toBe('ban_already_made')
-    const second = [...afterOne, joined(round('r2'), { draw: draw('d2', 'r2') })]
+    // The second Round's game awaits its Result: no turn is open (decision 25). With the Result the turn is the third Round's, and the old ban does not count.
+    const awaited = [...afterOne, joined(round('r2'), { draw: draw('d2', 'r2') })]
+    expect(banReason(state({ rounds: awaited, bans: [banRow(2, 2, 'g3')] }, advantage), 'd')).toBe('result_awaited')
+    const second = [...afterOne, ...played('r2', 2, [[1, 1], [2, 2]])]
     expect(banReason(state({ rounds: second, bans: [banRow(2, 2, 'g3')] }, advantage), 'd')).toBeNull()
+  })
+})
+
+describe('pickTurnOf, pickReason and the spin under Loser\'s Pick (#665)', () => {
+  const picking = eventRow({ selectionMode: 'losers_pick' })
+  /** One Round played: team 1 won it, team 2 trails alone. */
+  const afterOne = played('r1', 1, [[1, 1], [2, 2]])
+
+  it('gives the turn to the one Trailing Party, and refuses the Host\'s spin while it is open', () => {
+    const open = state({ rounds: afterOne }, picking)
+
+    expect(pickTurnOf(open)).toEqual({ forRound: 2, closed: null, trailing: [2], picker: 2 })
+    expect(pickReason(open, 'c')).toBeNull()
+    expect(pickReason(open, 'a')).toBe('not_picking')
+    expect(pickReason(open, 'host')).toBe('not_a_player')
+    expect(spinReason(open, true)).toBe('party_picks')
+    expect(spinReason(open, false)).toBe('not_host')
+    // The Host's direct set is open at any time.
+    expect(setReason(open, true)).toBeNull()
+  })
+
+  it('leaves the game to the wheel before the first Result and while the Parties are level', () => {
+    expect(pickTurnOf(state({}, picking))).toEqual({ forRound: 1, closed: null, trailing: [], picker: null })
+    expect(pickReason(state({}, picking), 'c')).toBe('wheel_decides')
+    expect(spinReason(state({}, picking), true)).toBeNull()
+    const level = state({ rounds: played('r1', 1, [[1, 1], [2, 1]]) }, picking)
+    expect(pickReason(level, 'c')).toBe('wheel_decides')
+    expect(spinReason(level, true)).toBeNull()
+  })
+
+  it('has no pick turn in another Selection mode, whoever trails', () => {
+    expect(pickTurnOf(state({ rounds: afterOne })).closed).toBe('no_losers_pick')
+    expect(pickReason(state({ rounds: afterOne }), 'c')).toBe('no_losers_pick')
+    expect(spinReason(state({ rounds: afterOne }), true)).toBeNull()
+  })
+
+  it('closes the turn while a drawn game awaits its Result, and lets the Host spin then', () => {
+    const awaited = state({ rounds: [...afterOne, joined(round('r2'), { draw: draw('d2', 'r2') })] }, picking)
+
+    expect(pickReason(awaited, 'c')).toBe('result_awaited')
+    expect(spinReason(awaited, true)).toBeNull()
   })
 })
 
@@ -324,6 +370,14 @@ describe('vetoesLeftOf and vetoReason', () => {
     expect(vetoReason(withWindow(), 'host', windowDraw)).toBe('not_a_player')
     expect(vetoReason(withWindow({ members: [member('x', 'stands')] }), 'x', windowDraw)).toBe('not_a_player')
     expect(vetoReason(withWindow(), 'stranger', windowDraw)).toBe('not_a_player')
+  })
+
+  it('refuses the picking Party on its own pick: the draw\'s team is that Party (#665)', () => {
+    const picked = { ...windowDraw, kind: 'pick' as const, team: 2 }
+
+    expect(vetoReason(withWindow(), 'c', picked)).toBe('own_pick')
+    expect(vetoReason(withWindow(), 'd', picked)).toBe('own_pick')
+    expect(vetoReason(withWindow(), 'a', picked)).toBeNull()
   })
 
   it('asks for a Running Session, then a draw with a window', () => {

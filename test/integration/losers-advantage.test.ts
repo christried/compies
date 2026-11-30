@@ -9,7 +9,8 @@ import { createTestDb, resetDatabase } from './harness'
 import { clockToEnd, clockToStop, hostEntersResult, hostPutsBack, hostSets, hostSpins, playerVetoes, readEvent, readFeed, startRunningEvent, type Rig, type Signed } from './scenario'
 import { stubAuthEnv } from './sign-in'
 
-// Loser's Advantage (#666, spec #1060 stories 5 to 21): before a Round is drawn, each Trailing Party may ban one game from the wheel. Through
+// Loser's Advantage (#666, spec #1060 stories 5 to 21): before a Round is drawn, each Trailing Party may ban one game from the wheel, once the
+// game before has its Result (the turn timing, #665). Through
 // the HTTP API with the in-memory room and a test clock: the ban and the pass, every refusal, the turn in the Event read, the Activity feed and
 // the Host's pool warning.
 const host = { provider: 'discord', id: '1', name: 'Hostess', email: 'host@example.com', image: undefined } as const
@@ -301,14 +302,21 @@ describe('Loser\'s Advantage (#666)', () => {
       expect(await errorOf(await pass(ev, ev.players.c1))).toEqual({ status: 409, code: 'respin_waiting' })
     })
 
-    it('opens again for the Round after', async () => {
+    it('stays closed while the drawn game awaits its Result, and opens again for the Round after with the Result', async () => {
       const ev = await running({ vetoAllowance: 0 })
       await play(ev, 'Alpha')
       expect((await ban(ev, ev.players.c1, 'Charlie')).status).toBe(200)
       tick()
-      const { drawId } = await hostSpins(rig, ev)
+      const { roundId, drawId } = await hostSpins(rig, ev)
       await clockToStop(rig, drawId)
 
+      // The game is set and waits for its Result: nobody bans, and the Host may spin the next one all the same.
+      expect(await turnOf(ev, ev.players.c1)).toEqual({ forRound: 3, closed: 'result_awaited', parties: [], own: { team: 3, rejection: 'result_awaited' } })
+      expect(await errorOf(await ban(ev, ev.players.c1, 'Delta'))).toEqual({ status: 409, code: 'result_awaited' })
+      expect(await errorOf(await pass(ev, ev.players.c1))).toEqual({ status: 409, code: 'result_awaited' })
+      expect((await read(ev)).setGame?.spinRejection).toBeNull()
+
+      await hostEntersResult(rig, ev, roundId, CLEAR)
       expect(await turnOf(ev, ev.players.c1)).toEqual({ forRound: 3, closed: null, parties: [{ team: 3, state: 'open', game: null }], own: { team: 3, rejection: null } })
       const left = (await wheelNames(ev))!
       expect((await ban(ev, ev.players.c2, left[0] as GameKey)).status).toBe(200)
@@ -327,9 +335,11 @@ describe('Loser\'s Advantage (#666)', () => {
       const direct = await running()
       await play(direct, 'Alpha')
       tick()
-      await hostSets(rig, direct, direct.games.Bravo.id)
-      // The set game's Round got no ban; the one open now is for the Round after it.
+      const set = await hostSets(rig, direct, direct.games.Bravo.id)
+      // The set game's Round got no ban, and none is open while it awaits its Result; the one that opens with the Result is for the Round after it.
       expect(await banRows(direct)).toEqual([])
+      expect(await turnOf(direct, direct.players.c1)).toMatchObject({ forRound: 3, closed: 'result_awaited', own: { rejection: 'result_awaited' } })
+      await hostEntersResult(rig, direct, set, CLEAR)
       expect(await turnOf(direct, direct.players.c1)).toMatchObject({ forRound: 3, closed: null, own: { rejection: null } })
     })
 
@@ -426,9 +436,12 @@ describe('Loser\'s Advantage (#666)', () => {
       expect(await entries(ev, 'ban_turn')).toHaveLength(1)
       expect(notifier.messages(ev.eventId)).toEqual([])
 
-      // The Round after it has its own turn.
+      // The Round after it has its own turn, which opens with that Round's Result and not before.
       tick()
-      await hostSets(rig, ev, ev.games.Bravo.id)
+      const set = await hostSets(rig, ev, ev.games.Bravo.id)
+      await read(ev)
+      expect(await entries(ev, 'ban_turn')).toHaveLength(1)
+      await hostEntersResult(rig, ev, set, CLEAR)
       await read(ev)
       expect((await entries(ev, 'ban_turn')).map(entry => entry.params.team)).toEqual([3, 3])
       const turns = await testDb.db.select().from(catchupTurns).where(eq(catchupTurns.eventId, ev.eventId)).orderBy(catchupTurns.forRound)

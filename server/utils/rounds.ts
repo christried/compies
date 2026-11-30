@@ -37,7 +37,7 @@ export async function settleBeforeRead(db: Db, eventRow: Pick<EventRow, 'id'>, n
  * The Round a new draw belongs to (#231, #259): the one that waits for a respin (all its draws vetoed) takes the draw itself, else a new Round
  * starts at `now`. `patch` is what the Round takes at once (the set game); `{}` when the draw settles later.
  */
-async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRow[], drawRows: readonly DrawRow[], now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
+export async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRow[], drawRows: readonly DrawRow[], now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
   const waiting = roundRows.find(round => waitsForRespin(round, drawRows))
   if (waiting) {
     if (Object.keys(patch).length > 0) await tx.update(rounds).set(patch).where(eq(rounds.id, waiting.id))
@@ -48,7 +48,7 @@ async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRo
 }
 
 /** Stores one draw of a Round, committed at `now`; answers its id. */
-async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeof draws.$inferInsert, 'roundId' | 'committedAt'>): Promise<string> {
+export async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omit<typeof draws.$inferInsert, 'roundId' | 'committedAt'>): Promise<string> {
   const [draw] = await tx.insert(draws).values({ ...fields, roundId, committedAt: now }).returning({ id: draws.id })
   return draw!.id
 }
@@ -98,7 +98,8 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
  * at the commit (opensWindow), the draw gets a Veto window that ends the drawn game's clip length plus 30 s after the stop (#231, #505), and settles at its
  * end; otherwise it settles at the stop (settleDue). A Round that waits for a respin takes the draw itself; otherwise a Round
  * starts. The feed's entry waits for the stop (`at`, not published). The room hears `event.changed` only; the clients refetch the
- * Event read, which shows the wheel per viewer (#258). Refused with the reason of spinReason.
+ * Event read, which shows the wheel per viewer (#258). Refused with the reason of spinReason: under Loser's Pick that is also `party_picks`,
+ * while the one Trailing Party's turn to pick is open (#665).
  */
 export async function spinWheel({ tx, eventRow, user, publish, now }: ChangeCore, randomInt: (n: number) => number): Promise<RoundSpun> {
   const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])

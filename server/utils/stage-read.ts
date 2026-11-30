@@ -6,7 +6,7 @@ import { bansToCome, comingRound } from '../../shared/catchup'
 import { isOpen, poolWarning, roundsStarted, waitsForRespin, type PoolWarning } from '../../shared/rounds'
 import { runningOf } from '../../shared/session-state'
 import type { EventView } from '../../shared/event'
-import type { BanView, BonusVetoView, FinishedWheelView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
+import type { BanView, BonusVetoView, FinishedWheelView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
 import { pointsForPlace } from '../../shared/results'
@@ -23,6 +23,8 @@ import {
   hasParts,
   lastGameReason,
   partyOf,
+  pickReason,
+  pickTurnOf,
   roundBeingDrawnOf,
   roundRowsOf,
   setReason,
@@ -71,7 +73,7 @@ export type StageSection = (ctx: StageContext) => Promise<Partial<EventView>>
  * The stage's sections, run together by the Event read. A new piece is one entry here. A tuple, not a `StageSection[]`,
  * so `StageFields` below can be derived from what each section returns (review 0.8 Q7).
  */
-export const stageSections = [roundsSection, bansSection, resultsSection, clipSection, countdownSection, coinSection, ceremonySection, uncoverSection, finishedWheelSection] as const satisfies readonly StageSection[]
+export const stageSections = [roundsSection, bansSection, picksSection, resultsSection, clipSection, countdownSection, coinSection, ceremonySection, uncoverSection, finishedWheelSection] as const satisfies readonly StageSection[]
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void ? I : never
 
@@ -87,7 +89,8 @@ export type StageFields = UnionToIntersection<Awaited<ReturnType<(typeof stageSe
  * come from the pool), and the Bonus Vetoes with them in a Selection mode that knows Vetoes (#816: the Lucky Wheel and Host pick); the same for a
  * Member of such an Event with a Running Session. A Member of a finished Event whose wheel was uncovered reads the Game pool for its wheel
  * (finishedWheelSection, #1031). The bans come with them in an Event that plays with Loser's Advantage (#666): the ban turn every Member reads in a
- * running Session, and the Host's pool warning.
+ * running Session, and the Host's pool warning. Loser's Pick (#665) needs nothing more: it knows Vetoes, so its Members read the Game pool, which
+ * its turn runs on.
  */
 export function stageParts(state: ReadState, viewer: Viewer): StatePart[] {
   const { knows, onStage } = vetoStageOf(state)
@@ -167,6 +170,31 @@ export async function bansSection({ db, state, viewer }: StageContext): Promise<
     own: viewerTeam === null ? null : { team: viewerTeam, rejection: banReason(state, viewer.id) },
   }
   return { bans }
+}
+
+/**
+ * The pick turn of Loser's Pick (#665, spec #1060 § Loser's Pick): in a running Session of an Event of the mode, for every Member, the Stands and
+ * the Host included; null otherwise. The turn is the state's (pickTurnOf) and `own.rejection` the rule the route enforces (pickReason). It names
+ * no game: the games that can be picked are the wheel's slices, which every Member of this mode reads (wheelView; the mode has no Hidden wheel),
+ * and their cards the pool's (poolsSection; the Pool preview is fixed to on).
+ */
+export async function picksSection({ state, viewer }: StageContext): Promise<Pick<EventView, 'picks'>> {
+  if (state.settings?.selectionMode !== 'losers_pick' || runningOf(state.sessions) === undefined) return { picks: null }
+  if (!hasParts(state, ['pool'])) return lacking('the Game pool')
+  const turn = pickTurnOf(state)
+  const waiting = state.rounds.find(({ round }) => waitsForRespin(round, state.draws))
+  const viewerTeam = partyOf(state, viewer.id)
+  const picks: PickView = {
+    forRound: turn.forRound,
+    // The number the game will be shown with: every game drawn so far has its Result while a turn is open.
+    number: state.results.length + 1,
+    closed: turn.closed,
+    trailing: turn.trailing,
+    picker: turn.picker,
+    vetoed: waiting ? state.draws.filter(draw => draw.roundId === waiting.round.id).length : 0,
+    own: viewerTeam === null ? null : { team: viewerTeam, rejection: pickReason(state, viewer.id) },
+  }
+  return { picks }
 }
 
 /** The Event's draws, latest commit first (ties by id): the first is the Event's latest draw, the one a Veto window belongs to (#232). */

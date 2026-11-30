@@ -1,6 +1,7 @@
 // The Draw's timeline (#414; ADR 0013, amendment 2026-10-31): a Draw's instants and what each decides at `now`, in one place.
 // A Draw goes commit -> spin start -> stop (the drawn game becomes known) -> end of the Veto window (the Vetoes are revealed, the
-// Draw settles); the Clip runs from `clipStartAt` (a spin's 1.5 s after the stop, #959). The seam is "what does this Draw's instant decide at `now`"; it has two adapters:
+// Draw settles); the Clip runs from `clipStartAt` (a spin's 1.5 s after the stop, #959). Only a spin has the first two steps apart: a game the
+// Host set and a game the Trailing Party picked (#665) stop at their commit (`stopsAtCommit`). The seam is "what does this Draw's instant decide at `now`"; it has two adapters:
 // this file (pure, used by the server and the client) and the SQL twins in server/utils/draw-timeline.ts, which
 // test/integration/draw-timeline.test.ts checks against it. Every comparison here keeps its edge, pinned by
 // test/unit/draw-timeline.test.ts: a `<` where `<=` belongs leaks the drawn game under a Hidden wheel (CODING_STANDARDS.md § Secrecy).
@@ -17,7 +18,7 @@ export const SPIN_MAX_MS = 10_000
 const VETO_AFTER_CLIP_MS = 30_000
 /**
  * A spin's Clip starts this long after the stop (#959, spec #961 § Draw timeline): every device shows the drawn game's name at stop + 0.5 s
- * (the Hidden reveal), and the Clip and the wheel's result card come a second after that. A set draw's Clip starts at its stop.
+ * (the Hidden reveal), and the Clip and the wheel's result card come a second after that. A set draw's and a pick's Clip starts at its stop.
  */
 const CLIP_AFTER_SPIN_STOP_MS = 1500
 
@@ -30,10 +31,10 @@ export interface DrawWindow { stopAt: Instant, vetoEndsAt: Instant | null }
 /**
  * What a writer tells the timeline about a new Draw (#605). A spin carries its length in ms, required, so a writer cannot forget it
  * (#520): the range is the draw's rule (`drawSpin`), not the timeline's, so it is not clamped here, and it is not stored (the stop
- * carries it). A set has no length. Both carry the commit, the window and the clip (#505); the clip is required too, and not stored:
- * only the resulting end is.
+ * carries it). A set has no length, and neither has a pick (#665). All carry the commit, the window and the clip (#505); the clip is required
+ * too, and not stored: only the resulting end is.
  */
-type NewDraw = ({ kind: 'spin', spinLengthMs: number } | { kind: 'set' }) & {
+type NewDraw = ({ kind: 'spin', spinLengthMs: number } | { kind: 'set' } | { kind: 'pick' }) & {
   commitAt: Instant
   windowOpens: boolean
   /** The drawn game's clip length in seconds, null for a game without a video; ignored without a window. Required, so a writer cannot forget it (#505). Not stored: only the resulting end is. */
@@ -41,7 +42,7 @@ type NewDraw = ({ kind: 'spin', spinLengthMs: number } | { kind: 'set' }) & {
 }
 
 /**
- * WRITER. A spin starts SPIN_LEAD_MS after the commit and stops its length later; a set draw stops at the commit
+ * WRITER. A spin starts SPIN_LEAD_MS after the commit and stops its length later; a set draw and a pick stop at the commit
  * (`spinStartAt` null). With `windowOpens` the Veto window opens at the stop and ends the clip length plus VETO_AFTER_CLIP_MS after
  * the Clip's start (`clipStartAt`: a spin's 1.5 s after the stop, #959; a game without a video: VETO_AFTER_CLIP_MS after it), else
  * `vetoEndsAt` is null. A draw stored before #959 keeps the end it was written with: the readers work from the stored end.
@@ -53,6 +54,15 @@ export function drawInstants(draw: NewDraw): DrawInstants {
   // The Veto window's length is decided here and only here (#505): the readers, `windowFraction` included, work from the stored end.
   const end = draw.windowOpens ? clipStartAt({ kind: draw.kind, stopAt: stop }) + (draw.clipLength ?? 0) * 1000 + VETO_AFTER_CLIP_MS : null
   return { spinStartAt: spinStart === null ? null : new Date(spinStart), stopAt: new Date(stop), vetoEndsAt: end === null ? null : new Date(end) }
+}
+
+/**
+ * Whether a Draw of this kind stops at its commit (#665): a game the Host set and a game the Trailing Party picked, known to everyone the moment
+ * they are made. Only a spin has a way to its stop. The one place that tells the kinds apart for their timing: the Clip's start, the stage's
+ * moment and the sound cues ask here, so a new kind is timed everywhere at once and none is mistaken for a spin.
+ */
+export function stopsAtCommit(kind: DrawKind): boolean {
+  return kind !== 'spin'
 }
 
 /** READER. The commit of a spin, in epoch ms: the inverse of `drawInstants` (the spin starts SPIN_LEAD_MS after it). The stage lifts the wheel's block at it (#441). */
@@ -149,11 +159,11 @@ export function clipLengthOf(game: { youtubeId: string | null, clipLength: numbe
 }
 
 /**
- * CLIP. The instant the draw's Clip starts, in epoch ms (#959): a spin's CLIP_AFTER_SPIN_STOP_MS after its stop, a set draw's at its stop.
+ * CLIP. The instant the draw's Clip starts, in epoch ms (#959): a spin's CLIP_AFTER_SPIN_STOP_MS after its stop, a set draw's and a pick's at its stop.
  * Known ahead from the read that carries the spin, so the wheel's result card and the Clip overlay open at it on every device at once.
  */
 export function clipStartAt(draw: { kind: DrawKind, stopAt: Instant }): number {
-  return msOf(draw.stopAt) + (draw.kind === 'spin' ? CLIP_AFTER_SPIN_STOP_MS : 0)
+  return msOf(draw.stopAt) + (stopsAtCommit(draw.kind) ? 0 : CLIP_AFTER_SPIN_STOP_MS)
 }
 
 /**
