@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { H3Event } from 'h3'
-import { countdowns, events, pickbanChoices, pickbanTurns, pollSlots, sessions } from '../db/schema'
+import { countdowns, events, pollSlots, sessions } from '../db/schema'
 import { phaseAfterChange } from '../domain/phase'
 import { numberedSessions, sequenceRaises } from '../domain/session'
 import type { Phase } from '../../shared/event'
@@ -10,18 +10,18 @@ import { asRecord } from '../../shared/record'
 import type { RoomMessage } from '../../shared/realtime'
 import { sessionNotFound } from './errors'
 import { changeEvent, type EventRow } from './event-access'
+import { dropRunningTurn } from './pick-ban'
+import { eventSessions, type SessionRow } from './session-rows'
 import type { Db } from './db'
 
 // The Sessions of an Event (ADR 0011, #48, #52, #53, #55, #69). Every Session endpoint runs through changeSessions:
 // it reads the body before the Event lock, reads the Sessions under the lock, lets the rule write, then reads
 // the Sessions again and raises the calendar sequences and writes the Phase from that stored state.
 
-export type SessionRow = typeof sessions.$inferSelect
-
 /**
  * One Host change to an Event's Sessions (#69), through changeEvent. `before` and `after` are read from the database
  * under the Event lock, so the calendar sequence and the Phase never come from a hand-built copy of what was written.
- * The Session read is `eventSessions` (below), which leaves removed Sessions out (#65). Each handler reads the field of
+ * The Session read is `eventSessions` (session-rows.ts), which leaves removed Sessions out (#65). Each handler reads the field of
  * `body` it needs; `body` is a record, empty when the request sent none.
  */
 export function changeSessions<T extends object>(
@@ -47,8 +47,7 @@ export function changeSessions<T extends object>(
  */
 export async function onSessionEnded(tx: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
   await tx.delete(countdowns).where(eq(countdowns.eventId, eventRow.id))
-  const discarded = await tx.update(pickbanTurns).set({ outcome: 'discarded', settledAt: now }).where(and(eq(pickbanTurns.eventId, eventRow.id), isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id })
-  if (discarded.length > 0) await tx.delete(pickbanChoices).where(inArray(pickbanChoices.turnId, discarded.map(turn => turn.id)))
+  await dropRunningTurn(tx, eventRow.id, 'discarded', now)
 }
 
 /**
@@ -80,17 +79,6 @@ export async function closeSessions(db: Db, eventRow: Pick<EventRow, 'id'>, now:
     if (!isStarted(session)) await withdrawSession(db, session, now)
   }
   await raiseSequences(db, sequenceRaises(before, await eventSessions(db, eventRow.id)))
-}
-
-/**
- * A Session the Host has not removed (#65). A removed Session only lives on in its notice, so it counts
- * nowhere else: every read of an Event's Sessions (here and Home) filters with this.
- */
-export const sessionNotRemoved = isNull(sessions.removedAt)
-
-/** The Sessions of an Event. A removed Session is not one of them (#65). */
-export function eventSessions(db: Db, eventId: string): Promise<SessionRow[]> {
-  return db.select().from(sessions).where(and(eq(sessions.eventId, eventId), sessionNotRemoved))
 }
 
 /**

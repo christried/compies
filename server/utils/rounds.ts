@@ -4,9 +4,9 @@ import { draws, games, rounds, vetoes } from '../db/schema'
 import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
 import type { RoomMessage } from '../../shared/realtime'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
-import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
+import { clipLengthOf, drawInstants, settleAt, stopsAtCommit, type NewDraw } from '../../shared/draw-timeline'
 import { gameTaken, opensWindow, roundState, waitsForRespin } from '../../shared/rounds'
-import { isPickBan, knowsVetoes, vetoSecondsOf } from '../../shared/settings'
+import { isPickBan, knowsVetoes, vetoSecondsOf, type EventSettings } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
@@ -61,6 +61,18 @@ export async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omi
 }
 
 /**
+ * A new Draw's timing columns (drawInstants), with the Event's Veto time at the commit (#1123, `vetoSecondsOf`): a window's end and its Veto time when
+ * one opens; a set or a pick without one (`stopsAtCommit`) settled as set at its commit; a spin without one settles at its stop (settleDue).
+ */
+export function drawTiming(settings: EventSettings, draw: DistributiveOmit<NewDraw, 'vetoSeconds'>) {
+  const instants = drawInstants({ ...draw, vetoSeconds: vetoSecondsOf(settings) })
+  if (draw.windowOpens || !stopsAtCommit(draw.kind)) return instants
+  return { ...instants, outcome: 'set' as const, settledAt: settleAt(instants) }
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+
+/**
  * The Host sets the next game (#228): a Round with one `set` draw. A game that is in the Game pool and still left comes from the
  * pool and leaves it; any other library game comes from the library and never joins a pool. The Round is set at once, unless the
  * Host allowed a Veto (#232, „Veto erlauben“) and some Party has one left (opensWindow): then the draw carries a Veto window from
@@ -88,10 +100,7 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
   const source = gamesLeftOf(state).includes(game.id) ? 'pool' : 'library'
   // With a window the Round takes its game when the draw settles, so it stays without one (and without `setAt`) until then.
   const roundId = await roundForDraw(tx, eventRow.id, roundRows, state.draws, now, windowOpens ? {} : { gameId: game.id, setAt: now })
-  const instants = drawInstants({ kind: 'set', commitAt: now, windowOpens, vetoSeconds: vetoSecondsOf(state.settings!), clipLength: clipLengthOf(game) })
-  const timing = windowOpens
-    ? { stopAt: instants.stopAt, vetoEndsAt: instants.vetoEndsAt, vetoSeconds: instants.vetoSeconds }
-    : { stopAt: instants.stopAt, outcome: 'set' as const, settledAt: settleAt(instants) }
+  const timing = drawTiming(state.settings!, { kind: 'set', commitAt: now, windowOpens, clipLength: clipLengthOf(game) })
   await insertDraw(tx, roundId, now, { gameId: game.id, source, kind: 'set', ...timing })
   await recordActivity(tx, publish, eventRow.id, { type: 'game_set', actorId: user.id, params: { roundId, gameId: game.id }, now })
   return { roundId }
@@ -130,7 +139,7 @@ export async function spinOn({ tx, eventRow, user, publish, now }: ChangeCore, s
   // The window's end depends on the drawn game's clip (#505): read only when a window opens, the budget under the lock (#416) lets no route read more than it needs.
   const windowOpens = opensWindow(vetoesLeft)
   const [drawn] = windowOpens ? await tx.select({ youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(eq(games.id, gameId)) : []
-  const instants = drawInstants({ kind: 'spin', commitAt: now, windowOpens, vetoSeconds: vetoSecondsOf(state.settings!), clipLength: drawn ? clipLengthOf(drawn) : null, spinLengthMs: spin.spinLengthMs })
+  const instants = drawTiming(state.settings!, { kind: 'spin', commitAt: now, windowOpens, clipLength: drawn ? clipLengthOf(drawn) : null, spinLengthMs: spin.spinLengthMs })
   const roundId = await roundForDraw(tx, eventRow.id, roundRowsOf(state), state.draws, now, {})
   const drawId = await insertDraw(tx, roundId, now, {
     gameId,

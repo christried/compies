@@ -5,7 +5,7 @@ import { adminEvents, adminUsers } from '../../domain/admin'
 import { requirePlatformAdmin } from '../../utils/admin'
 import { useDb } from '../../utils/db'
 import { liveEvent } from '../../utils/library'
-import { sessionNotRemoved } from '../../utils/sessions'
+import { sessionNotRemoved } from '../../utils/session-rows'
 import type { AdminView } from '../../../shared/admin'
 
 // The Admin page's one read (#682, spec #938): the Users who are not deleted, newest first, how many Deleted Users there are, and (#876) every Event, Deleted Events

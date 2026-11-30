@@ -32,7 +32,7 @@ import type { Db } from './db'
 import type { EventRow } from './event-access'
 import { unbannedPoolGames } from './library'
 import type { DrawRow, RoundRow } from './rounds'
-import { eventSessions, type SessionRow } from './sessions'
+import { eventSessions, type SessionRow } from './session-rows'
 import type { VetoRow } from './vetoes'
 
 // The Event state (#416): the facts every rule of an Event runs on, read in parts, and each rule's reason for a User at

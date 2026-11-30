@@ -33,7 +33,7 @@ export interface DrawWindow { stopAt: Instant, vetoEndsAt: Instant | null }
  * carries it). A set has no length, and neither has a pick (#665). All carry the commit, the window and the clip (#505); the clip is required
  * too, and not stored: only the resulting end is.
  */
-type NewDraw = ({ kind: 'spin', spinLengthMs: number } | { kind: 'set' } | { kind: 'pick' }) & {
+export type NewDraw = ({ kind: 'spin', spinLengthMs: number } | { kind: 'set' } | { kind: 'pick' }) & {
   commitAt: Instant
   windowOpens: boolean
   /** The drawn game's clip length in seconds, null for a game without a video; ignored without a window. Required, so a writer cannot forget it (#505). Not stored: only the resulting end is. */
