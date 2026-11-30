@@ -79,6 +79,15 @@ describe('EventPageHead', () => {
     expect('kicker' in de.event.head.finished).toBe(false)
   })
 
+  // Free-for-all (#1056): the Slotwahl, not the teams.
+  it('opens the Slotwahl in free-for-all, with the Date of the next Session', async () => {
+    const state = eventPageState({ settings: { format: 'ffa', teamCount: 4, teamSize: 1 } as PageInput['settings'], sessions: [dated('a', 1, SAT), undated('b')], missingDates: 1, event: { phase: 'poll', isHost: false }, setGame: null, wheel: null, countdown: null, coin: null, end: null })
+    const head = await mountSuspended(EventPageHead, { props: { state, isHost: false, ffa: true }, attachTo: document.body })
+
+    expect(head.text()).toContain('Session 1: So 25.06., 20:30 · Slotwahl offen')
+    expect(head.get('h1').text()).toBe('Such dir einen Slot')
+  })
+
   it('opens the teams with the Date of the next Session, and links to the poll of a Session that still waits for its Date', async () => {
     const head = await mountHead([dated('a', 1, SAT), undated('b')])
 

@@ -1,0 +1,285 @@
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { createError, readBody } from 'h3'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import GameBoard from '~/components/board/GameBoard.vue'
+import type { EventPageState } from '~/utils/event/event-page'
+import type { Place } from '~~/shared/board'
+import type { BoardTeam, MemberView } from '~~/shared/event'
+import { DISPLAY_NAME_MAX } from '~~/shared/auth'
+import { defaultSettings, type EventSettings } from '~~/shared/settings'
+import { kitty } from './auth'
+import { LARSI, memberView, SANNE, shownToasts } from './event-page'
+
+// The Game board in free-for-all (#1056, spec #1053 stories 14 to 21, hand-off 23 § A): the Seats as one zone beside the Stands, a free Seat
+// named by its colour, a Seat taken and given up during Team choice (Slotwahl), the lock after the first start, the Host's moves, and no Team word.
+const ffaOf = (n: number): EventSettings => ({ ...defaultSettings(), format: 'ffa', teamCount: n, teamSize: 1, vetoAllowance: 1 })
+const teamsOf = (n: number): BoardTeam[] => Array.from({ length: n }, (_, at) => ({ position: at + 1, name: null }))
+const STANDS: Place = { zone: 'stands' }
+const seat = (n: number): Place => ({ zone: 'team', team: n })
+const LONG_NAME = 'Maximiliane Sonnenschein-Kuckuck'.padEnd(DISPLAY_NAME_MAX, '!')
+
+function member(id: string, name: string, place: Place = STANDS, isHost = false): MemberView {
+  return memberView({ id, name, isHost, zone: place.zone, team: place.zone === 'team' ? place.team : null })
+}
+const kittyAt = (place: Place = STANDS) => member(kitty.id, 'Kitty', place)
+const larsiAt = (place: Place = STANDS) => member(LARSI, 'Larsi', place)
+const sanneAt = (place: Place = STANDS) => member(SANNE, 'Sanne', place, true)
+
+const room = { on: () => () => undefined }
+let testNumber = 0
+
+interface Options {
+  players?: number
+  members?: MemberView[]
+  teamChoiceOpen?: boolean
+  started?: boolean
+  pageKind?: EventPageState['kind']
+  viewerId?: string
+  isHost?: boolean
+  answer?: (body: { userId: string, to: Place }) => unknown
+}
+
+async function mountBoard(options: Options = {}) {
+  testNumber += 1
+  const slug = `ffa-board-${testNumber}`
+  const posted: { userId: string, to: Place }[] = []
+  registerEndpoint(`/api/e/${slug}/move`, {
+    method: 'POST',
+    handler: async (event) => {
+      const body = await readBody(event) as { userId: string, to: Place }
+      posted.push(body)
+      return options.answer ? await options.answer(body) : body
+    },
+  })
+  const n = options.players ?? 3
+  const page = await mountSuspended(GameBoard, {
+    props: {
+      slug,
+      members: options.members ?? [kittyAt(), larsiAt(seat(2)), sanneAt()],
+      teams: teamsOf(n),
+      settings: ffaOf(n),
+      teamChoiceOpen: options.started ? false : (options.teamChoiceOpen ?? true),
+      pageKind: options.pageKind ?? (options.started ? 'running' : 'teams'),
+      viewerId: options.viewerId ?? kitty.id,
+      isHost: options.isHost ?? false,
+      room,
+    },
+  })
+  return { page, posted }
+}
+
+type Board = Awaited<ReturnType<typeof mountBoard>>['page']
+const seats = (page: Board) => page.findAll('[data-seat]')
+const seatAt = (page: Board, n: number) => page.get(`[data-seat="${n}"]`)
+const menu = () => document.querySelector<HTMLElement>('[role="menu"]')
+const menuItems = () => [...(menu()?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+const menuItem = (label: string) => menuItems().find(item => item.textContent?.includes(label))!
+
+afterEach(() => {
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+describe('GameBoard in free-for-all', () => {
+  describe('the Seats', () => {
+    it('draws every Seat in one zone named „Slots“ with how many are taken, beside the Tribüne, and no team zone', async () => {
+      const { page } = await mountBoard({ players: 3 })
+
+      const zone = page.get('[role="group"][aria-label="Slots, 1 von 3 besetzt"]')
+      expect(zone.text()).toContain('Slots')
+      expect(zone.text()).toContain('1 von 3 besetzt')
+      expect(zone.findAll('[data-seat]')).toHaveLength(3)
+      expect(page.find('[role="group"][aria-label="Tribüne"]').exists()).toBe(true)
+      expect(page.findAll('header h3').map(heading => heading.text())).not.toContain('Team Rot')
+      expect(page.text()).not.toContain('Team')
+    })
+
+    it.each([2, 8])('draws %i Seats in position order, each with its colour name', async (n) => {
+      const { page } = await mountBoard({ players: n, members: [kittyAt()] })
+
+      const colours = ['Rot', 'Orange', 'Gelb', 'Himmel', 'Grün', 'Blau', 'Pink', 'Nacht'].slice(0, n)
+      expect(seats(page).map(found => found.attributes('data-seat'))).toEqual(colours.map((_, at) => String(at + 1)))
+      expect(seats(page).map(found => found.text())).toEqual(colours.map(colour => expect.stringContaining(colour)))
+    })
+
+    it('shows a free Seat as „Frei“ with its colour name, and names it so for assistive technology', async () => {
+      const { page } = await mountBoard()
+
+      expect(seatAt(page, 1).text()).toContain('Frei')
+      expect(seatAt(page, 1).text()).toContain('Rot')
+      expect(seatAt(page, 1).attributes('aria-label')).toBe('Slot Rot, frei')
+    })
+
+    it('shows a taken Seat with its Player\'s picture and Display name, and its colour name', async () => {
+      const { page } = await mountBoard()
+
+      const taken = seatAt(page, 2)
+      expect(taken.attributes('aria-label')).toBe('Slot Orange: Larsi')
+      expect(taken.find(`[data-user-id="${LARSI}"]`).exists()).toBe(true)
+      expect(taken.find('img').attributes('src')).toContain('Larsi')
+      expect(taken.text()).toContain('Larsi')
+      expect(taken.text()).toContain('Orange')
+    })
+
+    it('shows the own Seat as „Du“, and keeps a long Display name whole in its accessible name', async () => {
+      const { page } = await mountBoard({ members: [kittyAt(seat(1)), member(LARSI, LONG_NAME, seat(2))] })
+
+      expect(seatAt(page, 1).text()).toContain('Du')
+      expect(seatAt(page, 2).attributes('aria-label')).toBe(`Slot Orange: ${LONG_NAME}`)
+    })
+  })
+
+  describe('Slotwahl: a Player takes a Seat and gives it up', () => {
+    it('lists every Seat by its colour in the MoveToMenu, a taken one disabled with who sits there, then the Tribüne', async () => {
+      const { page } = await mountBoard()
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+
+      expect(menuItems().map(item => item.textContent?.trim())).toEqual(['Auf Slot Rot', 'Slot OrangeBesetzt: Larsi', 'Auf Slot Gelb', 'Auf die TribüneIst schon hier.'])
+      expect(menuItem('Slot Orange').getAttribute('aria-disabled')).toBe('true')
+      expect(menuItem('Auf Slot Rot').getAttribute('aria-disabled')).toBeNull()
+    })
+
+    it('takes a free Seat through the menu', async () => {
+      const { page, posted } = await mountBoard()
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf Slot Gelb').click()
+
+      await vi.waitFor(() => expect(posted).toEqual([{ userId: kitty.id, to: seat(3) }]))
+      await vi.waitFor(() => expect(page.get('.sr-only[role="status"]').text()).toBe('Kitty sitzt jetzt auf Slot Gelb.'))
+    })
+
+    it('gives the own Seat up to the Tribüne through the menu', async () => {
+      const { page, posted } = await mountBoard({ members: [kittyAt(seat(1)), larsiAt(seat(2))] })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf die Tribüne').click()
+
+      await vi.waitFor(() => expect(posted).toEqual([{ userId: kitty.id, to: STANDS }]))
+    })
+
+    it('takes a free Seat by dragging, and lights it up as „Hier rein“ on the way', async () => {
+      const at: Record<string, number> = { 'team-1': 0, 'team-2': 200, 'team-3': 400, 'stands': 600 }
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const key = this.getAttribute('data-drop-zone') ?? this.closest('[data-drop-zone]')?.getAttribute('data-drop-zone') ?? ''
+        const left = at[key] ?? -1000
+        return { left, top: 0, right: left + 150, bottom: 150, x: left, y: 0, width: 150, height: 150, toJSON: () => ({}) }
+      })
+      const { page, posted } = await mountBoard()
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('pointerdown', { button: 0, pointerId: 1, pointerType: 'mouse', clientX: 620, clientY: 20 })
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 450, clientY: 50, bubbles: true }))
+      await nextTick()
+
+      expect(seatAt(page, 3).text()).toContain('Hier rein')
+      expect(page.get('.sr-only[role="status"]').text()).toBe('Slot Gelb, frei')
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 450, clientY: 50, bubbles: true }))
+
+      await vi.waitFor(() => expect(posted).toEqual([{ userId: kitty.id, to: seat(3) }]))
+    })
+
+    it('names who was faster when the Seat went to somebody else first', async () => {
+      const { page } = await mountBoard({
+        members: [kittyAt(), larsiAt()],
+        answer: () => {
+          throw createError({ statusCode: 409, statusMessage: 'team_full', data: { winnerId: LARSI } })
+        },
+      })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf Slot Rot').click()
+
+      await vi.waitFor(() => expect(shownToasts().map(toast => toast.text)).toContain('Larsi war schneller. Slot Rot ist weg.'))
+    })
+
+    it('shows every free Seat as „Zu“ with the reason while no Session has a Date, and says when the Slotwahl opens', async () => {
+      const { page } = await mountBoard({ teamChoiceOpen: false, pageKind: 'poll' })
+
+      expect(seatAt(page, 1).text()).toContain('Zu')
+      expect(seatAt(page, 1).get('[role="img"]').attributes('aria-label')).toBe('Zu. Die Slotwahl öffnet, sobald der Termin steht.')
+      expect(page.text()).toContain('Die Slotwahl öffnet, sobald der Termin steht. Bis dahin sitzt du auf der Tribüne.')
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf Slot Rot').textContent).toContain('Die Slotwahl öffnet, sobald der Termin steht.')
+    })
+
+    it('has no Team word and no place to enter one, and no word „Team“ anywhere on the board', async () => {
+      const { page } = await mountBoard({ members: [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()] })
+
+      expect(page.find('input').exists()).toBe(false)
+      expect(page.text()).not.toMatch(/Team/)
+    })
+  })
+
+  describe('after the first Session started', () => {
+    it('locks a Player\'s Seat and the free Seats for them, and says so', async () => {
+      const { page } = await mountBoard({ started: true, members: [kittyAt(seat(1)), larsiAt(seat(2))] })
+
+      expect(page.text()).toContain('Die Slots stehen seit dem Start und bleiben fürs ganze Event. Nur der Host kann noch umsetzen.')
+      expect(seatAt(page, 3).get('[role="img"]').attributes('aria-label')).toBe('Gesperrt. Die Slots sind gesperrt, das Event läuft.')
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf die Tribüne').textContent).toContain('Die Slots sind gesperrt, das Event läuft.')
+      expect(menuItem('Auf Slot Gelb').getAttribute('aria-disabled')).toBe('true')
+    })
+
+    it('tells a Member on the Tribüne that only the Host puts them on a Slot', async () => {
+      const { page } = await mountBoard({ started: true })
+
+      expect(page.text()).toContain('Das Event läuft. Die Slots sind gesperrt, nur der Host setzt dich noch auf einen Slot.')
+    })
+
+    it('says how many play under the title, and no Team size', async () => {
+      const { page } = await mountBoard({ started: true })
+
+      expect(page.text()).toContain('Alle gegen alle mit 3 Spielenden · gesperrt')
+      expect(page.text()).not.toContain('à')
+    })
+  })
+
+  describe('the Host', () => {
+    it('moves a Member onto a free Seat while the Event runs', async () => {
+      const { page, posted } = await mountBoard({ started: true, isHost: true, viewerId: SANNE, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+
+      expect(seatAt(page, 1).text()).toContain('Frei')
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf Slot Rot').click()
+
+      await vi.waitFor(() => expect(posted).toEqual([{ userId: kitty.id, to: seat(1) }]))
+    })
+
+    it('moves a Player off their Seat, and to another free one', async () => {
+      const { page, posted } = await mountBoard({ started: true, isHost: true, viewerId: SANNE, members: [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()] })
+
+      await page.get(`[data-user-id="${LARSI}"]`).trigger('click')
+      menuItem('Auf die Tribüne').click()
+      await vi.waitFor(() => expect(posted).toEqual([{ userId: LARSI, to: STANDS }]))
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf Slot Gelb').click()
+      await vi.waitFor(() => expect(posted).toContainEqual({ userId: kitty.id, to: seat(3) }))
+    })
+
+    it('cannot put a Member on a taken Seat: it names who sits there', async () => {
+      const { page } = await mountBoard({ isHost: true, viewerId: SANNE, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+
+      expect(menuItem('Slot Orange').getAttribute('aria-disabled')).toBe('true')
+      expect(menuItem('Slot Orange').textContent).toContain('Besetzt: Larsi')
+    })
+
+    it('tells the Host how many Seats are free while some are taken: the start waits for them', async () => {
+      const { page } = await mountBoard({ isHost: true, viewerId: SANNE })
+
+      expect(page.text()).toContain('2 Slots sind frei')
+      expect(page.text()).toContain('Die Session startet erst, wenn auf jedem Slot jemand sitzt.')
+      expect(page.text()).not.toContain('ungleich')
+    })
+
+    it('tells a Member which Seat is free while the Slotwahl is open', async () => {
+      const { page } = await mountBoard({ members: [kittyAt(), larsiAt(seat(1)), member('m-3', 'Mo', seat(2))] })
+
+      expect(page.text()).toContain('Slot Gelb ist noch frei. Für dich vielleicht?')
+    })
+  })
+})

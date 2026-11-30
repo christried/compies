@@ -27,6 +27,8 @@ const props = defineProps<{
   menuOpen: boolean
   /** Can be picked up by the viewer. */
   draggable: boolean
+  /** Sits on a free-for-all Seat (#1056, hand-off 23 § A): the Seat's width, a 48 px picture on a phone and 56 px from md, and the name on up to two lines. */
+  seat?: boolean
 }>()
 
 const { t } = useI18n()
@@ -38,8 +40,8 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
 <template>
   <button
     type="button"
-    class="relative flex w-12 touch-manipulation flex-col items-center gap-1 rounded-md pt-1 text-ink select-none [-webkit-touch-callout:none] md:w-[60px]"
-    :class="[draggable ? 'cursor-grab' : 'cursor-pointer', lifted ? 'layer-sticky cursor-grabbing' : '']"
+    class="relative flex touch-manipulation flex-col items-center rounded-md text-ink select-none [-webkit-touch-callout:none]"
+    :class="[seat ? 'w-full gap-1.5' : 'w-12 gap-1 pt-1 md:w-[60px]', draggable ? 'cursor-grab' : 'cursor-pointer', lifted ? 'layer-sticky cursor-grabbing' : '']"
     :data-user-id="userId"
     :data-tour-anchor="you ? 'me' : undefined"
     :aria-label="label"
@@ -49,18 +51,18 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
   >
     <AppTooltip>{{ t('board.dragHint') }}</AppTooltip>
     <UserAvatar
-      class="max-md:!size-9 md:!size-11"
+      :class="seat ? 'max-md:!size-12' : 'max-md:!size-9 md:!size-11'"
       :name="name"
       :image="image"
       :deleted="deleted"
-      :size="48"
+      :size="seat ? 56 : 48"
       :team="team"
       :lifted="lifted"
       :online="online"
     />
     <span
-      class="relative flex max-w-full items-center gap-0.5 text-[12px] leading-tight"
-      :class="you ? 'font-extrabold' : 'font-semibold'"
+      class="relative flex max-w-full items-center gap-0.5"
+      :class="seat ? 'h-9 text-[14px] leading-[18px] font-extrabold' : ['text-[12px] leading-tight', you ? 'font-extrabold' : 'font-semibold']"
     >
       <!-- The plate behind a lifted name (#609): the avatar's lift shadow falls on the name row below it, and a positioned row paints over that shadow. Absolute, so the row keeps its size. -->
       <span
@@ -75,7 +77,10 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
         :icon="Crown"
         :size="11"
       />
-      <span class="relative truncate">{{ shown }}</span>
+      <span
+        class="relative"
+        :class="seat ? 'line-clamp-2 text-center [overflow-wrap:anywhere]' : 'truncate'"
+      >{{ shown }}</span>
     </span>
   </button>
 </template>

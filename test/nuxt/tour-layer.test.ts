@@ -51,6 +51,27 @@ const GREETING = 'Willkommen!'
 const HEAD = 'Das Event'
 const END = 'Das war’s'
 
+// Free-for-all (#1056): the board's steps speak of Slots and name no Team word.
+describe('the board steps in free-for-all', () => {
+  it.each([
+    ['board', 'Hier sitzt du erst auf der Tribüne. Deinen Slot wählst du, sobald der Termin steht.'],
+    ['boardOpen', 'Such dir jetzt einen freien Slot aus: Zieh dich hinein oder tipp dich an und wähl einen. Seine Farbe ist dann deine.'],
+    ['boardLocked', 'Die Slots stehen seit dem Start fest. Nur der Host kann noch umsetzen.'],
+  ])('says the %s step in Slots', async (id, text) => {
+    page = await mountSuspended(TourLayer, { props: { open: true, steps: MEMBER_TOUR.filter(step => step.id === id), ffa: true }, attachTo: document.body })
+    await flushPromises()
+
+    expect(box()!.textContent).toContain(text)
+  })
+
+  it('keeps the other steps as they are', async () => {
+    page = await mountSuspended(TourLayer, { props: { open: true, steps: TWO, ffa: true }, attachTo: document.body })
+    await flushPromises()
+
+    expect(box()!.textContent).toContain('Ich zeige dir kurz, wie dieses Event funktioniert.')
+  })
+})
+
 describe('the steps', () => {
   it('opens on the first step with its title and text, no „Zurück“ and „Weiter“ going on', async () => {
     await mount()

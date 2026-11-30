@@ -318,6 +318,24 @@ describe('Free-for-all (#663)', () => {
       expect(await placesOf(ev)).toMatchObject({ Eins: seat(1), Zwei: seat(1), Drei: seat(2), Vier: seat(2) })
     })
 
+    // A Seat changes hands (#1056, spec stories 17 and 19): the Host frees it and moves another Member onto it, who takes over the Party.
+    it('makes a Member the Host moves onto a Seat the Party\'s Player in the next read, with the Party\'s points', async () => {
+      const ev = await startRunningEvent(rig, { host, players, seats: [['one', 1], ['two', 2], ['three', 3]], settings: { ...ffaOfThree, selectionMode: 'admin_pick' }, sessions: 1, games: GAMES })
+      const set = await send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.halo.id })
+      const { roundId } = await set.json() as { roundId: string }
+      await hostEntersResult(rig, ev, roundId, [{ team: 2, place: 1 }, { team: 1, place: 2 }, { team: 3, place: 3 }])
+
+      // A Player cannot leave their Seat themselves once the Event runs; the Host frees it and seats another Member.
+      expect(await errorOf(await move(ev, ev.players.two!.cookie, ev.players.two!.id, STANDS))).toEqual({ status: 409, code: 'teams_locked' })
+      expect((await move(ev, ev.host.cookie, ev.players.two!.id, STANDS)).status).toBe(200)
+      expect((await move(ev, ev.host.cookie, ev.players.four!.id, seat(2))).status).toBe(200)
+
+      const view = await readEvent(rig, ev.players.four!.cookie, ev.slug)
+      expect(view.members.filter(member => member.zone === 'team').map(member => [member.name, member.team])).toEqual(expect.arrayContaining([['Eins', 1], ['Vier', 2], ['Drei', 3]]))
+      expect(view.members.find(member => member.name === 'Zwei')).toMatchObject({ zone: 'stands', team: null })
+      expect(view.standings).toEqual([{ team: 2, rank: 1, points: 2 }, { team: 1, rank: 2, points: 1 }, { team: 3, rank: 3, points: 0 }])
+    })
+
     it('refuses a Team size, and keeps the Game count and the Veto allowance changeable', async () => {
       const ev = await startRunningEvent(rig, { host, players: THREE, seats: [['one', 1], ['two', 2], ['three', 3]], settings: ffaOfThree, sessions: 1 })
 

@@ -123,7 +123,7 @@ The number of Seats per team in the Teams format, changeable while the Event run
 _Avoid_: Team capacity, players per team
 
 **Seat**:
-One place in a team on the Game board, filled by a Player or free (UI: Slot).
+One place in a team on the Game board, or the one place of a free-for-all Party, filled by a Player or free (UI: Slot).
 _Avoid_: Platz (a Place is inside a Result), spot, position
 
 **Game board**:
@@ -131,7 +131,7 @@ The view of an Event's teams and its Stands, where Members take their place; Pla
 _Avoid_: Lobby, board view, waiting room
 
 **Team choice**:
-The time in which Players may join and leave teams themselves: from when the Event has its settings and a Session has a Date until the first Session starts.
+The time in which Players may join and leave teams themselves, or in free-for-all take and give up a Seat: from when the Event has its settings and a Session has a Date until the first Session starts.
 _Avoid_: Team selection, draft, lock-in
 
 **Team colour**:
@@ -139,7 +139,7 @@ The colour, symbol and pattern a team has by its position in the Event, never ch
 _Avoid_: Team theme
 
 **Team word**:
-The one word (at most 12 characters, no spaces) a Player adds to their team's name, changeable until the Finish; it leaves the name when the Player leaves the team (UI: Teamwort).
+The one word (at most 12 characters, no spaces) a Player adds to their team's name, changeable until the Finish; it leaves the name when the Player leaves the team (UI: Teamwort). Free-for-all has none.
 _Avoid_: Nickname, tag
 
 **Team name**:
