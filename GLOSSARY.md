@@ -204,6 +204,14 @@ _Avoid_: Play order, queue, playlist
 **Open game**:
 A game of the Game pool in a Pick & Ban Event that is neither banned, waiting nor played.
 
+**Choice**:
+A Party's ban or pick in a Ban turn or Pick turn: one open game, final once made and unseen until the reveal; who in the Party chose is kept only until then (UI: Wahl).
+_Avoid_: Vote (that is the Date poll's), selection
+
+**Free place**:
+A place under the Game count in a Pick & Ban Event that a Waiting pick can still take: the Game count minus the Rounds started (a put-back one does not count) minus the waiting picks, never below 0, counted at the reveal. A Pick turn needs one (UI: „Platz frei“, „freie Plätze“).
+_Avoid_: Place (a Party's position in a Result), slot
+
 **Hidden wheel**:
 A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage, Loser's Pick or Pick & Ban (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
@@ -327,7 +335,7 @@ _Avoid_: Outcome (a Draw settles with an outcome), score, placement
 
 **Place**:
 A Party's position in one Result, from 1 up. Every Party gets one in every Round (UI: Platz).
-_Avoid_: Rank (the Standings have ranks), position
+_Avoid_: Rank (the Standings have ranks), position, Free place (a place under the Game count in Pick & Ban)
 
 **Shared place**:
 Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf).

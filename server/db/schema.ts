@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, type AnyPgColumn, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { APPEARANCES } from '../../shared/appearance'
 import { ACTIVITY_TYPES, type ActivityParams, type ActivityType } from '../../shared/activity'
 import { PHASES } from '../../shared/event'
@@ -10,12 +10,22 @@ import { COIN_SIDES, DRAW_KINDS, DRAW_OUTCOMES, DRAW_SOURCES } from '../../share
 import { TURN_KINDS } from '../../shared/catchup'
 import { CHOICE_RESULTS, PICK_BAN_KINDS, PICK_BAN_OUTCOMES } from '../../shared/pick-ban'
 import { CEREMONY_GAGS } from '../../shared/ceremony'
-import { FORMATS, SELECTION_MODES, type PointsTable } from '../../shared/settings'
+import { FORMATS, SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, type PointsTable } from '../../shared/settings'
+
+const TURN_SECONDS = { min: TURN_SECONDS_MIN, max: TURN_SECONDS_MAX, step: TURN_SECONDS_STEP }
+const VETO_SECONDS = { min: VETO_SECONDS_MIN, max: VETO_SECONDS_MAX, step: VETO_SECONDS_STEP }
 
 // MVP schema (#1). Every instant is timestamptz in UTC (ADR 0003); every id is a database-generated uuid.
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull()
+
+// A CHECK takes no parameters, so one of our own constants goes in raw: a list of values as SQL literals, a number as its digits.
+const literals = (values: readonly string[]) => sql.raw(values.map(value => `'${value}'`).join(', '))
+const number = (value: number) => sql.raw(String(value))
+/** Whole seconds in a setting's range and step (the turn time, the Veto time: shared/settings.ts), for a column that may be null. */
+const secondsInRange = (column: AnyPgColumn, { min, max, step }: { min: number, max: number, step: number }) =>
+  sql`${column} BETWEEN ${number(min)} AND ${number(max)} AND ${column} % ${number(step)} = 0`
 
 // Better Auth's core user model, renamed to `users` (ADR 0004). `name` and `image` mirror the
 // provider; `displayName` is ours and NULL until profile setup is done. `isAdmin` comes from the env
@@ -47,7 +57,7 @@ export const users = pgTable('users', {
   // The image route looks a User up by the key it is asked for (#678).
   uniqueIndex('users_profile_image_key_idx').on(table.profileImageKey),
   // The list is written once, in shared/appearance.ts (#603); raw because a CHECK takes no parameters, safe because the values are our own constants.
-  check('users_appearance_check', sql`${table.appearance} IN (${sql.join(APPEARANCES.map(value => sql.raw(`'${value}'`)), sql`, `)})`),
+  check('users_appearance_check', sql`${table.appearance} IN (${literals(APPEARANCES)})`),
 ])
 
 // Better Auth's login sessions, provider accounts and OAuth state, renamed so that a bare "session"
@@ -149,9 +159,9 @@ export const events = pgTable('events', {
   check('events_ceremony_phase_check', sql`${table.ceremonyStartsAt} IS NULL OR ${table.phase} = 'finished'`),
   // The turn time's range and step (#664, TURN_SECONDS_* in shared/settings.ts). It is not tied to the Selection mode: the previous deployment changes a mode without
   // knowing the column, and the readers ask the mode first.
-  check('events_turn_seconds_check', sql`${table.turnSeconds} IS NULL OR (${table.turnSeconds} BETWEEN 15 AND 180 AND ${table.turnSeconds} % 15 = 0)`),
+  check('events_turn_seconds_check', sql`${table.turnSeconds} IS NULL OR (${secondsInRange(table.turnSeconds, TURN_SECONDS)})`),
   // The Veto time's range and step (#1123, VETO_SECONDS_* in shared/settings.ts), not tied to the Selection mode for the turn time's reason.
-  check('events_veto_seconds_check', sql`${table.vetoSeconds} IS NULL OR (${table.vetoSeconds} BETWEEN 15 AND 180 AND ${table.vetoSeconds} % 15 = 0)`),
+  check('events_veto_seconds_check', sql`${table.vetoSeconds} IS NULL OR (${secondsInRange(table.vetoSeconds, VETO_SECONDS)})`),
 ])
 
 // A sitting of an Event on one Date (ADR 0011, #48). The Date lives here, not on the Event.
@@ -273,7 +283,7 @@ export const games = pgTable('games', {
   check('games_price_cents_range_check', sql`${table.priceCents} IS NULL OR ${table.priceCents} BETWEEN 1 AND 99999`),
   // The Store link is an https address of at most STORE_URL_MAX characters (#1025); the server's parser writes it so. Raw because a CHECK takes no
   // parameters, safe because the number is our own constant (as the Appearance's list above).
-  check('games_store_url_check', sql`${table.storeUrl} IS NULL OR (left(${table.storeUrl}, 8) = 'https://' AND char_length(${table.storeUrl}) <= ${sql.raw(String(STORE_URL_MAX))})`),
+  check('games_store_url_check', sql`${table.storeUrl} IS NULL OR (left(${table.storeUrl}, 8) = 'https://' AND char_length(${table.storeUrl}) <= ${number(STORE_URL_MAX)})`),
 ])
 
 // The games of an Event's Game pool (#146, ADR 0014): one pool, so a game is in it once. The Tiebreaker pool's column and
@@ -476,7 +486,7 @@ export const draws = pgTable('draws', {
   // The kind is compared as text: migration 0051 adds the value `pick` and this check in one transaction, and Postgres refuses a new enum value there.
   check('draws_pick_team_check', sql`(${table.kind}::text = 'pick') = (${table.team} IS NOT NULL)`),
   check('draws_team_check', sql`${table.team} IS NULL OR ${table.team} >= 1`),
-  check('draws_veto_seconds_check', sql`${table.vetoSeconds} IS NULL OR (${table.vetoEndsAt} IS NOT NULL AND ${table.vetoSeconds} BETWEEN 15 AND 180 AND ${table.vetoSeconds} % 15 = 0)`),
+  check('draws_veto_seconds_check', sql`${table.vetoSeconds} IS NULL OR (${table.vetoEndsAt} IS NOT NULL AND ${secondsInRange(table.vetoSeconds, VETO_SECONDS)})`),
   check('draws_settled_check', sql`(${table.outcome} IS NULL) = (${table.settledAt} IS NULL)`),
   check('draws_instants_check', sql`${table.stopAt} >= ${table.committedAt} AND (${table.spinStartAt} IS NULL OR (${table.spinStartAt} >= ${table.committedAt} AND ${table.stopAt} >= ${table.spinStartAt})) AND (${table.vetoEndsAt} IS NULL OR ${table.vetoEndsAt} >= ${table.stopAt})`),
   // A spin has its slices and its result, a set has none of them; the result slice is the drawn game.
@@ -536,7 +546,7 @@ export const catchupTurns = pgTable('catchup_turns', {
   openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
 }, table => [
   // Raw because a CHECK takes no parameters, safe because the list is our own constant (as the Appearance's list).
-  check('catchup_turns_kind_check', sql`${table.kind} IN (${sql.raw(TURN_KINDS.map(kind => `'${kind}'`).join(', '))})`),
+  check('catchup_turns_kind_check', sql`${table.kind} IN (${literals(TURN_KINDS)})`),
   check('catchup_turns_team_check', sql`(${table.kind} = 'wheel') = (${table.team} IS NULL) AND (${table.team} IS NULL OR ${table.team} >= 1)`),
   check('catchup_turns_for_round_check', sql`${table.forRound} >= 1`),
   // Once per Party and Round, and the wheel's turn once per Round: two partial indexes, since a null team never clashes with another in a plain one.
@@ -597,9 +607,6 @@ export const countdowns = pgTable('countdowns', {
   check('countdowns_remaining_check', sql`${table.remainingMs} BETWEEN 0 AND ${table.durationMs}`),
 ])
 
-/** A CHECK takes no parameters: the list of one of our own constants as SQL literals (as the catch-up turn's kinds above). */
-const literals = (values: readonly string[]) => sql.raw(values.map(value => `'${value}'`).join(', '))
-
 // A turn of Pick & Ban (GLOSSARY: Ban turn, Pick turn; 0053, #1068): the Host starts it in the Running Session (`sessionId`), and it runs from `startedAt` to
 // `endsAt`, the Event's turn time later. `parties` are the Parties that count in it: those with a Player when it started. `outcome` and `settledAt` are null while it
 // runs: it is revealed when every counted Party that still has a Player has chosen or at `endsAt` (the first read or write after it settles it, stamped with
@@ -638,7 +645,7 @@ export const pickbanTurns = pgTable('pickban_turns', {
 // the Game pool for the whole Event (`bannedIn` in server/utils/library.ts); a picked one waits until it is played (`waitingPicks`, never stored).
 // `leftPoolAt` is the one thing stored about waiting: the instant a picked game left the Event's Game pool while it waited („Herausnehmen“, or the Host's edit of the
 // pool). That pick is gone for good (decision 10 on #1066): a game the Host puts back into the pool is an open game. `result` stays `picked`: the reveal happened.
-// `userId` has no index, as `vetoes.userId` has none: deleting a User scans this table, which is small, and the column is null for every turn that has ended.
+// `userId` has its index for the deletion of a User (deleteUser), which looks a running choice up by its chooser.
 export const pickbanChoices = pgTable('pickban_choices', {
   turnId: uuid('turn_id').notNull().references(() => pickbanTurns.id, { onDelete: 'cascade' }),
   team: integer('team').notNull(),
@@ -657,4 +664,5 @@ export const pickbanChoices = pgTable('pickban_choices', {
   check('pickban_choices_left_pool_check', sql`${table.leftPoolAt} IS NULL OR ${table.result} = 'picked'`),
   // The Game pool leaves out a banned game (bannedIn), and the feed names a revealed one (namedGames): both look a choice up by its game.
   index('pickban_choices_game_id_idx').on(table.gameId),
+  index('pickban_choices_user_id_idx').on(table.userId),
 ])

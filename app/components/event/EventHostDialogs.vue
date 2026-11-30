@@ -5,6 +5,7 @@ import { joinNames } from '~/utils/common/list'
 import { teamsText } from '~/utils/setup/settings-summary'
 import { ARCHIVE_KEY, HOME_EVENTS_KEY } from '~/utils/event/event-data'
 import { dateBlockedKey } from '~/utils/event/event-page'
+import { turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { leadersOf } from '~~/shared/finish'
 import { isFullPoolGame } from '~~/shared/game'
 import { hasStarted } from '~~/shared/session-state'
@@ -229,7 +230,7 @@ function spinNoBan() {
 // that turn ends while it is open (all chose, the time ran out), it closes and says so. A cancel that crosses the end answers `turn_over` in the same words.
 const cancelTurnId = ref<string | null>(null)
 const cancelling = ref(false)
-const cancelKind = computed(() => t(props.view.pickBan?.turn?.kind === 'pick' ? 'pickBan.turnPick' : 'pickBan.turnBan'))
+const cancelKind = computed(() => t(turnWordKey(props.view.pickBan?.turn?.kind ?? 'ban')))
 watch(() => props.view.pickBan?.turn?.id ?? null, (id) => {
   if (cancelTurnId.value === null || id === cancelTurnId.value) return
   cancelTurnId.value = null

@@ -1,5 +1,6 @@
 import { IO_EASE, REDISTRIBUTE_MS, bezier, finalAngle, sliceSpans, spinTurns, wheelAngle, type WheelTiming } from './wheel'
 import { msOf, type Instant } from '~~/shared/instant'
+import type { PickBanKind } from '~~/shared/pick-ban'
 import type { PickBanDrawView, PickBanTieSpinView, PickBanView } from '~~/shared/stage'
 
 // Pick & Ban on the stage (#1069, 25-pick-und-ban § PickBanBoard, § 04-motion addition): which face the block shows, and the draw of the places on the
@@ -67,7 +68,7 @@ export function drawFrame(spins: readonly DrawSpin[], nowMs: number, reduced: bo
   if (!spin) return { index: 0, slices: [], spans: [], angle: 0, winner: -1 }
   const timing = miniWheelTiming(spin)
   const progress = wheelAngle(timing, nowMs, reduced) / finalAngle(timing, reduced ? REDUCED_TURNS : spinTurns(timing))
-  const angle = from + (target - from) * progress + 0
+  const angle = from + (target - from) * progress
   if (nowMs < spin.stopAt) return { index, slices: spin.slices, spans: sliceSpans(spin.slices.length, -1, 0), angle, winner: -1 }
   const leaving = nowMs - spin.stopAt - LEAVE_AFTER_MS
   const ease = index === spins.length - 1 ? 0 : reduced ? (leaving >= 0 ? 1 : 0) : bezier(IO_EASE, Math.min(Math.max(leaving / REDISTRIBUTE_MS, 0), 1))
@@ -146,4 +147,14 @@ export function pickBanFace(pickBan: Pick<PickBanView, 'turn' | 'last' | 'tieGam
   if (end === null || nowMs >= end) return 'calm'
   const at = msOf(pickBan.last!.at)
   return rounds.some(round => msOf(round.setAt) > at) ? 'calm' : 'reveal'
+}
+
+/** The whole seconds a running turn has left at `nowMs`, never below 0: the block's timer, the dock's label and „Läuft aktuell“ count it alike. */
+export function turnSecondsLeft(turn: { endsAt: Instant }, nowMs: number): number {
+  return Math.ceil(Math.max(0, msOf(turn.endsAt) - nowMs) / 1000)
+}
+
+/** The key of a turn's word: „Bann-Zug“ or „Pick-Zug“. */
+export function turnWordKey(kind: PickBanKind): 'pickBan.turnBan' | 'pickBan.turnPick' {
+  return kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick'
 }

@@ -3,16 +3,16 @@ import { Ban, Check, Clock, Eye, FerrisWheel, Gamepad2, History, LayoutGrid, Loc
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile } from '~/utils/common/motion'
-import { gameCover } from '~/utils/library/game-cover'
-import { describeGame } from '~/utils/library/describe-game'
+import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { catchupStamp, resultRowIn } from '~/utils/rounds/catchup-motion'
 import { clockText } from '~/utils/rounds/veto-bar'
-import { drawSpins, drawStep, pickBanFace, revealHoldEnd } from '~/utils/rounds/pick-ban-stage'
+import { drawSpins, drawStep, pickBanFace, revealHoldEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import type { PickBanTileState } from '~/components/rounds/PickBanTile.vue'
 import { leadersOf } from '~~/shared/finish'
 import { msOf } from '~~/shared/instant'
 import type { EventView } from '~~/shared/event'
 import type { PickBanKind, TurnStartRejection } from '~~/shared/pick-ban'
+import { turnSecondsOf } from '~~/shared/settings'
 import type { PickBanChoiceView } from '~~/shared/stage'
 
 // The Pick & Ban block of the stage (#1069, spec #1066 stories 7 to 24, 25-pick-und-ban § PickBanBoard, frames A1 to C6, E1 and E2), in the
@@ -53,7 +53,7 @@ const turn = computed(() => pb.value.turn)
 const last = computed(() => pb.value.last)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
-const turnSeconds = computed(() => props.view.settings?.turnSeconds ?? 60)
+const turnSeconds = computed(() => turnSecondsOf(props.view.settings ?? {}))
 const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
 
 // The clock: a turn counts down to its end, a reveal holds until it folds into calm. Read often enough for the timer's bar.
@@ -62,25 +62,17 @@ const ticker = useServerTicker(props.serverNow, { until: () => holdEnd.value, ev
 const now = computed(() => ticker.value ?? props.serverNow())
 const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value, props.view.end?.tie != null))
 
-/** The viewer's own Party: the turn's word while one runs (the read's), else the Seat the read gives the viewer. */
-const ownTeam = computed(() => {
-  if (turn.value) return turn.value.own?.team ?? null
-  const me = props.view.members.find(member => member.id === props.view.viewerId)
-  return me?.zone === 'team' ? me.team : null
-})
-/** „euch“ / „dir“ for the viewer's own Party, else its name (25-pick-und-ban § Copy keys: `{party}` in „von“). */
-const partyOf = (team: number) => (team === ownTeam.value ? t(ffa.value ? 'pickBan.usFfa' : 'pickBan.us') : nameOf(team))
+// The viewer's own Party: the turn's word while one runs (the read's), else the Seat the read gives the viewer.
+const { ownTeam, partyOf, poolGameOf } = usePickBanNames(() => props.view, () => (turn.value ? turn.value.own?.team ?? null : undefined))
 const partiesOf = (teams: readonly number[]) => joinNames(teams.map(partyOf))
 const form = (key: string) => (ffa.value ? `${key}Ffa` : key)
-const turnWord = (kind: PickBanKind) => t(kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick')
+const turnWord = (kind: PickBanKind) => t(turnWordKey(kind))
 const hostForm = (key: string, params: Record<string, unknown> = {}) => (isHost.value ? t(`${key}Host`, params) : t(key, { host: hostName.value, ...params }))
 
 /** A game's name, cover and players: the pool's face, or the read's name for a game that has left the pool. */
-function gameOf(id: string) {
-  const face = props.view.pool?.find(game => game.id === id)
-  if (face) {
-    return { id, name: face.name, cover: gameCover(face), players: describeGame({ playersMin: face.playersMin ?? null, playersMax: face.playersMax ?? null, suitabilities: [] }, t).playersCompact }
-  }
+function gameOf(id: string): PickBanGameFace {
+  const face = poolGameOf(id)
+  if (face) return face
   const named = [...pb.value.banned, ...(last.value?.choices.flatMap(choice => (choice.game ? [choice.game] : [])) ?? [])].find(game => game.id === id)
   return { id, name: named?.name ?? '', cover: null, players: null }
 }
@@ -194,7 +186,7 @@ const turnNotice = computed(() => {
   return isHost.value ? t('pickBan.noticeHostOut') : t('pickBan.noticeStands')
 })
 const msLeft = computed(() => (turn.value ? Math.max(0, msOf(turn.value.endsAt) - now.value) : 0))
-const secondsLeft = computed(() => Math.ceil(msLeft.value / 1000))
+const secondsLeft = computed(() => (turn.value ? turnSecondsLeft(turn.value, now.value) : 0))
 const fraction = computed(() => {
   if (!turn.value) return 0
   const length = msOf(turn.value.endsAt) - msOf(turn.value.startedAt)
@@ -379,18 +371,13 @@ watch(face, (next, before) => {
 
     <!-- ================= calm ================= -->
     <template v-else-if="face === 'calm'">
-      <p
+      <NoticeBanner
         v-if="calmNotice"
         data-notice
-        class="m-0 flex items-start gap-2.5 rounded-[14px] border-2 border-line bg-paper-2 px-3.5 py-3 text-[14px] font-bold text-pretty"
+        :icon="calmNotice.icon"
       >
-        <AppIcon
-          :icon="calmNotice.icon"
-          :size="17"
-          class="mt-px flex-none"
-        />
         {{ calmNotice.text }}
-      </p>
+      </NoticeBanner>
       <dl class="m-0 grid grid-cols-2 gap-2.5 md:grid-cols-4">
         <div
           v-for="count in counts"
@@ -500,18 +487,13 @@ watch(face, (next, before) => {
 
     <!-- ================= turn ================= -->
     <template v-else-if="face === 'turn' && turn">
-      <p
+      <NoticeBanner
         v-if="turnNotice"
         data-notice
-        class="m-0 flex items-start gap-2.5 rounded-[14px] border-2 border-line bg-paper-2 px-3.5 py-3 text-[14px] font-bold text-pretty"
+        :icon="Eye"
       >
-        <AppIcon
-          :icon="Eye"
-          :size="17"
-          class="mt-px flex-none"
-        />
         {{ turnNotice }}
-      </p>
+      </NoticeBanner>
       <div class="flex flex-col gap-2">
         <div class="flex items-end justify-between gap-3">
           <span class="flex flex-col gap-0.5">

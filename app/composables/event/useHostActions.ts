@@ -10,7 +10,7 @@ import { settingsPath } from '~~/shared/links'
 import { leadersOf } from '~~/shared/finish'
 import { msOf } from '~~/shared/instant'
 import type { TurnStartRejection } from '~~/shared/pick-ban'
-import { drawEnd } from '~/utils/rounds/pick-ban-stage'
+import { drawEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { clockText } from '~/utils/rounds/veto-bar'
 
 // The Host's dock actions (11-event-seite § HostDock, #155, #164): hostDockState says which primary the Event offers (Event
@@ -121,7 +121,7 @@ export function useHostActions(
     const turnStartReason = (rejection: TurnStartRejection | null) => (rejection === null ? undefined : SHORT[rejection] ? t(SHORT[rejection]) : reasonText(rejection, format))
     const startPickReason = turnStartReason(state.turnStart.pick)
     const startBanReason = turnStartReason(state.turnStart.ban)
-    const turnLabel = state.turn ? t('dock.turnRunning', { turn: t(state.turn.kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick'), time: clockText(Math.ceil(Math.max(0, msOf(state.turn.endsAt) - now) / 1000)) }) : ''
+    const turnLabel = state.turn ? t('dock.turnRunning', { turn: t(turnWordKey(state.turn.kind)), time: clockText(turnSecondsLeft(state.turn, now)) }) : ''
     // While a Trailing Party may still ban (#1063, decision 8), the spin waits with the Parties' names; „Ohne Ban drehen“ beside it spins after a confirm.
     const banNames = joinNames(state.banWaiting.map(team => partyFace(team, partiesOf(current), t).name))
     const banReason = state.banWaiting.length === 0 ? undefined : t(format === 'ffa' && state.banWaiting.length === 1 ? 'dock.waitBanFfa' : 'dock.waitBan', { parties: banNames })

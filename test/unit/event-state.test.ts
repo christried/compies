@@ -37,7 +37,7 @@ import {
 } from '../../server/utils/event-state'
 import type { EventRow } from '../../server/utils/event-access'
 import type { DrawRow, RoundRow } from '../../server/utils/rounds'
-import type { SessionRow } from '../../server/utils/sessions'
+import type { SessionRow } from '../../server/utils/session-rows'
 import type { VetoRow } from '../../server/utils/vetoes'
 
 // The Event state's interface (#416): each rule's reason from in-memory rows, in the rule's own order, and the folds of the joined Rounds statement.

@@ -45,7 +45,6 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_points: 'error.pointsInvalid',
   points_rising: 'error.pointsOrder',
   points_flat: 'error.pointsFlat',
-  mode_unavailable: 'error.modeUnavailable',
   veto_allowance_range: 'error.vetoAllowanceRange',
   turn_time_range: 'error.turnTimeRange',
   veto_time_range: 'error.vetoTimeRange',

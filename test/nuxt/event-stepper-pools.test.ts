@@ -445,7 +445,7 @@ describe('the pool steps', () => {
       describe('with Pick & Ban', () => {
         const warning = (page: Page) => page.findAll('[role="status"]').find(element => element.text().includes('Pick & Ban kann dann nicht jeden Platz füllen'))
         /** The big number and the words beside it. */
-        const count = (page: Page) => warning(page)!.get('p').findAll('b, span').map(element => element.text())
+        const count = (page: Page) => warning(page)!.get('[data-pool-count]').findAll('b, span').map(element => element.text())
 
         async function choosePickBan(page: Page) {
           await page.get('input[type="text"]').setValue('Freitags-Zocken')

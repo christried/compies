@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Ban, Check, FerrisWheel, Hourglass } from '@lucide/vue'
 import { clockText } from '~/utils/rounds/veto-bar'
-import { drawEnd, drawSpins, drawStep } from '~/utils/rounds/pick-ban-stage'
+import { drawEnd, drawSpins, drawStep, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { msOf } from '~~/shared/instant'
 import type { EventView } from '~~/shared/event'
 
@@ -28,10 +28,10 @@ const hostForm = (key: string) => (isHost.value ? t(`${key}Host`) : t(key, { hos
 const line = computed(() => {
   const { turn, last } = pb.value
   if (turn) {
-    const left = clockText(Math.ceil(Math.max(0, msOf(turn.endsAt) - now.value) / 1000))
+    const left = clockText(turnSecondsLeft(turn, now.value))
     const playing = props.view.rounds[0]?.game.name
     const text = [t('pickBan.rounds.turnLine', { time: left }), playing ? t('pickBan.rounds.turnRunning', { game: playing }) : null].filter(part => part !== null).join(' ')
-    return { icon: turn.kind === 'ban' ? Ban : Check, disc: turn.kind === 'ban' ? 'bg-hot text-on-hot' : 'bg-primary text-on-primary', name: t('pickBan.watchTitle', { turn: t(turn.kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick') }), text }
+    return { icon: turn.kind === 'ban' ? Ban : Check, disc: turn.kind === 'ban' ? 'bg-hot text-on-hot' : 'bg-primary text-on-primary', name: t('pickBan.watchTitle', { turn: t(turnWordKey(turn.kind)) }), text }
   }
   const end = drawEnd(pb.value)
   if (last?.draw && end !== null && now.value < end) {

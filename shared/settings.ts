@@ -60,11 +60,6 @@ export const VETO_SECONDS_DEFAULT = 30
 export const POINTS_MAX = 99
 /** Formats the rules accept; the others are „Bald verfügbar“. */
 export const AVAILABLE_FORMATS: readonly Format[] = ['teams', 'ffa']
-/**
- * The Selection modes the rules accept (parseSettings) and the setup offers; one the setup does not offer shows as „Bald verfügbar“ there. Every
- * one since Pick & Ban (#664, its setup #1071).
- */
-export const AVAILABLE_SELECTION_MODES: readonly SelectionMode[] = ['lucky_wheel', 'admin_pick', 'losers_pick', 'pick_ban']
 
 /** An Event's settings once set up (all-null columns = not set up → `null` everywhere in code). */
 export interface EventSettings {
@@ -116,7 +111,6 @@ export type SettingsError
     | 'invalid_points' // wrong length (≠ team count), non-integer, negative, > POINTS_MAX, preset values don't match the preset
     | 'points_rising' // a place earns more than the place above
     | 'points_flat' // every place earns the same (#175)
-    | 'mode_unavailable' // none since Pick & Ban (#664): every Selection mode is playable
     | 'veto_allowance_range'
     | 'veto_allowance_without_vetoes' // a Veto allowance or a Handicap sent with a mode that knows no Vetoes: Pick & Ban (#664)
     | 'turn_time_range' // a turn time outside 15 to 180 seconds, or off the step of 15 (#664)
@@ -213,8 +207,13 @@ export function defaultVetoAllowance(format: Format, teamSize: number): number {
  * The Veto time a new Veto window of the Event gets (#1123): the setting, read at the commit, so a change applies from the next window. A mode without Vetoes
  * has none, and opens no window: its Draws are written with the default, which they ignore.
  */
-export function vetoSecondsOf(settings: Pick<EventSettings, 'vetoSeconds'>): number {
+export function vetoSecondsOf(settings: { vetoSeconds?: number | null }): number {
   return settings.vetoSeconds ?? VETO_SECONDS_DEFAULT
+}
+
+/** The turn time of Pick & Ban (#664) on any settings (an Event's, a draft's): the Host's, or TURN_SECONDS_DEFAULT until they set one. */
+export function turnSecondsOf(settings: { turnSeconds?: number | null }): number {
+  return settings.turnSeconds ?? TURN_SECONDS_DEFAULT
 }
 
 /** The Veto allowance Host pick starts with (#816): none, so Host pick without Vetoes stays the default. */
@@ -415,7 +414,6 @@ export function parseSettings(input: unknown): Parsed {
   }
 
   if (!oneOf(SELECTION_MODES, selectionMode)) return fail('invalid_settings')
-  if (!oneOf(AVAILABLE_SELECTION_MODES, selectionMode)) return fail('mode_unavailable')
 
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, loserAdvantage, vetoAllowance, poolPreview } = input
@@ -524,8 +522,8 @@ export function settingsFromRow(row: {
   const vetoAllowance = vetoes ? (row.vetoAllowance ?? 0) : null
   const handicap = vetoes && row.handicap ? handicapFor(teamCount, vetoAllowance ?? 0, row.handicap) : null
   const loserAdvantage = hasWheelOptions(selectionMode) && row.loserAdvantage === true
-  const turnSeconds = isPickBan(row) ? (row.turnSeconds ?? TURN_SECONDS_DEFAULT) : null
-  const vetoSeconds = vetoes ? (row.vetoSeconds ?? VETO_SECONDS_DEFAULT) : null
+  const turnSeconds = isPickBan(row) ? turnSecondsOf(row) : null
+  const vetoSeconds = vetoes ? vetoSecondsOf(row) : null
   return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), loserAdvantage, vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel), turnSeconds, vetoSeconds }
 }
 

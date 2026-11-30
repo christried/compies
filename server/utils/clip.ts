@@ -10,7 +10,7 @@ import { apiError } from './errors'
 import type { EventChange } from './event-access'
 import { readEventState } from './event-state'
 import { roundGameView } from './library'
-import type { SessionRow } from './sessions'
+import type { SessionRow } from './session-rows'
 
 // The synced clip (GLOSSARY: Clip; spec #218 § Clip, #230). A clip is a read of a draw's instants, not a row: no timer runs, and
 // the only thing stored is the Host's skip (`draws.clip_skipped_at`, and with it the Veto window's earlier end, #506), so it reaches

@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { events } from '../db/schema'
 import type { LastGameAdded } from '../../shared/event'
-import { runningTurn } from '../../shared/pick-ban'
 import { isPickBan } from '../../shared/settings'
 import { recordActivity } from './activity'
 import { apiError } from './errors'
@@ -19,7 +18,7 @@ import { requireSettings } from './settings'
 // was put back, no turn starts and no waiting pick is offered (`tieGamePending`), and the Host spins again or sets a game. Without a game left the raise
 // stands alone and the Host sets one; a running turn refuses it, as it refuses a set.
 
-/** Raises the Game count by one when lastGameReason passes; refuses with its reason otherwise. Nothing is written before the rule passes. Under Pick & Ban it spins too, when a game is left. */
+/** Raises the Game count by one when lastGameReason passes; refuses with its reason otherwise (under Pick & Ban the spin's too, which the read sends). Nothing is written before the rule passes. Under Pick & Ban it spins too, when a game is left. */
 export async function addLastGame(change: ChangeCore, randomInt: (n: number) => number): Promise<LastGameAdded> {
   const { tx, eventRow, user, now } = change
   const settings = requireSettings(eventRow)
@@ -29,7 +28,7 @@ export async function addLastGame(change: ChangeCore, randomInt: (n: number) => 
     return { gameCount: await raise(change, settings.gameCount, {}), spin: null }
   }
   const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool', 'turns'])
-  const rejection = lastGameReason(state, eventRow.hostId === user.id) ?? (runningTurn(state.turns) ? 'turn_running' : null)
+  const rejection = lastGameReason(state, eventRow.hostId === user.id)
   if (rejection) throw apiError(rejection)
   const gameCount = await raise(change, settings.gameCount, { lastGameAt: now })
   if (gamesLeftOf(state).length === 0) return { gameCount, spin: null }

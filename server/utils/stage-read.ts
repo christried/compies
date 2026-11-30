@@ -334,7 +334,7 @@ async function stageVetoView(db: Db, state: ReadState & EventState<'vetoes' | 'b
  * the count take every Round with a Result, also one the gate leaves out: points are not secret. `end` says whether the Host may finish (#277)
  * and add the last game (#278): the Host's rejections only (finishReason, lastGameReason, the rules the routes enforce); a Member gets `finish: null` and `lastGame: null`.
  */
-export async function resultsSection({ state, viewer, now }: { state: EventState<'rounds'>, viewer: Viewer, now: Date }): Promise<Pick<EventView, 'results' | 'standings' | 'end'>> {
+export async function resultsSection({ state, viewer, now }: { state: EventState<'rounds'> & Partial<EventState<'sessions' | 'members' | 'pool' | 'turns'>>, viewer: Viewer, now: Date }): Promise<Pick<EventView, 'results' | 'standings' | 'end'>> {
   const { settings, standing } = state
   if (settings === null || standing === null) return { results: [], standings: null, end: null }
   const results: ResultView[] = []

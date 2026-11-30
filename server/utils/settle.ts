@@ -13,8 +13,8 @@ import { settleTurn } from './pick-ban'
 
 // Settling what an instant that has passed decides (#229, #231). Its own module because `changeEvent` calls it for every change that
 // holds the Event lock (#259), and rounds.ts imports sessions.ts, which imports `changeEvent`: the settle must not sit behind that cycle.
-// The turn's arm (#1068) reaches the Event state through pick-ban.ts, and so `changeEvent` again: that cycle is harmless, since every side only calls
-// the others' function declarations, never at load.
+// The turn's arm (#1068) reads the Event state through pick-ban.ts; the state reads its Sessions from the leaf session-rows.ts, not from sessions.ts,
+// so nothing the settle imports reaches `changeEvent`.
 
 /**
  * Settles what an instant that has passed decides (#229, #231, spec #218 § Deadlines: no timer runs, the first read or write after

@@ -26,7 +26,7 @@ export const WHEEL_FILLS = ['#ffd23f', '#2ec4b6', '#ff70c3', '#3a86ff'] as const
  * one's fill; a single slice has no neighbour, so it keeps the first fill. The Lucky Wheel and the finished wheel's list (#1031) ask this.
  */
 export function sliceFill(index: number, total: number): string {
-  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? WHEEL_COLOURS.paper : WHEEL_FILLS[index % WHEEL_FILLS.length]!
+  return fillAt(index, total, WHEEL_COLOURS.paper)
 }
 
 /**
@@ -34,7 +34,12 @@ export function sliceFill(index: number, total: number): string {
  * the third fill instead of the paper, so neighbours differ on a wheel that has no labels: the chips beside it carry the names in the slices' fills.
  */
 export function miniSliceFill(index: number, total: number): string {
-  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? WHEEL_FILLS[2] : WHEEL_FILLS[index % WHEEL_FILLS.length]!
+  return fillAt(index, total, WHEEL_FILLS[2])
+}
+
+/** The fills in turn; the last slice takes `clash` when it would share the first one's fill. */
+function fillAt(index: number, total: number, clash: string): string {
+  return total > 1 && index === total - 1 && total % WHEEL_FILLS.length === 1 ? clash : WHEEL_FILLS[index % WHEEL_FILLS.length]!
 }
 
 /** The disc's radius and the hub's, in the viewBox. */

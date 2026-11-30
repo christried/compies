@@ -1,11 +1,11 @@
 import { and, eq, exists, inArray, isNull, not } from 'drizzle-orm'
 import { eventMembers, eventPoolGames, pickbanChoices, pickbanTurns } from '../db/schema'
 import { isUuid } from '../domain/uuid'
-import { placeOf } from '../../shared/board'
-import { revealChoices, turnComplete, type ChoiceResult, type PickBanKind } from '../../shared/pick-ban'
+import { countSeats, placeOf } from '../../shared/board'
+import { revealChoices, seatedParties, turnComplete, type ChoiceResult, type PickBanKind } from '../../shared/pick-ban'
 import type { RoomMessage } from '../../shared/realtime'
 import { runningOf } from '../../shared/session-state'
-import { TURN_SECONDS_DEFAULT } from '../../shared/settings'
+import { turnSecondsOf } from '../../shared/settings'
 import type { PickTakenOut, TurnCancelled, TurnChoice, TurnStarted } from '../../shared/stage'
 import { feedParties, recordActivities, recordActivity, type ActivityWrite } from './activity'
 import type { Db } from './db'
@@ -44,7 +44,7 @@ export async function startTurn({ tx, eventRow, user, now }: ChangeCore, kind: P
   if (rejection) throw apiError(rejection)
   // No rejection: a Session runs and the Event is set up.
   const session = runningOf(state.sessions)!
-  const endsAt = new Date(now.getTime() + (state.settings!.turnSeconds ?? TURN_SECONDS_DEFAULT) * 1000)
+  const endsAt = new Date(now.getTime() + turnSecondsOf(state.settings!) * 1000)
   const [turn] = await tx.insert(pickbanTurns).values({ eventId: eventRow.id, sessionId: session.id, kind, startedAt: now, endsAt, parties: facts.seated }).returning({ id: pickbanTurns.id })
   return { turnId: turn!.id, kind, startedAt: now.toISOString(), endsAt: endsAt.toISOString() }
 }
@@ -85,10 +85,22 @@ export async function makeChoice({ tx, eventRow, user, publish, publishTo, now }
  */
 export async function cancelTurn({ tx, eventRow, now }: Pick<ChangeCore, 'tx' | 'eventRow' | 'now'>, turnId: string): Promise<TurnCancelled> {
   if (!isUuid(turnId)) throw apiError('turn_over')
-  const [turn] = await tx.update(pickbanTurns).set({ outcome: 'cancelled', settledAt: now }).where(and(eq(pickbanTurns.eventId, eventRow.id), eq(pickbanTurns.id, turnId), isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id })
-  if (!turn) throw apiError('turn_over')
+  const ended = await dropRunningTurn(tx, eventRow.id, 'cancelled', now, turnId)
+  if (ended === null) throw apiError('turn_over')
+  return { turnId: ended }
+}
+
+/**
+ * Ends the Event's running turn as cancelled by the Host or discarded by its Session's end or the Finish (`onSessionEnded`): nothing of it counts, and
+ * its choices are deleted, so nobody ever learns what was chosen or by whom. With `turnId` only that turn. Answers the turn's id, or null when none ran.
+ * The caller holds the Event's lock.
+ */
+export async function dropRunningTurn(tx: Db, eventId: string, outcome: 'cancelled' | 'discarded', now: Date, turnId?: string): Promise<string | null> {
+  const named = turnId === undefined ? undefined : eq(pickbanTurns.id, turnId)
+  const [turn] = await tx.update(pickbanTurns).set({ outcome, settledAt: now }).where(and(eq(pickbanTurns.eventId, eventId), named, isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id })
+  if (!turn) return null
   await tx.delete(pickbanChoices).where(eq(pickbanChoices.turnId, turn.id))
-  return { turnId: turn.id }
+  return turn.id
 }
 
 /**
@@ -142,7 +154,8 @@ export async function turnToSettle(db: Db, eventId: string, now: Date): Promise<
   if (!turn) return null
   if (turn.endsAt.getTime() <= now.getTime()) return { timedOut: true }
   const members = await db.select({ zone: eventMembers.zone, team: eventMembers.team }).from(eventMembers).where(eq(eventMembers.eventId, eventId))
-  const seated = members.map(placeOf).flatMap(place => (place.zone === 'team' ? [place.team] : []))
+  // The Parties with a Player, counted as pickBanOf counts them.
+  const seated = seatedParties(countSeats(members.map(placeOf)))
   const chosen = rows.flatMap(row => (row.team === null ? [] : [row.team]))
   return turnComplete(turn, chosen, seated) ? { timedOut: false } : null
 }

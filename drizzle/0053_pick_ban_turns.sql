@@ -1,7 +1,7 @@
 -- Release 0.31 „Pick & Ban“ (#1068, spec #1066): the turns of Pick & Ban, and what #1070 needs beside them (one Activity enum migration per Release).
 -- 1. `pickban_turns`: a Ban turn or Pick turn the Host started, with the Parties that count in it, its end and, once it is revealed, the places it counted and the
 --    games a draw took. `pickban_choices`: a Party's choice in a turn, one per Party; `user_id` is who chose, set to null at the reveal, and a cancelled or
---    discarded turn deletes its rows; `left_pool_at` marks a pick whose game left the Game pool while it waited, which is then gone for good. Both are new tables.
+--    discarded turn deletes its rows; its index serves the deletion of a User; `left_pool_at` marks a pick whose game left the Game pool while it waited, which is then gone for good. Both are new tables.
 -- 2. The Activity enum gets the Release's three types: a turn's ban and pick (#1068) and „Herausnehmen“ (#1070). Nothing else in this file uses them: Postgres
 --    refuses a new enum value inside the transaction that added it.
 -- 3. `events.last_game_at`: the instant of the Host's last „Letztes Spiel“ in Pick & Ban, which #1070 writes; until a Round has its Result after it, no turn
@@ -54,6 +54,7 @@ ALTER TABLE "pickban_choices" ADD CONSTRAINT "pickban_choices_user_id_users_id_f
 ALTER TABLE "pickban_turns" ADD CONSTRAINT "pickban_turns_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pickban_turns" ADD CONSTRAINT "pickban_turns_session_id_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."sessions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "pickban_choices_game_id_idx" ON "pickban_choices" USING btree ("game_id");--> statement-breakpoint
+CREATE INDEX "pickban_choices_user_id_idx" ON "pickban_choices" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "pickban_turns_one_running_per_event_idx" ON "pickban_turns" USING btree ("event_id") WHERE "pickban_turns"."outcome" IS NULL;--> statement-breakpoint
 CREATE INDEX "pickban_turns_event_id_started_at_idx" ON "pickban_turns" USING btree ("event_id","started_at");--> statement-breakpoint
 CREATE INDEX "pickban_turns_session_id_idx" ON "pickban_turns" USING btree ("session_id");

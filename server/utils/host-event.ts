@@ -3,7 +3,7 @@ import { datePollOpen } from '../../shared/event'
 import { missingDates } from '../domain/session'
 import { apiError } from './errors'
 import { changeEvent, type EventChange } from './event-access'
-import { eventSessions } from './sessions'
+import { eventSessions } from './session-rows'
 
 // A Host's Slot edit (#15). Runs through changeEvent and locks the Event row, so two edits of one Event queue up and
 // the 8-Slot limit holds; Votes wait for the edit too. Same answers as the Event link (ADR 0006). Only the Host of

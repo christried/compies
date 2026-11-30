@@ -388,9 +388,9 @@ describe('the draw of the places', () => {
 // and Nacht Eulen with 7 points each. The Glücksrad holds the open games and the waiting one.
 describe('the last game of a Tie', () => {
   const STANDINGS = [{ team: 1, rank: 1, points: 7 }, { team: 2, rank: 1, points: 7 }, { team: 3, rank: 3, points: 2 }] as EventView['standings']
-  const end = (lastGame: { rejection: null | 'game_count_range' } | null, tie: number[] | null = [1, 2]) =>
+  const end = (lastGame: { rejection: null | 'game_count_range' | 'no_running_session' } | null, tie: number[] | null = [1, 2]) =>
     ({ played: 5, gameCount: 5, complete: tie !== null, tie, decided: false, finish: null, lastGame }) as unknown as EventView['end']
-  const tied = (lastGame: { rejection: null | 'game_count_range' } | null = null): Partial<EventView> => ({ standings: STANDINGS, end: end(lastGame) })
+  const tied = (lastGame: { rejection: null | 'game_count_range' | 'no_running_session' } | null = null): Partial<EventView> => ({ standings: STANDINGS, end: end(lastGame) })
   const afterRaise = (fields: Partial<EventView> = {}): Partial<EventView> => ({ standings: STANDINGS, end: end(null, null), ...fields })
   const waiting = [{ gameId: 'g6', by: [2], at: iso(T - 600_000) }]
   const calm = (fields: Partial<PickBanView> = {}) => pickBan({ open: ['g1', 'g3'], waiting, places: 0, started: 5, banned: [], ...fields })
@@ -429,6 +429,16 @@ describe('the last game of a Tie', () => {
     const button = page.get('[data-spin-last-game]')
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(text(page)).toContain('Mehr Spiele gehen nicht.')
+    await button.trigger('click')
+    expect(lastGame).not.toHaveBeenCalled()
+  })
+
+  it('between Sessions keeps the spin of the Host disabled with the spin\'s reason', async () => {
+    const page = await mount(calm(), { viewer: 'hostIn', fields: tied({ rejection: 'no_running_session' }) })
+
+    const button = page.get('[data-spin-last-game]')
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(text(page)).toContain('Es läuft gerade keine Session.')
     await button.trigger('click')
     expect(lastGame).not.toHaveBeenCalled()
   })

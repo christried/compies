@@ -91,8 +91,6 @@ export const API_ERROR_STATUS = {
   points_rising: 400,
   /** Every place earns the same points, so the table does not rank anyone (#175). */
   points_flat: 400,
-  /** A Selection mode the rules cannot run yet; none since Pick & Ban (#664). */
-  mode_unavailable: 400,
   /** 0 to 9 Vetos per Party. */
   veto_allowance_range: 400,
   /** A Veto allowance or a Handicap sent with a Selection mode that knows no Vetoes: Pick & Ban (#664). */
