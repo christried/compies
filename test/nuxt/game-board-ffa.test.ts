@@ -69,7 +69,6 @@ async function mountBoard(options: Options = {}) {
 }
 
 type Board = Awaited<ReturnType<typeof mountBoard>>['page']
-const settle = () => new Promise(resolve => setTimeout(resolve))
 const seats = (page: Board) => page.findAll('[data-seat]')
 const seatAt = (page: Board, n: number) => page.get(`[data-seat="${n}"]`)
 const menu = () => document.querySelector<HTMLElement>('[role="menu"]')
