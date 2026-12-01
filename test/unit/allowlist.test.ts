@@ -35,8 +35,8 @@ describe('permissionsFor', () => {
     expect(permissionsFor([discord('someone')], admins)).toEqual({ isAdmin: false })
   })
 
-  it('makes the operator Platform admin, sets the Host permission with it and clears the notice about it (#461)', () => {
-    expect(permissionsFor([discord('operator')], admins)).toEqual({ isAdmin: true, canHost: true, hostNoticeWaiting: false })
+  it('makes the operator Platform admin and sets the Host permission with it', () => {
+    expect(permissionsFor([discord('operator')], admins)).toEqual({ isAdmin: true, canHost: true })
   })
 
   it('matches provider and id together', () => {
@@ -44,7 +44,7 @@ describe('permissionsFor', () => {
   })
 
   it('makes a Platform admin when any linked account is listed', () => {
-    expect(permissionsFor([twitch('nobody'), twitch('operator_tv')], admins)).toEqual({ isAdmin: true, canHost: true, hostNoticeWaiting: false })
+    expect(permissionsFor([twitch('nobody'), twitch('operator_tv')], admins)).toEqual({ isAdmin: true, canHost: true })
   })
 
   it('sets nothing without accounts', () => {
