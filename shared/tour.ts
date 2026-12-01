@@ -144,7 +144,10 @@ export interface TourStartInput {
   storedVersion: number | null
   /** The viewer's role, which is also the kind of Tour the page calls for. */
   role: TourKind
-  /** The Event has its settings (the page is past `setup`, #462): only the Host tour asks for it. */
+  /**
+   * The Event has its settings (the page is past `setup`, #462): only the Host tour asks for it. The cue player's groups spell „set up“ as
+   * `standings != null` (`groupInputOf`): the same idea, since a read's Standings are null exactly when its settings are (`stage-read.ts`).
+   */
   setUp: boolean
   /** The Event's Phase; null when there is no Event to read (deleted, not readable). */
   phase: Phase | null
