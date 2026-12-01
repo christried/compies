@@ -1379,11 +1379,17 @@
   },
   "pushAsk": {
     "title": "Danke fürs Abstimmen! Sollen wir Bescheid sagen?",
+    "whatDate": "Wenn der Termin steht, sich verschiebt oder neu gesucht wird",
+    "whatReminder": "Eine Stunde vor dem Start",
+    "whatStart": "Wenn die Session losgeht",
+    "note": "Für alle deine Events, auf diesem Gerät. Abstellen geht jederzeit unter „Profil“.",
     "yes": "Ja, gern",
-    "no": "Lieber nicht",
-    "note": "Nichts, solange du die Session offen hast. Abstellen geht jederzeit im Profil.",
-    "granted": "Abgemacht. Wir melden uns, sobald der Termin steht.",
-    "denied": "Okay, kein Push. Umentscheiden geht im Profil."
+    "install": "App installieren",
+    "later": "Später",
+    "granted": "Abgemacht. Push ist auf diesem Gerät an.",
+    "notNow": "Okay, kein Push. Umentscheiden geht unter „Profil“.",
+    "blocked": "Dein Browser blockiert Push. Unter „Profil“ steht, wie du es erlaubst.",
+    "failed": "Das hat nicht geklappt. Unter „Profil“ kannst du Push nochmal einschalten."
   },
   "pwa": {
     "title": "Compies als App installieren",
@@ -1394,6 +1400,7 @@
     "iosStep1": "Tippe unten auf „Teilen“",
     "iosStep2": "Wähle „Zum Home-Bildschirm“",
     "iosStep3": "Tippe auf „Hinzufügen“",
+    "iosNote": "Auf iPhone und iPad geht Push nur mit installierter App.",
     "homeScreen": "Home-Bildschirm",
     "done": "Installiert. Ab jetzt hast du Compies auf deinem {where}."
   },
@@ -1788,6 +1795,12 @@
   "settings": {
     "title": "Einstellungen",
     "soundHelp": "Rad, Fanfare, Emotes und Clip auf diesem Gerät.",
+    "push": "Push",
+    "pushHelp": "Termin, Erinnerung und Start deiner Events, nur auf diesem Gerät.",
+    "pushBlocked": "Dein Browser blockiert Push für Compies. Erlaube „Benachrichtigungen“ in den Website-Einstellungen deines Browsers, meist hinter dem Symbol links neben der Adresse, und lade die Seite neu.",
+    "pushUnavailable": "Push geht in diesem Browser nicht.",
+    "pushGuide": "Anleitung",
+    "pushFailed": "Das hat nicht geklappt, Push ist wie vorher. Versuch’s nochmal.",
     "motion": "Weniger Bewegung",
     "motionHelp": "Ruhige Varianten der großen Animationen, nur auf diesem Gerät.",
     "motionSaveFailed": "Das hat nicht geklappt, „Weniger Bewegung“ ist wieder wie vorher. Versuch’s nochmal.",

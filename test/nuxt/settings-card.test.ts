@@ -129,10 +129,10 @@ describe('the Weniger Bewegung row on the Profil card', () => {
     vi.restoreAllMocks()
   })
 
-  it('is the second row, between Ton and Darstellung', async () => {
+  it('is the third row, after Ton and Push (#1089) and before Darstellung', async () => {
     const card = await mountSuspended(SettingsCard)
 
-    expect(card.findAll('b[id$="-title"]').map(title => title.text())).toEqual(['Ton', MOTION_TITLE, 'Darstellung', 'Rundgang'])
+    expect(card.findAll('b[id$="-title"]').map(title => title.text())).toEqual(['Ton', 'Push', MOTION_TITLE, 'Darstellung', 'Rundgang'])
     card.unmount()
   })
 

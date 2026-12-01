@@ -1,3 +1,4 @@
+import type { Platform } from '~/utils/common/platform'
 import { splitBerlinLocal, utcToBerlin } from '~~/shared/time'
 
 // What the install hint on Home shows (#676, spec #927 § The install hint). Pure: the device facts, the stored entry and `now`
@@ -8,7 +9,6 @@ export const PWA_STORAGE_KEY = 'compies-pwa'
 /** How many whole days „Später“ keeps the banner away. */
 export const PWA_LATER_DAYS = 14
 
-export type Platform = 'ios' | 'android' | 'computer'
 /** What `compies-pwa` holds; `day` is a Berlin `YYYY-MM-DD` (ADR 0003). */
 export type PwaEntry = { kind: 'none' } | { kind: 'done' } | { kind: 'later', day: string }
 export type InstallHint
@@ -17,15 +17,6 @@ export type InstallHint
     | { kind: 'done' } // „Installiert“
 
 const DAY_MS = 86_400_000
-
-/**
- * The device's platform. iPhone and iPad by the user agent, an iPad that reports itself as a Mac by its touch points; any other
- * device whose primary pointer is coarse is Android's case (a phone is its pointer, the user agent is not consulted); the rest is a computer.
- */
-export function platformOf(device: { userAgent: string, maxTouchPoints: number, coarsePointer: boolean }): Platform {
-  if (/iPhone|iPad/.test(device.userAgent) || (device.userAgent.includes('Macintosh') && device.maxTouchPoints > 1)) return 'ios'
-  return device.coarsePointer ? 'android' : 'computer'
-}
 
 /** A `YYYY-MM-DD` that is a real calendar day, as UTC midnight in ms; null for anything else (`2026-13-45`). */
 function dayMs(day: string): number | null {

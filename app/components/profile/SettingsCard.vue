@@ -3,7 +3,8 @@ import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
 // (GLOSSARY § Sound), the same state as the header's button, stored as before; under its row the Volume's three sliders (#1032, 21-spieleabend
-// § SettingsCard), the same block and levels as the header's Sound panel, indented to the text column. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
+// § SettingsCard), the same block and levels as the header's Sound panel, indented to the text column. Push is this device's Push messages (#1089,
+// `PushSettingRow`), next to Ton since both belong to the device. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
 // #680): a tap shows it at once and saves it in a cookie; a failed save switches back with a notice. Darstellung is the User's Appearance (GLOSSARY § Appearance,
 // #404): a tap shows it at once and saves it; a failed save switches back with a notice. Rundgang (GLOSSARY: Tour, #649) sets the User's
 // stored Tour version back to 0, so the Tour shows again; a failed reset changes nothing and says so.
@@ -67,6 +68,8 @@ async function resetTour() {
           class="pr-4 pb-3 pl-[70px]"
         />
       </div>
+
+      <PushSettingRow />
 
       <SettingsRow
         :icon="Zap"
