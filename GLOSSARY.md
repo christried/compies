@@ -295,6 +295,10 @@ _Avoid_: History, log, timeline
 The show of a finished Event's Winners, started by the Host and seen by every Member with the Event open at the same moment. Until the Host first starts it, the finished Event shows that it is pending instead of its Standings and Winners (UI: Siegerehrung).
 _Avoid_: Ceremony screen, finale, results screen, podium
 
+**Battle replay**:
+A playback of a finished Event in which each Party's lane moves on game by game to the final Standings; every Member starts it on their own device (UI: Replay).
+_Avoid_: Recap, highlights, rewind, summary
+
 ## Chat and emotes
 
 **Chat**:
