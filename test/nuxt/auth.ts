@@ -14,7 +14,7 @@ export const kitty: AuthUser = {
   // Has seen both Tours, so no component test of kitty opens one; a Tour test seeds 0 itself (#646, the Host tour #462).
   tourSeen: TOUR_VERSION,
   hostTourSeen: HOST_TOUR_VERSION,
-  hostNotice: false,
+  hostNoticeWaiting: false,
 }
 
 /** Seeds what the auth middleware would load from `GET /api/me`; null signs out. */

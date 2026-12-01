@@ -43,7 +43,7 @@ describe('the notice about the Host permission', () => {
 
   const grant = (cookie: string, id: string, canHost: boolean) => send('PUT', `/api/admin/users/${id}/host`, cookie, { canHost })
   const close = (cookie: string) => send('POST', '/api/me/host-notice', cookie)
-  const waitingFor = async (cookie: string): Promise<boolean> => (await (await send('GET', '/api/me', cookie)).json()).user.hostNotice
+  const waitingFor = async (cookie: string): Promise<boolean> => (await (await send('GET', '/api/me', cookie)).json()).user.hostNoticeWaiting
 
   it('waits for nobody who signs in', async () => {
     const friend = await signInAs(rig, plain)
@@ -82,7 +82,7 @@ describe('the notice about the Host permission', () => {
     const response = await close(friend.cookie)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ hostNotice: false })
+    expect(await response.json()).toEqual({ hostNoticeWaiting: false })
     expect(await waitingFor(friend.cookie)).toBe(false)
     await grant(adminSigned.cookie, friend.id, true)
     expect(await waitingFor(friend.cookie)).toBe(false)
@@ -100,7 +100,7 @@ describe('the notice about the Host permission', () => {
     expect((await grant(adminSigned.cookie, adminSigned.id, true)).status).toBe(200)
     expect(await waitingFor(adminSigned.cookie)).toBe(false)
 
-    await testDb.db.update(users).set({ hostNotice: true }).where(eq(users.id, adminSigned.id))
+    await testDb.db.update(users).set({ hostNoticeWaiting: true }).where(eq(users.id, adminSigned.id))
     const again = await signIn(testDb.db, admin)
     expect(await waitingFor(again.cookie)).toBe(false)
   })

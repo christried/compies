@@ -15,7 +15,7 @@ export function useHostNotice() {
 
   const open = ref(false)
   const idle = ref(false)
-  const ready = computed(() => idle.value && !!user.value?.hostNotice && !busy.value && !held.value && route.path !== SETUP_PATH)
+  const ready = computed(() => idle.value && !!user.value?.hostNoticeWaiting && !busy.value && !held.value && route.path !== SETUP_PATH)
   const calmFor = useCalmFor(() => ready.value, TOUR_CALM_MS)
 
   onMounted(() => {
@@ -29,8 +29,8 @@ export function useHostNotice() {
 
   async function dismiss() {
     open.value = false
-    if (!user.value?.hostNotice) return
-    user.value = { ...user.value, hostNotice: false }
+    if (!user.value?.hostNoticeWaiting) return
+    user.value = { ...user.value, hostNoticeWaiting: false }
     try {
       await $fetch('/api/me/host-notice', { method: 'POST' })
     }

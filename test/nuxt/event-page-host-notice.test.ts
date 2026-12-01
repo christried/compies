@@ -14,7 +14,7 @@ import { members, team } from './event-page-states'
 // The notice „Du darfst jetzt hosten“ on the Event page (#461, spec #1092 story 8): it waits while the page holds it, under the Tour and while a Session
 // runs, and shows once the page is calm.
 
-registerEndpoint('/api/me/host-notice', { method: 'POST', handler: () => ({ hostNotice: false }) })
+registerEndpoint('/api/me/host-notice', { method: 'POST', handler: () => ({ hostNoticeWaiting: false }) })
 registerEndpoint('/api/me/tour-seen', { method: 'POST', handler: () => ({ tourSeen: 1, hostTourSeen: 1 }) })
 
 const FIRST = '2026-10-30T19:00:00.000Z'
@@ -49,7 +49,7 @@ const tour = () => document.querySelector<HTMLElement>('[data-tour-layer] [role=
 
 let page: { unmount: () => void } | undefined
 async function visit(slug: string, user: Partial<AuthUser> = {}) {
-  signInAs({ ...kitty, canHost: true, hostNotice: true, ...user })
+  signInAs({ ...kitty, canHost: true, hostNoticeWaiting: true, ...user })
   page = await mountSuspended(App, { route: `/e/${slug}`, attachTo: document.body })
   await flushPromises()
 }

@@ -11,7 +11,7 @@ import { liveUser } from '../../utils/live-user'
 export default defineEventHandler(async (event): Promise<SavedHostNotice> => {
   const { id } = await requireUser(event)
   // A User deleted since `requireUser` read them changes no row (#991).
-  const [saved] = await useDb(event).update(users).set({ hostNotice: false }).where(liveUser(id)).returning({ id: users.id })
+  const [saved] = await useDb(event).update(users).set({ hostNoticeWaiting: false }).where(liveUser(id)).returning({ id: users.id })
   if (!saved) throw signInRequired()
-  return { hostNotice: false }
+  return { hostNoticeWaiting: false }
 })

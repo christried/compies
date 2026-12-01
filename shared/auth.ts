@@ -62,7 +62,7 @@ export interface AuthUser {
   /** The Host tour version the User last saw; 0 for never (#462). */
   hostTourSeen: number
   /** Whether the notice „Du darfst jetzt hosten“ waits: set by a grant of the Host permission, cleared by taking it and by closing the dialog (#461). */
-  hostNotice: boolean
+  hostNoticeWaiting: boolean
 }
 
 /** The name a User is shown with: the Display name once they set one, else the provider name (one rule for Home, the menu, Event members, hosts and game creators). */
@@ -161,7 +161,7 @@ export interface SavedTourSeen {
 
 /** What POST /api/me/host-notice returns: the notice about the Host permission is closed (#461). */
 export interface SavedHostNotice {
-  hostNotice: false
+  hostNoticeWaiting: false
 }
 
 /** What `POST /api/profile/setup` returns, at setup and on a rename from the Profil page (#399): the User with the Display name just saved. */

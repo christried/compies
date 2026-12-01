@@ -26,7 +26,7 @@ export function parseAllowlist(raw: string | undefined): Set<string> {
  * is only ever switched on, for a Platform admin (who always hosts), and otherwise left as stored. A Platform admin never has the notice about the Host
  * permission waiting (#461): their sign-in clears one a grant left before they got the role.
  */
-export function permissionsFor(accounts: ProviderAccount[], admins: Set<string>): { isAdmin: boolean, canHost?: true, hostNotice?: false } {
+export function permissionsFor(accounts: ProviderAccount[], admins: Set<string>): { isAdmin: boolean, canHost?: true, hostNoticeWaiting?: false } {
   const isAdmin = accounts.some(account => admins.has(`${account.providerId}:${account.accountId}`))
-  return isAdmin ? { isAdmin, canHost: true, hostNotice: false } : { isAdmin }
+  return isAdmin ? { isAdmin, canHost: true, hostNoticeWaiting: false } : { isAdmin }
 }
