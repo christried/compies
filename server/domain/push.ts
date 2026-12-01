@@ -1,0 +1,75 @@
+import de from '../../i18n/locales/de.json'
+import { eventPath } from '../../shared/links'
+import { beforeFinish, type Phase } from '../../shared/phase'
+import { berlinDay, utcToBerlin } from '../../shared/time'
+import { fillCopy } from './ics'
+
+// Push messages (#1087, spec #1085 § Sending, GLOSSARY: Push message): who gets one for a moment and what it says, pure. The sender
+// (server/utils/push-sender.ts) reads the facts in the write's transaction and sends after the response. A message names the Event and the time
+// in Berlin (ADR 0003), never a person (story 17): its text passes through the push service of the browser's maker.
+//
+// A new kind (#1088's reminder) is one entry in PUSH_TEXTS and its text under `push.*` in de.json; whether its causer is left out is the moment's
+// `causedBy` (null: nobody is, the Host gets it like everyone else).
+
+/** The moments a Push message is sent for. */
+export type PushKind = 'date_set' | 'date_rescheduled' | 'date_reopened' | 'session_started'
+
+/** What happened: its kind, the Session, the Session's Date where it has one, and the User who caused it (left out), or null when nobody did. */
+export interface PushMoment {
+  kind: PushKind
+  sessionId: string
+  startsAt: Date | null
+  causedBy: string | null
+}
+
+/** What the rules read of the Event. */
+export interface PushEventFacts {
+  name: string
+  slug: string
+  phase: Phase
+  deletedAt: Date | null
+}
+
+/** A stored registration of a live Member's device (`push_registrations`). */
+export interface PushRegistrationRow {
+  userId: string
+  endpoint: string
+  p256dh: string
+  auth: string
+}
+
+/** The payload the service worker shows (public/sw-push.js): `url` is the Event page's path, `tag` lets a newer message of a Session replace an older one. */
+export interface PushMessage {
+  title: string
+  body: string
+  url: string
+  tag: string
+}
+
+/** Each kind's text: `{day}` and `{time}` are the Session's Date in Berlin. */
+const PUSH_TEXTS: Record<PushKind, string> = {
+  date_set: de.push.dateSet,
+  date_rescheduled: de.push.dateRescheduled,
+  date_reopened: de.push.dateReopened,
+  session_started: de.push.sessionStarted,
+}
+
+/** The message of a moment: the Event's name as its title, the kind's text with the Date in Berlin as its body. */
+export function pushMessageOf(moment: PushMoment, event: Pick<PushEventFacts, 'name' | 'slug'>): PushMessage {
+  const when: Record<string, string> = moment.startsAt ? { day: berlinDay(moment.startsAt, false), time: utcToBerlin(moment.startsAt).slice('YYYY-MM-DDT'.length) } : {}
+  return {
+    title: event.name,
+    body: fillCopy(PUSH_TEXTS[moment.kind], when),
+    url: eventPath(event.slug),
+    tag: `session-${moment.sessionId}`,
+  }
+}
+
+/**
+ * The registrations a moment's message goes to, out of those of the Event's live Members (a removed Member has no membership and is not among them):
+ * every device but the causer's, and none at all for a Deleted Event or a finished one.
+ */
+export function pushRecipients(event: Pick<PushEventFacts, 'phase' | 'deletedAt'>, registrations: readonly PushRegistrationRow[], causedBy: string | null): PushRegistrationRow[] {
+  if (event.deletedAt !== null || !beforeFinish(event.phase)) return []
+  return registrations.filter(registration => registration.userId !== causedBy)
+}

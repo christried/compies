@@ -5,11 +5,9 @@ import { phaseAfterChange } from '../domain/phase'
 import { numberedSessions, sequenceRaises } from '../domain/session'
 import type { Phase } from '../../shared/event'
 import { isStarted, runningOf } from '../../shared/session-state'
-import type { AuthUser } from '../../shared/auth'
 import { asRecord } from '../../shared/record'
-import type { RoomMessage } from '../../shared/realtime'
 import { sessionNotFound } from './errors'
-import { changeEvent, type EventRow } from './event-access'
+import { changeEvent, type EventChange, type EventRow } from './event-access'
 import { dropRunningTurn } from './pick-ban'
 import { eventSessions, type SessionRow } from './session-rows'
 import type { Db } from './db'
@@ -26,11 +24,11 @@ import type { Db } from './db'
  */
 export function changeSessions<T extends object>(
   event: H3Event,
-  change: (ctx: { tx: Db, eventRow: EventRow, user: AuthUser, now: Date, publish: (...messages: RoomMessage[]) => void, sessions: SessionRow[], body: Record<string, unknown> }) => Promise<T>,
+  change: (ctx: Pick<EventChange, 'tx' | 'eventRow' | 'user' | 'now' | 'publish' | 'push'> & { sessions: SessionRow[], body: Record<string, unknown> }) => Promise<T>,
 ): Promise<T & { phase: Phase }> {
-  return changeEvent(event, { hostOnly: true, lock: 'update' }, async ({ tx, eventRow, user, now, publish, body }) => {
+  return changeEvent(event, { hostOnly: true, lock: 'update' }, async ({ tx, eventRow, user, now, publish, push, body }) => {
     const before = await eventSessions(tx, eventRow.id)
-    const result = await change({ tx, eventRow, user, now, publish, sessions: before, body: asRecord(body) })
+    const result = await change({ tx, eventRow, user, now, publish, push, sessions: before, body: asRecord(body) })
     const after = await eventSessions(tx, eventRow.id)
     await raiseSequences(tx, sequenceRaises(before, after))
     const phase = phaseAfterChange(eventRow.phase, after.map(row => row.startsAt))

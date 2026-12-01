@@ -26,3 +26,22 @@ export function useDb(event: H3Event): Db {
   }
   return event.context.db
 }
+
+/**
+ * Runs work on the database after the response (#1087, risk R1 of 0.34). The request's Pool ends with its response (the `db` Nitro plugin), so the
+ * work opens a short-lived Pool of its own and ends it. A test's database (set in the context with no Pool of the request) outlives the request and
+ * is used as it is. Call it while the request runs: once the response is out, the plugin has already cleared the request's Pool.
+ */
+export function dbAfterResponse(event: H3Event): <T>(work: (db: Db) => Promise<T>) => Promise<T> {
+  const lasting = event.context.dbPool ? undefined : event.context.db
+  if (lasting) return work => work(lasting)
+  return async (work) => {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+    try {
+      return await work(drizzle({ client: pool, schema }))
+    }
+    finally {
+      await pool.end()
+    }
+  }
+}
