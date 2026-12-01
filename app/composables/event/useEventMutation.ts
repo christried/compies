@@ -29,6 +29,8 @@ export interface SendOptions<Answer> {
 export function useEventMutation(slug: MaybeRefOrGetter<string>, refresh: () => unknown) {
   const { t } = useI18n()
   const { toast } = useToast()
+  // The request, or the demo's sink (#624): the one way a write leaves the page.
+  const write = useEventWrite(slug)
 
   /** Sends one change to `/api/e/<slug>/<path>` and resolves to whether the server took it. Never throws. `''` is the Event itself, `/api/e/<slug>` (#333). */
   async function send<Answer = unknown>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, options: SendOptions<Answer> = {}) {
@@ -36,10 +38,9 @@ export function useEventMutation(slug: MaybeRefOrGetter<string>, refresh: () => 
     if (busy) busy.value = true
     let taken = false
     try {
-      const answer = await $fetch<Answer>(path === '' ? `/api/e/${toValue(slug)}` : `/api/e/${toValue(slug)}/${path}`, { method, body })
+      const answer = await write<Answer>({ method, path, body })
       taken = true
-      // Nitro wraps `$fetch<Answer>`'s result in a conditional type that TypeScript cannot resolve for a generic Answer.
-      done?.(answer as Answer)
+      done?.(answer)
     }
     catch (failure) {
       if (quiet?.includes(apiFailure(failure).code as ApiErrorCode)) return true

@@ -65,6 +65,8 @@ Each concern below has one home. New code calls it and never keeps a second copy
 | Where the Tour's bubble, hole and face stand, and their sizes | `app/utils/tour/tour-placement.ts` (`placeTour`, `tourLayout`, `TOUR_BUBBLE_WIDTH`): `TourFace` and `TourBubble` read the numbers there |
 | The Tour's motion (the enter, the step change, the exit, the scroll glide) | `app/utils/tour/tour-motion.ts`; its tests assert the tokens' duration and curve (§ Motion) |
 | What is open on the page, for the Tour's calm second | `useOpenLayers`: `useDialog` and `useDropdownMenu` track themselves; a new overlay that opens by a click calls `track` too, or the Tour starts over it |
+| The demo Event of the Tour's second chapter: its cast, its states of one Round, its read in each state at its clock, the writes it takes, when the real Event ends it | `app/utils/tour/demo-round.ts`, pure (`DEMO_STATES`, `demoTimeline`, `demoSpan`, `demoView`, an `EventView`, so the build breaks when the read changes; `demoWrite`, `demoInterrupted`); its state, clock and room on the page are `provideDemoEvent` and `useDemoEvent` (`app/composables/tour/useDemoEvent.ts`), provided by `DemoEventPage` above the Event page, which then reads it in place of `useEventView` and `useServerClock`. The chapter moves it with `moveTo` |
+| Where a write of the Event page goes (the server, or the demo's sink) | `useEventWrite` in `app/composables/event/useEventWrites.ts`: `useEventMutation`'s `send` and the Votes' loop of `useOptimisticVotes` call it, never `$fetch` to `/api/e/<slug>/…` themselves; the demo provides its sink with `provideEventWrites` |
 | The `data-tour` markers the Tour points at | on the Event page's elements, pinned by `test/nuxt/event-page-tour-markers.test.ts` |
 | The User's stored Tour version (`user.tourSeen`: read, set seen, reset) | `useTourSeen`: `useTour` finishes and skips through it, the Profil's „Rundgang“ row resets through it |
 | The notes document: its parse, its visible-text rule, its length and its link address | `shared/notes-doc.ts`: `parseNotes` (behind the write routes and the editor), `notesHasText` (the one rule for „are there notes“), `notesLength`, `notesLinkHref`, `NOTES_LINK_REL`; a game's limit is `GAME_NOTES_MAX` in `shared/game.ts`, passed to `parseNotes` |
@@ -132,7 +134,7 @@ A second page, flow or component that does what an existing one does needs a sta
 | `shell` | what every page wears: header, navigation, tab bar, footer, user menu, Appearance, the boot splash, toasts |
 | `sound` | sound: Ton, the Volume, the cue plans and player, the Clip's volume |
 | `standings` | the Standings and the history of Results with its Corrections |
-| `tour` | the Tour |
+| `tour` | the Tour, and the demo Event of its second chapter |
 
 A component's name is its file name, with no prefix of its folder (`pathPrefix: false` in `nuxt.config.ts`), so two components never share a file name; composables and utils are auto-imported from every area. Tests keep their own folders.
 

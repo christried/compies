@@ -8,6 +8,20 @@ Every name, picture and game in the demo is made up (initials on a tint, initial
 
 ---
 
+## As built (0.36, #1095)
+
+Where the build differs from this note. The spec is #1095; its decisions hold over the note where they differ.
+
+- **Deviation (0.36, #624):** the demo's cast is **two teams of two**, not four (the spec: „always Teams with two teams“): Nudel (Pit and the User's free Seat) and Socken Sturm (Frieda, Bodo); Mo and the Host on the Tribüne. Points are linear for two teams (1 · 0); the reveal shows Socken Sturm's Veto, and the User's beside it once they cast it. The team colours are positions 1 and 2, as every Event's.
+- **Deviation (0.36, #624):** the Host is **Kim**, an invented name, not Compibert, and the Event is „Probe-Abend“: Compibert is never named in UI copy (GLOSSARY), and a Member name shows wherever the page prints the Host. Nobody has a picture: every person but the User shows their initial, every game its initial cover.
+- **Deviation (0.36, #624):** the fixture is a typed module (`app/utils/tour/demo-round.ts`), not `app/fixtures/demo-round.json`: its read is an `EventView`, so a change of the Event read breaks the build until the demo follows, and its instants are relative to the moment the demo opens (the Session's Date is the next quarter hour at least half an hour ahead).
+- **Deviation (0.36, #624):** the Round has a **Clip** state: the drawn game has no video, so the page shows its card as the Clip, as it does for every such game (the spec's story 10; the note skips the Clip). The Veto window is held after the Clip, 23 s before its end, so the Clip's backdrop covers nothing a later step points at.
+- **Deviation (0.36, #624):** the demo's states are `teamChoice`, `spin`, `clip`, `veto`, `reveal`, `play` and `result`; a step names one (`useDemoEvent().moveTo`). The second spin (Kartoffel Kart) is not played on screen: `play` shows it stopped and set.
+- **Deviation (0.36, #624):** the side panel shows „Tabelle“ only, and the phone's TabBar „Event“ and „Tabelle“: the Chat and the Aktivität read the real server.
+- **Deviation (0.36, #624):** the route is `/e/<slug>?demo=1`, rendered on the device only; the real Event's read is still followed, and a Session of it that starts ends the demo (spec story 16). A demo opened from Profil runs on no real Event.
+
+---
+
 ## Steps
 
 | # | Key | Kind | Thing (`data-tour`) | Anchor | Face |

@@ -23,27 +23,26 @@ export interface EventTabRow {
   labelKey: string
   icon: Component
   place: Record<Surface, number | null>
+  /** Whether the tab shows on the Tour's demo Event (#624, decision 10): the Chat and the feed read the real server, so the demo has neither. */
+  demo: boolean
 }
 
 export const TABS = [
-  { key: 'event', labelKey: 'event.tabs.event', icon: LayoutGrid, place: { phone: 0, panel: null } },
-  { key: 'standings', labelKey: 'nav.tabs.table', icon: Trophy, place: { phone: 1, panel: 2 } },
-  { key: 'activity', labelKey: 'nav.tabs.activity', icon: History, place: { phone: 3, panel: 1 } },
-  { key: 'chat', labelKey: 'nav.tabs.chat', icon: MessageSquare, place: { phone: 2, panel: 0 } },
+  { key: 'event', labelKey: 'event.tabs.event', icon: LayoutGrid, place: { phone: 0, panel: null }, demo: true },
+  { key: 'standings', labelKey: 'nav.tabs.table', icon: Trophy, place: { phone: 1, panel: 2 }, demo: true },
+  { key: 'activity', labelKey: 'nav.tabs.activity', icon: History, place: { phone: 3, panel: 1 }, demo: false },
+  { key: 'chat', labelKey: 'nav.tabs.chat', icon: MessageSquare, place: { phone: 2, panel: 0 }, demo: false },
 ] as const satisfies readonly EventTabRow[]
 
-/** The tabs of one surface, in the order of their places there (#756). */
-function onSurface(surface: Surface) {
+/** The tabs of one surface, in the order of their places there (#756); on the demo only the demo's (#624). */
+function onSurface(surface: Surface, demo: boolean) {
   return TABS.flatMap((tab) => {
     const at = tab.place[surface]
-    return at === null ? [] : [{ at, tab }]
+    return at === null || (demo && !tab.demo) ? [] : [{ at, tab }]
   }).sort((a, b) => a.at - b.at).map(({ tab }) => tab)
 }
 
-const PHONE_TABS = onSurface('phone')
-const PANEL_TABS = onSurface('panel')
-
-/** The tab the side panel opens on: the Chat (#761; the feed before 0.18, #274). Chosen at mount, not remembered. */
+/** The tab the side panel opens on: the Chat (#761; the feed before 0.18, #274), on the demo its first tab, the Standings. Chosen at mount, not remembered. */
 const PANEL_DEFAULT: EventTabKey = 'chat'
 
 /** The tabs that count what they receive while another view is shown: the feed (#274), the Chat (#765) and „Tabelle“, which counts Results (#951). */
@@ -60,10 +59,12 @@ function isTabKey(key: string): key is EventTabKey {
   return TABS.some(tab => tab.key === key)
 }
 
-export function useEventTabs(room: Pick<ReturnType<typeof useEventRoom>, 'on'>, viewerId: () => string | undefined) {
+export function useEventTabs(room: Pick<ReturnType<typeof useEventRoom>, 'on'>, viewerId: () => string | undefined, { demo = false }: { demo?: boolean } = {}) {
   const { t } = useI18n()
   const wide = useMediaQuery(MD_QUERY)
-  const panelTab = ref<string>(PANEL_DEFAULT)
+  const phoneTabs = onSurface('phone', demo)
+  const panelTabList = onSurface('panel', demo)
+  const panelTab = ref<string>(demo ? panelTabList[0]!.key : PANEL_DEFAULT)
   const activeView = ref<EventTabKey>('event')
   const unread = reactive<Record<CountedTab, number>>({ activity: 0, chat: 0, standings: 0 })
 
@@ -102,14 +103,14 @@ export function useEventTabs(room: Pick<ReturnType<typeof useEventRoom>, 'on'>, 
     }
   }
 
-  const tabs = computed<TabBarItem[]>(() => PHONE_TABS.map((tab) => {
+  const tabs = computed<TabBarItem[]>(() => phoneTabs.map((tab) => {
     const label = t(tab.labelKey)
     const item = { key: tab.key, label, icon: tab.icon, current: activeView.value === tab.key, ...countFields(tab.key, label) }
     // The Tour's step „Aktivität“ points at this item on a phone (#648).
     return tab.key === 'activity' ? { ...item, tour: 'tab-activity' } : item
   }))
 
-  const panelTabs = computed<PanelTab[]>(() => PANEL_TABS.map((tab) => {
+  const panelTabs = computed<PanelTab[]>(() => panelTabList.map((tab) => {
     const label = t(tab.labelKey)
     return { key: tab.key, label, icon: tab.icon, ...countFields(tab.key, label) }
   }))

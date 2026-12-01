@@ -70,6 +70,9 @@ export function useEventView(slug: MaybeRefOrGetter<string>) {
   return Object.assign(fetched.then(() => view), view)
 }
 
+/** What the Event page reads its Event from: this read with its room, or the Tour's demo Event (#624), which gives the same five. */
+export type EventSource = Pick<ReturnType<typeof useEventView>, 'data' | 'error' | 'refresh' | 'room' | 'removed'>
+
 /** Refetches an Event's read under the shared key (`eventDataKey`), for a component that changed something on the page and has no `refresh` of its own (#237, review 1.4 N11). */
 export function refreshEvent(slug: string) {
   return refreshNuxtData(eventDataKey(slug))

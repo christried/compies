@@ -102,6 +102,8 @@ export function useCuePlayer(input: {
   ceremony?: () => readonly Cue[]
   /** Told of every cue `playNow` scheduled (#670): the Event page's Clip duck listens. */
   onSounding?: CuePlayerOptions['onSounding']
+  /** The latest instant a cue of the read's plan may have (#624): the demo's clock holds there while a step waits, so a cue beyond it waits for its next move. */
+  until?: () => number
 }): { suspended: Readonly<Ref<boolean>>, resume: () => Promise<void>, playNow: CuePlayer['playNow'] } {
   // Order matters: `useSound` registers its read of the stored switch first, so Ton has its stored value when `mounted` turns true.
   const { enabled, volumes } = useSound()
@@ -164,7 +166,9 @@ export function useCuePlayer(input: {
     made.setEnabled(true)
     const view = input.view()
     made.preload(cueFilesOf(reachableGroups(groupInputOf(view, tourSeen.value))))
-    made.setPlan(view ? planOf(view) : [])
+    const plan = view ? planOf(view) : []
+    const until = input.until?.()
+    made.setPlan(until === undefined ? plan : plan.filter(cue => cue.at <= until))
     made.setPlan(input.ceremony?.() ?? [], 'ceremony')
   }
 
