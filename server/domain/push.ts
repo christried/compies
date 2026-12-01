@@ -56,7 +56,7 @@ const PUSH_TEXTS: Record<PushKind, string> = {
 
 /** The message of a moment: the Event's name as its title, the kind's text with the Date in Berlin as its body. */
 export function pushMessageOf(moment: PushMoment, event: Pick<PushEventFacts, 'name' | 'slug'>): PushMessage {
-  const when = moment.startsAt ? { day: berlinDay(moment.startsAt, false), time: utcToBerlin(moment.startsAt).slice('YYYY-MM-DDT'.length) } : {}
+  const when: Record<string, string> = moment.startsAt ? { day: berlinDay(moment.startsAt, false), time: utcToBerlin(moment.startsAt).slice('YYYY-MM-DDT'.length) } : {}
   return {
     title: event.name,
     body: fillCopy(PUSH_TEXTS[moment.kind], when),
