@@ -361,7 +361,17 @@
     "title": "Verbundene Konten",
     "connected": "Verbunden",
     "notConnected": "Nicht verbunden",
-    "loadFailed": "Die verbundenen Konten konnten nicht geladen werden. Lade die Seite neu."
+    "loadFailed": "Die verbundenen Konten konnten nicht geladen werden. Lade die Seite neu.",
+    "connect": "Verbinden",
+    "connectLabel": "{provider} verbinden",
+    "link": {
+      "taken": "Dieses {provider}-Konto gehört schon zu einem anderen Compies-Konto. Zusammenlegen geht nicht: Melde dich mit {provider} an, lösch das andere Konto unter „Konto löschen“ und verbinde {provider} dann hier.",
+      "emailDiffers": "{provider} meldet eine andere E-Mail-Adresse als dein Compies-Konto. Verbinden geht nur mit derselben Adresse.",
+      "noEmail": "{provider} hat keine bestätigte E-Mail-Adresse geschickt. Bestätige deine Adresse dort und versuch’s nochmal.",
+      "otherBrowser": "Das Verbinden ließ sich diesem Browser nicht zuordnen. Versuch’s hier nochmal.",
+      "cancelled": "Verbinden abgebrochen. {provider} hat uns nichts geschickt.",
+      "failed": "Verbinden hat nicht geklappt. Versuch’s nochmal."
+    }
   },
   "accountDelete": {
     "title": "Konto löschen",

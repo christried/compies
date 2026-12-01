@@ -2,6 +2,10 @@
 
 ## [0.33.0] - 2026-12-01 – Verbundene Konten
 
+### Neu
+
+- Verbundene Konten: Auf „Profil“ siehst du, ob du mit Discord und mit Twitch verbunden bist, und verbindest mit „Verbinden“ den anderen Dienst. Danach meldest du dich mit beiden als dasselbe Konto an. Klappt es nicht, sagt dir „Profil“, woran es liegt ([#1080](https://github.com/christried/compies/issues/1080))
+
 ## [0.31.0] - 2026-11-30 – Pick & Ban
 
 ### Neu
