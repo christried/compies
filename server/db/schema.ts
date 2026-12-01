@@ -98,6 +98,19 @@ export const authVerifications = pgTable('auth_verifications', {
   updatedAt: updatedAt(),
 }, table => [index('auth_verifications_identifier_idx').on(table.identifier)])
 
+// A device's registration for Push messages (#672, spec #1085, GLOSSARY: Push message): the User, the push service's address and the device's two keys, as the
+// browser's `PushSubscription` hands them over (`parsePushRegistration` in shared/push.ts checks them). One row per address: registering the same address again
+// replaces its row. Nothing else about the device is stored. The row of a User is never deleted (ADR 0020), so `deleteUser` deletes these rows itself; `userId`
+// has its index for that and for the sender, which reads the registrations of an Event's Members.
+export const pushRegistrations = pgTable('push_registrations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: createdAt(),
+}, table => [index('push_registrations_user_id_idx').on(table.userId)])
+
 export const eventPhase = pgEnum('event_phase', PHASES)
 export const eventFormat = pgEnum('event_format', FORMATS)
 export const selectionMode = pgEnum('selection_mode', SELECTION_MODES)
@@ -170,6 +183,7 @@ export const events = pgTable('events', {
 // Session's own calendar SEQUENCE. `removedAt` is set when the Host removed a Session that has, or had, a
 // Date (#65): the row stays only for its notice and counts nowhere else. `startedAt` and `endedAt` (#164) are the
 // Host's start and end: a Session with `startedAt` and no `endedAt` is the Running Session, at most one per Event.
+// `remindedFor` is the Date whose reminder went out (#1088): the Session is due again only once its Date differs, so a Reschedule needs no clearing.
 export const sessions = pgTable('sessions', {
   id: uuid('id').defaultRandom().primaryKey(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
@@ -180,9 +194,12 @@ export const sessions = pgTable('sessions', {
   removedAt: timestamp('removed_at', { withTimezone: true }),
   startedAt: timestamp('started_at', { withTimezone: true }),
   endedAt: timestamp('ended_at', { withTimezone: true }),
+  remindedFor: timestamp('reminded_for', { withTimezone: true }),
 }, table => [
   check('sessions_ended_after_started_check', sql`${table.endedAt} IS NULL OR ${table.startedAt} IS NOT NULL`),
   uniqueIndex('sessions_one_running_per_event_idx').on(table.eventId).where(sql`${table.startedAt} IS NOT NULL AND ${table.endedAt} IS NULL AND ${table.removedAt} IS NULL`),
+  // The reminder's search (#1088): the Dates of the Sessions that have not started.
+  index('sessions_reminder_due_idx').on(table.startsAt).where(sql`${table.startedAt} IS NULL AND ${table.removedAt} IS NULL`),
 ])
 
 // The names the first Session start froze (#164), read only in an Event finished before 0.12 (#438): one row per team

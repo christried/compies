@@ -277,8 +277,8 @@ describe('legal pages', () => {
     expect(text.indexOf('Sitzungs-Cookies (Better Auth)')).toBeGreaterThanOrEqual(0)
     expect(text.indexOf('Sitzungs-Cookies (Better Auth)')).toBeLessThan(text.indexOf(cookie))
     expect(text.indexOf(cookie)).toBeLessThan(text.indexOf('Lokaler Speicher (compies-sound)'))
-    expect(section!.findAll('p')).toHaveLength(15)
-    // The one place the date is pinned: the day of the last change, 1 December 2026 (0.33, §§ 6, 7, 16 and 18 for connecting and disconnecting a second service, #1083; on 29 November 2026 0.27, §§ 4, 5, 7, 11, 14 and 16 for the Game share and the Store link, #1046; on 28 November 2026 0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
+    expect(section!.findAll('p')).toHaveLength(16)
+    // The one place the date is pinned: the day of the last change, 1 December 2026 (0.34, §§ 4, 9, 14, 15 and 16 for Push, #1090; 0.33, §§ 6, 7, 16 and 18 for connecting and disconnecting a second service, #1083; on 29 November 2026 0.27, §§ 4, 5, 7, 11, 14 and 16 for the Game share and the Store link, #1046; on 28 November 2026 0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
     expect(page.get('main').text()).toContain('Stand: 1. Dezember 2026.')
   })
 
@@ -317,7 +317,29 @@ describe('legal pages', () => {
     const roundNotes = paragraphs.findIndex(p => p.startsWith('Lokaler Speicher (compies-round-notes)'))
     expect(roundNotes).toBeGreaterThan(0)
     expect(paragraphs[roundNotes + 1]).toBe(entry)
-    expect(paragraphs[roundNotes + 2]).toMatch(/^Service Worker:/)
+    expect(paragraphs[roundNotes + 2]).toMatch(/^Lokaler Speicher \(compies-push-ask\)/)
+    expect(paragraphs[roundNotes + 3]).toMatch(/^Service Worker:/)
+  })
+
+  it('name Push in sections 4, 9, 14, 15 and 16 word for word: what a registration holds, the push services as recipients, what a message contains, the compies-push-ask entry and when a registration goes (#1090, spec #1085)', async () => {
+    const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
+    const paragraphsOf = (heading: string) => page.findAll('section').find(s => s.get('h2').text() === heading)!.findAll('p').map(p => p.text())
+
+    const database = paragraphsOf('4. Datenbank (Neon)')
+    expect(database).toHaveLength(2)
+    expect(database[1]).toBe('Schaltest du Push-Nachrichten für ein Gerät ein, auf der Seite „Profil“ oder mit der Frage auf der Event-Seite, speichern wir dazu eine Registrierung: dein Nutzerkonto, die Adresse, unter der der Push-Dienst deines Browsers dieses Gerät erreicht, den öffentlichen Schlüssel des Geräts und ein Geheimnis, mit denen Nachrichten für es verschlüsselt werden, und den Zeitpunkt, zu dem die Registrierung entstand. Mehr über das Gerät speichern wir nicht. Was eine Push-Nachricht enthält und wer sie weiterreicht, steht in Abschnitt 14, wann die Registrierung gelöscht wird, in Abschnitt 16. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die Push-Nachrichten, die du für ein Gerät einschaltest).')
+
+    const storage = paragraphsOf('9. Cookies und Speicher im Browser')
+    const pwa = storage.findIndex(p => p.startsWith('Lokaler Speicher (compies-pwa)'))
+    expect(storage[pwa + 1]).toBe('Lokaler Speicher (compies-push-ask): merkt sich auf diesem Gerät, dass du die Frage der Event-Seite, ob Compies dir per Push Bescheid sagen soll, beantwortet hast: mit „Später“ (Wert „later“) oder mit „Ja, gern“ bzw. „App installieren“ (Wert „answered“). Danach erscheint die Frage nicht wieder. Der Eintrag enthält nur diese Angabe, keine Kennung und keine Angaben zu dir, und bleibt, bis du die Browserdaten löschst.')
+    expect(storage[pwa + 2]).toBe('Service Worker: hält eine Offline-Seite und das App-Symbol auf deinem Gerät vor, damit sich Compies wie eine installierte App verhält; Inhalte deiner Events werden dort nicht zwischengespeichert. Er nimmt außerdem Push-Nachrichten (Abschnitt 14) entgegen und zeigt sie an, wenn du Push eingeschaltet hast. Die Erlaubnis dafür und die Anmeldung beim Push-Dienst verwaltet dein Browser.')
+
+    const recipients = paragraphsOf('14. Empfänger')
+    expect(recipients).toHaveLength(2)
+    expect(recipients[1]).toBe('Schaltest du Push-Nachrichten ein, gehen sie über den Push-Dienst des Herstellers deines Browsers: Google (Chrome, Android), Apple (Safari, installierte App auf iPhone und iPad), Mozilla (Firefox) oder Microsoft (Edge). Dieser Dienst ist Empfänger der Nachricht: Er erfährt die Adresse deines Geräts und den Zeitpunkt, den Inhalt erhält er nur verschlüsselt, und nur dein Gerät kann ihn lesen. Eine Push-Nachricht nennt den Namen des Events, so wie der Host ihn eingegeben hat, die Adresse der Event-Seite, die sich beim Antippen öffnet, und eine technische Kennung der Session, mit der eine neuere Nachricht zur selben Session eine ältere ersetzt. Die Nachrichten zu einem festgelegten oder verschobenen Termin und die Erinnerung nennen außerdem den Tag und die Uhrzeit des Termins (Europe/Berlin). Den Namen eines Mitglieds oder des Hosts fügt Compies nie ein. Wir schicken sie, wenn der Host den Termin einer Session festlegt, verschiebt oder neu suchen lässt, wenn der Host eine Session startet und etwa eine Stunde vor ihrem Start. Die Person, die den Anlass auslöst, bekommt dazu keine Nachricht, die Erinnerung ausgenommen. Für Mitglieder, die der Host entfernt hat, und für gelöschte oder abgeschlossene Events gibt es keine. Wir signieren die Nachrichten mit einem eigenen Schlüsselpaar; die Kontaktadresse in der Signatur ist die aus Abschnitt 1.')
+
+    expect(paragraphsOf('15. Übermittlung in Drittländer')[0]).toContain('ebenso Google (YouTube sowie der Push-Dienst), Apple, Mozilla und Microsoft (jeweils mit ihrem Push-Dienst, Abschnitt 14). Soweit')
+    expect(paragraphsOf('16. Speicherdauer')[0]).toContain('Anmeldesitzungen werden mit ihrem Ablauf bzw. beim Abmelden gelöscht. Die Registrierung eines Geräts für Push-Nachrichten (Abschnitt 4) wird gelöscht, wenn du Push dort auf der Seite „Profil“ ausschaltest, wenn du dich auf dem Gerät abmeldest, wenn du dein Nutzerkonto löschst (dann alle deine Registrierungen) und wenn der Push-Dienst meldet, dass die Registrierung nicht mehr gilt. Für ein Nutzerkonto bleiben höchstens zehn Geräte registriert: Registrierst du ein elftes, wird die älteste deiner Registrierungen gelöscht. Registriert ein anderes Nutzerkonto dasselbe Gerät, geht die Registrierung auf dieses über. Missbrauchszähler')
   })
 
   it('name the compies-motion cookie in section 9, right after compies-appearance, word for word (#680, spec #856)', async () => {

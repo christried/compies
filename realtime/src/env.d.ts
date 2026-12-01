@@ -14,5 +14,11 @@ declare namespace Cloudflare {
     ROOM_INTERNAL_SECRET: string
     ROOM_TOKEN_SECRET_PREVIOUS?: string
     ROOM_INTERNAL_SECRET_PREVIOUS?: string
+    /** The app the timer calls (#1088): a committed var per environment in wrangler.jsonc. */
+    APP_URL?: string
+    /** Signs the timer's call to the app's reminder route; the app (Vercel) holds the same value. Unset: the timer does nothing. */
+    PUSH_REMINDER_SECRET?: string
+    /** Staging only: Vercel's Protection Bypass for Automation, sent as `x-vercel-protection-bypass`, since staging sits behind Vercel Authentication. */
+    VERCEL_PROTECTION_BYPASS?: string
   }
 }

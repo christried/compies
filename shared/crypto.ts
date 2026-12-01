@@ -1,4 +1,4 @@
-// Web Crypto helpers shared by the signers: R2 requests (server/utils/r2-store.ts) and the room token and internal call (shared/room-auth.ts). No Node APIs, so they run in Nitro, workerd and the browser.
+// Web Crypto helpers shared by the signers: R2 requests (server/utils/r2-store.ts), the room token and internal call (shared/room-auth.ts) and Web Push (server/utils/web-push.ts). No Node APIs, so they run in Nitro, workerd and the browser.
 
 const encoder = new TextEncoder()
 
@@ -15,4 +15,23 @@ export async function hmac(key: ArrayBuffer | Uint8Array | string, data: string)
   const raw = typeof key === 'string' ? encoder.encode(key) : key
   const cryptoKey = await crypto.subtle.importKey('raw', raw as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   return crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(data))
+}
+
+/** Bytes as unpadded base64url (JWTs, Web Push keys). */
+export function base64Url(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+}
+
+/** The bytes behind a base64url string, or null when it is not one. */
+export function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
+  if (!/^[\w-]*$/.test(text)) return null
+  try {
+    const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
+    return Uint8Array.from(binary, char => char.charCodeAt(0))
+  }
+  catch {
+    return null
+  }
 }

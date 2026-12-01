@@ -415,6 +415,10 @@ _Avoid_: Loudness, level (alone), mute
 Whether a device shows the calm variants of the app's large animations. It belongs to the device, and a device that asks for less motion itself always gets them (UI: Weniger Bewegung).
 _Avoid_: Animations off, motion setting
 
+**Push message**:
+A short message the app sends to the devices of a Member that allow it, when a Date is set, changed or near and when a Session starts; it names the Event and the time and no person. Whether a device gets them belongs to the device, not to the User (UI: Push).
+_Avoid_: Notification alone, alert, reminder (a reminder is one kind of Push message)
+
 **Tour**:
 A short guided look at an Event page for a User who first opens an Event they do not host: Compibert points at one thing after another, and the User never has to act (ADR 0017). Every User gets it once and can ask for it again; a reworked Tour is shown once more to everyone (UI: Rundgang).
 _Avoid_: Onboarding, tutorial, walkthrough, guide
