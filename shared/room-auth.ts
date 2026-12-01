@@ -1,4 +1,4 @@
-import { hex, hmac } from './crypto'
+import { base64Url, fromBase64Url, hex, hmac } from './crypto'
 import { asRecord } from './record'
 
 // The two secrets of the room (ADR 0012, ADR 0013, #156). Web Crypto only, so Nitro and workerd run the same code.
@@ -29,24 +29,6 @@ export type RoomTokenResult = { ok: true, claims: RoomClaims } | { ok: false, re
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const HEADER = base64Url(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })))
-
-function base64Url(bytes: Uint8Array): string {
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
-}
-
-/** The bytes behind a base64url string, or null when it is not one. */
-function fromBase64Url(text: string): Uint8Array | null {
-  if (!/^[\w-]*$/.test(text)) return null
-  try {
-    const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
-    return Uint8Array.from(binary, char => char.charCodeAt(0))
-  }
-  catch {
-    return null
-  }
-}
 
 /** Compares two strings in time that depends on the length only. */
 function sameText(a: string, b: string): boolean {
