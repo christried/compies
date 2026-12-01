@@ -149,6 +149,14 @@ export function cueFileUrl(id: CueId): string {
  */
 export interface Cue { id: CueId, at: number, rate?: number }
 
+/**
+ * A plan cut at the instant a clock holds at (#624): the Tour's demo Event holds its clock while a step waits, so no cue past `until` is due (a held
+ * Veto window never drums its end) until the clock moves on. No `until` is a clock that runs, and the plan stays whole.
+ */
+export function cuesUntil(plan: readonly Cue[], until: number | undefined): Cue[] {
+  return until === undefined ? [...plan] : plan.filter(cue => cue.at <= until)
+}
+
 /** What the plan reads: the viewer's own Event read and the viewer's reduced-motion setting, nothing of the draw's game (§ Secrecy). */
 export interface WheelCueInput {
   /**

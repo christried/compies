@@ -15,3 +15,4 @@ The Tour's second chapter (0.36, #1095) runs on a demo: the Event page's own com
 
 - The demo copies the Event page as it is, so it follows every change of the Event page: a change of the Event read or of a component's input breaks the build until the demo's data follows.
 - While an acting step waits, the page behind the Tour is live and the Tour's shield has a cut-out over the step's thing, so the User acts there and nowhere else.
+- Nothing of the demo is written: no request, no room message (`demo-sends-nothing.test.ts` runs the whole chapter on both ways in). Opened from an Event's card (`/e/<slug>?demo=1`), the real Event is only followed, never written: its read, its room's ticket and its socket, listened to so that a Session of it that starts ends the demo. Opened from Profil (`/proberunde`), nothing real is read. Finishing or leaving the demo stores the User's own „seen“ number, as the first chapter's does.

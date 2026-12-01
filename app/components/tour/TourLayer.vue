@@ -2,7 +2,8 @@
 import { bubbleIn, bubbleOut, canAnimate, cancelQuietly, glideScroll, moveHole, tourEnter, tourExit, tourTick, type TourHole, type TourPlay } from '~/utils/tour/tour-motion'
 import { placeTour, TOUR_BUBBLE_WIDTH, tourBubbleWidth, TOUR_NARROW_BELOW, type TourPlacement, type TourThing } from '~/utils/tour/tour-placement'
 import { tourStepCue } from '~/utils/sound/sound-cues'
-import { tourActDone, tourFace, tourMayGoOn, tourMove, tourSkip, tourThing, type TourAct, type TourActFacts, type TourStep } from '~~/shared/tour'
+import { tourActDone, tourFace, tourMayGoOn, tourMove, tourSkip, tourThing, type TourStep } from '~~/shared/tour'
+import type { DemoEvent } from '~/composables/tour/useDemoEvent'
 
 // The Tour's layer (#647, #460, ADR 0017): the controller of the Rundgang. It measures the thing a step points at, asks `placeTour` where the hole and the
 // bubble stand, scrolls the page to it, follows it through resizing and scrolling, and plays the note's motion (17-rundgang.md); the pieces it moves are
@@ -17,19 +18,13 @@ const props = defineProps<{
   /** A free-for-all Event (#1056): the board's steps speak of Slots. */
   ffa?: boolean
   /**
-   * The demo's chapter (#1097): the header is the demo's mark and its way out, so the layer starts under it (it is neither dimmed nor shielded), and
-   * a step has no „Überspringen“. Esc still ends the run (`over` skipped: the User left the demo).
+   * The demo the chapter runs on (#1097): the header is the demo's mark and its way out, so the layer starts under it (it is neither dimmed nor
+   * shielded), and a step has no „Überspringen“. Esc still ends the run (`over` skipped: the User left the demo). Before a step is measured, on each
+   * start and change of step (not on a re-place), the demo moves to the state it names (`moveTo`). A step in which the User acts (#691) waits until
+   * its action counts as done in the demo's `facts` (`tourActDone`); while it waits, the shield has a cut-out over the thing, so the page takes the
+   * User's gestures there, and Tab goes round the thing and the bubble. „Überspringen“ there has the demo do it (`act`).
    */
-  demo?: boolean
-  /** Called with a step before it is measured, on each start and change of step (not on a re-place): the demo moves to the state it needs (#1097). */
-  prepare?: (step: TourStep) => void
-  /**
-   * What the User did in the demo (#691): a step in which they act waits until its action counts as done here (`tourActDone`). While it waits, the
-   * shield has a cut-out over the thing, so the page takes the User's gestures there, and Tab goes round the thing and the bubble.
-   */
-  facts?: TourActFacts | null
-  /** Has the demo do a step's action for the User („Überspringen“ on an acting step, #691); resolves to whether it took it. */
-  act?: (action: TourAct) => Promise<boolean>
+  demo?: Pick<DemoEvent, 'moveTo' | 'facts' | 'act'>
 }>()
 const emit = defineEmits<{
   over: [how: 'finished' | 'skipped']
@@ -85,10 +80,10 @@ const skipped = ref(new Set<string>())
 /** An acting step whose action is done (#691): it confirms. */
 const actDone = (index: number) => {
   const current = props.steps[index]
-  return !!current?.act && !!props.facts && tourActDone(current, props.facts)
+  return !!current?.act && !!props.demo && tourActDone(current, props.demo.facts.value)
 }
 /** The shown step asks the User to act and waits for it: the page takes their gestures in the hole, and „Weiter“ is off. */
-const acting = computed(() => !!step.value?.act && !tourMayGoOn(step.value, props.facts ?? null))
+const acting = computed(() => !!step.value?.act && !tourMayGoOn(step.value, props.demo?.facts.value ?? null))
 
 const texts = (index: number) => {
   const id = props.steps[index]?.id
@@ -301,7 +296,7 @@ async function start() {
 /** The page gets ready for a step before it is measured: the demo moves to the step's state (#1097). */
 function prepareStep(index: number) {
   const current = props.steps[index]
-  if (current) props.prepare?.(current)
+  if (current?.demo) props.demo?.moveTo(current.demo)
 }
 
 /** The face nods on a pointing step when the bubble arrives (the rig does nothing under reduced motion). */
@@ -323,9 +318,9 @@ async function go(action: 'next' | 'back' | 'skip') {
   if (action === 'skip') {
     // On a step in which the User acts, „Überspringen“ has the demo do it, and the step confirms it (#691); elsewhere the Tour is over.
     const skip = current ? tourSkip(current) : { over: 'skipped' as const }
-    if ('act' in skip && props.act) {
+    if ('act' in skip && props.demo) {
       skipped.value = new Set([...skipped.value, current!.id])
-      await props.act(skip.act)
+      await props.demo.act(skip.act)
       return
     }
     finish('skipped')
@@ -334,7 +329,7 @@ async function go(action: 'next' | 'back' | 'skip') {
   // A change plays for half a second; a second click on „Weiter“ meanwhile does nothing.
   if (changing) return
   // An acting step waits for its action: „Weiter“ is off until then (#691).
-  if (action === 'next' && current && !tourMayGoOn(current, props.facts ?? null)) return
+  if (action === 'next' && current && !tourMayGoOn(current, props.demo?.facts.value ?? null)) return
   const move = tourMove(props.steps.length, at.value, action)
   if ('over' in move) {
     finish(move.over)

@@ -12,10 +12,15 @@ export function demoOffered({ seen, firstChapterThisVisit }: { seen: TourSeen | 
 }
 
 /**
- * Whether the way the demo ended stores it as seen (decision 3): watching it to its end and leaving it are the User's choice and do; a real Session
- * that starts on the Event (`interrupted`, story 16) is not, so the offer stays for a calmer moment. The ends are `useDemoEvent`'s `DemoEnd`, spelled
- * out so this file stays free of the app's auto-imports (unit tests read it); a new end breaks the callers' types.
+ * How the demo ended (#1097): its chapter's last step was done („Fertig“), the User left it at a step („Demo beenden“, Esc, the browser's Back), or the
+ * real Event stopped being calm (a Session of it starts, story 16). `DemoEventPage` says which (`ended`) and stores the demo as seen by `demoEndSeen`.
  */
-export function demoEndSeen(how: 'finished' | 'left' | 'interrupted'): boolean {
+export type DemoEnd = 'finished' | 'left' | 'interrupted'
+
+/**
+ * Whether the way the demo ended stores it as seen (decision 3): watching it to its end and leaving it are the User's choice and do; a real Session
+ * that starts on the Event (`interrupted`, story 16) is not, so the offer stays for a calmer moment.
+ */
+export function demoEndSeen(how: DemoEnd): boolean {
   return how !== 'interrupted'
 }

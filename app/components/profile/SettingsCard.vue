@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Compass, Play, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
-import type { TourKind } from '~~/shared/tour'
+import type { TourRole } from '~~/shared/tour'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
 // (GLOSSARY § Sound), the same state as the header's button, stored as before; under its row the Volume's three sliders (#1032, 21-spieleabend
@@ -21,13 +21,13 @@ const { toast } = useToast()
 const user = useAuthUser()
 const canHost = computed(() => user.value?.canHost === true)
 /** The row's buttons: one per Tour for a User with the Host permission, else the one for the Members' Tour. */
-const tourButtons = computed<{ kind: TourKind, label: string }[]>(() => (canHost.value
+const tourButtons = computed<{ kind: TourRole, label: string }[]>(() => (canHost.value
   ? [{ kind: 'member', label: 'settings.tourAgainMember' }, { kind: 'host', label: 'settings.tourAgainHost' }]
   : [{ kind: 'member', label: 'settings.tourAgain' }]))
 const tourResetting = ref(false)
 const tourResetFailed = ref(false)
 
-async function resetTour(kind: TourKind) {
+async function resetTour(kind: TourRole) {
   // The button is aria-disabled while this runs (a native `disabled` would drop the focus, AppButton): a click still arrives, so it is turned away here (#785).
   if (tourResetting.value) return
   tourResetFailed.value = false

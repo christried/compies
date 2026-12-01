@@ -12,7 +12,7 @@ import type { ClipView, ResultView, RoundView, SpinView, VetoCast, VetoView, Whe
 import { shownName, type AuthUser } from '~~/shared/auth'
 import { parseTeamWord } from '~~/shared/team-word'
 import type { EventWrite } from '~/composables/event/useEventWrites'
-import { DEMO_STATES, DEMO_TEAM, type DemoState } from '~~/shared/tour'
+import { DEMO_STATES, DEMO_TEAM, type DemoState, type TourAct } from '~~/shared/tour'
 
 // The demo Event of the Tour's second chapter (#624, spec #1095 § The demo Event): one Round with the Lucky Wheel on an Event that exists only on
 // this device. Pure: the cast, the Round's instants, the read the page gets in each state at the demo's clock, and the writes the page makes, taken
@@ -147,9 +147,14 @@ export function demoTimeline(openedAt: number, facts: Pick<DemoFacts, 'vetoCast'
   return { openedAt, sessionAt, first, second, resultAt: clipOver(second) + 20 * MINUTE }
 }
 
-/** The instant a draw's Clip ends: its game's card (no video) for its length, at most the Veto time. */
+/** A draw's Clip: its game's card (no video) from the stop, for its length, at most the Veto time. */
+function clipWindowOf(draw: DemoDraw) {
+  return clipWindow({ kind: 'spin', stopAt: draw.stopAt, vetoSeconds: draw.vetoSeconds }, draw.game)
+}
+
+/** The instant a draw's Clip ends. */
 function clipOver(draw: DemoDraw): number {
-  return clipWindow({ kind: 'spin', stopAt: draw.stopAt, vetoSeconds: draw.vetoSeconds }, draw.game).endsAt
+  return clipWindowOf(draw).endsAt
 }
 
 /** Where the demo's clock runs in a state (epoch ms): from `from` to `to` in real time, then it holds at `to` until the chapter moves on. Equal ends hold at once. */
@@ -166,7 +171,7 @@ export function demoSpan(state: DemoState, timeline: DemoTimeline): DemoSpan {
   switch (state) {
     case 'teamChoice': return hold(timeline.openedAt)
     case 'spin': return { from: first.commitAt, to: first.stopAt + 1000 }
-    case 'clip': return hold(clipWindow({ kind: 'spin', stopAt: first.stopAt, vetoSeconds: first.vetoSeconds }, first.game).startAt + 2000)
+    case 'clip': return hold(clipWindowOf(first).startAt + 2000)
     case 'veto': return hold(clipOver(first) + 2000)
     case 'reveal': return { from: first.vetoEndsAt! - 1000, to: first.vetoEndsAt! + 4000 }
     case 'play': return hold(Math.max(settleAt(second).getTime(), clipOver(second)) + 1000)
@@ -174,9 +179,18 @@ export function demoSpan(state: DemoState, timeline: DemoTimeline): DemoSpan {
   }
 }
 
-/** Where everybody is: the cast as written, the User where the facts put them (on their team's Seat once the Session runs). */
+/**
+ * The User's facts in a state: from the Session's start on they play in their team, so the demo seats them on its free Seat if they did not take it
+ * themselves (the same facts when nothing changes).
+ */
+export function demoFactsIn(state: DemoState, facts: DemoFacts): DemoFacts {
+  if (state === 'teamChoice' || facts.place.zone === 'team') return facts
+  return { ...facts, place: { zone: 'team', team: DEMO_TEAM } }
+}
+
+/** Where everybody is: the cast as written, the User where the facts put them in this state (`demoFactsIn`). */
 function membersOf(state: DemoState, facts: DemoFacts, viewer: DemoViewer): MemberView[] {
-  const place: Place = state === 'teamChoice' ? facts.place : { zone: 'team', team: DEMO_TEAM }
+  const place = demoFactsIn(state, facts).place
   const user: MemberView = {
     id: viewer.id,
     name: shownName(viewer),
@@ -200,24 +214,33 @@ function membersOf(state: DemoState, facts: DemoFacts, viewer: DemoViewer): Memb
 
 const iso = (at: number) => new Date(at).toISOString()
 
-/** The read of the demo in a state at the demo clock's `now`: the Member's read the server would send for these facts (`EventView`, the type guard). */
-export function demoView({ state, facts, viewer, timeline, now }: { state: DemoState, facts: DemoFacts, viewer: DemoViewer, timeline: DemoTimeline, now: number }): EventView {
-  const at = DEMO_STATES.indexOf(state)
-  const started = at >= DEMO_STATES.indexOf('spin')
+/** One moment of the demo: its state, what the User did, the User, the Round's instants and the demo clock's `now`. The read and the writes take it. */
+export interface DemoMoment {
+  state: DemoState
+  facts: DemoFacts
+  viewer: DemoViewer
+  timeline: DemoTimeline
+  now: number
+}
+
+/** The read of the demo at a moment: the Member's read the server would send for these facts (`EventView`, the type guard). */
+export function demoView({ state, facts, viewer, timeline, now }: DemoMoment): EventView {
+  const reached = (from: DemoState) => DEMO_STATES.indexOf(state) >= DEMO_STATES.indexOf(from)
+  const started = reached('spin')
   const phase = started ? 'running' : 'date_set'
   const members = membersOf(state, facts, viewer)
   // The Team names as the read composes them: the words in the order the Seats were taken (the cast first, the User last).
   const teams = composeTeamNames({ members: members.map((member, index) => ({ team: member.team, teamWord: member.teamWord, teamJoinedAt: new Date(index) })), teamCount: SETTINGS.teamCount, stored: null })
   const { settings, vetoAllowanceHidden } = settingsForViewer(SETTINGS, { isHost: false, phase })
 
-  const draws = !started ? [] : at >= DEMO_STATES.indexOf('play') ? [timeline.second, timeline.first] : [timeline.first]
+  const draws = !started ? [] : reached('play') ? [timeline.second, timeline.first] : [timeline.first]
   const castsOn = (draw: DemoDraw) => (draw === timeline.first && stopReached(draw, now) ? firstCasts(facts) : [])
   const outcomeOf = (draw: DemoDraw): DrawOutcome | null => {
     if (draw.vetoEndsAt === null) return stopReached(draw, now) ? 'set' : null
     return windowEnded(draw, now) ? drawOutcome(castsOn(draw).length) : null
   }
   const settled = draws.find(draw => outcomeOf(draw) === 'set')
-  const resultAt = at >= DEMO_STATES.indexOf('result') ? timeline.resultAt : null
+  const resultAt = reached('result') ? timeline.resultAt : null
   const setAt = settled ? iso(settleAt(settled).getTime()) : null
   const round: RoundFacts = { id: ROUND_ID, setAt, putBackAt: null, resultAt: resultAt === null ? null : iso(resultAt) }
   const rounds: RoundView[] = started && isOpen(round) && settled && setAt ? [{ id: ROUND_ID, startedAt: iso(timeline.first.commitAt), setAt, game: settled.game }] : []
@@ -345,7 +368,7 @@ function vetoesOf(latestFirst: readonly DemoDraw[], { now, outcomeOf, castsOn }:
 function clipOf(latestFirst: readonly DemoDraw[], now: number): ClipView | null {
   const latest = latestFirst.find(draw => stopReached(draw, now))
   if (!latest) return null
-  const window = clipWindow({ kind: 'spin', stopAt: latest.stopAt, vetoSeconds: latest.vetoSeconds }, latest.game)
+  const window = clipWindowOf(latest)
   if (clipEnded(window, now)) return null
   return { drawId: latest.id, startAt: iso(window.startAt), endsAt: iso(window.endsAt), game: latest.game }
 }
@@ -360,10 +383,10 @@ export type DemoWriteResult
  * (`moveRejection`), their Team word (`parseTeamWord`, only in a team), their Party's Veto (the read's own rejection at `now`). A Member's page can
  * reach no other write; anything else is refused as the Host's (`not_host`).
  */
-export function demoWrite(write: EventWrite, at: { state: DemoState, facts: DemoFacts, viewer: DemoViewer, timeline: DemoTimeline, now: number }): DemoWriteResult {
-  const view = demoView(at)
+export function demoWrite(write: EventWrite, moment: DemoMoment): DemoWriteResult {
+  const view = demoView(moment)
   const body = write.body ?? {}
-  const own = view.members.find(member => member.id === at.viewer.id)!
+  const own = view.members.find(member => member.id === moment.viewer.id)!
   const from: Place = own.zone === 'team' ? { zone: 'team', team: own.team! } : { zone: 'stands' }
 
   if (write.method === 'POST' && write.path === 'move') {
@@ -371,13 +394,13 @@ export function demoWrite(write: EventWrite, at: { state: DemoState, facts: Demo
     if (to === null || typeof body.userId !== 'string') return { taken: false, code: 'invalid_value' }
     const started = view.runningSessionId !== null
     const seats = countSeats(view.members.map(member => (member.zone === 'team' ? { zone: 'team', team: member.team! } : { zone: 'stands' })))
-    const rejection = moveRejection({ actorId: at.viewer.id, actorIsHost: false, userId: body.userId, from, to, settings: SETTINGS, teamChoiceOpen: view.teamChoiceOpen, started, seats })
+    const rejection = moveRejection({ actorId: moment.viewer.id, actorIsHost: false, userId: body.userId, from, to, settings: SETTINGS, teamChoiceOpen: view.teamChoiceOpen, started, seats })
     if (rejection) return { taken: false, code: rejection }
     return {
       taken: true,
-      facts: { ...at.facts, place: to, teamWord: to.zone === 'team' ? at.facts.teamWord : null },
-      answer: { userId: at.viewer.id, to },
-      message: { type: 'member.moved', userId: at.viewer.id, from, to, by: at.viewer.id },
+      facts: { ...moment.facts, place: to, teamWord: to.zone === 'team' ? moment.facts.teamWord : null },
+      answer: { userId: moment.viewer.id, to },
+      message: { type: 'member.moved', userId: moment.viewer.id, from, to, by: moment.viewer.id },
     }
   }
 
@@ -385,7 +408,7 @@ export function demoWrite(write: EventWrite, at: { state: DemoState, facts: Demo
     if (from.zone !== 'team') return { taken: false, code: 'not_in_team' }
     const parsed = parseTeamWord(body.word)
     if (!parsed.ok) return { taken: false, code: parsed.error }
-    return { taken: true, facts: { ...at.facts, teamWord: parsed.word }, answer: { team: from.team, word: parsed.word }, message: null }
+    return { taken: true, facts: { ...moment.facts, teamWord: parsed.word }, answer: { team: from.team, word: parsed.word }, message: null }
   }
 
   const drawId = /^draws\/([^/]+)\/veto$/.exec(write.path)?.[1]
@@ -393,10 +416,22 @@ export function demoWrite(write: EventWrite, at: { state: DemoState, facts: Demo
     const vetoes = view.vetoes
     if (!vetoes?.own || vetoes.draw?.drawId !== drawId) return { taken: false, code: 'no_veto_window' }
     if (vetoes.own.rejection) return { taken: false, code: vetoes.own.rejection }
-    return { taken: true, facts: { ...at.facts, vetoCast: true }, answer: { drawId, team: DEMO_TEAM }, message: { type: 'veto.cast', drawId, team: DEMO_TEAM } }
+    return { taken: true, facts: { ...moment.facts, vetoCast: true }, answer: { drawId, team: DEMO_TEAM }, message: { type: 'veto.cast', drawId, team: DEMO_TEAM } }
   }
 
   return { taken: false, code: 'not_host' }
+}
+
+/**
+ * The write the page would send for a step's action (#691), which the demo makes for the User on „Überspringen“: the board's move of the User onto
+ * their team's free Seat, or the Veto bar's cast on the window's draw. `demoWrite` takes it like any of the page's writes.
+ */
+export function demoActWrite(action: TourAct, { view, viewerId }: { view: Pick<EventView, 'vetoes'> | undefined, viewerId: string | undefined }): EventWrite {
+  const writes: Record<TourAct, () => EventWrite> = {
+    seat: () => ({ method: 'POST', path: 'move', body: { userId: viewerId, to: { zone: 'team', team: DEMO_TEAM } } }),
+    veto: () => ({ method: 'POST', path: `draws/${view?.vetoes?.draw?.drawId ?? ''}/veto` }),
+  }
+  return writes[action]()
 }
 
 /**

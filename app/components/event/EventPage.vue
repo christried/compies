@@ -14,7 +14,7 @@ import { livingMemberIds } from '~/utils/chat/members'
 import { emotePop, motionMs, reducedMotion } from '~/utils/common/motion'
 import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
-import { DEMO_TOUR, tourMayGoOn, type TourAct, type TourStep } from '~~/shared/tour'
+import { DEMO_TOUR, tourMayGoOn, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
 
@@ -235,13 +235,15 @@ const tour = useTour({ view: () => (demo ? null : data.value), clipShown: () => 
 // The demo's chapter (#1097, spec #1095 § The chapter): on the demo the Tour's layer shows its third list from the start, each step moving the demo to
 // the state it names; „Fertig“ on its last step, „Demo beenden“ in the header and Esc end the demo, back on the Event page. The header is the demo's
 // mark on every step, with the step it is on.
-const tourOpen = computed(() => !!demo || tour.shown.value)
+// The chapter opens once the Tour's sounds are loaded, so its greeting is heard (review 0.36).
+const demoSoundsLoaded = ref(false)
+onMounted(() => {
+  if (demo) void cues.tourLoaded().then(() => (demoSoundsLoaded.value = true))
+})
+const tourOpen = computed(() => (demo ? demoSoundsLoaded.value : tour.shown.value))
 const tourSteps = computed(() => (demo ? DEMO_TOUR : tour.run.value))
 const demoStep = ref(1)
 const demoMark = computed(() => (demo ? { step: demoStep.value, total: DEMO_TOUR.length, leave: () => demo.leave('left') } : undefined))
-function prepareStep(step: TourStep) {
-  if (demo && step.demo) demo.moveTo(step.demo)
-}
 function tourOver(how: 'finished' | 'skipped') {
   if (demo) demo.leave(how === 'finished' ? 'finished' : 'left')
   else tour.over()
@@ -250,10 +252,6 @@ function tourOver(how: 'finished' | 'skipped') {
 // own gestures; the Tour's shield keeps everything outside its hole out of reach. „Überspringen“ there has the demo do the action.
 const demoShown = shallowRef<TourStep | null>(null)
 const actLive = computed(() => !!demo && demoShown.value !== null && !tourMayGoOn(demoShown.value, demo.facts.value))
-function demoAct(action: TourAct): Promise<boolean> {
-  if (!demo) return Promise.resolve(false)
-  return action === 'seat' ? demo.seat() : demo.veto()
-}
 const tourCovers = computed(() => tourOpen.value && !actLive.value)
 // The Battle replay's layer (#1076) makes the page behind it inert too.
 const covered = computed(() => clipShown.value || tourCovers.value || replayOpen.value)
@@ -610,10 +608,7 @@ watch(() => tour.shown.value, (isShown) => {
         :open="tourOpen"
         :steps="tourSteps"
         :ffa="isFfa(data.settings)"
-        :demo="!!demo"
-        :prepare="demo ? prepareStep : undefined"
-        :facts="demo?.facts.value"
-        :act="demo ? demoAct : undefined"
+        :demo="demo ?? undefined"
         @over="tourOver"
         @show="tourShows"
       />

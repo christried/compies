@@ -450,7 +450,7 @@ describe('the Proberunde row on the Profil card', () => {
     expect(titles[titles.indexOf(TITLE) + 1]).toBe('Proberunde')
     const link = startLink(card)!
     expect(link.attributes('href')).toBe('/proberunde')
-    expect(card.get(`[id="${link.attributes('aria-describedby')}"]`).text()).toBe('Eine Runde mit erfundenen Leuten zum Ausprobieren: Platz nehmen, Glücksrad, Veto.')
+    expect(card.get(`[id="${link.attributes('aria-describedby')}"]`).text()).toBe('Eine Runde mit erfundenen Leuten zum Ausprobieren: ins Team setzen, Glücksrad, Veto.')
     card.unmount()
   })
 
