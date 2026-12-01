@@ -27,8 +27,12 @@ export interface RaceBeat {
   scored: number[]
   /** The Parties on rank 1 after this game (several while they are level; every Winner after the last game). */
   leaders: number[]
-  /** Whether the front changed with this game (never on the first one): the FÜHRUNG stamp. */
-  leaderChanged: boolean
+  /**
+   * Where the FÜHRUNG stamp goes when the front changed with this game (never on the first one): the first leader that was not in the front
+   * before (the storyboard's „new leader“: the one that took the lead or drew level), or the first leader when the front only shrank. null
+   * while the front stays as it was.
+   */
+  newLeader: number | null
 }
 
 /** Seconds: the intro in which the lanes draw in (05-assets: 0–0.8 s), one game's length (BattleReplay.dc.html `STEP = 1.45`), the end. */
@@ -49,14 +53,14 @@ export function raceGames(results: readonly Pick<ResultView, 'number' | 'game' |
 /** The beats of `games` for `teamCount` Parties: the Standings after each game and what the race shows of it. */
 export function raceBeats(teamCount: number, games: readonly RaceGame[]): RaceBeat[] {
   let totals = Array.from({ length: teamCount }, () => 0)
-  let front = ''
+  let front: number[] = []
   return games.map((game, index) => {
     totals = totals.map((total, party) => total + (game.places.find(line => line.team === party + 1)?.points ?? 0))
     const standings = standingsOf(totals)
     const leaders = leadersOf(standings)
-    const key = leaders.join(',')
-    const leaderChanged = index > 0 && key !== front
-    front = key
+    const changed = index > 0 && leaders.join(',') !== front.join(',')
+    const newLeader = changed ? (leaders.find(team => !front.includes(team)) ?? leaders[0]!) : null
+    front = leaders
     const top = Math.min(...game.places.map(line => line.place))
     return {
       totals,
@@ -64,7 +68,7 @@ export function raceBeats(teamCount: number, games: readonly RaceGame[]): RaceBe
       gameWinner: Math.min(...game.places.filter(line => line.place === top).map(line => line.team)),
       scored: game.places.filter(line => line.points > 0).map(line => line.team).sort((a, b) => a - b),
       leaders,
-      leaderChanged,
+      newLeader,
     }
   })
 }

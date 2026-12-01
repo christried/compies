@@ -155,7 +155,7 @@ export function buildRace(gsap: Gsap, parts: RaceParts, width: number, options: 
     })
 
     tl.to(parts.tokens[w - 1]!, { y: -10, duration: 0.12, yoyo: true, repeat: 3, ease: 'power1.out' }, t + 0.4)
-      .call(() => onRig(beat.leaderChanged ? 'excited' : 'clap'), undefined, t + 0.4)
+      .call(() => onRig(beat.newLeader !== null ? 'excited' : 'clap'), undefined, t + 0.4)
       .call(() => onRig('idle'), undefined, t + 1.2)
     tl.call(() => {
       onCue('plus')
@@ -164,10 +164,10 @@ export function buildRace(gsap: Gsap, parts: RaceParts, width: number, options: 
         pop(CHIP, `+${points}`, x(total(beat.totals, team)) + token / 2 - 14, tokenTop(team) - 14, {}, 0.35)
       }
     }, undefined, t + 0.75)
-    if (beat.leaderChanged) {
+    const leader = beat.newLeader
+    if (leader !== null) {
       tl.call(() => {
         onCue('lead')
-        const leader = beat.leaders[0]!
         pop(STAMP, texts.lead, Math.max(2, x(total(beat.totals, leader)) - 92), tokenTop(leader) + token / 2 - 13, { rotation: -8, scale: 2.2 }, 0.3)
       }, undefined, t + 1.0)
     }
