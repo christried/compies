@@ -1193,10 +1193,6 @@
     "propose": "Termin vorschlagen"
   },
   "push": {
-    "askTitle": "Sollen wir dir Bescheid geben?",
-    "askText": "Wenn der Termin steht, eine Stunde vorher, und wenn es losgeht. Mehr nicht.",
-    "askYes": "Ja, Benachrichtigungen an",
-    "askLater": "Später",
     "dateSet": "Termin steht: {day} um {time} Uhr.",
     "dateRescheduled": "Neuer Termin: {day} um {time} Uhr.",
     "dateReopened": "Neue Terminsuche: Der Termin ist wieder offen.",
