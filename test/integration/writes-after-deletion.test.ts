@@ -191,6 +191,12 @@ describe('writes after the deletion of an account (#991)', () => {
       expect((await send('DELETE', '/api/me/image', players.doomed.cookie)).status).toBe(401)
     })
 
+    it('DELETE /api/me/accounts/:provider (#1082)', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('DELETE', '/api/me/accounts/discord', players.doomed.cookie)).status).toBe(401)
+    })
+
     it('PUT /api/me/image', async () => {
       const { players } = await world()
       stale.user = await deleted(players.doomed)

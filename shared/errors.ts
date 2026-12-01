@@ -276,6 +276,8 @@ export const API_ERROR_STATUS = {
   platform_admin_hosts: 409,
   /** The Admin page deletes the account of a Platform admin, the admin's own included (#941): refused whoever asks, the row menu shows no such item. */
   platform_admin_not_deletable: 409,
+  /** „Trennen“ of the User's last Provider account (#1082): one service has to stay, or the User could never sign in again. */
+  last_provider_account: 409,
   rate_limited: 429,
   /** This deployment has no realtime Worker (no REALTIME_URL): the client takes it as "no live connection" and polls (#156). */
   no_live_connection: 503,
