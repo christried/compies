@@ -11,7 +11,10 @@ export interface ClaimedReminder {
   event: PushEventFacts & { id: string }
 }
 
-/** A Session whose reminder is due at `now`: a Date later than now and at most an hour ahead, not started, not removed, not yet reminded for this Date. */
+/**
+ * A Session whose reminder is due at `now`: a Date later than now and at most an hour ahead, not started, not removed, not yet reminded for this Date.
+ * The window is `inReminderWindow`'s in SQL; both read REMINDER_LEAD_MS. `pushRecipients` checks the live rule again for every moment, this one too.
+ */
 function dueAt(now: Date) {
   return and(
     isNull(sessions.removedAt),
