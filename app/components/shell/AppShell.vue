@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DemoMark } from '~/composables/tour/useDemoEvent'
 import type { EventContext } from '~/utils/event/event-page'
 
 // Layout frame. hub = header + HubNav (bottom tab bar below md); event = header with a title area; bare = header only
@@ -22,7 +23,9 @@ withDefaults(defineProps<{
   event?: EventContext
   /** A Clip's backdrop (#587) or the Tour (#647) covers the page: everything here takes no pointer, tap or key; what the `layers` slot holds stays usable. */
   covered?: boolean
-}>(), { kind: 'hub', flush: false, noTabs: false, accessory: undefined, event: undefined, covered: false })
+  /** The Tour's demo (#1097): the header is the demo's mark, and stays usable while the page is covered (its way out). */
+  demo?: DemoMark
+}>(), { kind: 'hub', flush: false, noTabs: false, accessory: undefined, event: undefined, covered: false, demo: undefined })
 
 const { t } = useI18n()
 const user = useAuthUser()
@@ -41,7 +44,8 @@ const user = useAuthUser()
       :flush="flush"
       :accessory="accessory"
       :event="event"
-      :inert="covered || undefined"
+      :demo="demo"
+      :inert="(covered && !demo) || undefined"
     >
       <template #title>
         <slot name="title" />

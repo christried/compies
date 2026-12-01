@@ -260,8 +260,11 @@ onBeforeUnmount(() => {
     leave-active-class="transition-opacity dur-base ease-in"
     leave-to-class="opacity-0"
   >
+    <!-- `data-tour` (#1097): the demo's chapter points at the Clip; it is fixed, so `data-tour-edge`: the Tour does not scroll to it. -->
     <section
       v-if="open"
+      data-tour="clip"
+      data-tour-edge="clip"
       :aria-label="t('clip.label', { name: clip.game.name })"
       class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
       :class="vetoBarShown && 'sideways:inset-x-auto sideways:left-2.5 sideways:mx-0 sideways:w-[calc(100%-30px-var(--cp-veto-side-w))]'"

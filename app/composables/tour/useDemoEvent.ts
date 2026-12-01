@@ -3,7 +3,8 @@ import { roomListeners, type RoomState } from '~/composables/event/useEventRoom'
 import { eventWriteRefusal, provideEventWrites, type EventWrite } from '~/composables/event/useEventWrites'
 import type { EventSource } from '~/composables/event/useEventView'
 import { serverClockReadyKey, type useServerClock } from '~/composables/event/useServerClock'
-import { DEMO_START, DEMO_STATES, DEMO_TEAM, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoSpan, type DemoState, type DemoViewer } from '~/utils/tour/demo-round'
+import { DEMO_START, DEMO_TEAM, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoSpan, type DemoViewer } from '~/utils/tour/demo-round'
+import { DEMO_STATES, type DemoState } from '~~/shared/tour'
 import type { EventView } from '~~/shared/event'
 import { envelope, type ClientMessage } from '~~/shared/realtime'
 
@@ -29,7 +30,20 @@ export interface DemoEvent {
   seat: () => Promise<boolean>
   /** The demo casts the Veto of the User's Party in the open window, as the Veto bar's hold would; resolves to whether it was taken. */
   veto: () => Promise<boolean>
-  /** Leaves the demo: back to the page it was opened from. */
+  /** Ends the demo, back on the page it was opened from: `how` it ended (default: the User left it). */
+  leave: (how?: DemoEnd) => void
+}
+
+/**
+ * How the demo ended (#1097): its chapter's last step was done („Fertig“), the User left it at a step („Demo beenden“, Esc, the browser's Back), or the
+ * real Event stopped being calm (a Session of it starts, story 16). The offer's „seen“ (#1098) is told which.
+ */
+export type DemoEnd = 'finished' | 'left' | 'interrupted'
+
+/** What the header shows as the demo's mark (#1097): the chapter's step from 1, how many there are, and its way out. */
+export interface DemoMark {
+  step: number
+  total: number
   leave: () => void
 }
 
@@ -68,7 +82,7 @@ function demoClock(read: () => number): DemoClock & { set: (span: DemoSpan, back
  * Makes the demo Event for the Event page below and provides it, with its write sink and its clock's readiness. `viewer` is the signed-in User, the
  * one real person in the demo; `leave` goes back where the demo was opened. `read` is the clock it runs on (`performance.now`, a test's own).
  */
-export function provideDemoEvent(options: { viewer: () => DemoViewer | null, leave: () => void, read?: () => number }): DemoEvent {
+export function provideDemoEvent(options: { viewer: () => DemoViewer | null, leave: (how: DemoEnd) => void, read?: () => number }): DemoEvent {
   const openedAt = Date.now()
   const clock = demoClock(options.read ?? (() => performance.now()))
   const state = ref<DemoState>('teamChoice')
@@ -153,7 +167,7 @@ export function provideDemoEvent(options: { viewer: () => DemoViewer | null, lea
     moveTo,
     seat: () => act({ method: 'POST', path: 'move', body: { userId: options.viewer()?.id, to: { zone: 'team', team: DEMO_TEAM } } }),
     veto: () => act({ method: 'POST', path: `draws/${view.value?.vetoes?.draw?.drawId ?? ''}/veto` }),
-    leave: options.leave,
+    leave: (how = 'left') => options.leave(how),
   }
   moveTo('teamChoice')
   provide(demoEventKey, demo)

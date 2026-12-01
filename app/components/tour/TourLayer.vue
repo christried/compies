@@ -16,6 +16,13 @@ const props = defineProps<{
   steps: readonly TourStep[]
   /** A free-for-all Event (#1056): the board's steps speak of Slots. */
   ffa?: boolean
+  /**
+   * The demo's chapter (#1097): the header is the demo's mark and its way out, so the layer starts under it (it is neither dimmed nor shielded), and
+   * a step has no „Überspringen“. Esc still ends the run (`over` skipped: the User left the demo).
+   */
+  demo?: boolean
+  /** Called with a step before it is measured, on each start and change of step (not on a re-place): the demo moves to the state it needs (#1097). */
+  prepare?: (step: TourStep) => void
 }>()
 const emit = defineEmits<{
   over: [how: 'finished' | 'skipped']
@@ -40,6 +47,8 @@ const hole = shallowRef<TourHole | null>(null)
 /** The bubble waits invisible between its exit and its entry on a step change. */
 const waiting = ref(false)
 const narrow = ref(false)
+/** Where the layer starts on the demo's chapter: the header's bottom edge, measured with each placement (#1097). */
+const top = ref(0)
 const bubbleWidth = ref(TOUR_BUBBLE_WIDTH)
 /** The step the hidden twin holds to read its height. */
 const measuring = ref(0)
@@ -119,9 +128,11 @@ async function place(index: number, keepScroll?: number): Promise<TourPlacement>
   const tabs = document.querySelector<HTMLElement>('[data-tour-edge="tabs"]')
   const element = findThing(current)
   const thing = readThing(element)
+  const headerBottom = document.querySelector('[data-tour-edge="header"]')?.getBoundingClientRect().bottom ?? 0
+  top.value = props.demo ? headerBottom : 0
   return placeTour({
     window: win,
-    headerBottom: document.querySelector('[data-tour-edge="header"]')?.getBoundingClientRect().bottom ?? 0,
+    headerBottom,
     stageBottom: tabs && tabs.checkVisibility?.() !== false ? tabs.getBoundingClientRect().top : win.h,
     maxScroll: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
     thing,
@@ -196,6 +207,7 @@ async function start() {
   hole.value = null
   mounted.value = true
   listen()
+  prepareStep(0)
   const next = await place(0)
   if (mine !== run) return
   commit(next, 0)
@@ -208,6 +220,12 @@ async function start() {
   if (canAnimate() && root.value && bubble.value?.root) tourEnter(root.value, bubble.value.root)
   nodIfPointing(0)
   sing(0)
+}
+
+/** The page gets ready for a step before it is measured: the demo moves to the step's state (#1097). */
+function prepareStep(index: number) {
+  const current = props.steps[index]
+  if (current) props.prepare?.(current)
 }
 
 /** The face nods on a pointing step when the bubble arrives (the rig does nothing under reduced motion). */
@@ -254,6 +272,7 @@ async function change(next: number) {
   // Decided now, not after the measuring: a second click on „Weiter“ in the meantime must already find the change running.
   const animated = canAnimate() && !reducedMotion()
   if (animated) changing = true
+  prepareStep(next)
   const target = await place(next)
   if (mine !== run) return
   const bubbleEl = bubble.value?.root
@@ -453,6 +472,7 @@ onBeforeUnmount(() => {
     ref="root"
     data-tour-layer
     class="fixed inset-0 layer-modal"
+    :style="top > 0 ? { clipPath: `inset(${top}px 0 0 0)` } : undefined"
   >
     <TourSpotlight
       ref="spot"
@@ -472,6 +492,7 @@ onBeforeUnmount(() => {
       :last="last"
       :narrow="narrow"
       :live="live"
+      :skippable="!demo"
       :style="{
         left: `${placement?.bubble.x ?? 0}px`,
         top: `${placement?.bubble.y ?? 0}px`,
@@ -506,6 +527,7 @@ onBeforeUnmount(() => {
       :first="measuring <= 0"
       :last="measuring >= steps.length - 1"
       :narrow="narrow"
+      :skippable="!demo"
       :style="{ left: '-9999px', top: '0px', width: `${bubbleWidth}px`, visibility: 'hidden' }"
     />
   </div>

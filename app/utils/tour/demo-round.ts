@@ -12,6 +12,7 @@ import type { ClipView, ResultView, RoundView, SpinView, VetoCast, VetoView, Whe
 import { shownName, type AuthUser } from '~~/shared/auth'
 import { parseTeamWord } from '~~/shared/team-word'
 import type { EventWrite } from '~/composables/event/useEventWrites'
+import { DEMO_STATES, type DemoState } from '~~/shared/tour'
 
 // The demo Event of the Tour's second chapter (#624, spec #1095 § The demo Event): one Round with the Lucky Wheel on an Event that exists only on
 // this device. Pure: the cast, the Round's instants, the read the page gets in each state at the demo's clock, and the writes the page makes, taken
@@ -23,14 +24,7 @@ import type { EventWrite } from '~/composables/event/useEventWrites'
 /** The demo's slug: what a device keeps per Event (the Standings' news, a Reopen notice) never meets a real Event's. */
 export const DEMO_SLUG = 'probe-abend'
 
-/**
- * The demo's states, in the order of its Round. `teamChoice`: the Session has its Date, Team choice is open, the User stands on the Stands beside a free
- * Seat. `spin`: the Session runs and the Host spins; the wheel stops on Socken Golf. `clip`: its Clip, the game's card (no video, D4). `veto`: the Veto
- * window, held open well before its last seconds. `reveal`: the window ends, the other team's Veto (and the User's, if cast) shows, Socken Golf is off
- * the wheel. `play`: the wheel drew Kartoffel Kart again, the Round is set. `result`: its Result is entered, the Standings follow it.
- */
-export const DEMO_STATES = ['teamChoice', 'spin', 'clip', 'veto', 'reveal', 'play', 'result'] as const
-export type DemoState = (typeof DEMO_STATES)[number]
+// The demo's states (`DEMO_STATES`, `DemoState`) are the Tour's module's: the second chapter's steps name them (#1097).
 
 /** The User as the demo shows them, the one real person in it (spec story 9). */
 export type DemoViewer = Pick<AuthUser, 'id' | 'name' | 'displayName' | 'image'>

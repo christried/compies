@@ -1938,6 +1938,53 @@
     "hostEnd": {
       "title": "Das war’s",
       "text": "Du willst den Rundgang noch einmal sehen? Auf deinem Profil unter „Einstellungen“ startest du ihn neu."
+    },
+    "demoHello": {
+      "title": "Eine Runde zum Üben",
+      "text": "Das hier ist ein Probe-Abend mit erfundenen Leuten. Ich zeige dir eine Runde, und nichts davon landet in deinem Event."
+    },
+    "demoSeat": {
+      "title": "Such dir einen Platz",
+      "text": "Steht der Termin, setzen sich alle in ein Team. Bei Nudel ist noch ein Slot frei: Da setze ich dich gleich hin."
+    },
+    "demoSpin": {
+      "title": "Das Glücksrad",
+      "text": "Der Host dreht, das Rad zieht ein Spiel aus eurem Pool. Alle sehen es im selben Moment."
+    },
+    "demoClip": {
+      "title": "Der Clip",
+      "text": "Zum gezogenen Spiel läuft ein kurzer Clip, damit alle wissen, worum es geht. Hat das Spiel kein Video, zeigt er seine Karte."
+    },
+    "demoVeto": {
+      "title": "Kein Bock? Veto!",
+      "text": "Will dein Team Socken Golf nicht spielen, haltet ihr hier den Veto-Knopf gedrückt. Ein Veto pro Team und Spiel, die Zeit läuft für alle gleich."
+    },
+    "demoReveal": {
+      "title": "Aufgedeckt",
+      "text": "Ist die Zeit um, sehen alle die Vetos. Ein Veto reicht: Socken Golf fliegt raus, und das Rad dreht nochmal."
+    },
+    "demoPlay": {
+      "title": "Jetzt wird gezockt",
+      "text": "Kartoffel Kart steht. Ihr spielt, wo ihr wollt, hier zählen nur die Punkte."
+    },
+    "demoPoints": {
+      "title": "Punkte",
+      "text": "Nach dem Spiel trägt der Host die Plätze ein, und die Tabelle zieht nach. Sie läuft über den ganzen Abend."
+    },
+    "demoEnd": {
+      "title": "Das war eine Runde",
+      "text": "So läuft jedes Spiel. Jetzt mit deinen Leuten: Dein Event wartet."
+    }
+  },
+  "demo": {
+    "mark": {
+      "stamp": "Demo",
+      "title": "Probe-Abend",
+      "line": "Alles hier ist erfunden. Nichts davon landet in deinem Event.",
+      "lineShort": "Alles erfunden · Schritt {n} von {total}",
+      "exit": "Demo beenden",
+      "exitShort": "Beenden",
+      "aria": "Demo: Probe-Abend"
     }
   },
   "legal": {

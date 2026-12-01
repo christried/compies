@@ -29,6 +29,16 @@ export function parseTourKind(raw: unknown): TourKind | null {
   return raw === 'member' || raw === 'host' ? raw : null
 }
 
+/**
+ * The demo Event's states (#624, spec #1095 § The demo Event), in the order of its Round; the second chapter's steps name the one they need (#1097).
+ * `teamChoice`: the Session has its Date, Team choice is open, the User stands on the Stands beside a free Seat. `spin`: the Session runs and the Host
+ * spins; the wheel stops on Socken Golf. `clip`: its Clip, the game's card (no video, D4). `veto`: the Veto window, held open well before its last
+ * seconds. `reveal`: the window ends, the other team's Veto (and the User's, if cast) shows, Socken Golf is off the wheel. `play`: the wheel drew
+ * Kartoffel Kart again, the Round is set. `result`: its Result is entered, the Standings follow it.
+ */
+export const DEMO_STATES = ['teamChoice', 'spin', 'clip', 'veto', 'reveal', 'play', 'result'] as const
+export type DemoState = (typeof DEMO_STATES)[number]
+
 /** The page's calm for this long before the Tour starts (about one second, spec #622). */
 export const TOUR_CALM_MS = 1000
 
@@ -70,7 +80,12 @@ export interface TourStep {
    * `EventTabKey` lives in `app/` and `shared/` imports nothing of it, so this is a string.
    */
   panelTab?: string
+  /** The demo Event's state the step needs (the second chapter, #1097): the demo moves there before the step is placed. The first chapter's steps have none. */
+  demo?: DemoState
 }
+
+/** A step of the second chapter: it always names the demo's state it needs. */
+export type DemoTourStep = TourStep & { demo: DemoState }
 
 export type TourFace = 'hello' | 'points' | 'cheers'
 
@@ -113,6 +128,27 @@ export const HOST_TOUR: readonly TourStep[] = [
   { id: 'hostPoll', target: 'poll', targetNarrow: 'poll-card' },
   { id: 'hostSettings', target: 'dock-more', applies: page => page.wide },
   { id: 'hostEnd', target: null, face: 'cheers' },
+]
+
+/**
+ * The second chapter (#1097, spec #1095 § The chapter): one Round on the demo Event, offered once a Session has a Date and never started by the page
+ * itself. Each step names the demo's state it needs, in the Round's order: the Host spins and the wheel stops, the Clip plays (the game's card), the
+ * Veto window with its Veto bar, the Draw settles, the Round is set, the Result is entered and the Standings follow. The data is fixed, so a run holds
+ * every step. Every step only points; two keep the places of the steps in which the User acts (#691), which turns them into acting steps:
+ * `demoSeat` (take a Seat, before the spin) and `demoVeto` (hold the Veto, in the window). The ids differ from the other lists' (`tour.<id>.*`).
+ */
+export const DEMO_TOUR: readonly DemoTourStep[] = [
+  { id: 'demoHello', target: null, demo: 'teamChoice' },
+  // #691: the acting step „Take a Seat“ — for now it points at the board and the User's place on the Stands.
+  { id: 'demoSeat', target: 'board', anchor: 'me', demo: 'teamChoice' },
+  { id: 'demoSpin', target: 'wheel', demo: 'spin' },
+  { id: 'demoClip', target: 'clip', demo: 'clip' },
+  // #691: the acting step „Hold the Veto“ — for now it points at the Veto bar and its button.
+  { id: 'demoVeto', target: 'veto-bar', anchor: 'veto-hold', demo: 'veto' },
+  { id: 'demoReveal', target: 'veto-window', demo: 'reveal' },
+  { id: 'demoPlay', target: 'rounds', demo: 'play' },
+  { id: 'demoPoints', target: 'standings', demo: 'result' },
+  { id: 'demoEnd', target: null, face: 'cheers', demo: 'result' },
 ]
 
 /** The steps of each Tour. */

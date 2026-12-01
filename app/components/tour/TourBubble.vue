@@ -21,7 +21,9 @@ const props = withDefaults(defineProps<{
   /** What the polite live region says. */
   live?: string
   measure?: boolean
-}>(), { tail: null, live: '', measure: false })
+  /** „Überspringen“ is offered: not on the demo's chapter, whose way out is the header's „Demo beenden“ (#1097). */
+  skippable?: boolean
+}>(), { tail: null, live: '', measure: false, skippable: true })
 
 defineEmits<{
   back: []
@@ -99,6 +101,7 @@ const tailStyle = computed(() => {
         </p>
         <div class="mt-4 flex items-center gap-2">
           <button
+            v-if="skippable"
             type="button"
             class="-ml-2 inline-flex h-11 items-center px-2 text-[14px] font-bold text-ink-2 underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
             @click="$emit('skip')"
