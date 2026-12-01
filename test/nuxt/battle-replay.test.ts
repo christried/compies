@@ -317,7 +317,7 @@ describe('the layer', () => {
     await flushPromises()
     document.querySelector<HTMLButtonElement>('[data-replay-layer] button[aria-label="Schließen"]')!.click()
     expect(page.emitted('close')).toHaveLength(1)
-    document.querySelector('[data-replay-layer]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    document.querySelector('[data-replay-layer]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     expect(page.emitted('close')).toHaveLength(2)
     page.unmount()
   })
