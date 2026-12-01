@@ -9,6 +9,17 @@ export function useAuthUser() {
 }
 
 /**
+ * Shows the signed-in User's Profile picture the server answered at once, with no reload: after an upload (#678), a removal (#911) and „Trennen“ (#1082).
+ * Only these fields are taken: a snapshot of the whole User can carry an older Appearance (#404).
+ */
+export function useShowPicture() {
+  const user = useAuthUser()
+  return (picture: Pick<AuthUser, 'image'> & Partial<Pick<AuthUser, 'hasOwnImage'>>) => {
+    if (user.value) user.value = { ...user.value, ...picture }
+  }
+}
+
+/**
  * The client's leave once the session is gone: the User forgotten, the signed-out User's lists dropped, then the sign-in page. `useSignOut` runs it after its
  * POST; „Konto löschen“ runs it alone, since the deletion has ended the session already (#918).
  */

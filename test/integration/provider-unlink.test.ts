@@ -86,6 +86,19 @@ describe('DELETE /api/me/accounts/:provider', () => {
     expect(await providersOf(cookie)).toEqual(['twitch'])
   })
 
+  // A sign-in before 0.33 could join a second account at the same service by email; since 0.33 none is created (#1081), and „Trennen“ removes one row.
+  it('removes one account of a service the User has two accounts at, and keeps the other', async () => {
+    const { cookie, id } = await connectedTwice()
+    await disconnect(cookie, 'discord')
+    await testDb.db.insert(authAccounts).values({ accountId: '8', providerId: 'twitch', userId: id })
+
+    const response = await disconnect(cookie, 'twitch')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ providers: ['twitch'] })
+    expect(await testDb.db.select({ providerId: authAccounts.providerId }).from(authAccounts).where(eq(authAccounts.userId, id))).toEqual([{ providerId: 'twitch' }])
+  })
+
   it('answers 404 for a service the User is not connected with and for one that is no service, and removes nothing', async () => {
     const { cookie } = await signIn(testDb.db, kitty)
 

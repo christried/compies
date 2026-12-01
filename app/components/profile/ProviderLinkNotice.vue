@@ -6,12 +6,10 @@ const { notice } = useProviderLink()
 </script>
 
 <template>
-  <div
+  <ProfileCardNotice
     v-if="notice"
-    class="px-[18px] pt-1.5 pb-3"
+    :tone="notice.tone"
   >
-    <NoticeBanner :tone="notice.tone">
-      {{ t(notice.key, { provider: notice.provider ? t(`auth.provider.${notice.provider}`) : '' }) }}
-    </NoticeBanner>
-  </div>
+    {{ t(notice.key, { provider: notice.provider ? t(`auth.provider.${notice.provider}`) : '' }) }}
+  </ProfileCardNotice>
 </template>

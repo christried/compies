@@ -3,7 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProfilePage from '~/pages/profil.vue'
-import type { DisconnectedProviderAccount, ProviderAccountsView, SignInProvider } from '~~/shared/auth'
+import type { RemainingProviderAccounts, ProviderAccountsView, SignInProvider } from '~~/shared/auth'
 import { kitty, signInAs } from './auth'
 import { shownToasts } from './event-page'
 
@@ -15,7 +15,7 @@ const disconnects = vi.fn()
 
 registerEndpoint('/api/me/accounts', { method: 'GET', handler: (): ProviderAccountsView => ({ providers }) })
 for (const provider of ['discord', 'twitch'] as const) {
-  registerEndpoint(`/api/me/accounts/${provider}`, { method: 'DELETE', handler: (): DisconnectedProviderAccount => {
+  registerEndpoint(`/api/me/accounts/${provider}`, { method: 'DELETE', handler: (): RemainingProviderAccounts => {
     disconnects(provider)
     if (refusal) throw createError(refusal)
     providers = providers.filter(other => other !== provider)
@@ -64,7 +64,7 @@ describe('„Trennen“ in „Verbundene Konten“', () => {
 
     expect(disconnectButton(page, 'twitch')).toBeUndefined()
     expect(disconnectButton(page, 'discord')).toBeUndefined()
-    expect(section(page).text()).toContain(lastOne)
+    expect(section(page).get('[role="status"]').text()).toBe(lastOne)
   })
 
   it('asks first, says what follows, and sends nothing when cancelled', async () => {
@@ -73,8 +73,8 @@ describe('„Trennen“ in „Verbundene Konten“', () => {
     await disconnectButton(page, 'discord')!.trigger('click')
 
     expect(dialog()!.textContent).toContain('Discord trennen?')
-    expect(dialog()!.textContent).toContain('Danach kannst du dich nicht mehr mit Discord bei diesem Konto anmelden.')
-    expect(dialog()!.textContent).toContain('Meldest du dich später wieder mit Discord an, bekommst du ein neues Compies-Konto, außer Discord meldet dieselbe bestätigte E-Mail-Adresse wie dein Compies-Konto.')
+    expect(dialog()!.textContent).toContain('Danach meldest du dich nur noch mit dem anderen Dienst an.')
+    expect(dialog()!.textContent).toContain('Meldest du dich später wieder mit Discord an, fängst du bei Compies von vorn an, außer Discord meldet dieselbe bestätigte E-Mail-Adresse, die wir für dich gespeichert haben.')
     dialogButton('Abbrechen').click()
     await flushPromises()
     expect(dialog()).toBeNull()
