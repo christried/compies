@@ -154,7 +154,7 @@ describe('sign-in and the permission sync', () => {
     expect((await userRow('43@twitch.placeholder.invalid')).name).toBe('unverified')
   })
 
-  it('serves only the endpoints the app uses: no email via get-session, no name or image edits', async () => {
+  it('serves only the endpoints the app uses: no email via get-session, no name or image edits, no ids at a service, no unlink of its own', async () => {
     const { cookie } = await signIn(testDb.db, kitty)
     const request = createTestApp(testDb.db)
     const headers = { 'content-type': 'application/json', 'origin': 'http://localhost', cookie }
@@ -162,8 +162,12 @@ describe('sign-in and the permission sync', () => {
     expect((await request('/api/auth/get-session', { headers })).status).toBe(404)
     const update = await request('/api/auth/update-user', { method: 'POST', headers, body: JSON.stringify({ name: 'Fake' }) })
     expect(update.status).toBe(404)
-    const link = await request('/api/auth/link-social', { method: 'POST', headers, body: JSON.stringify({ provider: 'twitch' }) })
-    expect(link.status).toBe(404)
+    expect((await request('/api/auth/list-accounts', { headers })).status).toBe(404)
+    const unlink = await request('/api/auth/unlink-account', { method: 'POST', headers, body: JSON.stringify({ accountId: 'x' }) })
+    expect(unlink.status).toBe(404)
+    // „Verbinden“ on Profil (#1080) starts here.
+    const link = await request('/api/auth/link-social', { method: 'POST', headers, body: JSON.stringify({ provider: 'twitch', disableRedirect: true }) })
+    expect(link.status).toBe(200)
     expect((await request('/api/auth/sign-out', { method: 'POST', headers, body: '{}' })).status).toBe(200)
     expect(await userRow('kitty@example.com')).toMatchObject({ name: 'Kitty' })
   })
