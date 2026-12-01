@@ -146,7 +146,7 @@ describe('the Battle replay\'s layer on the Event page', () => {
 
     expect(dialog()).toBe(replayLayer())
     expect(replayLayer()!.getAttribute('aria-modal')).toBe('true')
-    expect(replayLayer()!.textContent).toContain('Battle-Replay')
+    expect(replayLayer()!.querySelector('h2')!.textContent!.trim()).toBe('Replay')
     expect(inert(page.get('main'))).toBe(true)
     expect(inert(page.get('header'))).toBe(true)
   })

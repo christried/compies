@@ -293,12 +293,12 @@ describe('what a screen reader hears of it', () => {
     expect(page.get('[data-token]').element.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 
-  it('names the layer „Battle-Replay“ and describes it', async () => {
+  it('names the layer „Replay“, the glossary\'s UI word, and describes it', async () => {
     const page = await mountSuspended(BattleReplayLayer, { props: { open: true, view: { results: THREE, teams: TEAMS } }, ...STUBS })
     await flushPromises()
     const layer = document.querySelector<HTMLElement>('[data-replay-layer]')!
     expect(layer.getAttribute('role')).toBe('dialog')
-    expect(document.getElementById(layer.getAttribute('aria-labelledby')!)!.textContent!.trim()).toBe('Battle-Replay')
+    expect(document.getElementById(layer.getAttribute('aria-labelledby')!)!.textContent!.trim()).toBe('Replay')
     expect(document.getElementById(layer.getAttribute('aria-describedby')!)!.textContent!.trim()).toBe('Spiel für Spiel, wie sich die Tabelle bis zum Ende bewegt hat.')
     page.unmount()
   })
