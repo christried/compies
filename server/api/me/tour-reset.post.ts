@@ -2,7 +2,7 @@ import { defineEventHandler, readBody } from 'h3'
 import { users } from '../../db/schema'
 import { asRecord } from '../../../shared/record'
 import type { SavedTourSeen } from '../../../shared/auth'
-import { parseTourKind } from '../../../shared/tour'
+import { parseTourKind, TOUR_SEEN_FIELDS } from '../../../shared/tour'
 import { useDb } from '../../utils/db'
 import { apiError } from '../../utils/errors'
 import { requireUser, signInRequired } from '../../utils/user'
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event): Promise<SavedTourSeen> => {
 
   // A User deleted since `requireUser` read them changes no row (#991).
   const [saved] = await useDb(event).update(users)
-    .set(kind === 'host' ? { hostTourSeen: 0 } : { tourSeen: 0 })
+    .set({ [TOUR_SEEN_FIELDS[kind]]: 0 })
     .where(liveUser(id))
     .returning({ tourSeen: users.tourSeen, hostTourSeen: users.hostTourSeen })
   if (!saved) throw signInRequired()

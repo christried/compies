@@ -1,12 +1,9 @@
-import { TOUR_VERSIONS, type TourKind, type TourSeen } from '~~/shared/tour'
-import type { AuthUser, SavedTourSeen } from '~~/shared/auth'
+import { TOUR_SEEN_FIELDS, TOUR_VERSIONS, type TourKind, type TourSeen } from '~~/shared/tour'
+import type { SavedTourSeen } from '~~/shared/auth'
 
 // The one home of the User's stored Tour versions (`user.tourSeen` for the Members' Tour, #785; `user.hostTourSeen` for the Host tour, #462; GLOSSARY:
 // Tour, Host tour): who reads them and who writes them, with the routes. `useTour` finishes or skips with `markSeen(kind)`, the Profil's „Rundgang“ row
-// sets one back with `reset(kind)`. Like useNewsSeen, the number is shown at once and the server's number comes back with the next `GET /api/me`.
-
-/** The field of AuthUser that holds a Tour's number. */
-const FIELD = { member: 'tourSeen', host: 'hostTourSeen' } as const satisfies Record<TourKind, keyof AuthUser>
+// sets one back with `reset(kind)`. Which field holds which Tour's number is `TOUR_SEEN_FIELDS`, the routes' map too. Like useNewsSeen, the number is shown at once and the server's number comes back with the next `GET /api/me`.
 
 export function useTourSeen() {
   const user = useAuthUser()
@@ -15,10 +12,10 @@ export function useTourSeen() {
   const stored = computed<TourSeen | null>(() => (user.value ? { member: user.value.tourSeen, host: user.value.hostTourSeen } : null))
 
   /** The current version of that Tour is seen at once and never lowered, like the server; the save runs in the background and is never awaited. */
-  function markSeen(kind: TourKind = 'member') {
+  function markSeen(kind: TourKind) {
     const current = user.value
     if (!current) return
-    const field = FIELD[kind]
+    const field = TOUR_SEEN_FIELDS[kind]
     user.value = { ...current, [field]: Math.max(current[field], TOUR_VERSIONS[kind]) }
     void save(kind)
   }
@@ -36,9 +33,9 @@ export function useTourSeen() {
    * Sets that Tour's number back to what the server says (0), so it shows again on the next Event page that calls for it; the other Tour stays as
    * it is. A failed reset throws and changes nothing: the caller says so.
    */
-  async function reset(kind: TourKind = 'member') {
+  async function reset(kind: TourKind) {
     const saved = await $fetch<SavedTourSeen>('/api/me/tour-reset', { method: 'POST', body: { tour: kind } })
-    if (user.value) user.value = { ...user.value, [FIELD[kind]]: saved[FIELD[kind]] }
+    if (user.value) user.value = { ...user.value, [TOUR_SEEN_FIELDS[kind]]: saved[TOUR_SEEN_FIELDS[kind]] }
   }
 
   return { stored, markSeen, reset }

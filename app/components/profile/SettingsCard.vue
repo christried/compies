@@ -21,7 +21,7 @@ const canHost = computed(() => user.value?.canHost === true)
 const tourResetting = ref(false)
 const tourResetFailed = ref(false)
 
-async function resetTour(kind: TourKind = 'member') {
+async function resetTour(kind: TourKind) {
   // The button is aria-disabled while this runs (a native `disabled` would drop the focus, AppButton): a click still arrives, so it is turned away here (#785).
   if (tourResetting.value) return
   tourResetFailed.value = false

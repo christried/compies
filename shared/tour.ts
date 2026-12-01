@@ -1,3 +1,4 @@
+import type { SavedTourSeen } from './auth'
 import { beforeFinish, type Phase } from './phase'
 
 // The Tour (#647, ADR 0017): steps are data, and which of them a run holds and when it starts are pure functions of that list and the page's state.
@@ -16,6 +17,12 @@ export const HOST_TOUR_VERSION = 1
 
 /** The current version of each Tour. */
 export const TOUR_VERSIONS: Readonly<Record<TourKind, number>> = { member: TOUR_VERSION, host: HOST_TOUR_VERSION }
+
+/**
+ * The field that holds the User's stored number of each Tour, the same name on `AuthUser` and on the `users` table (#462): `useTourSeen` and the
+ * routes that save and reset a number read this one map.
+ */
+export const TOUR_SEEN_FIELDS = { member: 'tourSeen', host: 'hostTourSeen' } as const satisfies Record<TourKind, keyof SavedTourSeen>
 
 /** The User's stored number of each Tour (`AuthUser.tourSeen` and `.hostTourSeen`): the version last seen or skipped, 0 for never. */
 export type TourSeen = Readonly<Record<TourKind, number>>
@@ -36,7 +43,7 @@ export const TOUR_CALM_MS = 1000
  * A version a client reports as seen: a whole number from 1 up to the current version of that Tour, else null. Above the current
  * version only a client built for a newer Tour sends one, and its save failing means the Tour shows again (#646).
  */
-export function parseTourVersion(raw: unknown, kind: TourKind = 'member'): number | null {
+export function parseTourVersion(raw: unknown, kind: TourKind): number | null {
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 && raw <= TOUR_VERSIONS[kind] ? raw : null
 }
 
