@@ -73,8 +73,8 @@ describe('„Trennen“ in „Verbundene Konten“', () => {
     await disconnectButton(page, 'discord')!.trigger('click')
 
     expect(dialog()!.textContent).toContain('Discord trennen?')
-    expect(dialog()!.textContent).toContain('Danach kannst du dich nicht mehr mit Discord bei diesem Konto anmelden.')
-    expect(dialog()!.textContent).toContain('Meldest du dich später wieder mit Discord an, bekommst du ein neues Compies-Konto, außer Discord meldet dieselbe bestätigte E-Mail-Adresse wie dein Compies-Konto.')
+    expect(dialog()!.textContent).toContain('Danach meldest du dich nur noch mit dem anderen Dienst an.')
+    expect(dialog()!.textContent).toContain('Meldest du dich später wieder mit Discord an, fängst du bei Compies von vorn an, außer Discord meldet dieselbe bestätigte E-Mail-Adresse, die wir für dich gespeichert haben.')
     dialogButton('Abbrechen').click()
     await flushPromises()
     expect(dialog()).toBeNull()

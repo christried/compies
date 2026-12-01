@@ -99,7 +99,7 @@ describe('„Verbinden“ on Profil', () => {
 
   it.each([
     ['account_already_linked_to_different_user', 'Dieses Twitch-Konto gehört schon zu einem anderen Compies-Konto.', '„Konto löschen“'],
-    ['unable_to_link_account', 'Twitch hat keine bestätigte E-Mail-Adresse geschickt.', 'versuch’s nochmal'],
+    ['unable_to_link_account', 'Twitch ließ sich nicht verbinden. Meist fehlt eine bei Twitch bestätigte E-Mail-Adresse:', 'versuch’s nochmal'],
     ['state_mismatch', 'Das Verbinden ließ sich diesem Browser nicht zuordnen.', 'nochmal'],
     ['invalid_code', 'Verbinden hat nicht geklappt. Versuch’s nochmal.', 'nochmal'],
   ])('says what happened after a return with %s, as an alert', async (code, line, hint) => {

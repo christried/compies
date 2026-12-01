@@ -7,8 +7,9 @@ export interface LinkNotice { key: string, tone: NoticeTone }
 // and a start that failed, get the plain one. A cancel at the service is no failure, so it is not an alert.
 const LINK_NOTICES: Record<string, LinkNotice> = {
   account_already_linked_to_different_user: { key: 'accounts.link.taken', tone: 'critical' },
-  // The service vouched for no email (a Twitch account without one, ADR 0008): the library refuses it before anything else.
-  unable_to_link_account: { key: 'accounts.link.noEmail', tone: 'critical' },
+  // Mostly: the service vouched for no email (a Twitch account without one, ADR 0008), which the library refuses before anything else. The same code comes
+  // when the account could not be created, as for a second account at a service the User is connected with since (server/utils/auth.ts).
+  unable_to_link_account: { key: 'accounts.link.refused', tone: 'critical' },
   // The state cookie of the start did not come back: another browser, or the cookie ran out.
   state_mismatch: { key: 'accounts.link.otherBrowser', tone: 'critical' },
   access_denied: { key: 'accounts.link.cancelled', tone: 'info' },
