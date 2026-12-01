@@ -18,6 +18,10 @@ const { reset: resetSeen } = useTourSeen()
 const { toast } = useToast()
 const user = useAuthUser()
 const canHost = computed(() => user.value?.canHost === true)
+/** The row's buttons: one per Tour for a User with the Host permission, else the one for the Members' Tour. */
+const tourButtons = computed<{ kind: TourKind, label: string }[]>(() => (canHost.value
+  ? [{ kind: 'member', label: 'settings.tourAgainMember' }, { kind: 'host', label: 'settings.tourAgainHost' }]
+  : [{ kind: 'member', label: 'settings.tourAgain' }]))
 const tourResetting = ref(false)
 const tourResetFailed = ref(false)
 
@@ -104,39 +108,19 @@ async function resetTour(kind: TourKind) {
       :description="t(canHost ? 'settings.tourHelpHost' : 'settings.tourHelp')"
     >
       <template #default="{ descriptionId }">
-        <div
-          v-if="canHost"
-          class="flex flex-wrap justify-end gap-2"
-        >
+        <div class="flex flex-wrap justify-end gap-2">
           <AppButton
+            v-for="button in tourButtons"
+            :key="button.kind"
             variant="secondary"
             size="md"
             :aria-disabled="tourResetting || undefined"
             :aria-describedby="descriptionId"
-            @click="resetTour('member')"
+            @click="resetTour(button.kind)"
           >
-            {{ t('settings.tourAgainMember') }}
-          </AppButton>
-          <AppButton
-            variant="secondary"
-            size="md"
-            :aria-disabled="tourResetting || undefined"
-            :aria-describedby="descriptionId"
-            @click="resetTour('host')"
-          >
-            {{ t('settings.tourAgainHost') }}
+            {{ t(button.label) }}
           </AppButton>
         </div>
-        <AppButton
-          v-else
-          variant="secondary"
-          size="md"
-          :aria-disabled="tourResetting || undefined"
-          :aria-describedby="descriptionId"
-          @click="resetTour('member')"
-        >
-          {{ t('settings.tourAgain') }}
-        </AppButton>
       </template>
     </SettingsRow>
 
