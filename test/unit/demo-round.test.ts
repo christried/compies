@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { eventPageState } from '../../app/utils/event/event-page'
 import { stageUnsettled } from '../../app/utils/event/event-stage'
-import { DEMO_START, demoInterrupted, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoWriteResult } from '../../app/utils/tour/demo-round'
+import { DEMO_START, demoActWrite, demoFactsIn, demoInterrupted, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoWriteResult } from '../../app/utils/tour/demo-round'
 import { DEMO_STATES, DEMO_TEAM, type DemoState } from '../../shared/tour'
 import type { EventView } from '../../shared/event'
 import type { RoomMessage } from '../../shared/realtime'
@@ -165,6 +165,32 @@ describe('demoWrite: the page\'s writes, taken without a request', () => {
     expect(demoWrite({ method: 'POST', path: 'team-word', body: { word: 'Blitz' } }, at('teamChoice', seated))).toMatchObject({ taken: true, facts: { teamWord: 'Blitz' }, answer: { team: 1, word: 'Blitz' } })
     expect(demoWrite({ method: 'POST', path: 'team-word', body: { word: 'Blitz' } }, at('teamChoice', DEMO_START))).toEqual({ taken: false, code: 'not_in_team' })
     expect(demoWrite({ method: 'POST', path: 'rounds/spin' }, at('teamChoice', seated))).toEqual({ taken: false, code: 'not_host' })
+  })
+})
+
+// The acting steps' „Überspringen“ (#691): the demo makes the write the board or the Veto bar would, and takes it like any of the page's.
+describe('demoActWrite: the demo acts for the User', () => {
+  const momentAt = (state: DemoState, facts: DemoFacts) => {
+    const timeline = demoTimeline(OPENED, facts)
+    return { state, facts, viewer, timeline, now: demoSpan(state, timeline).to }
+  }
+
+  it('seats the User in Nudel during Team choice', () => {
+    const write = demoActWrite('seat', { view: heldView('teamChoice', DEMO_START), viewerId: viewer.id })
+    expect(demoWrite(write, momentAt('teamChoice', DEMO_START))).toMatchObject({ taken: true, facts: { place: { zone: 'team', team: DEMO_TEAM } } })
+  })
+
+  it('casts the Party\'s Veto on the open window\'s draw', () => {
+    const write = demoActWrite('veto', { view: heldView('veto'), viewerId: viewer.id })
+    expect(demoWrite(write, momentAt('veto', seated))).toMatchObject({ taken: true, facts: { vetoCast: true } })
+  })
+})
+
+describe('demoFactsIn: past Team choice the User plays in their team', () => {
+  it('seats a User still on the Stands in Nudel from the spin on, and keeps the facts as they are otherwise', () => {
+    expect(demoFactsIn('spin', DEMO_START)).toEqual({ ...DEMO_START, place: { zone: 'team', team: DEMO_TEAM } })
+    expect(demoFactsIn('teamChoice', DEMO_START)).toBe(DEMO_START)
+    expect(demoFactsIn('result', seated)).toBe(seated)
   })
 })
 

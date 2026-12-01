@@ -14,7 +14,7 @@ import { livingMemberIds } from '~/utils/chat/members'
 import { emotePop, motionMs, reducedMotion } from '~/utils/common/motion'
 import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
-import { DEMO_TOUR, tourMayGoOn, type TourAct, type TourStep } from '~~/shared/tour'
+import { DEMO_TOUR, tourMayGoOn, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
 
@@ -255,10 +255,6 @@ function tourOver(how: 'finished' | 'skipped') {
 // own gestures; the Tour's shield keeps everything outside its hole out of reach. „Überspringen“ there has the demo do the action.
 const demoShown = shallowRef<TourStep | null>(null)
 const actLive = computed(() => !!demo && demoShown.value !== null && !tourMayGoOn(demoShown.value, demo.facts.value))
-function demoAct(action: TourAct): Promise<boolean> {
-  if (!demo) return Promise.resolve(false)
-  return action === 'seat' ? demo.seat() : demo.veto()
-}
 const tourCovers = computed(() => tourOpen.value && !actLive.value)
 // The Battle replay's layer (#1076) makes the page behind it inert too.
 const covered = computed(() => clipShown.value || tourCovers.value || replayOpen.value)
@@ -618,7 +614,7 @@ watch(() => tour.shown.value, (isShown) => {
         :demo="!!demo"
         :prepare="demo ? prepareStep : undefined"
         :facts="demo?.facts.value"
-        :act="demo ? demoAct : undefined"
+        :act="demo?.act"
         @over="tourOver"
         @show="tourShows"
       />

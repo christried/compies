@@ -3,8 +3,9 @@ import { roomListeners, type RoomState } from '~/composables/event/useEventRoom'
 import { eventWriteRefusal, provideEventWrites, type EventWrite } from '~/composables/event/useEventWrites'
 import type { EventSource } from '~/composables/event/useEventView'
 import { serverClockReadyKey, type useServerClock } from '~/composables/event/useServerClock'
-import { DEMO_START, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoSpan, type DemoViewer } from '~/utils/tour/demo-round'
-import { DEMO_STATES, DEMO_TEAM, type DemoState } from '~~/shared/tour'
+import { DEMO_START, demoActWrite, demoFactsIn, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoMoment, type DemoSpan, type DemoViewer } from '~/utils/tour/demo-round'
+import type { DemoEnd } from '~/utils/tour/demo-offer'
+import { DEMO_STATES, type DemoState, type TourAct } from '~~/shared/tour'
 import type { EventView } from '~~/shared/event'
 import { envelope, type ClientMessage } from '~~/shared/realtime'
 
@@ -26,19 +27,14 @@ export interface DemoEvent {
   facts: Readonly<Ref<DemoFacts>>
   /** Moves the demo to a state: its read, and its clock to where that state runs and holds. The chapter calls it for each step. */
   moveTo: (state: DemoState) => void
-  /** The demo takes the User's Seat in their team, as the board's move would (the acting step's „Überspringen“); resolves to whether it was taken. */
-  seat: () => Promise<boolean>
-  /** The demo casts the Veto of the User's Party in the open window, as the Veto bar's hold would; resolves to whether it was taken. */
-  veto: () => Promise<boolean>
+  /**
+   * The demo does a step's action for the User (the acting step's „Überspringen“, #691): takes their Seat in their team as the board's move would, or
+   * casts their Party's Veto in the open window as the Veto bar's hold would. Resolves to whether it was taken.
+   */
+  act: (action: TourAct) => Promise<boolean>
   /** Ends the demo, back on the page it was opened from: `how` it ended (default: the User left it). */
   leave: (how?: DemoEnd) => void
 }
-
-/**
- * How the demo ended (#1097): its chapter's last step was done („Fertig“), the User left it at a step („Demo beenden“, Esc, the browser's Back), or the
- * real Event stopped being calm (a Session of it starts, story 16). The offer's „seen“ (#1098) is told which.
- */
-export type DemoEnd = 'finished' | 'left' | 'interrupted'
 
 /** What the header shows as the demo's mark (#1097): the chapter's step from 1, how many there are, and its way out. */
 export interface DemoMark {
@@ -90,11 +86,12 @@ export function provideDemoEvent(options: { viewer: () => DemoViewer | null, lea
   const timeline = () => demoTimeline(openedAt, facts.value)
   const view = shallowRef<EventView>()
 
+  /** The demo as it stands at the clock's now, for the User. */
+  const momentFor = (viewer: DemoViewer): DemoMoment => ({ state: state.value, facts: facts.value, viewer, timeline: timeline(), now: clock.now() })
   /** The read at the clock's now: the demo's `refresh`, which the page calls where it would read the Event again. */
-  const at = (viewer: DemoViewer) => ({ state: state.value, facts: facts.value, viewer, timeline: timeline(), now: clock.now() })
   async function refresh() {
     const viewer = options.viewer()
-    view.value = viewer ? demoView(at(viewer)) : undefined
+    view.value = viewer ? demoView(momentFor(viewer)) : undefined
   }
 
   const listeners = roomListeners()
@@ -118,7 +115,7 @@ export function provideDemoEvent(options: { viewer: () => DemoViewer | null, lea
   async function take(write: EventWrite): Promise<unknown> {
     const viewer = options.viewer()
     if (!viewer) throw eventWriteRefusal('unauthorized', 401)
-    const result = demoWrite(write, at(viewer))
+    const result = demoWrite(write, momentFor(viewer))
     if (!result.taken) throw eventWriteRefusal(result.code)
     facts.value = result.facts
     if (result.message) listeners.deliver(envelope(result.message, clock.now()))
@@ -134,7 +131,7 @@ export function provideDemoEvent(options: { viewer: () => DemoViewer | null, lea
     const back = DEMO_STATES.indexOf(next) < DEMO_STATES.indexOf(state.value)
     state.value = next
     // From the Session's start on, the User plays in their team: the demo seats them if they have not taken the Seat themselves.
-    if (next !== 'teamChoice' && facts.value.place.zone !== 'team') facts.value = { ...facts.value, place: { zone: 'team', team: DEMO_TEAM } }
+    facts.value = demoFactsIn(next, facts.value)
     const span = demoSpan(next, timeline())
     clock.set(span, back)
     clearTimeout(spanEnd)
@@ -143,9 +140,9 @@ export function provideDemoEvent(options: { viewer: () => DemoViewer | null, lea
   }
   onScopeDispose(() => clearTimeout(spanEnd))
 
-  async function act(write: EventWrite): Promise<boolean> {
+  async function act(action: TourAct): Promise<boolean> {
     try {
-      await take(write)
+      await take(demoActWrite(action, { view: view.value, viewerId: options.viewer()?.id }))
       return true
     }
     catch {
@@ -165,8 +162,7 @@ export function provideDemoEvent(options: { viewer: () => DemoViewer | null, lea
     state: readonly(state),
     facts: readonly(facts) as Readonly<Ref<DemoFacts>>,
     moveTo,
-    seat: () => act({ method: 'POST', path: 'move', body: { userId: options.viewer()?.id, to: { zone: 'team', team: DEMO_TEAM } } }),
-    veto: () => act({ method: 'POST', path: `draws/${view.value?.vetoes?.draw?.drawId ?? ''}/veto` }),
+    act,
     leave: (how = 'left') => options.leave(how),
   }
   moveTo('teamChoice')
