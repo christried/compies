@@ -123,7 +123,7 @@ A second page, flow or component that does what an existing one does needs a sta
 | `notes` | Game notes and Event notes: the notes document, its editor and the note blocks |
 | `poll` | the Date poll and the Sessions: Slots, Votes and their Notes, rescheduling, reopening |
 | `profile` | the User's own account: sign-in, the Profil page and its settings card, the Profile picture, deleting the account |
-| `replay` | the Battle replay: its race (the beats per game, the lanes, the GSAP timeline) |
+| `replay` | the Battle replay: its race (the Standings per game, the lanes, the GSAP timeline), the replay and its layer |
 | `rounds` | the Rounds: the Lucky Wheel, the Coin flip, the Clip, the Veto window and Bonus Veto, the next game, the Result |
 | `setup` | creating and editing an Event's settings: the stepper, the Points table, the Game pool warning, the summary |
 | `shell` | what every page wears: header, navigation, tab bar, footer, user menu, Appearance, the boot splash, toasts |

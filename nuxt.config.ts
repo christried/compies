@@ -24,7 +24,7 @@ export default defineNuxtConfig({
         addServerHandler({ route: '/api/dev/sign-in', method: 'get', handler: createResolver(import.meta.url).resolve('./server/dev/sign-in') })
       },
     }),
-    // The Battle replay's prototype (#1075), a page with made-up data at /dev/replay-prototype, in the same builds as the dev sign-in:
+    // The Battle replay's prototype (#1075), since #684 a harness of the real replay with made-up data at /dev/replay-prototype, in the same builds as the dev sign-in:
     // the operator judges it on staging. test/build/replay-prototype.test.ts checks that no production build carries it.
     defineNuxtModule({
       meta: { name: 'replay-prototype' },
