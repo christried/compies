@@ -4,7 +4,7 @@ import type { RemovedProfileImage } from '~~/shared/auth'
 // initial) shows at once, with no reload. It does nothing while the upload is busy (`busy`, from useProfileImageUpload) or a removal is on its way.
 // Nothing is published; others read the change at their next load (ADR 0013).
 export function useProfileImageRemove(busy: Readonly<Ref<boolean>>) {
-  const user = useAuthUser()
+  const showPicture = useShowPicture()
   const removing = ref(false)
   /** The last removal failed; cleared by the next call. The own picture stays either way. */
   const failed = ref(false)
@@ -15,8 +15,7 @@ export function useProfileImageRemove(busy: Readonly<Ref<boolean>>) {
     removing.value = true
     try {
       const response = await $fetch<RemovedProfileImage>('/api/me/image', { method: 'DELETE' })
-      // Only these fields are taken: a snapshot of the whole User can carry an older Appearance (#404).
-      if (user.value) user.value = { ...user.value, image: response.image, hasOwnImage: false }
+      showPicture({ image: response.image, hasOwnImage: false })
     }
     catch {
       failed.value = true

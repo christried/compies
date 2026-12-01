@@ -1,6 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { readBody } from 'h3'
+import { readBody, setResponseStatus } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProfilePage from '~/pages/profil.vue'
 import { kitty, signInAs } from './auth'
@@ -65,14 +65,33 @@ describe('„Verbinden“ on Profil', () => {
       provider: 'twitch',
       callbackURL: '/profil',
       errorCallbackURL: '/profil?provider=twitch',
-      additionalParams: { force_verify: 'true' },
       disableRedirect: true,
     })
     await vi.waitFor(() => expect(section(page).find('[role="alert"]').text()).toContain('Verbinden hat nicht geklappt. Versuch’s nochmal.'))
     expect(connectButton(page, 'twitch')!.attributes('aria-disabled')).toBeUndefined()
   })
 
+  it('says calmly that the service is connected already when the server refuses the start for it, and shows it connected', async () => {
+    registerEndpoint('/api/auth/link-social', {
+      method: 'POST',
+      // Better Auth's refusal: its code and message as the body.
+      handler: (event) => {
+        answer(['discord', 'twitch'])
+        setResponseStatus(event, 409)
+        return { code: 'provider_already_connected', message: 'The User is already connected with this service' }
+      },
+    })
+    const page = await mount()
+
+    await connectButton(page, 'twitch')!.trigger('click')
+
+    await vi.waitFor(() => expect(section(page).find('[role="status"]').text()).toContain('Twitch ist schon verbunden.'))
+    expect(section(page).find('[role="alert"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(connectButton(page, 'twitch')).toBeUndefined())
+  })
+
   it('shows no line after a plain visit or a link that worked', async () => {
+    answer(['discord', 'twitch'])
     const page = await mount('/profil')
 
     expect(section(page).find('[role="alert"]').exists()).toBe(false)
@@ -81,7 +100,7 @@ describe('„Verbinden“ on Profil', () => {
 
   it.each([
     ['account_already_linked_to_different_user', 'Dieses Twitch-Konto gehört schon zu einem anderen Compies-Konto.', '„Konto löschen“'],
-    ['unable_to_link_account', 'Twitch hat keine bestätigte E-Mail-Adresse geschickt.', 'versuch’s nochmal'],
+    ['unable_to_link_account', 'Twitch ließ sich nicht verbinden. Meist fehlt eine bei Twitch bestätigte E-Mail-Adresse:', 'versuch’s nochmal'],
     ['state_mismatch', 'Das Verbinden ließ sich diesem Browser nicht zuordnen.', 'nochmal'],
     ['invalid_code', 'Verbinden hat nicht geklappt. Versuch’s nochmal.', 'nochmal'],
   ])('says what happened after a return with %s, as an alert', async (code, line, hint) => {
