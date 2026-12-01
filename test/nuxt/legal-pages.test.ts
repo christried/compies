@@ -218,14 +218,14 @@ describe('legal pages', () => {
     expect(page.get('main').text()).not.toContain('Sie dient nur dazu, eine Anmeldung über den zweiten Dienst')
   })
 
-  it('name the Admin page in sections 6, 7, 11 and 16 word for word, and drop the 0.21 sentence on the Host list (#942, spec #938)', async () => {
+  it('name the Admin page in sections 6, 7, 11 and 16 word for word, and drop the 0.21 sentence on the Host list (#942, spec #938; the notice about the permission, #461)', async () => {
     const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
     const paragraphs = (heading: string) => page.findAll('section').find(s => s.get('h2').text() === heading)!.findAll('p').map(p => p.text())
 
     expect(page.get('main').text()).not.toContain('Diese Liste ändert Compies nicht selbst')
 
     const signIn = paragraphs('6. Anmeldung über Discord oder Twitch und Anzeigename')
-    expect(signIn.at(-1)).toBe('Welche Nutzerkonten Events anlegen dürfen (Host-Berechtigung), legen wir in Compies fest: Wir vergeben und entziehen die Berechtigung auf einer Admin-Seite, die nur wir sehen, und vermerken sie in deinem Nutzerkonto. Löschst du dein Nutzerkonto und meldest dich wieder an, hat das neue Nutzerkonto keine Host-Berechtigung. Auf der Admin-Seite sehen wir alle Nutzerkonten mit Anzeigename, Profilbild, den verknüpften Diensten (Discord, Twitch), dem Datum der ersten Anmeldung und der Host-Berechtigung; deinen Namen bei Discord bzw. Twitch und deine E-Mail-Adresse zeigt sie nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse daran, dass nur bekannte Personen Events anlegen, und an einem Überblick über den Betrieb).')
+    expect(signIn.at(-1)).toBe('Welche Nutzerkonten Events anlegen dürfen (Host-Berechtigung), legen wir in Compies fest: Wir vergeben und entziehen die Berechtigung auf einer Admin-Seite, die nur wir sehen, und vermerken sie in deinem Nutzerkonto. Vergeben wir sie dir, vermerken wir dort außerdem, dass ein Hinweis darauf für dich bereitliegt, damit du es beim nächsten Öffnen von Compies erfährst; schließt du den Hinweis oder entziehen wir die Berechtigung, löschen wir diesen Vermerk. Löschst du dein Nutzerkonto und meldest dich wieder an, hat das neue Nutzerkonto keine Host-Berechtigung. Auf der Admin-Seite sehen wir alle Nutzerkonten mit Anzeigename, Profilbild, den verknüpften Diensten (Discord, Twitch), dem Datum der ersten Anmeldung und der Host-Berechtigung; deinen Namen bei Discord bzw. Twitch und deine E-Mail-Adresse zeigt sie nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse daran, dass nur bekannte Personen Events anlegen, und an einem Überblick über den Betrieb).')
 
     const avatar = paragraphs('7. Profilbild')
     expect(avatar[2]).toContain('Du kannst es jederzeit ersetzen oder entfernen; dann gilt wieder dein Bild bei Discord bzw. Twitch. Wird uns ein eigenes Profilbild gemeldet, können wir es entfernen; wir löschen es dann sofort aus dem Speicher (Abschnitt 5), und es gilt ebenfalls wieder dein Bild bei Discord bzw. Twitch. Eine Benachrichtigung bekommst du darüber nicht. Ohne eigenes Bild wird das Profilbild direkt')

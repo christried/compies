@@ -192,6 +192,13 @@ describe('writes after the deletion of an account (#991)', () => {
       expect((await send('POST', '/api/me/tour-reset', players.doomed.cookie, { tour: 'host' })).status).toBe(401)
     })
 
+    // Closing the notice „Du darfst jetzt hosten“ (#461).
+    it('POST /api/me/host-notice', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('POST', '/api/me/host-notice', players.doomed.cookie)).status).toBe(401)
+    })
+
     it('POST /api/profile/setup', async () => {
       const { players } = await world()
       stale.user = await deleted(players.doomed)
