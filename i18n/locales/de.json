@@ -1702,6 +1702,7 @@
   },
   "replay": {
     "title": "Battle-Replay",
+    "watch": "Replay ansehen",
     "play": "Abspielen",
     "pause": "Pause",
     "next": "Nächstes Spiel",
