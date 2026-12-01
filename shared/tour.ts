@@ -1,3 +1,4 @@
+import type { Place } from './board'
 import { beforeFinish, type Phase } from './phase'
 
 // The Tour (#647, ADR 0017): steps are data, and which of them a run holds and when it starts are pure functions of that list and the page's state.
@@ -38,6 +39,21 @@ export function parseTourKind(raw: unknown): TourKind | null {
  */
 export const DEMO_STATES = ['teamChoice', 'spin', 'clip', 'veto', 'reveal', 'play', 'result'] as const
 export type DemoState = (typeof DEMO_STATES)[number]
+
+/** The User's team in the demo (#624): Pit keeps its second Seat free for them, so a Seat taken is a place in it (#691). */
+export const DEMO_TEAM = 1
+
+/**
+ * An action the User does in a step (#691, spec #1095 § The chapter): `seat` takes a Seat in the demo's team on the Game board, `veto` holds the Veto
+ * of their Party in the demo's Veto window. Only the demo's steps have one: its data is made up and never leaves the device (ADR 0017).
+ */
+export type TourAct = 'seat' | 'veto'
+
+/** What the acting rules read of the demo (`DemoFacts` has it): the User's place on the Game board, whether their Party cast its Veto. */
+export interface TourActFacts {
+  place: Place
+  vetoCast: boolean
+}
 
 /** The page's calm for this long before the Tour starts (about one second, spec #622). */
 export const TOUR_CALM_MS = 1000
@@ -82,6 +98,11 @@ export interface TourStep {
   panelTab?: string
   /** The demo Event's state the step needs (the second chapter, #1097): the demo moves there before the step is placed. The first chapter's steps have none. */
   demo?: DemoState
+  /**
+   * The step asks the User to act (#691): it waits until the action counts as done (`tourActDone`), and „Überspringen“ has the demo do it for them
+   * (`tourSkip`). Only on the demo's chapter: on a real Event the Tour only points (ADR 0017).
+   */
+  act?: TourAct
 }
 
 /** A step of the second chapter: it always names the demo's state it needs. */
@@ -134,17 +155,15 @@ export const HOST_TOUR: readonly TourStep[] = [
  * The second chapter (#1097, spec #1095 § The chapter): one Round on the demo Event, offered once a Session has a Date and never started by the page
  * itself. Each step names the demo's state it needs, in the Round's order: the Host spins and the wheel stops, the Clip plays (the game's card), the
  * Veto window with its Veto bar, the Draw settles, the Round is set, the Result is entered and the Standings follow. The data is fixed, so a run holds
- * every step. Every step only points; two keep the places of the steps in which the User acts (#691), which turns them into acting steps:
- * `demoSeat` (take a Seat, before the spin) and `demoVeto` (hold the Veto, in the window). The ids differ from the other lists' (`tour.<id>.*`).
+ * every step. In two the User acts (#691): `demoSeat` (take a Seat on the board, before the spin, with the board's own gestures) and `demoVeto` (hold
+ * the Veto in the window); the others only point. The ids differ from the other lists' (`tour.<id>.*`).
  */
 export const DEMO_TOUR: readonly DemoTourStep[] = [
   { id: 'demoHello', target: null, demo: 'teamChoice' },
-  // #691: the acting step „Take a Seat“ — for now it points at the board and the User's place on the Stands.
-  { id: 'demoSeat', target: 'board', anchor: 'me', demo: 'teamChoice' },
+  { id: 'demoSeat', target: 'board', anchor: 'me', demo: 'teamChoice', act: 'seat' },
   { id: 'demoSpin', target: 'wheel', demo: 'spin' },
   { id: 'demoClip', target: 'clip', demo: 'clip' },
-  // #691: the acting step „Hold the Veto“ — for now it points at the Veto bar and its button.
-  { id: 'demoVeto', target: 'veto-bar', anchor: 'veto-hold', demo: 'veto' },
+  { id: 'demoVeto', target: 'veto-bar', anchor: 'veto-hold', demo: 'veto', act: 'veto' },
   { id: 'demoReveal', target: 'veto-window', demo: 'reveal' },
   { id: 'demoPlay', target: 'rounds', demo: 'play' },
   { id: 'demoPoints', target: 'standings', demo: 'result' },
@@ -223,6 +242,29 @@ export function tourStartInputOf(view: TourStartView | null | undefined, seen: T
     layerOpen,
     calmFor,
   }
+}
+
+/**
+ * Whether a step's action counts as done (#691): a Seat in the demo's team for `seat`, the Party's Veto cast for `veto`. A step without an action has
+ * nothing to do, so it is done.
+ */
+export function tourActDone(step: TourStep, facts: TourActFacts): boolean {
+  switch (step.act) {
+    case 'seat': return facts.place.zone === 'team' && facts.place.team === DEMO_TEAM
+    case 'veto': return facts.vetoCast
+    default: return true
+  }
+}
+
+/** Whether „Weiter“ goes on from a step (#691): an acting step waits for its action; with no demo to read (`null`) only a step that only points goes on. */
+export function tourMayGoOn(step: TourStep, facts: TourActFacts | null): boolean {
+  if (!step.act) return true
+  return facts !== null && tourActDone(step, facts)
+}
+
+/** What „Überspringen“ does at a step (#691): on an acting step the demo does the action for the User and the chapter goes on; elsewhere the Tour is over. */
+export function tourSkip(step: TourStep): { act: TourAct } | { over: 'skipped' } {
+  return step.act ? { act: step.act } : { over: 'skipped' }
 }
 
 /** One move of a run of `count` steps standing at `at`: the next index, or how the Tour is over. */
