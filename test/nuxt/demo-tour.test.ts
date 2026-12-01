@@ -257,6 +257,20 @@ describe('the demo\'s acting steps', () => {
     expect(title()).toBe(tr('tour.demoSpin.title'))
   })
 
+  // 27-rundgang-2.md § Additions to 04-motion.md, „Act: done“: the task row's border and fill swap over dur-base on ease-out; under Reduced motion at once.
+  it('swaps the task row\'s colours over dur-base on ease-out when the action is done, at once under reduced motion', async () => {
+    const { slug } = serveReal()
+    await mountDemo(slug)
+    await next()
+
+    const classes = task()!.className.split(' ')
+    expect(classes).toEqual(expect.arrayContaining(['transition-colors', 'duration-(--cp-dur-base)', 'ease-(--cp-ease-out)', 'motion-reduce:transition-none', 'reduced:transition-none']))
+    expect(task()!.dataset.moment).toBe('ask')
+    button('Überspringen')!.click()
+    await vi.waitFor(() => expect(task()!.dataset.moment).toBe('done'))
+    expect(task()!.className).toContain('bg-success')
+  })
+
   it('confirms the Veto once the User held the Veto bar\'s button, and goes on with „Weiter“', async () => {
     const { slug } = serveReal()
     const demo = await mountDemo(slug)
