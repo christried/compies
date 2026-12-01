@@ -74,20 +74,20 @@ export function raceBeats(teamCount: number, games: readonly RaceGame[]): RaceBe
 }
 
 /**
- * What the replay says: after each game its Standings (the calm variant's live line, one per frame), and the end's line with every Winner
- * (the final line under the track, and the only thing the running replay announces). `nameOf` is the Party face's name.
+ * What the replay says: after each game its Standings (the calm variant's live line, one per frame), every Winner (the end's cut-in), and the
+ * end's line with them (the final line under the track, and the only thing the running replay announces). `nameOf` is the Party face's name.
  */
-export function raceSpeech(beats: readonly RaceBeat[], games: readonly RaceGame[], nameOf: (team: number) => string, t: Translate): { after: string[], finale: string } {
+export function raceSpeech(beats: readonly RaceBeat[], games: readonly RaceGame[], nameOf: (team: number) => string, t: Translate): { after: string[], winners: string, finale: string } {
   const after = beats.map((beat, game) => t('replay.after', {
     n: game + 1,
     game: games[game]!.name,
     rows: beat.standings.map(row => t('replay.row', { rank: row.rank, party: nameOf(row.team), points: t('table.points', { n: row.points }, row.points) })).join('; '),
   }))
   const last = beats.at(-1)
-  if (!last) return { after, finale: '' }
+  if (!last) return { after, winners: '', finale: '' }
   const points = last.totals[last.leaders[0]! - 1]!
-  const names = joinNames(last.leaders.map(nameOf))
-  return { after, finale: t(last.leaders.length > 1 ? 'replay.tie' : 'replay.wins', { names, n: points }, points) }
+  const winners = joinNames(last.leaders.map(nameOf))
+  return { after, winners, finale: t(last.leaders.length > 1 ? 'replay.tie' : 'replay.wins', { names: winners, n: points }, points) }
 }
 
 /** The lane's height and the token's size by the number of lanes (05-assets: ≤ 4 58/42, ≤ 6 46/34, ≤ 8 38/28). */
@@ -97,12 +97,26 @@ export function raceLanes(count: number): { lane: number, token: number } {
   return { lane: 38, token: 28 }
 }
 
+/** The right end of the race: the final top score, at least 1 (so a race with no points has a scale). */
+export function raceTop(beats: readonly RaceBeat[]): number {
+  return Math.max(1, ...(beats.at(-1)?.totals ?? [0]))
+}
+
+/** A token's top in the track: centred in its lane. `party` is 0-based (team position − 1). */
+export function raceTokenTop(party: number, { lane, token }: { lane: number, token: number }): number {
+  return party * lane + lane / 2 - token / 2
+}
+
 /** A token's x in a track `width` wide, for `points` of the final top score `max` (BattleReplay.dc.html `xOf`). */
 export function raceX(points: number, max: number, width: number, token: number): number {
   return 4 + (width - token - 52) * points / Math.max(1, max)
 }
 
-/** `raceX` as CSS for a box as wide as the track (the calm variant's still frames, which measure nothing). */
+/**
+ * `raceX` as CSS for a box as wide as the track (the calm variant's still frames, which measure nothing). `raceX` is linear in the width, so
+ * it is its value for no width plus its share of the track's: one formula for both.
+ */
 export function raceLeft(points: number, max: number, token: number): string {
-  return `calc(4px + (100% - ${token + 52}px) * ${points / Math.max(1, max)})`
+  const at = (width: number) => raceX(points, max, width, token)
+  return `calc(${at(0)}px + ${Math.round((at(100) - at(0)) * 1e4) / 1e4}%)`
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { raceBeats, raceGames, raceLanes, raceX } from '../../app/utils/replay/race'
+import { raceBeats, raceGames, raceLanes, raceLeft, raceTokenTop, raceTop, raceX } from '../../app/utils/replay/race'
 import type { ResultView } from '../../shared/stage'
 
 // The Battle replay's race (#684): the lanes' positions after each game are the Standings after that game, a pure function of the Results
@@ -137,5 +137,24 @@ describe('the lanes', () => {
     expect(raceX(0, 20, 400, 28)).toBe(4)
     expect(raceX(20, 20, 400, 28)).toBe(4 + 400 - 28 - 52)
     expect(raceX(0, 0, 400, 28)).toBe(4)
+  })
+
+  it('places a token in CSS the same way, for a box as wide as the track', () => {
+    // 42 px tokens: 4 px from the left at 0 points, 94 px short of the right edge (token + 52) at the top score.
+    expect(raceLeft(0, 4, 42)).toBe('calc(4px + 0%)')
+    expect(raceLeft(2, 4, 42)).toBe('calc(-43px + 50%)')
+    expect(raceLeft(4, 4, 42)).toBe('calc(-90px + 100%)')
+  })
+
+  it('takes the final top score as the right end, at least 1', () => {
+    const beats = raceBeats(2, raceGames([result(1, 'Tetris 99', [[2, 1, 3], [1, 2, 1]]), result(2, 'Fall Guys', [[1, 1, 3], [2, 2, 2]])]))
+    expect(raceTop(beats)).toBe(5)
+    expect(raceTop(raceBeats(2, raceGames([result(1, 'Tetris 99', [[1, 1, 0], [2, 2, 0]])])))).toBe(1)
+    expect(raceTop([])).toBe(1)
+  })
+
+  it('centres each token in its lane', () => {
+    expect([0, 1, 2].map(party => raceTokenTop(party, raceLanes(3)))).toEqual([8, 66, 124])
+    expect(raceTokenTop(7, raceLanes(8))).toBe(7 * 38 + 5)
   })
 })
