@@ -58,7 +58,7 @@ const LINK_AUTHORIZATION_PARAMS: Record<SignInProvider, Record<string, string>> 
 
 /**
  * Whether the User has a Provider account at the service already: a User has one per service (GLOSSARY), and „Trennen“ goes by service. It reads through
- * Better Auth's adapter of the call, so it sees, and waits for, the transaction a sign-in makes a new User in.
+ * Better Auth's adapter of the call, so inside the transaction a sign-in makes a new User in it reads on that transaction (a read beside it would wait on it).
  */
 async function connectedWith(adapter: { findAccounts: (userId: string) => Promise<{ providerId: string }[]> }, userId: string, providerId: string) {
   return (await adapter.findAccounts(userId)).some(account => account.providerId === providerId)
