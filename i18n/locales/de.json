@@ -1196,34 +1196,10 @@
     "askText": "Wenn der Termin steht, eine Stunde vorher, und wenn es losgeht. Mehr nicht.",
     "askYes": "Ja, Benachrichtigungen an",
     "askLater": "Später",
-    "dateSet": {
-      "title": "Termin steht",
-      "body": "{session}: {date}. Tipp, um ihn in deinen Kalender zu legen."
-    },
-    "dateMoved": {
-      "title": "Termin verschoben",
-      "body": "{session} ist jetzt am {date}. Die Teams bleiben, wie sie sind."
-    },
-    "reminder": {
-      "title": "In einer Stunde geht’s los",
-      "body": "{session} startet um {time}. Snacks holen, Controller laden."
-    },
-    "started": {
-      "title": "Session gestartet",
-      "body": "{host} hat {session} gestartet. Ab ins Spielbrett!"
-    },
-    "drawn": {
-      "title": "Das Glücksrad sagt: {game}",
-      "body": "Jetzt ist Zeit für euer Veto. {session}, Spiel {n}."
-    },
-    "result": {
-      "title": "{team} gewinnt Spiel {n}",
-      "body": "Ihr seid jetzt {place}. {session}, Spiel {next} kommt gleich."
-    },
-    "winner": {
-      "title": "{team} gewinnt!",
-      "body": "{session} ist vorbei. Komm zur Siegerehrung."
-    }
+    "dateSet": "Termin steht: {day} um {time} Uhr.",
+    "dateRescheduled": "Neuer Termin: {day} um {time} Uhr.",
+    "dateReopened": "Neue Terminsuche: Der Termin ist wieder offen.",
+    "sessionStarted": "Die Session hat begonnen."
   },
   "admin": {
     "title": "Admin",
