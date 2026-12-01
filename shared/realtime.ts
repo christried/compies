@@ -105,6 +105,12 @@ export function roomPath(eventId: string): string {
 }
 
 /**
+ * The one call the other way (#1088, ADR 0013): every five minutes the Worker's timer posts to this route of the app, signed like a call to a room
+ * (`signRoomCall` with PUSH_REMINDER_SECRET) over an empty body, and Nuxt decides which Sessions get their reminder.
+ */
+export const PUSH_REMINDERS_PATH = '/api/push/reminders'
+
+/**
  * What the room token endpoint answers: the Worker to connect to, the room's name (the Event id, which the Event read
  * does not carry) and the 60-second token to connect with.
  */
