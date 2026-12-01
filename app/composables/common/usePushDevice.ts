@@ -14,18 +14,26 @@ function whenWorkerReady(): Promise<ServiceWorkerRegistration> {
   ])
 }
 
-/** What the browser tells about push on this device. */
+/**
+ * What the browser tells about push on this device. A device that is on is registered again (the same address replaces its row): the server may have lost
+ * it (another User registered this browser, the push service reported it gone, the account was deleted), and the state says „on“ only for a device the
+ * server knows. When that fails, the device counts as not subscribed, and turning it on registers it again.
+ */
 async function readFacts(hasKey: boolean): Promise<PushFacts> {
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
   const permission = 'Notification' in window ? Notification.permission : null
-  const subscribed = supported && (await pushSubscriptionOfDevice().catch(() => null)) !== null
-  return { hasKey, supported, permission, subscribed, ...readDevice() }
+  const subscription = supported ? await pushSubscriptionOfDevice().catch(() => null) : null
+  const facts: PushFacts = { hasKey, supported, permission, subscribed: subscription !== null, ...readDevice() }
+  if (subscription && pushState(facts) === 'on') {
+    facts.subscribed = await $fetch<PushDeviceState>('/api/me/push', { method: 'POST', body: subscription.toJSON() }).then(() => true, () => false)
+  }
+  return facts
 }
 
 /**
  * This device's Push messages (#1089, spec #1085 stories 1 to 9): its state (`pushState`; null until the page is mounted, so the server render and the first
  * client render agree), turning it on (the browser's dialog when it has not been asked, then the subscription and `POST /api/me/push`) and off (`forgetPushDevice`,
- * which deletes the registration). Shared by the Event page's question and the Profil row „Push“; a device belongs to the browser, not to the User (GLOSSARY:
+ * which deletes the registration); reading the state registers a device that is on again (`readFacts`). Shared by the Event page's question and the Profil row „Push“; a device belongs to the browser, not to the User (GLOSSARY:
  * Push message).
  */
 export function usePushDevice() {

@@ -532,7 +532,8 @@ stage_checks() {
 
   # 3. The Worker's 5-minute call succeeds.
   step "3. wrangler tail shows the Worker's 5-minute call succeed"
-  say "   Tails $(worker_name "$env") for up to 6 minutes. Look for the reminder call every 5 minutes with a 2xx result."
+  say "   Tails $(worker_name "$env") for up to 6 minutes. The scheduled event shows every 5 minutes; the Worker logs only a failure, so a working"
+  say "   call shows no status code. It works when no 'The reminder call was answered with HTTP' or 'The reminder call failed' line follows."
   if confirm "Start the tail now?" && require_wrangler_login; then
     tail_limit=$(command -v timeout || command -v gtimeout || true)
     trap ':' INT   # Ctrl-C ends the tail, not the script
@@ -543,7 +544,7 @@ stage_checks() {
     fi
     trap - INT
     printf '\n'
-    if confirm "Did the 5-minute call show up and succeed?"; then
+    if confirm "Did the 5-minute event show up with no failure line after it?"; then
       REPORT+=("$env: check 3 (Worker's 5-minute call succeeds): ok")
     else
       warn "Not confirmed. Typical causes: the Worker is not deployed with 0.34's trigger, PUSH_REMINDER_SECRET differs between Vercel and the Worker, staging's bypass secret is missing."

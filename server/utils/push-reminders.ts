@@ -1,39 +1,49 @@
-import { and, eq, gt, isNull, lte, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm'
 import { events, sessions } from '../db/schema'
-import { inReminderWindow, REMINDER_LEAD_MS } from '../domain/push'
+import { inReminderWindow, REMINDER_LEAD_MS, type PushEventFacts } from '../domain/push'
 import type { Db } from './db'
-import type { Phase } from '../../shared/phase'
+import { liveEvent } from './library'
 
 /** A Session the reminder's route claimed, with what the message and its recipients need of its Event. */
 export interface ClaimedReminder {
   sessionId: string
   startsAt: Date
-  event: { id: string, name: string, slug: string, phase: Phase, deletedAt: Date | null }
+  event: PushEventFacts & { id: string }
 }
 
 /**
- * Claims the Sessions whose reminder is due at `now` and marks them, in one statement (#1088, decision 8 of 0.34): a Date later than now and at most an hour
- * ahead, not started, not removed, in an Event neither deleted nor finished, and not yet reminded for this Date (`reminded_for`, so a Reschedule makes it due
- * again). The marking is the claim: of two calls at once, the second waits for the first's row locks, then finds the rows marked and claims none.
+ * A Session whose reminder is due at `now`: a Date later than now and at most an hour ahead, not started, not removed, not yet reminded for this Date.
+ * The window is `inReminderWindow`'s in SQL; both read REMINDER_LEAD_MS. `pushRecipients` checks the live rule again for every moment, this one too.
+ */
+function dueAt(now: Date) {
+  return and(
+    isNull(sessions.removedAt),
+    isNull(sessions.startedAt),
+    gt(sessions.startsAt, now),
+    lte(sessions.startsAt, new Date(now.getTime() + REMINDER_LEAD_MS)),
+    sql`${sessions.remindedFor} IS DISTINCT FROM ${sessions.startsAt}`,
+  )
+}
+
+/**
+ * Claims the Sessions whose reminder is due at `now` and marks them (#1088, decision 8 of 0.34): due (`dueAt`, so a Reschedule makes a Session due again
+ * through `reminded_for`) in a live Event (`liveEvent`). The marking is the claim: of two calls at once, the second waits for the first's locks, then
+ * finds the rows marked and claims none.
  *
- * This locks Session rows without the Event lock first, against the lock order of CODING_STANDARDS: it takes no other lock, so no cycle can form, and a Host's
- * write that holds the Event lock and changes the Session's Date makes this statement re-check the new row after the wait (READ COMMITTED).
+ * It keeps the one lock order of every write (CODING_STANDARDS § Database): the Events of the due Sessions are read without a lock, then locked in id order
+ * in one statement, and only then are their Sessions marked, so a Host's write in one of them (which holds the Event and then its Sessions) queues up
+ * instead of crossing it, and so does an account's deletion. The marking reads the rows again under the locks (READ COMMITTED): a Session that a write
+ * moved or started meanwhile is no longer due, and one that became due in another Event is left to the next call.
  */
 export async function claimDueReminders(tx: Db, now: Date): Promise<ClaimedReminder[]> {
+  const due = await tx.selectDistinct({ id: sessions.eventId }).from(sessions).innerJoin(events, eq(events.id, sessions.eventId)).where(and(dueAt(now), liveEvent))
+  if (due.length === 0) return []
+  const locked = (await tx.select({ id: events.id }).from(events).where(inArray(events.id, due.map(row => row.id))).orderBy(asc(events.id)).for('update')).map(row => row.id)
   const rows = await tx
     .update(sessions)
     .set({ remindedFor: sql`${sessions.startsAt}` })
     .from(events)
-    .where(and(
-      eq(events.id, sessions.eventId),
-      isNull(events.deletedAt),
-      ne(events.phase, 'finished'),
-      isNull(sessions.removedAt),
-      isNull(sessions.startedAt),
-      gt(sessions.startsAt, now),
-      lte(sessions.startsAt, new Date(now.getTime() + REMINDER_LEAD_MS)),
-      sql`${sessions.remindedFor} IS DISTINCT FROM ${sessions.startsAt}`,
-    ))
+    .where(and(eq(events.id, sessions.eventId), inArray(events.id, locked), liveEvent, dueAt(now)))
     .returning({
       sessionId: sessions.id,
       startsAt: sessions.startsAt,
@@ -43,7 +53,7 @@ export async function claimDueReminders(tx: Db, now: Date): Promise<ClaimedRemin
       phase: events.phase,
       deletedAt: events.deletedAt,
     })
-  return rows.map(({ sessionId, startsAt, eventId, name, slug, phase, deletedAt }) => ({ sessionId, startsAt: startsAt!, event: { id: eventId, name, slug, phase, deletedAt } }))
+  return rows.map(({ sessionId, startsAt, eventId, ...event }) => ({ sessionId, startsAt: startsAt!, event: { id: eventId, ...event } }))
 }
 
 /**

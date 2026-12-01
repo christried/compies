@@ -14,17 +14,18 @@ const UNAVAILABLE = 'Push geht in diesem Browser nicht.'
 const IOS = 'Auf iPhone und iPad geht Push nur mit installierter App.'
 const COMPUTER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 
-async function mountCard() {
-  const card = await mountSuspended(SettingsCard)
-  // The device is read after mount.
-  await flushPromises()
-  return card
-}
-
 /** The switch the row „Push“ names. */
 function pushSwitch(card: VueWrapper) {
   const title = card.findAll('b').find(b => b.text() === 'Push')!
   return card.find(`[role="switch"][aria-labelledby="${title.attributes('id')}"]`)
+}
+
+async function mountCard() {
+  const card = await mountSuspended(SettingsCard)
+  // The device is read after mount (a device that is on is registered again first): until then the switch is disabled.
+  await flushPromises()
+  await vi.waitFor(() => expect(pushSwitch(card).exists() && pushSwitch(card).attributes('aria-disabled') === 'true').toBe(false))
+  return card
 }
 
 describe('the row „Push“ on the Profil card', () => {
@@ -52,6 +53,16 @@ describe('the row „Push“ on the Profil card', () => {
     pushBrowser({ permission: 'granted', subscribed: true })
     const card = await mountCard()
 
+    expect(pushSwitch(card).attributes('aria-checked')).toBe('true')
+  })
+
+  it('registers a subscribed device again whose registration the server no longer holds, so the switch\'s „on“ is true', async () => {
+    pushBrowser({ permission: 'granted', subscribed: true })
+    // Another User registered this browser since, the push service reported it gone, or the account was deleted.
+    registered.clear()
+    const card = await mountCard()
+
+    await vi.waitFor(() => expect([...registered]).toEqual([ENDPOINT]))
     expect(pushSwitch(card).attributes('aria-checked')).toBe('true')
   })
 

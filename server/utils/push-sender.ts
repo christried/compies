@@ -4,6 +4,7 @@ import { eventMembers, pushRegistrations, users } from '../db/schema'
 import { pushMessageOf, pushRecipients, type PushEventFacts, type PushMessage, type PushMoment, type PushRegistrationRow } from '../domain/push'
 import { keepRunningAfterResponse } from './after-response'
 import { dbAfterResponse, type Db } from './db'
+import { warnOnce } from './warn-once'
 import { webPushSender } from './web-push'
 
 // Sending Push messages (#1087, spec #1085 § Sending, GLOSSARY: Push message). A write calls `preparePush` in its transaction, under its Event
@@ -66,7 +67,7 @@ export function memoryPushSender(): PushSender & { sends(): PushSend[], answer(e
   }
 }
 
-let toldKeyMissing = false
+const tellKeyMissing = warnOnce('Push messages are not sent: VAPID_PRIVATE_KEY or VAPID_PUBLIC_KEY is not set')
 
 /**
  * The push sender of this request: the one a test put into the context, else Web Push when the app's key pair is set, else none (decision 1 of
@@ -77,10 +78,7 @@ function usePushSender(event: H3Event): PushSender | null {
   const publicKey = process.env.VAPID_PUBLIC_KEY
   const privateKey = process.env.VAPID_PRIVATE_KEY
   if (publicKey && privateKey) return webPushSender({ keys: { publicKey, privateKey } })
-  if (!toldKeyMissing) {
-    toldKeyMissing = true
-    console.warn('Push messages are not sent: VAPID_PRIVATE_KEY or VAPID_PUBLIC_KEY is not set')
-  }
+  tellKeyMissing()
   return null
 }
 
