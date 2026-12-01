@@ -17,7 +17,7 @@ Citation keys are in the **Source index** at the bottom. `[S#]` = Better Auth do
 5. **Schema:** set `user.modelName: "users"`, `session.modelName: "auth_sessions"`, `account.modelName: "auth_accounts"`, `verification.modelName: "auth_verifications"`. The Drizzle adapter looks tables up by the **custom model name**, so the keys of the `schema` object must equal those names [C13 L884-890][C12 L215-232]. Generate with `npx auth@latest generate --output ...` [S9]. Do not combine `usePlural: true` with explicit plural names (see section 4).
 6. **Extra user fields:** add `canHost` and `isAdmin` as `boolean`, `input: false`, `defaultValue: false` [S5]. Reuse core `name` and `image` instead of adding `displayName` / `avatarUrl`, which duplicate core fields.
 7. **IDs:** `advanced.database.generateId: "uuid"`. On Postgres the database generates the UUID (`gen_random_uuid()`) [C8 L454-459][C11 L76-95][C16 L239-240].
-8. **Linking:** implicit linking is allowed only when the provider reports the email as verified, or the provider is in `trustedProviders`, and the local user is also verified [C4 L282-296]. For Discord + Twitch, consider `account.accountLinking.disableImplicitLinking: true` and link with `linkSocial` while signed in [S7]. Avoid `allowDifferentEmails` unless you accept the takeover warning [C8 L1280-1294].
+8. **Linking:** implicit linking is allowed only when the provider reports the email as verified, or the provider is in `trustedProviders`, and the local user is also verified [C4 L282-296]. For Discord + Twitch, consider `account.accountLinking.disableImplicitLinking: true` and link with `linkSocial` while signed in [S7]. `allowDifferentEmails` is read only in the link flow, not at sign-in, so it may be turned on for „Verbinden“ if the protections in § 6e hold (#1079).
 9. **Driver:** Better Auth's Drizzle adapter defaults to `transaction: false` (no interactive transactions) [C12 L157-167][C13 L860-873]. Drizzle's `neon-http` throws on `db.transaction()` [P6 L248-254]. Use **`drizzle-orm/neon-serverless` with `Pool`** for both Vercel Node and Cloudflare Workers, create it per request on Workers, and then `transaction: true` is available [P7][P9]. Hyperdrive + `pg` is the Cloudflare-recommended alternative [P10]. **UNVERIFIED end-to-end** on both runtimes (no spike run).
 10. **Cookies / URLs:** set `BETTER_AUTH_URL` per deployment (localhost, staging, prod). An `https://` base URL makes cookies `Secure` automatically [C10 L57-75]. Add all three origins to `trustedOrigins` if the frontend ever differs from `baseURL` [S10]. Register `<origin>/api/auth/callback/discord` and `.../twitch` for each origin in each provider console [S2][S3][P3].
 
@@ -110,7 +110,7 @@ mapProfileToUser: (profile) => ({
 - The callback rejects sign-in when `userInfo.email` is falsy, with redirect error `email_not_found` [C3 L206-209][C-oauth2/errors.ts L23 `EMAIL_NOT_FOUND: "email_not_found"`].
 - Better Auth requires `email` on users: "Better Auth currently requires an email address on every user record" [S4]. The source has `TODO(#9124): v2 widens User.email to nullable` [C4 L158-160].
 - Fallback: `mapProfileToUser` placeholder [S4]. For Twitch, the same pattern works, because `...userMap` is spread after the email field [C1 L100-107]: `email: profile.email ?? \`${profile.sub}@twitch.placeholder.invalid\`` (my extension of the documented pattern; placeholder addresses cannot receive mail [S4]).
-- Linking an account that has no email to an existing user needs `account.accountLinking.allowDifferentEmails: true` [S7][C4 L105-112]. (The email-match check uses `userInfo.email?.toLowerCase()` [C4 L105-106].)
+- Linking an account that has no email (placeholder) is refused with `unable_to_link_account` while its `emailVerified` is false, with or without `allowDifferentEmails` (§ 6d).
 
 ### 2d. Account identity
 
@@ -266,25 +266,125 @@ From `packages/cli/src/generators/drizzle.ts` [C16]:
 
 ---
 
-## 6. Account linking (for later)
+## 6. Account linking
 
-**Configuration** [S7][C8 L1212-1294]:
-- `account.accountLinking.enabled` (default true).
-- `disableImplicitLinking` (default false): no auto-link on sign-in; users link via `linkSocial` while signed in [S7][C8 L1219-1226].
-- `trustedProviders: ["discord", "twitch"]`: links even if the provider does not confirm the email [S7][C4 L282-285]. Trusted providers still require the local user to be verified unless `requireLocalEmailVerified: false` (deprecated) [C4 L288-296][C8 L1236-1248].
-- `allowDifferentEmails` (default false): allows linking an account with a different email, or without an email. "Enabling this might lead to account takeovers" [C8 L1287-1294][S7].
-- `updateUserInfoOnLink`: copies profile name/image to the user on link; email and emailVerified never change [S7].
+Checked again on 2026-11-30 for 0.33-1 (#1079): may `allowDifferentEmails` be turned on for „Verbinden“ in Profil? Read in the **installed** code: `better-auth` 1.7.12 (`node_modules/better-auth/package.json`) and its `@better-auth/core` 1.7.12 (pnpm store, `node_modules/.pnpm/@better-auth+core@1.7.12_*/node_modules/@better-auth/core`). Line numbers are of the built files in `dist/`. They are cited as `[D#]` and listed at the end of this section. `[C#]` cites the `src/` files of the git tag, and those line numbers differ.
 
-**How it works**
+**Verdict: yes.** `allowDifferentEmails` is read only in the link flow of a signed-in User. A link is bound to the User who started it (through the state stored on the server) and to the browser that started it (through a signed state cookie). A prepared callback, or a provider link sent to someone else, is refused before the setting is read. The verdict holds only while the protections at the end of this section hold. With the setting on, the state binding is the only thing that stops a link to an account somebody else controls. Today the email comparison stops it a second time.
 
-- Sign-in, existing user found by email (`findUserByEmail`) with no linked account [C4 L249-253]:
-  - Rejected with `account not linked` unless `trustedProvider` or `userInfo.emailVerified`, **and** (`requireLocalEmailVerified` → local `emailVerified`), and implicit linking is not disabled [C4 L282-296].
-  - When allowed, the account is linked and, if the provider's email is verified and the local user isn't, the local user becomes verified [C4 L365-374].
-- Sign-in with no email: rejected at the callback with `email_not_found` [C3 L206-209], before any linking.
-- Explicit linking (`linkSocial`, signed in): `linkOAuthAccount` requires `userInfo.email` to match the session user's email, unless `allowDifferentEmails` [C4 L105-112]. Existing account linked to another user → `ACCOUNT_ALREADY_LINKED_TO_DIFFERENT_USER` [C4 L117-122].
-- Scopes can be added later with `linkSocial({ provider, scopes })` [S4][S7].
+### 6a. Configuration
 
-**Recommendation for Discord + Twitch:** keep implicit linking only if you accept email-based auto-merge. Otherwise set `disableImplicitLinking: true` and link from a signed-in settings page [S7]. Do not set `trustedProviders` for these two unless you accept the takeover warning [S7]. Note Twitch never returns an unverified email (it returns null) [P1], so Twitch emails are effectively verified when present.
+- `account.accountLinking.enabled` (default true). `disableImplicitLinking` (default false) turns off the automatic linking at sign-in [S7][D1 L139].
+- `trustedProviders`: unset gives `[]` [D9 L152-155]. A trusted provider skips the check for a verified email, both in the link flow [D1 L43] and at sign-in [D1 L137-139].
+- `allowDifferentEmails` (default false): „allow users to manually linking accounts with different email addresses than the main user. ⚠️ Warning: enabling this might lead to account takeovers“ [D10 L1136-1143].
+- `updateUserInfoOnLink` (default off): it copies the provider's name and image onto the User at a link. It never copies the email or `emailVerified` [D1 L361-387].
+- State storage: `account.storeStateStrategy` defaults to `"database"` when a database is configured, as in COMPIES [D8 L137][D11 L2-4][D10 L1187-1190]. `account.skipStateCookieCheck` defaults to false. Its docs say „this has security implications“ [D8 L138][D10 L1178-1181].
+
+### 6b. Does `allowDifferentEmails` change only the link flow? Yes.
+
+- In the whole installed package, and in every installed `@better-auth/*` package, the option is read in exactly two places. A text search for it over every `.mjs` file in the pnpm store finds only these two:
+  - `linkOAuthAccount` [D1 L47]. It is called only from the OAuth callback's `if (link)` branch [D2 L114-124]. `link` is set only by `/link-social` [D3 L236-244]. That endpoint runs behind `sessionMiddleware` [D3 L132] and takes the User id and email from the session [D3 L238-241].
+  - The ID-token branch of `/link-social` [D3 L211]. It is also behind the session, and it is closed for Discord and Twitch (see 6c).
+- The sign-in path never reads it. The callback hands every sign-in to `handleOAuthUserInfo` [D2 L125-149], which:
+  - looks the account up by `(providerId, accountId)` first [D1 L80-106],
+  - else looks the User up by email [D1 L119],
+  - links only when the provider's email is verified (or the provider is trusted), the local email is verified, and implicit linking is on [D1 L136-145].
+
+  No line of `handleOAuthUserInfo` [D1 L72-341] reads `allowDifferentEmails`. A sign-in with an email that differs from every User's still makes a new User [D1 L255-305].
+- `state.link` cannot be forged from the request:
+  - `generateState` spreads the caller's `additionalData` first and sets `link` after it [D4 L23-29].
+  - Sign-in passes no `link` [D5 L221-224].
+  - The state schema accepts `link` only as `{ email, userId }` [D6 L19-22], and it is read only from the stored state (6c).
+- One indirect effect on sign-in. The app sets `overrideUserInfoOnSignIn: true`, so every sign-in with a linked account writes that provider's email onto the User [D1 L238-247][D2 L141]. After a link with a different email, the User's email changes with each sign-in to the email of whichever service was used. The email lookup at the next sign-in [D1 L119] then sees that email (ADR 0009).
+
+  `users.email` is unique (`server/db/schema.ts` L27). If another User already holds the linked service's email, `updateUser` throws [D12 L616-628] and the sign-in fails with an error. The callback re-throws errors that are not `APIError`s [D2 L150-153]. This is derived from the code and was not run.
+
+### 6c. How the link flow is bound to the session that started it
+
+- **Start** (`POST /link-social`):
+  - It needs a session [D3 L132].
+  - The Origin check rejects a cross-site POST that carries cookies [D7 L43-45, L96-117].
+  - The check also requires `callbackURL`, `errorCallbackURL` and `newUserCallbackURL` to be trusted origins or relative paths [D7 L66-69].
+- **State**: `generateState` writes `{ callbackURL, codeVerifier, errorURL, link: { userId, email }, expiresAt: now + 600 s, … }` [D4 L17-35].
+  - With the database strategy, a random 32-character `state` goes into a row of `auth_verifications` (`auth-state:<state>`, 10 minutes) [D6 L37, L58, L77-86].
+  - The same value goes into a **signed cookie** `better-auth.state` (5 minutes; `httpOnly`, `SameSite=Lax`, and `Secure` on https) [D6 L75-76][D13 L23, L27-43].
+  - The provider gets only the `state` value [D14 L27].
+- **Callback** (`GET /callback/:id`):
+  - `parseState` loads the stored state by the `state` parameter [D4 L46-64][D6 L123-128]. It refuses with `state_mismatch` when the signed cookie is missing or holds another value [D6 L134-140].
+  - It then deletes the cookie and the row, so a state works once [D6 L141-142]. It refuses a state older than 10 minutes [D6 L144-148].
+  - The link then goes to `link.userId` from the **stored** state [D2 L114-121][D1 L62-68].
+- **No check of the current session at the callback.** The callback does not read the session. It neither compares it with `link.userId` nor sets a new one [D2 L114-124].
+
+  So the binding is to the browser that started the link and to the User stored with it. It is not bound to the session that is open when the provider sends the browser back. A link that completes after a sign-out in the same browser, within the state's 5 minutes, still goes to the User who started it. Other devices' sessions are untouched.
+- **No PKCE for these two providers.** Discord and Twitch build the authorization URL without a `codeVerifier` and exchange the code without one [D15 L12-38][D16 L13-40][D14 L38-42]. So the `codeVerifier` stored in the state is not used. A code is bound to the flow only by `state` and the client secret.
+- **The ID-token branch of `/link-social` is closed.** It requires `supportsIdTokenSignIn(provider)` [D3 L162-166], which needs `provider.idToken` or `options.verifyIdToken` [D17 L69-73]. Neither the Discord nor the Twitch provider has `idToken` [D15][D16], and `server/utils/auth.ts` sets no `verifyIdToken`.
+
+**Can a signed-in User be made to link a service account that somebody else controls?**
+
+- *A callback URL sent to the victim* (the attacker's `code` and `state`): the victim's browser has no state cookie with that value, so the callback refuses with `state_mismatch` [D6 L134-140]. Even without the cookie check, the stored state carries the **attacker's** `userId`, so the account would land on the attacker's User, not the victim's [D2 L114-121].
+- *A provider link sent to the victim* (the attacker starts a link and sends the provider's authorization URL): the victim approves with their own service account and comes back carrying the attacker's `state`. The victim's browser has no matching cookie, so the callback refuses [D6 L134-140].
+  - Without the cookie check, the victim's service account would be linked to the attacker's User. Today the email comparison [D1 L47] stops that too. With `allowDifferentEmails`, the cookie check is the only barrier. This is the takeover the library warns about.
+- *Login CSRF on the start*: a cross-site `POST /link-social` with the victim's cookies is refused by the Origin check [D7 L96-117].
+- *Code injection with the victim's own state*: the attacker would need the victim's `state` value, which only the victim's browser and the provider see. With no PKCE (above), nothing else would stop it.
+- *Left open (outside the library):* if the victim's browser is signed in at Discord or Twitch with an account somebody else controls, „Verbinden“ links that account.
+  - Discord asks with `prompt: "none"` by default [D15 L24], so a Discord account that has already authorized COMPIES gets no consent screen.
+  - `additionalParams` of `/link-social` reach the authorization URL and override `prompt`. Only `state`, `client_id`, `redirect_uri`, `response_type`, PKCE, `nonce` and `scope` are reserved [D3 L126][D14 L9-18, L34, L54-57].
+
+### 6d. A link when the service reports no email (placeholders, ADR 0008)
+
+- The app maps a missing email to `<id>@discord.placeholder.invalid` or `<sub>@twitch.placeholder.invalid` in `mapProfileToUser` (`server/utils/auth.ts` L82, L88). The providers spread that result over their own user info, so only `email` is replaced. `emailVerified` stays the provider's value: Discord `profile.verified` [D15 L59-67], Twitch `email_verified` [D16 L60-68].
+- `linkOAuthAccount` checks before the email comparison: without a trusted provider, a link whose `emailVerified` is false is refused with `unable_to_link_account` [D1 L43][D18 L18]. Only after that does it compare the email with the User's (`link.email`, from the session at the start) [D1 L47].
+  - Twitch returns `email: null` exactly when `email_verified` is false [P1]. A Twitch account without an email therefore **can never be linked**, with or without `allowDifferentEmails`.
+  - A Discord account without an email (phone-only [S2]) can be linked only if Discord sends `verified: true` for it. In that case the placeholder differs from the User's email and the link needs `allowDifferentEmails`. **UNVERIFIED** what Discord sends as `verified` for an account without an email.
+- The refusal reaches the page as `?error=unable_to_link_account`, at `errorCallbackURL` or else `<baseURL>/error` [D2 L77-83, L122][D4 L62]. It is the same code as for an unverified email, so the page cannot tell the two apart.
+- A link with a placeholder can be made possible only by changing what feeds the sign-in too. One way is `mapProfileToUser` returning `emailVerified: true` for a placeholder. That value is also read at sign-in [D1 L139, L188, L246]. Another way is `trustedProviders`, which ADR 0009 forbids. Both are outside „nothing else in the auth settings changes“ (#1081).
+- The callback's `email_not_found` [D2 L125-128] does not apply to the link branch, which comes before it [D2 L114-124]. With the app's placeholder mapping it never applies anyway.
+
+### 6e. Protections for „Verbinden“ with `allowDifferentEmails` (one test each, #1081)
+
+These must stay as they are:
+
+1. **The state cookie check stays on.** Do not set `account.skipStateCookieCheck` and do not change `account.storeStateStrategy` [D6 L134-140][D8 L137-138]. *Test:* a link callback with a valid stored link state but without the starting browser's state cookie is refused (`state_mismatch`) and creates no `auth_accounts` row.
+2. **The Origin check stays on**, with `trustedOrigins` no wider than the app's own origins. Do not set `advanced.disableCSRFCheck` or `advanced.disableOriginCheck` [D7 L96-117]. *Test:* a `POST /link-social` with a session cookie and a foreign `Origin` is refused with 403 and stores no state.
+3. **`trustedProviders` stays unset**, so a link still needs an email the service has verified [D1 L43]. *Test:* a link whose service reports an unverified email is refused (`unable_to_link_account`).
+4. **Sign-in stays ADR 0009's rule.** `allowDifferentEmails` is not read there (6b). *Test:* a sign-in with an email that differs from every User's makes a new User.
+5. **An account of another User is refused** [D1 L48-50]. *Test:* `account_already_linked_to_different_user`, and both Users are unchanged.
+6. **The link goes to the User who started it.** *Test:* a callback carrying a state started by User A, run in a browser signed in as User B, links to A or is refused. It never links to B.
+7. **The ID-token branch stays closed.** No `verifyIdToken` on either provider [D3 L162-166][D17 L69-73]. *Test:* `POST /link-social` with an `idToken` is refused.
+8. **`updateUserInfoOnLink` stays unset** [D1 L374]. This is covered by #1080's tests that a link changes no Display name or Profile picture.
+
+These must be built:
+
+9. **The User's email after a sign-in with a linked service whose email differs (6b).** Today such a sign-in replaces the User's email, and it fails when another User holds that email. One fix is a `databaseHooks.user.update.before` that keeps the stored email when the incoming one belongs to another linked service. Whichever fix is chosen, it is not an auth setting. *Test:* after a link with a different email, a sign-in with the linked service is the same User and does not fail when another User holds that email. The User's email (which decides ADR 0009's lookup) is the one the fix chooses.
+10. **A message for each refusal on Profil.** Pass a relative `errorCallbackURL` to `/link-social` [D7 L66-69]. Otherwise errors land on `<baseURL>/error` [D4 L62]. Codes: `unable_to_link_account` (unverified or missing email), `account_already_linked_to_different_user`, `state_mismatch`, and the provider's `access_denied` [D2 L84].
+
+Recommended:
+
+11. **Make the service show which account is being linked.** On Discord, pass `additionalParams: { prompt: "consent" }` to `/link-social` [D14 L54-57][D15 L24]. On Twitch, pass its re-prompt parameter (`force_verify`, **UNVERIFIED** against Twitch's docs). This closes the gap of a browser signed in at the service with somebody else's account (6c). *Test:* the authorization URL of a link carries the parameter.
+
+### Sources for this section (installed code)
+
+`better-auth` 1.7.12, `node_modules/better-auth/dist/`:
+- [D1] `oauth2/link-account.mjs`: L22-71 `linkOAuthAccount` (L43 verified-email gate, L47 `allowDifferentEmails`, L48-50 other User, L62-68 create), L72-341 `handleOAuthUserInfo` (L80-106 lookup by account, L119 by email, L136-145 linking gate, L238-247 `overrideUserInfo`, L255-305 new User), L361-387 `applyUpdateUserInfoOnLink`.
+- [D2] `api/routes/callback.mjs`: L76 `parseState`, L77-84 error redirect, L114-124 link branch, L125-128 `email_not_found`, L131-153 sign-in.
+- [D3] `api/routes/account.mjs`: L75-259 `/link-social` (L126 `additionalParams`, L132 `sessionMiddleware`, L162-235 ID-token branch, L211 `allowDifferentEmails`, L236-244 state with `link`).
+- [D4] `oauth2/state.mjs`: L17-45 `generateState`, L46-65 `parseState`.
+- [D5] `api/routes/sign-in.mjs`: L221-224.
+- [D6] `state.mjs`: L8-35 state schema, L57-91 `generateGenericState`, L92-150 `parseGenericState`.
+- [D7] `api/middlewares/origin-check.mjs`: L43-70, L96-118.
+- [D8] `context/create-context.mjs`: L129, L136-142.
+- [D9] `context/helpers.mjs`: L151-156.
+- [D11] `context/store-capabilities.mjs`: L2-4.
+- [D12] `db/internal-adapter.mjs`: L616-628 `updateUser`.
+- [D13] `cookies/index.mjs`: L20-46.
+- [D18] `oauth2/errors.mjs`: L9-23.
+
+`@better-auth/core` 1.7.12, `dist/`:
+- [D10] `types/init-options.d.mts`: L1136-1143, L1178-1190.
+- [D14] `oauth2/create-authorization-url.mjs`: L9-18, L20-59.
+- [D15] `social-providers/discord.mjs`: L6-73.
+- [D16] `social-providers/twitch.mjs`: L7-74.
+- [D17] `oauth2/verify-id-token.mjs`: L69-73.
 
 ---
 
