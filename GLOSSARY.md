@@ -420,8 +420,12 @@ A short message the app sends to the devices of a Member that allow it, when a D
 _Avoid_: Notification alone, alert, reminder (a reminder is one kind of Push message)
 
 **Tour**:
-A short guided look at an Event page for a User who first opens an Event they do not host: Compibert points at one thing after another, and the User never has to act (ADR 0017). Every User gets it once and can ask for it again; a reworked Tour is shown once more to everyone (UI: Rundgang).
+A short guided look at an Event page for a User who first opens an Event they do not host: Compibert points at one thing after another, and the User never has to act (ADR 0017). Every User gets it once and can ask for it again; a reworked Tour is shown once more to everyone (UI: Rundgang). A Host gets a second one on an Event they host, the Host tour.
 _Avoid_: Onboarding, tutorial, walkthrough, guide
+
+**Host tour**:
+The Tour for a Host on the first Event they host, after its setup: Compibert points at the Host's controls, and the Host never has to act. Every Host gets it once and can ask for it again (UI: Rundgang).
+_Avoid_: Host onboarding, admin tour, tutorial
 
 **Game library**:
 A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included, except the games its owner offers in a Game share (ADR 0018; UI: Bibliothek).

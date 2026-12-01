@@ -59,6 +59,8 @@ export interface AuthUser {
   appearance: Appearance
   /** The Tour version the User last saw; 0 for never (#646). */
   tourSeen: number
+  /** The Host tour version the User last saw; 0 for never (#462). */
+  hostTourSeen: number
 }
 
 /** The name a User is shown with: the Display name once they set one, else the provider name (one rule for Home, the menu, Event members, hosts and game creators). */
@@ -149,9 +151,10 @@ export interface HostedCounts {
   games: number
 }
 
-/** What POST /api/me/tour-seen and POST /api/me/tour-reset return: the Tour version stored now (#646). */
+/** What POST /api/me/tour-seen and POST /api/me/tour-reset return: both Tours' versions stored now (#646, #462). A client before the Host tour reads `tourSeen` alone. */
 export interface SavedTourSeen {
   tourSeen: number
+  hostTourSeen: number
 }
 
 /** What `POST /api/profile/setup` returns, at setup and on a rename from the Profil page (#399): the User with the Display name just saved. */

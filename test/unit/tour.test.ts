@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Phase } from '../../shared/phase'
-import { MEMBER_TOUR, TOUR_CALM_MS, TOUR_VERSION, tourMayStart, tourFace, tourMove, tourRun, tourStartInputOf, tourThing, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
+import { HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_VERSION, TOURS, tourMayStart, tourFace, tourMove, tourRun, tourStartInputOf, tourThing, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
 
 // The Tour's pure rules (#647, ADR 0017): which steps a run holds for the page it opens on, when it may start, and how a step moves.
 
@@ -135,7 +135,7 @@ describe('tourRun', () => {
     expect(run.map(step => step.id)).toEqual(['3', '1', '2'])
   })
 
-  it('runs another list the same way, which is how a Host tour will work', () => {
+  it('runs another list the same way, which is how the Host tour works', () => {
     expect(tourRun([{ id: 'host-one', target: 'board' }], withBoard).map(step => step.id)).toEqual(['host-one'])
   })
 
@@ -145,7 +145,7 @@ describe('tourRun', () => {
 })
 
 describe('tourMayStart', () => {
-  const calm: TourStartInput = { storedVersion: 0, role: 'member', phase: 'poll', sessionRunning: false, layerOpen: false, calmFor: TOUR_CALM_MS }
+  const calm: TourStartInput = { storedVersion: 0, role: 'member', setUp: true, phase: 'poll', sessionRunning: false, layerOpen: false, calmFor: TOUR_CALM_MS }
 
   it('starts for a Member who has not seen it, on a calm page before the finish', () => {
     expect(tourMayStart(calm)).toBe(true)
@@ -156,11 +156,14 @@ describe('tourMayStart', () => {
     expect(tourMayStart({ ...calm, storedVersion: TOUR_VERSION - 1 })).toBe(true)
   })
 
+  it('starts for a Member on an Event that is not set up yet, as before the Host tour', () => {
+    expect(tourMayStart({ ...calm, setUp: false })).toBe(true)
+  })
+
   it.each([
     ['the stored version is the current one', { storedVersion: TOUR_VERSION }],
     ['the stored version is above the current one', { storedVersion: TOUR_VERSION + 1 }],
     ['nobody is signed in', { storedVersion: null }],
-    ['the viewer is the Host', { role: 'host' as const }],
     ['the Event is finished', { phase: 'finished' as const }],
     ['there is no Event', { phase: null }],
     ['a Session runs', { sessionRunning: true }],
@@ -174,28 +177,163 @@ describe('tourMayStart', () => {
   it.each(['draft', 'poll', 'date_set', 'running'] as const)('starts in the %s Phase', (phase) => {
     expect(tourMayStart({ ...calm, phase })).toBe(true)
   })
+
+  // The Host tour (#462): the same rule with the role turned around, on an Event that is set up, read against the Host tour's own number and version.
+  describe('for the Host tour', () => {
+    const host: TourStartInput = { ...calm, role: 'host' }
+
+    it('starts for a Host who has not seen it, on their set-up Event, calm, before the finish', () => {
+      expect(tourMayStart(host)).toBe(true)
+      expect(tourMayStart({ ...host, storedVersion: HOST_TOUR_VERSION - 1 })).toBe(true)
+    })
+
+    it.each([
+      ['the Event is not set up yet', { setUp: false }],
+      ['the Host has seen this version', { storedVersion: HOST_TOUR_VERSION }],
+      ['the stored version is above the current one', { storedVersion: HOST_TOUR_VERSION + 1 }],
+      ['nobody is signed in', { storedVersion: null }],
+      ['the Event is finished', { phase: 'finished' as const }],
+      ['there is no Event', { phase: null }],
+      ['a Session runs', { sessionRunning: true }],
+      ['a layer is open', { layerOpen: true }],
+      ['the page was calm for less than the second', { calmFor: TOUR_CALM_MS - 1 }],
+    ])('does not start when %s', (_what, change) => {
+      expect(tourMayStart({ ...host, ...change })).toBe(false)
+    })
+
+    it.each(['draft', 'poll', 'date_set'] as const)('starts in the %s Phase', (phase) => {
+      expect(tourMayStart({ ...host, phase })).toBe(true)
+    })
+  })
 })
 
 // The one mapping from the Event read to the start rule's input (#829): `useTour` and `useCuePlayer` both call it, so the Tour and the files requested for it agree.
 describe('tourStartInputOf', () => {
-  const read = (over: { isHost?: boolean, phase?: Phase, runningSessionId?: string | null } = {}) => ({
+  const read = (over: { isHost?: boolean, phase?: Phase, runningSessionId?: string | null, settings?: object | null } = {}) => ({
     event: { isHost: over.isHost ?? false, phase: over.phase ?? 'poll' },
     runningSessionId: over.runningSessionId ?? null,
+    settings: over.settings === undefined ? {} : over.settings,
   })
+  const unseen = { member: 0, host: 0 }
 
   it('reads a Member\'s calm page before the finish as the rule\'s starting input', () => {
-    expect(tourStartInputOf(read(), 0, false, TOUR_CALM_MS)).toEqual({ storedVersion: 0, role: 'member', phase: 'poll', sessionRunning: false, layerOpen: false, calmFor: TOUR_CALM_MS })
-    expect(tourMayStart(tourStartInputOf(read(), 0, false, TOUR_CALM_MS))).toBe(true)
+    expect(tourStartInputOf(read(), unseen, false, TOUR_CALM_MS)).toEqual({ storedVersion: 0, role: 'member', setUp: true, phase: 'poll', sessionRunning: false, layerOpen: false, calmFor: TOUR_CALM_MS })
+    expect(tourMayStart(tourStartInputOf(read(), unseen, false, TOUR_CALM_MS))).toBe(true)
   })
 
   it('maps the host flag, the phase and a running Session of the read, and passes the page\'s own values on', () => {
-    expect(tourStartInputOf(read({ isHost: true }), 1, true, 40)).toMatchObject({ storedVersion: 1, role: 'host', layerOpen: true, calmFor: 40 })
-    expect(tourStartInputOf(read({ phase: 'finished' }), 0, false, 0).phase).toBe('finished')
-    expect(tourStartInputOf(read({ runningSessionId: 's-1' }), 0, false, 0).sessionRunning).toBe(true)
+    expect(tourStartInputOf(read({ isHost: true }), { member: 1, host: 0 }, true, 40)).toMatchObject({ storedVersion: 0, role: 'host', layerOpen: true, calmFor: 40 })
+    expect(tourStartInputOf(read({ phase: 'finished' }), unseen, false, 0).phase).toBe('finished')
+    expect(tourStartInputOf(read({ runningSessionId: 's-1' }), unseen, false, 0).sessionRunning).toBe(true)
+  })
+
+  it('reads the number of the Tour the role calls for: the Members\' for a Member, the Host tour\'s for the Host (#462)', () => {
+    const seen = { member: 7, host: 3 }
+
+    expect(tourStartInputOf(read(), seen, false, 0).storedVersion).toBe(7)
+    expect(tourStartInputOf(read({ isHost: true }), seen, false, 0).storedVersion).toBe(3)
+  })
+
+  it('reads an Event without settings as not set up (#462)', () => {
+    expect(tourStartInputOf(read({ settings: null }), unseen, false, 0).setUp).toBe(false)
+    expect(tourStartInputOf(read(), unseen, false, 0).setUp).toBe(true)
+  })
+
+  it('starts the Host tour for a Host who has seen the Members\' Tour, and not the other way round (#462)', () => {
+    expect(tourMayStart(tourStartInputOf(read({ isHost: true }), { member: TOUR_VERSION, host: 0 }, false, TOUR_CALM_MS))).toBe(true)
+    expect(tourMayStart(tourStartInputOf(read(), { member: TOUR_VERSION, host: 0 }, false, TOUR_CALM_MS))).toBe(false)
+    expect(tourMayStart(tourStartInputOf(read(), { member: 0, host: HOST_TOUR_VERSION }, false, TOUR_CALM_MS))).toBe(true)
+    expect(tourMayStart(tourStartInputOf(read({ isHost: true }), { member: 0, host: HOST_TOUR_VERSION }, false, TOUR_CALM_MS))).toBe(false)
   })
 
   it.each([[null], [undefined]])('reads no Event (%s) as a Member on no Phase with no Session, and a signed-out User\'s null version as it is', (nothing) => {
-    expect(tourStartInputOf(nothing, null, false, TOUR_CALM_MS)).toEqual({ storedVersion: null, role: 'member', phase: null, sessionRunning: false, layerOpen: false, calmFor: TOUR_CALM_MS })
+    expect(tourStartInputOf(nothing, null, false, TOUR_CALM_MS)).toEqual({ storedVersion: null, role: 'member', setUp: false, phase: null, sessionRunning: false, layerOpen: false, calmFor: TOUR_CALM_MS })
+  })
+})
+
+// The Host tour's list (#462, spec #1092 § The Host tour): a greeting, the dock's main button (the crown on a phone), „Einladen“, the Sessions, the
+// Date poll, „Einstellungen“ through „Mehr“, an end; at most eight steps a run, and every step only points.
+describe('the Host tour', () => {
+  const hostPage: TourPage = { phase: 'poll', role: 'host', present: new Set<string>(), wide: true, teamChoiceOpen: false }
+  const HOST_THINGS = new Set(['dock', 'dock-invite', 'dock-more', 'dock-crown', 'sessions', 'poll', 'poll-card', 'how', 'head', 'board', 'panel', 'tab-activity', 'sound'])
+
+  it('gives a wide window greeting, dock, Einladen, Sessions, Date poll, Einstellungen and end', () => {
+    expect(ids(tourRun(HOST_TOUR, { ...hostPage, present: HOST_THINGS }))).toEqual(['hostGreeting', 'hostDock', 'hostInvite', 'hostSessions', 'hostPoll', 'hostSettings', 'hostEnd'])
+  })
+
+  it('gives a narrow window the crown in place of the pill, Einladen and „Mehr“', () => {
+    expect(ids(tourRun(HOST_TOUR, { ...hostPage, wide: false, present: HOST_THINGS }))).toEqual(['hostGreeting', 'hostCrown', 'hostSessions', 'hostPoll', 'hostEnd'])
+  })
+
+  it('leaves the Date poll out once the Date is set, and Einladen when it fell into „Mehr“', () => {
+    const present = new Set([...HOST_THINGS].filter(value => !['poll', 'poll-card', 'dock-invite'].includes(value)))
+
+    expect(ids(tourRun(HOST_TOUR, { ...hostPage, phase: 'date_set', present }))).toEqual(['hostGreeting', 'hostDock', 'hostSessions', 'hostSettings', 'hostEnd'])
+  })
+
+  it.each([true, false])('holds at most eight steps a run (wide: %s)', (wide) => {
+    expect(tourRun(HOST_TOUR, { ...hostPage, wide, present: HOST_THINGS }).length).toBeLessThanOrEqual(8)
+  })
+
+  it('points the Date poll at the first card on a narrow window, as the Members\' Tour does', () => {
+    const step = HOST_TOUR.find(each => each.id === 'hostPoll')!
+
+    expect(tourThing(step, true)).toBe('poll-card')
+    expect(tourThing(step, false)).toBe('poll')
+  })
+
+  it('greets with hello, points, and ends with cheers', () => {
+    expect(Object.fromEntries(HOST_TOUR.map(step => [step.id, tourFace(step)]))).toEqual({
+      hostGreeting: 'hello',
+      hostDock: 'points',
+      hostCrown: 'points',
+      hostInvite: 'points',
+      hostSessions: 'points',
+      hostPoll: 'points',
+      hostSettings: 'points',
+      hostEnd: 'cheers',
+    })
+  })
+
+  it('opens no tab of the side panel', () => {
+    expect(HOST_TOUR.filter(step => step.panelTab !== undefined)).toEqual([])
+  })
+
+  it('shares no step id with the Members\' Tour: the texts are keyed by id', () => {
+    const member = new Set(MEMBER_TOUR.map(step => step.id))
+
+    expect(HOST_TOUR.filter(step => member.has(step.id))).toEqual([])
+  })
+
+  it('is the list of the Host\'s kind, beside the Members\'', () => {
+    expect(TOURS).toEqual({ member: MEMBER_TOUR, host: HOST_TOUR })
+  })
+})
+
+describe('parseTourKind', () => {
+  it('reads no kind as the Members\' Tour, which an older client sends (brief decision 3)', () => {
+    expect(parseTourKind(undefined)).toBe('member')
+  })
+
+  it.each(['member', 'host'] as const)('takes %s', (kind) => {
+    expect(parseTourKind(kind)).toBe(kind)
+  })
+
+  it.each([null, '', 'Host', 'admin', 1, true, [], {}])('refuses %j', (raw) => {
+    expect(parseTourKind(raw)).toBeNull()
+  })
+})
+
+describe('parseTourVersion', () => {
+  it('takes a whole number from 1 up to the current version of the kind', () => {
+    expect(parseTourVersion(TOUR_VERSION, 'member')).toBe(TOUR_VERSION)
+    expect(parseTourVersion(HOST_TOUR_VERSION, 'host')).toBe(HOST_TOUR_VERSION)
+    expect(parseTourVersion(1)).toBe(1)
+  })
+
+  it.each(['member', 'host'] as const)('refuses what is no version of the %s Tour', (kind) => {
+    const current = kind === 'host' ? HOST_TOUR_VERSION : TOUR_VERSION
+    for (const raw of [0, -1, 1.5, '1', null, undefined, current + 1]) expect(parseTourVersion(raw, kind), String(raw)).toBeNull()
   })
 })
 
@@ -228,5 +366,9 @@ describe('TOUR_VERSION', () => {
   // A changed text is no reworked Tour (spec #1029 § Volume): the step `sound` got a new text in 0.25 (#1032), and nobody sees the Tour again for it.
   it('stays 1', () => {
     expect(TOUR_VERSION).toBe(1)
+  })
+
+  it('has the Host tour start at 1 (#462)', () => {
+    expect(HOST_TOUR_VERSION).toBe(1)
   })
 })

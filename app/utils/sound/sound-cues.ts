@@ -238,8 +238,8 @@ export function wheelVoicePlan(input: WheelVoiceInput): Cue[] {
   return [{ id: 'cb-hype', at: spinStartAt }, { id: 'cb-gulp', at: moments.brakeAt }, yay]
 }
 
-const TOUR_STEP_CUES: Readonly<Record<string, CueId>> = { greeting: 'cb-hi', end: 'cb-yay' }
-/** The cue a Tour step sounds when it shows (#747), by the step's id in `MEMBER_TOUR`; null = silent. */
+const TOUR_STEP_CUES: Readonly<Record<string, CueId>> = { greeting: 'cb-hi', end: 'cb-yay', hostGreeting: 'cb-hi', hostEnd: 'cb-yay' }
+/** The cue a Tour step sounds when it shows (#747), by the step's id in `MEMBER_TOUR` or `HOST_TOUR` (#462); null = silent. */
 export function tourStepCue(stepId: string): CueId | null {
   return TOUR_STEP_CUES[stepId] ?? null
 }

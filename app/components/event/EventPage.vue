@@ -215,7 +215,8 @@ const stageShown = computed(() => (data.value && pageState.value && (wide.value 
 // together, and for the live region below.
 const { news } = useStandingsNews(data, slug)
 
-// The Tour (#647, spec #622): a Member who has not seen it gets it once the page is calm; only this page has one. It makes the page behind inert like the Clip's backdrop does, without
+// The Tour (#647, spec #622): a Member who has not seen it gets it once the page is calm, and a Host gets the Host tour on an Event they host once it is
+// set up (#462); only this page has one. It makes the page behind inert like the Clip's backdrop does, without
 // drawing one: `covered` is the one flag for both, since the Tour's layer, like the Clip, stays usable in the `layers` slot.
 const tour = useTour({ view: () => data.value, clipShown: () => clipShown.value, wide: () => wide.value === true })
 // The Battle replay's layer (#1076) makes the page behind it inert too.
@@ -568,10 +569,12 @@ watch(() => tour.shown.value, (isShown) => {
         @show="tourShows"
       />
 
-      <!-- The Host has the dock in every Phase; in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). -->
+      <!-- The Host has the dock in every Phase; in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). The Host tour points at it and
+           never asks the Host to act (#462): while a Tour shows the dock is inert, its shortcut H included. -->
       <HostDock
         v-if="data?.event.isHost && !chatOnPhone"
         :actions="hostActions"
+        :inert="tour.shown.value || undefined"
         panel
       />
 

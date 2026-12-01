@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { users } from '../../server/db/schema'
-import { TOUR_VERSION } from '../../shared/tour'
+import { HOST_TOUR_VERSION, TOUR_VERSION } from '../../shared/tour'
 import { createTestApp, type TestRequest } from './app'
 import { createTestDb, resetDatabase } from './harness'
 import { signIn, stubAuthEnv } from './sign-in'
@@ -43,10 +43,20 @@ describe('the Tour version a User has seen', () => {
 
   const markSeen = (cookie: string, version: unknown) => post('/api/me/tour-seen', cookie, { version })
   const reset = (cookie: string) => post('/api/me/tour-reset', cookie, {})
+  const markHostSeen = (cookie: string, version: unknown) => post('/api/me/tour-seen', cookie, { version, tour: 'host' })
+  const resetHost = (cookie: string) => post('/api/me/tour-reset', cookie, { tour: 'host' })
+
+  async function meOf(cookie: string) {
+    const { user } = await (await request('/api/me', { headers: { cookie } })).json()
+    return user
+  }
 
   async function tourSeenOf(cookie: string) {
-    const { user } = await (await request('/api/me', { headers: { cookie } })).json()
-    return user.tourSeen
+    return (await meOf(cookie)).tourSeen
+  }
+
+  async function hostTourSeenOf(cookie: string) {
+    return (await meOf(cookie)).hostTourSeen
   }
 
   async function rowOf(email: string) {
@@ -66,7 +76,7 @@ describe('the Tour version a User has seen', () => {
     const response = await markSeen(cookie, 1)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ tourSeen: 1 })
+    expect(await response.json()).toEqual({ tourSeen: 1, hostTourSeen: 0 })
     expect(await tourSeenOf(cookie)).toBe(1)
     expect((await rowOf(kitty.email)).tourSeen).toBe(1)
   })
@@ -78,7 +88,7 @@ describe('the Tour version a User has seen', () => {
     const response = await markSeen(cookie, 1)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ tourSeen: 5 })
+    expect(await response.json()).toEqual({ tourSeen: 5, hostTourSeen: 0 })
     expect((await rowOf(kitty.email)).tourSeen).toBe(5)
   })
 
@@ -101,12 +111,12 @@ describe('the Tour version a User has seen', () => {
 
     const response = await reset(cookie)
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ tourSeen: 0 })
+    expect(await response.json()).toEqual({ tourSeen: 0, hostTourSeen: 0 })
     expect(await tourSeenOf(cookie)).toBe(0)
 
     const again = await reset(cookie)
     expect(again.status).toBe(200)
-    expect(await again.json()).toEqual({ tourSeen: 0 })
+    expect(await again.json()).toEqual({ tourSeen: 0, hostTourSeen: 0 })
   })
 
   it('refuses a version that is no whole number from 1 up to the current Tour', async () => {
@@ -122,5 +132,96 @@ describe('the Tour version a User has seen', () => {
   it('requires sign-in', async () => {
     expect((await markSeen('', 1)).status).toBe(401)
     expect((await reset('')).status).toBe(401)
+    expect((await markHostSeen('', 1)).status).toBe(401)
+    expect((await resetHost('')).status).toBe(401)
+  })
+
+  // The Host tour (#462): its own number beside the Members' Tour's, written by the same two routes when the body names `tour: 'host'`.
+  describe('the Host tour\'s number', () => {
+    it('starts a new User at 0, so every Host gets it once', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+
+      expect(await hostTourSeenOf(cookie)).toBe(0)
+    })
+
+    it('is stored and read, and leaves the Members\' Tour\'s number alone', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+
+      const response = await markHostSeen(cookie, HOST_TOUR_VERSION)
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ tourSeen: 0, hostTourSeen: HOST_TOUR_VERSION })
+      expect(await hostTourSeenOf(cookie)).toBe(HOST_TOUR_VERSION)
+      expect(await tourSeenOf(cookie)).toBe(0)
+      expect((await rowOf(kitty.email)).hostTourSeen).toBe(HOST_TOUR_VERSION)
+    })
+
+    it('stays where it is when the Members\' Tour is seen, and the Members\' Tour without a kind keeps meaning the Members\' (brief decision 3)', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+
+      await markSeen(cookie, TOUR_VERSION)
+      expect(await hostTourSeenOf(cookie)).toBe(0)
+
+      expect((await post('/api/me/tour-seen', cookie, { version: TOUR_VERSION, tour: 'member' })).status).toBe(200)
+      expect(await hostTourSeenOf(cookie)).toBe(0)
+      expect(await tourSeenOf(cookie)).toBe(TOUR_VERSION)
+    })
+
+    it('never lowers the number', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+      await testDb.db.update(users).set({ hostTourSeen: 5 })
+
+      const response = await markHostSeen(cookie, 1)
+
+      expect(await response.json()).toEqual({ tourSeen: 0, hostTourSeen: 5 })
+    })
+
+    it('is set back to 0 by its own reset, which leaves the Members\' Tour seen, and the plain reset leaves it seen', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+      await markSeen(cookie, TOUR_VERSION)
+      await markHostSeen(cookie, HOST_TOUR_VERSION)
+
+      const response = await resetHost(cookie)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ tourSeen: TOUR_VERSION, hostTourSeen: 0 })
+      expect(await tourSeenOf(cookie)).toBe(TOUR_VERSION)
+      expect(await hostTourSeenOf(cookie)).toBe(0)
+
+      await markHostSeen(cookie, HOST_TOUR_VERSION)
+      expect(await (await reset(cookie)).json()).toEqual({ tourSeen: 0, hostTourSeen: HOST_TOUR_VERSION })
+      expect(await hostTourSeenOf(cookie)).toBe(HOST_TOUR_VERSION)
+    })
+
+    it('touches only the signed-in User', async () => {
+      const first = await signIn(testDb.db, kitty)
+      const second = await signIn(testDb.db, dom)
+      await testDb.db.update(users).set({ hostTourSeen: 1 }).where(eq(users.email, dom.email))
+
+      await markHostSeen(first.cookie, 1)
+      await resetHost(first.cookie)
+
+      expect(await hostTourSeenOf(second.cookie)).toBe(1)
+    })
+
+    it('refuses a version that is no whole number from 1 up to the current Host tour', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+
+      for (const version of [0, -1, 1.5, '1', null, undefined, HOST_TOUR_VERSION + 1]) {
+        expect((await markHostSeen(cookie, version)).status, String(version)).toBe(400)
+      }
+      expect((await rowOf(kitty.email)).hostTourSeen).toBe(0)
+    })
+
+    it('refuses a Tour that is no kind, on both routes', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+      await markSeen(cookie, TOUR_VERSION)
+
+      for (const tour of ['admin', 'Host', '', null, 1, true, [], {}]) {
+        expect((await post('/api/me/tour-seen', cookie, { version: 1, tour })).status, JSON.stringify(tour)).toBe(400)
+        expect((await post('/api/me/tour-reset', cookie, { tour })).status, JSON.stringify(tour)).toBe(400)
+      }
+      expect(await tourSeenOf(cookie)).toBe(TOUR_VERSION)
+      expect(await hostTourSeenOf(cookie)).toBe(0)
+    })
   })
 })
