@@ -5,3 +5,7 @@ ROOM_INTERNAL_SECRET=
 # Only while a key rotates: the old value, accepted next to the new one.
 # ROOM_TOKEN_SECRET_PREVIOUS=
 # ROOM_INTERNAL_SECRET_PREVIOUS=
+# The reminder an hour before a Session (#1088): the timer calls the app (APP_URL in wrangler.jsonc) signed with this, the same value as
+# PUSH_REMINDER_SECRET in the app's .env. Leave it empty to keep the timer idle. Try the timer with `wrangler dev --test-scheduled`, then
+# `curl "http://localhost:8787/__scheduled?cron=*/5+*+*+*+*"`.
+# PUSH_REMINDER_SECRET=
