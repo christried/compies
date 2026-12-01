@@ -16,23 +16,25 @@ declare module 'h3' {
 }
 
 /**
+ * The admin role, recomputed from all of the User's Provider accounts, so signing in with one provider never drops it while another linked provider grants
+ * it. The Host permission is stored (granted in the app); only the role switches it on, and losing the role leaves it (ADR 0002, amendment of 2026-11-20,
+ * #939). The account hooks of a sign-in, a link and Better Auth's unlink call it, and so does „Trennen“ (#1082), whose own delete fires no hook.
+ */
+export async function syncPermissions(db: Db, userId: string) {
+  const accounts = await db
+    .select({ providerId: schema.authAccounts.providerId, accountId: schema.authAccounts.accountId })
+    .from(schema.authAccounts)
+    .where(eq(schema.authAccounts.userId, userId))
+  await db.update(schema.users).set(permissionsFor(accounts, parseAllowlist(process.env.ADMIN_PROVIDER_IDS))).where(eq(schema.users.id, userId))
+}
+
+/**
  * Better Auth on the given database. Built per request, because the database is (ADR 0005).
  * The admin list is read at each sign-in, so a change takes effect at the User's next sign-in.
  */
 export function createAuth(db: Db) {
   const env = process.env
-
-  // The admin role is recomputed from all linked accounts, so signing in with one provider never drops it
-  // while another linked provider grants it. The Host permission is stored (granted in the app); only the
-  // role switches it on, and losing the role leaves it (ADR 0002, amendment of 2026-11-20, #939).
-  async function syncPermissions(userId: string) {
-    const accounts = await db
-      .select({ providerId: schema.authAccounts.providerId, accountId: schema.authAccounts.accountId })
-      .from(schema.authAccounts)
-      .where(eq(schema.authAccounts.userId, userId))
-    await db.update(schema.users).set(permissionsFor(accounts, parseAllowlist(env.ADMIN_PROVIDER_IDS))).where(eq(schema.users.id, userId))
-  }
-  const sync = { after: async (account: { userId: string }) => syncPermissions(account.userId) }
+  const sync = { after: async (account: { userId: string }) => syncPermissions(db, account.userId) }
 
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,

@@ -127,6 +127,17 @@ describe('the Admin page', () => {
       expect(view.users.find(entry => entry.id === both.id)!.providers).toEqual(['discord', 'twitch'])
     })
 
+    it('follows a disconnect: the service left alone (#1082)', async () => {
+      const adminSigned = await signInAs(rig, admin)
+      const both = await signInAs(rig, { ...plain, email: 'both@example.com' })
+      await linkAccount(testDb.db, both.cookie, { provider: 'discord', id: '77', name: 'Quokka', email: 'both@example.com' })
+
+      expect((await send('DELETE', '/api/me/accounts/twitch', both.cookie)).status).toBe(200)
+
+      const view = await read(adminSigned.cookie)
+      expect(view.users.find(entry => entry.id === both.id)!.providers).toEqual(['discord'])
+    })
+
     it('gives an uploaded Profile picture its address and says so, and the provider picture otherwise', async () => {
       const adminSigned = await signInAs(rig, admin)
       const withUpload = await signInAs(rig, plain)

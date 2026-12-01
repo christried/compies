@@ -87,6 +87,14 @@ export interface ProviderAccountsView {
   providers: SignInProvider[]
 }
 
+/**
+ * What `DELETE /api/me/accounts/:provider` returns (#1082): the services the User is still connected with, and the Profile picture shown now (the uploaded
+ * one, else the provider's, or null for the initial), which changes when the picture came from the disconnected service.
+ */
+export interface DisconnectedProviderAccount extends ProviderAccountsView {
+  image: string | null
+}
+
 /** What `POST /api/me/news-seen` returns: the newest Release the User has seen now (#184). */
 export interface SavedNewsSeen {
   newsSeen: string

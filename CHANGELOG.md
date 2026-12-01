@@ -2,6 +2,10 @@
 
 ## [0.33.0] - 2026-12-01 – Verbundene Konten
 
+### Neu
+
+- Dienst trennen: Bist du mit Discord und Twitch verbunden, trennst du unter „Profil“ bei „Verbundene Konten“ einen der beiden wieder. Einer bleibt immer verbunden, damit du dich anmelden kannst ([#1082](https://github.com/christried/compies/issues/1082))
+
 ## [0.31.0] - 2026-11-30 – Pick & Ban
 
 ### Neu
