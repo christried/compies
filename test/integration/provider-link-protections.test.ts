@@ -198,15 +198,80 @@ describe('linking with a different email, and what keeps it safe', () => {
     expect(await accountCount()).toBe(1)
   })
 
-  // The service asks which account to connect even when the browser is signed in there and has allowed Compies before (protection 11).
-  it.each([
+  // A User has one Provider account per service (GLOSSARY), and „Trennen“ is by service: Profil offers „Verbinden“ only at the other service, and the server
+  // holds to it for a crafted start, for two starts of one link that both come back, and for a sign-in with a second account of the User's email.
+  describe('a second account at a service the User is already connected with', () => {
+    const kittysOtherTwitch: ProviderProfile = { provider: 'twitch', id: '987654321', name: 'kitty_two', email: 'kitty.two@example.com' }
+
+    it('is refused at the start, with no state stored', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+      const states = async () => (await testDb.db.select({ n: count() }).from(authVerifications))[0]!.n
+      const before = await states()
+
+      const response = await startLinkRequest(testDb.db, cookie, 'discord')
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: 'provider_already_connected' })
+      expect(await states()).toBe(before)
+    })
+
+    it('is refused at the callback when another link of that service came first, back on Profil', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+      const first = await startLink(testDb.db, cookie, 'twitch')
+      const second = await startLink(testDb.db, cookie, 'twitch')
+      expect((await oauthCallback(testDb.db, kittyOnTwitch, first, cookie)).location).toBe('/profil')
+
+      const { location } = await oauthCallback(testDb.db, kittysOtherTwitch, second, cookie)
+
+      expect(location).toBe('/profil?provider=twitch&error=unable_to_link_account')
+      expect(await userOf(kittysOtherTwitch)).toBeUndefined()
+      expect(await accountCount()).toBe(2)
+    })
+
+    it('is refused at a sign-in that reports the User\'s email, and makes no account', async () => {
+      await signIn(testDb.db, kitty)
+      const kittysOtherDiscord: ProviderProfile = { provider: 'discord', id: '123456789012345678', name: 'Kitty2', email: kitty.email }
+
+      const { location } = await signIn(testDb.db, kittysOtherDiscord)
+
+      expect(errorOf(location)).toBe('unable_to_link_account')
+      expect(await userOf(kittysOtherDiscord)).toBeUndefined()
+      expect(await accountCount()).toBe(1)
+    })
+  })
+
+  // The service asks which account to connect even when the browser is signed in there and has allowed Compies before (protection 11). The server adds it to
+  // every link start, whatever the start sends, and to no sign-in.
+  describe.each([
     ['discord', 'prompt', 'consent'],
     ['twitch', 'force_verify', 'true'],
-  ] as const)('sends the link to %s with %s=%s', async (provider, name, value) => {
-    const { cookie } = await signIn(testDb.db, provider === 'discord' ? kittyOnTwitch : kitty)
+  ] as const)('the authorization page of %s', (provider, name, value) => {
+    const other = provider === 'discord' ? kittyOnTwitch : kitty
 
-    const { url } = await startLink(testDb.db, cookie, provider)
+    it(`gets ${name}=${value} for a link`, async () => {
+      const { cookie } = await signIn(testDb.db, other)
 
-    expect(new URL(url).searchParams.get(name)).toBe(value)
+      const { url } = await startLink(testDb.db, cookie, provider)
+
+      expect(new URL(url).searchParams.get(name)).toBe(value)
+    })
+
+    it(`gets it for a link that asks for another ${name}`, async () => {
+      const { cookie } = await signIn(testDb.db, other)
+
+      const { url } = await startLink(testDb.db, cookie, provider, { additionalParams: { [name]: 'none' } })
+
+      expect(new URL(url).searchParams.get(name)).toBe(value)
+    })
+
+    it('does not get it for a sign-in', async () => {
+      const response = await request('/api/auth/sign-in/social', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'origin': 'http://localhost' },
+        body: JSON.stringify({ provider, callbackURL: '/', disableRedirect: true }),
+      })
+
+      expect(new URL((await response.json() as { url: string }).url).searchParams.get(name)).not.toBe(value)
+    })
   })
 })

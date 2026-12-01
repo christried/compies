@@ -2,17 +2,21 @@
 
 ## [0.34.0] - 2026-12-01 – Push
 
+### Neu
+
+- Push: Compies sagt deinem Gerät Bescheid, wenn der Termin steht, sich verschiebt oder neu gesucht wird, eine Stunde vor der Session und wenn sie losgeht. Nach deiner ersten Stimme fragt dich die Event-Seite einmal, und unter „Profil“ schaltest du Push für jedes Gerät an und aus. Auf iPhone und iPad geht Push nur mit installierter App ([#1089](https://github.com/christried/compies/issues/1089))
+
 ## [0.33.0] - 2026-12-01 – Verbundene Konten
 
 ### Neu
 
-- Verbundene Konten: Auf „Profil“ siehst du, ob du mit Discord und mit Twitch verbunden bist, und verbindest mit „Verbinden“ den anderen Dienst. Danach meldest du dich mit beiden als dasselbe Konto an. Klappt es nicht, sagt dir „Profil“, woran es liegt ([#1080](https://github.com/christried/compies/issues/1080))
+- Verbundene Konten: Auf „Profil“ siehst du, ob du mit Discord und mit Twitch verbunden bist, und verbindest mit „Verbinden“ den anderen Dienst. Danach meldest du dich mit jedem der beiden an und findest dasselbe Profil und dieselben Events vor. Klappt es nicht, sagt dir „Profil“, woran es liegt ([#1080](https://github.com/christried/compies/issues/1080))
 - Dienst trennen: Bist du mit Discord und Twitch verbunden, trennst du unter „Profil“ bei „Verbundene Konten“ einen der beiden wieder. Einer bleibt immer verbunden, damit du dich anmelden kannst ([#1082](https://github.com/christried/compies/issues/1082))
-- Verbinden mit anderer E-Mail-Adresse: Discord und Twitch verbindest du jetzt auch, wenn sie verschiedene E-Mail-Adressen melden. Dabei zeigt dir der Dienst immer, welches Konto du verbindest ([#1081](https://github.com/christried/compies/issues/1081))
+- Verbinden mit anderer E-Mail-Adresse: Discord und Twitch verbindest du jetzt auch, wenn sie verschiedene E-Mail-Adressen melden. Dabei bitten wir den Dienst, dir zu zeigen, welches Konto du verbindest ([#1081](https://github.com/christried/compies/issues/1081))
 
 ### Geändert
 
-- Die Datenschutzerklärung sagt jetzt, dass du auf „Profil“ den zweiten Dienst, Discord oder Twitch, verbinden und wieder trennen kannst, was wir für jeden verbundenen Dienst speichern und dass „Trennen“ entfernt, was wir für diesen Dienst gespeichert haben ([#1083](https://github.com/christried/compies/issues/1083))
+- Die Datenschutzerklärung sagt jetzt, dass du auf „Profil“ den zweiten Dienst, Discord oder Twitch, verbinden und wieder trennen kannst, was wir für jeden verbundenen Dienst speichern und was „Trennen“ entfernt und was bleibt ([#1083](https://github.com/christried/compies/issues/1083))
 
 ## [0.32.0] - 2026-12-01 – Nach dem Finish
 

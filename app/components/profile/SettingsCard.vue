@@ -3,7 +3,8 @@ import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
 // (GLOSSARY § Sound), the same state as the header's button, stored as before; under its row the Volume's three sliders (#1032, 21-spieleabend
-// § SettingsCard), the same block and levels as the header's Sound panel, indented to the text column. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
+// § SettingsCard), the same block and levels as the header's Sound panel, indented to the text column. Push is this device's Push messages (#1089,
+// `PushSettingRow`), next to Ton since both belong to the device. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
 // #680): a tap shows it at once and saves it in a cookie; a failed save switches back with a notice. Darstellung is the User's Appearance (GLOSSARY § Appearance,
 // #404): a tap shows it at once and saves it; a failed save switches back with a notice. Rundgang (GLOSSARY: Tour, #649) sets the User's
 // stored Tour version back to 0, so the Tour shows again; a failed reset changes nothing and says so.
@@ -35,114 +36,103 @@ async function resetTour() {
 </script>
 
 <template>
-  <section
-    aria-labelledby="settings-card-title"
-    class="outline-memphis flex flex-col rounded-xl bg-surface pt-[18px] pb-1.5 shadow-card"
+  <ProfileRowsCard
+    :title="t('settings.title')"
+    title-id="settings-card-title"
   >
-    <h2
-      id="settings-card-title"
-      class="m-0 px-[18px] pb-1.5 text-[20px]"
-    >
-      {{ t('settings.title') }}
-    </h2>
-
-    <div class="flex flex-col divide-y-[1.5px] divide-line-soft">
-      <div>
-        <SettingsRow
-          :icon="sound.enabled.value ? Volume2 : VolumeX"
-          :title="t('common.sound')"
-          :description="t('settings.soundHelp')"
-        >
-          <template #default="{ titleId, descriptionId }">
-            <ToggleSwitch
-              :model-value="sound.enabled.value"
-              :labelledby="titleId"
-              :describedby="descriptionId"
-              @update:model-value="sound.toggle"
-            />
-          </template>
-        </SettingsRow>
-        <VolumeSliders
-          wide
-          class="pr-4 pb-3 pl-[70px]"
-        />
-      </div>
-
+    <div>
       <SettingsRow
-        :icon="Zap"
-        :title="t('settings.motion')"
-        :description="t('settings.motionHelp')"
+        :icon="sound.enabled.value ? Volume2 : VolumeX"
+        :title="t('common.sound')"
+        :description="t('settings.soundHelp')"
       >
         <template #default="{ titleId, descriptionId }">
           <ToggleSwitch
-            :model-value="motion.reduced.value"
+            :model-value="sound.enabled.value"
             :labelledby="titleId"
             :describedby="descriptionId"
-            @update:model-value="motion.choose"
+            @update:model-value="sound.toggle"
           />
         </template>
       </SettingsRow>
-
-      <SettingsRow
-        :icon="Sun"
-        :title="t('settings.appearance')"
-        :description="t('settings.appearanceHelp')"
-      >
-        <template #default="{ descriptionId }">
-          <SegmentedControl
-            :model-value="appearance.appearance.value"
-            :options="appearance.choices.value"
-            :label="t('settings.appearance')"
-            :aria-describedby="descriptionId"
-            @update:model-value="appearance.choose"
-          />
-        </template>
-      </SettingsRow>
-
-      <SettingsRow
-        :icon="Compass"
-        :title="t('settings.tour')"
-        :description="t('settings.tourHelp')"
-      >
-        <template #default="{ descriptionId }">
-          <AppButton
-            variant="secondary"
-            size="md"
-            :aria-disabled="tourResetting || undefined"
-            :aria-describedby="descriptionId"
-            @click="resetTour"
-          >
-            {{ t('settings.tourAgain') }}
-          </AppButton>
-        </template>
-      </SettingsRow>
+      <VolumeSliders
+        wide
+        class="pr-4 pb-3 pl-[70px]"
+      />
     </div>
 
-    <div
-      v-if="appearance.failed.value"
-      class="px-[18px] pt-1.5 pb-3"
+    <PushSettingRow />
+
+    <SettingsRow
+      :icon="Zap"
+      :title="t('settings.motion')"
+      :description="t('settings.motionHelp')"
     >
-      <NoticeBanner tone="critical">
+      <template #default="{ titleId, descriptionId }">
+        <ToggleSwitch
+          :model-value="motion.reduced.value"
+          :labelledby="titleId"
+          :describedby="descriptionId"
+          @update:model-value="motion.choose"
+        />
+      </template>
+    </SettingsRow>
+
+    <SettingsRow
+      :icon="Sun"
+      :title="t('settings.appearance')"
+      :description="t('settings.appearanceHelp')"
+    >
+      <template #default="{ descriptionId }">
+        <SegmentedControl
+          :model-value="appearance.appearance.value"
+          :options="appearance.choices.value"
+          :label="t('settings.appearance')"
+          :aria-describedby="descriptionId"
+          @update:model-value="appearance.choose"
+        />
+      </template>
+    </SettingsRow>
+
+    <SettingsRow
+      :icon="Compass"
+      :title="t('settings.tour')"
+      :description="t('settings.tourHelp')"
+    >
+      <template #default="{ descriptionId }">
+        <AppButton
+          variant="secondary"
+          size="md"
+          :aria-disabled="tourResetting || undefined"
+          :aria-describedby="descriptionId"
+          @click="resetTour"
+        >
+          {{ t('settings.tourAgain') }}
+        </AppButton>
+      </template>
+    </SettingsRow>
+
+    <template #notes>
+      <ProfileCardNotice
+        v-if="appearance.failed.value"
+        tone="critical"
+      >
         {{ t('settings.appearanceSaveFailed') }}
-      </NoticeBanner>
-    </div>
+      </ProfileCardNotice>
 
-    <div
-      v-if="motion.failed.value"
-      class="px-[18px] pt-1.5 pb-3"
-    >
-      <NoticeBanner tone="critical">
+      <ProfileCardNotice
+        v-if="motion.failed.value"
+        tone="critical"
+      >
         {{ t('settings.motionSaveFailed') }}
-      </NoticeBanner>
-    </div>
+      </ProfileCardNotice>
 
-    <div
-      v-if="tourResetFailed"
-      class="px-[18px] pt-1.5 pb-3"
-    >
-      <NoticeBanner tone="critical">
+      <ProfileCardNotice
+        v-if="tourResetFailed"
+        tone="critical"
+      >
         {{ t('settings.tourResetFailed') }}
-      </NoticeBanner>
-    </div>
-  </section>
+      </ProfileCardNotice>
+    </template>
+  </ProfileRowsCard>
 </template>

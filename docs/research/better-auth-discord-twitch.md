@@ -360,7 +360,7 @@ These must be built:
 
 Recommended:
 
-11. **Make the service show which account is being linked.** On Discord, pass `additionalParams: { prompt: "consent" }` to `/link-social` [D14 L54-57][D15 L24]. On Twitch, pass its re-prompt parameter (`force_verify`, **UNVERIFIED** against Twitch's docs). This closes the gap of a browser signed in at the service with somebody else's account (6c). *Test:* the authorization URL of a link carries the parameter. *Built in #1081:* „Verbinden“ sends both as `additionalParams` (`LINK_AUTHORIZATION_PARAMS` in `shared/auth.ts`).
+11. **Make the service show which account is being linked.** On Discord, pass `additionalParams: { prompt: "consent" }` to `/link-social` [D14 L54-57][D15 L24]. On Twitch, pass its re-prompt parameter (`force_verify`, **UNVERIFIED** against Twitch's docs). This closes the gap of a browser signed in at the service with somebody else's account (6c). *Test:* the authorization URL of a link carries the parameter. *Built in #1081:* the server adds both to every link start, over whatever the start sends (`LINK_AUTHORIZATION_PARAMS` in `server/utils/auth.ts`).
 
 ### Sources for this section (installed code)
 

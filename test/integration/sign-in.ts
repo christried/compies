@@ -3,7 +3,6 @@ import { vi } from 'vitest'
 import { parseAllowlist } from '../../server/domain/allowlist'
 import { authAccounts, users } from '../../server/db/schema'
 import { createAuth } from '../../server/utils/auth'
-import { LINK_AUTHORIZATION_PARAMS } from '../../shared/auth'
 import type { Db } from '../../server/utils/db'
 import { createTestApp } from './app'
 
@@ -137,8 +136,11 @@ export function signIn(db: Db, profile: ProviderProfile, callbackURL = '/') {
   })
 }
 
-/** Where „Verbinden“ on Profil comes back to (#1080): `callbackURL` after a link, `errorCallbackURL` after a refusal or a cancel. */
-interface LinkTargets { callbackURL?: string, errorCallbackURL?: string }
+/**
+ * Where „Verbinden“ on Profil comes back to (#1080): `callbackURL` after a link, `errorCallbackURL` after a refusal or a cancel. `additionalParams` is what a
+ * crafted start could add for the service's authorization page; Profil sends none (#1081).
+ */
+interface LinkTargets { callbackURL?: string, errorCallbackURL?: string, additionalParams?: Record<string, string> }
 
 /**
  * Starts a link of `provider` over HTTP for the signed-in User of `cookie`, with the body Profil's „Verbinden“ sends (#1080). `origin` is the
@@ -152,11 +154,11 @@ export async function startLink(db: Db, cookie: string, provider: ProviderProfil
 
 /** `POST /api/auth/link-social` as Profil sends it, answered as is. `origin` defaults to the app's own. */
 export function startLinkRequest(db: Db, cookie: string, provider: ProviderProfile['provider'], targets: LinkTargets = {}, origin = 'http://localhost') {
-  const { callbackURL = '/profil', errorCallbackURL = `/profil?provider=${provider}` } = targets
+  const { callbackURL = '/profil', errorCallbackURL = `/profil?provider=${provider}`, additionalParams } = targets
   return createTestApp(db)('/api/auth/link-social', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin, cookie },
-    body: JSON.stringify({ provider, callbackURL, errorCallbackURL, additionalParams: LINK_AUTHORIZATION_PARAMS[provider], disableRedirect: true }),
+    body: JSON.stringify({ provider, callbackURL, errorCallbackURL, additionalParams, disableRedirect: true }),
   })
 }
 

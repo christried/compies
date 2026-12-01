@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Unlink } from '@lucide/vue'
-import type { DisconnectedProviderAccount, SignInProvider } from '~~/shared/auth'
+import type { RemainingProviderAccounts, SignInProvider } from '~~/shared/auth'
 
 // „Trennen“ at a connected service in „Verbundene Konten“ (#1082, spec #1078 stories 11 to 15): the button, named with its row's title, and the confirmation
 // that says the User cannot sign in with that service as this User any more, and that a later sign-in with it makes a new account unless it reports the
@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { toast } = useToast()
-const user = useAuthUser()
+const showPicture = useShowPicture()
 const { refresh } = useProviderAccounts()
 const buttonId = useId()
 const asking = ref(false)
@@ -26,9 +26,8 @@ async function disconnect() {
   if (busy.value) return
   busy.value = true
   try {
-    const answer = await $fetch<DisconnectedProviderAccount>(`/api/me/accounts/${props.provider}`, { method: 'DELETE' })
-    // Only the picture is taken: a snapshot of the whole User can carry an older Appearance (#404).
-    if (user.value) user.value = { ...user.value, image: answer.image }
+    const answer = await $fetch<RemainingProviderAccounts>(`/api/me/accounts/${props.provider}`, { method: 'DELETE' })
+    showPicture({ image: answer.image })
     toast({ tone: 'success', text: t('accounts.disconnected', { service: service.value }) })
   }
   catch (failure) {
