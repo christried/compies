@@ -155,7 +155,7 @@ describe('the Admin page\'s „Konto löschen“', () => {
     const text = sheetText()
     for (const line of [
       'Name, E-Mail-Adresse, Anzeigename und Profilbild des Kontos',
-      'Die Verknüpfung mit Discord oder Twitch',
+      'Die Verknüpfung mit Discord, Twitch oder beiden',
       'Der Text der Nachrichten im Chat',
       'Die Stimmen und Anmerkungen',
       'Das Teamwort',

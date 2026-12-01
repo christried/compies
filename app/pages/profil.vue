@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { LogOut } from '@lucide/vue'
 
-// Profil (screen 25, shipped trimmed, #399): one column, the card „Profil“, the card „Einstellungen“ (#400), the card „Verbundene Konten“ (#677) with „Verbinden“ (#1080), „Abmelden“ and the section „Konto löschen“ (#918).
+// Profil (screen 25, shipped trimmed, #399): one column, the card „Profil“, the card „Einstellungen“ (#400), the card „Verbundene Konten“ (#677) with „Verbinden“ (#1080) and „Trennen“ while two services are connected (#1082), „Abmelden“ and the section „Konto löschen“ (#918).
 const { t } = useI18n()
 useHead({ title: () => t('profile.title') })
 const signOut = useSignOut()
+const { providers } = useProviderAccounts()
 </script>
 
 <template>
@@ -22,7 +23,20 @@ const signOut = useSignOut()
         <template #connect="{ provider }">
           <ProviderConnectButton :provider="provider" />
         </template>
+        <template #disconnect="{ provider, titleId }">
+          <ProviderDisconnect
+            v-if="providers?.length === 2"
+            :provider="provider"
+            :title-id="titleId"
+          />
+        </template>
         <template #notes>
+          <p
+            v-if="providers?.length === 1"
+            class="m-0 px-[18px] pt-1.5 pb-3 text-[14px] text-pretty text-ink-2"
+          >
+            {{ t('accounts.lastOne') }}
+          </p>
           <ProviderLinkNotice />
         </template>
       </ConnectedAccountsCard>

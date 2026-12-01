@@ -371,7 +371,13 @@
       "otherBrowser": "Das Verbinden ließ sich diesem Browser nicht zuordnen. Versuch’s hier nochmal.",
       "cancelled": "Verbinden abgebrochen. {provider} hat uns nichts geschickt.",
       "failed": "Verbinden hat nicht geklappt. Versuch’s nochmal."
-    }
+    },
+    "disconnect": "Trennen",
+    "disconnectTitle": "{service} trennen?",
+    "disconnectText": "Danach kannst du dich nicht mehr mit {service} bei diesem Konto anmelden. Meldest du dich später wieder mit {service} an, bekommst du ein neues Compies-Konto, außer {service} und {other} haben dieselbe bestätigte E-Mail-Adresse.",
+    "disconnected": "{service} ist getrennt.",
+    "disconnectFailed": "Das Trennen hat nicht geklappt. Versuch’s nochmal.",
+    "lastOne": "Ein Dienst muss verbunden bleiben, sonst kannst du dich nicht mehr anmelden."
   },
   "accountDelete": {
     "title": "Konto löschen",
@@ -380,7 +386,7 @@
     "sheetTitle": "Konto löschen?",
     "goes": "Das wird gelöscht:",
     "goesProfile": "Dein Name, deine E-Mail-Adresse, dein Anzeigename und dein Profilbild",
-    "goesLink": "Die Verknüpfung mit Discord oder Twitch",
+    "goesLink": "Die Verknüpfung mit Discord, Twitch oder beiden",
     "goesMessages": "Der Text deiner Nachrichten im Chat",
     "goesVotes": "Deine Stimmen und Anmerkungen",
     "goesTeamWord": "Dein Teamwort",
@@ -1234,7 +1240,7 @@
       "title": "Konto von {name} löschen?",
       "titleUnnamed": "Dieses Konto löschen?",
       "goesProfile": "Name, E-Mail-Adresse, Anzeigename und Profilbild des Kontos",
-      "goesLink": "Die Verknüpfung mit Discord oder Twitch",
+      "goesLink": "Die Verknüpfung mit Discord, Twitch oder beiden",
       "goesMessages": "Der Text der Nachrichten im Chat",
       "goesVotes": "Die Stimmen und Anmerkungen",
       "goesTeamWord": "Das Teamwort",
