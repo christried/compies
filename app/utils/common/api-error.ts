@@ -151,6 +151,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   ceremony_pending: 'error.ceremonyPending',
   platform_admin_hosts: 'admin.hostLocked',
   platform_admin_not_deletable: 'admin.delete.adminKept',
+  last_provider_account: 'accounts.lastOne',
   round_not_open: 'error.roundNotOpen',
   invalid_result: 'error.resultInvalid',
   // The thirteen codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.

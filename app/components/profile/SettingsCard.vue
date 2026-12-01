@@ -35,114 +35,101 @@ async function resetTour() {
 </script>
 
 <template>
-  <section
-    aria-labelledby="settings-card-title"
-    class="outline-memphis flex flex-col rounded-xl bg-surface pt-[18px] pb-1.5 shadow-card"
+  <ProfileRowsCard
+    :title="t('settings.title')"
+    title-id="settings-card-title"
   >
-    <h2
-      id="settings-card-title"
-      class="m-0 px-[18px] pb-1.5 text-[20px]"
-    >
-      {{ t('settings.title') }}
-    </h2>
-
-    <div class="flex flex-col divide-y-[1.5px] divide-line-soft">
-      <div>
-        <SettingsRow
-          :icon="sound.enabled.value ? Volume2 : VolumeX"
-          :title="t('common.sound')"
-          :description="t('settings.soundHelp')"
-        >
-          <template #default="{ titleId, descriptionId }">
-            <ToggleSwitch
-              :model-value="sound.enabled.value"
-              :labelledby="titleId"
-              :describedby="descriptionId"
-              @update:model-value="sound.toggle"
-            />
-          </template>
-        </SettingsRow>
-        <VolumeSliders
-          wide
-          class="pr-4 pb-3 pl-[70px]"
-        />
-      </div>
-
+    <div>
       <SettingsRow
-        :icon="Zap"
-        :title="t('settings.motion')"
-        :description="t('settings.motionHelp')"
+        :icon="sound.enabled.value ? Volume2 : VolumeX"
+        :title="t('common.sound')"
+        :description="t('settings.soundHelp')"
       >
         <template #default="{ titleId, descriptionId }">
           <ToggleSwitch
-            :model-value="motion.reduced.value"
+            :model-value="sound.enabled.value"
             :labelledby="titleId"
             :describedby="descriptionId"
-            @update:model-value="motion.choose"
+            @update:model-value="sound.toggle"
           />
         </template>
       </SettingsRow>
-
-      <SettingsRow
-        :icon="Sun"
-        :title="t('settings.appearance')"
-        :description="t('settings.appearanceHelp')"
-      >
-        <template #default="{ descriptionId }">
-          <SegmentedControl
-            :model-value="appearance.appearance.value"
-            :options="appearance.choices.value"
-            :label="t('settings.appearance')"
-            :aria-describedby="descriptionId"
-            @update:model-value="appearance.choose"
-          />
-        </template>
-      </SettingsRow>
-
-      <SettingsRow
-        :icon="Compass"
-        :title="t('settings.tour')"
-        :description="t('settings.tourHelp')"
-      >
-        <template #default="{ descriptionId }">
-          <AppButton
-            variant="secondary"
-            size="md"
-            :aria-disabled="tourResetting || undefined"
-            :aria-describedby="descriptionId"
-            @click="resetTour"
-          >
-            {{ t('settings.tourAgain') }}
-          </AppButton>
-        </template>
-      </SettingsRow>
+      <VolumeSliders
+        wide
+        class="pr-4 pb-3 pl-[70px]"
+      />
     </div>
 
-    <div
-      v-if="appearance.failed.value"
-      class="px-[18px] pt-1.5 pb-3"
+    <SettingsRow
+      :icon="Zap"
+      :title="t('settings.motion')"
+      :description="t('settings.motionHelp')"
     >
-      <NoticeBanner tone="critical">
+      <template #default="{ titleId, descriptionId }">
+        <ToggleSwitch
+          :model-value="motion.reduced.value"
+          :labelledby="titleId"
+          :describedby="descriptionId"
+          @update:model-value="motion.choose"
+        />
+      </template>
+    </SettingsRow>
+
+    <SettingsRow
+      :icon="Sun"
+      :title="t('settings.appearance')"
+      :description="t('settings.appearanceHelp')"
+    >
+      <template #default="{ descriptionId }">
+        <SegmentedControl
+          :model-value="appearance.appearance.value"
+          :options="appearance.choices.value"
+          :label="t('settings.appearance')"
+          :aria-describedby="descriptionId"
+          @update:model-value="appearance.choose"
+        />
+      </template>
+    </SettingsRow>
+
+    <SettingsRow
+      :icon="Compass"
+      :title="t('settings.tour')"
+      :description="t('settings.tourHelp')"
+    >
+      <template #default="{ descriptionId }">
+        <AppButton
+          variant="secondary"
+          size="md"
+          :aria-disabled="tourResetting || undefined"
+          :aria-describedby="descriptionId"
+          @click="resetTour"
+        >
+          {{ t('settings.tourAgain') }}
+        </AppButton>
+      </template>
+    </SettingsRow>
+
+    <template #notes>
+      <ProfileCardNotice
+        v-if="appearance.failed.value"
+        tone="critical"
+      >
         {{ t('settings.appearanceSaveFailed') }}
-      </NoticeBanner>
-    </div>
+      </ProfileCardNotice>
 
-    <div
-      v-if="motion.failed.value"
-      class="px-[18px] pt-1.5 pb-3"
-    >
-      <NoticeBanner tone="critical">
+      <ProfileCardNotice
+        v-if="motion.failed.value"
+        tone="critical"
+      >
         {{ t('settings.motionSaveFailed') }}
-      </NoticeBanner>
-    </div>
+      </ProfileCardNotice>
 
-    <div
-      v-if="tourResetFailed"
-      class="px-[18px] pt-1.5 pb-3"
-    >
-      <NoticeBanner tone="critical">
+      <ProfileCardNotice
+        v-if="tourResetFailed"
+        tone="critical"
+      >
         {{ t('settings.tourResetFailed') }}
-      </NoticeBanner>
-    </div>
-  </section>
+      </ProfileCardNotice>
+    </template>
+  </ProfileRowsCard>
 </template>

@@ -82,7 +82,7 @@ function cookiesFrom(response: { headers: Headers }) {
 }
 
 /** Merges cookie headers like a browser jar: a later cookie replaces an earlier one of the same name. */
-function joinCookies(...headers: (string | undefined)[]) {
+export function joinCookies(...headers: (string | undefined)[]) {
   const jar = new Map<string, string>()
   for (const pair of headers.flatMap(header => header ? header.split('; ') : [])) {
     jar.set(pair.slice(0, pair.indexOf('=')), pair)
@@ -91,20 +91,20 @@ function joinCookies(...headers: (string | undefined)[]) {
 }
 
 /** Where the provider sends the browser, and the cookies that came with it. */
-interface OAuthStart { url: string, cookie: string }
+export interface OAuthStart { url: string, cookie: string }
 
 /**
- * The full OAuth round trip, with the provider stubbed: `start` sends the browser off to the
- * provider, which comes back to Better Auth's callback with a code. Returns the cookies the
- * callback sets and where it redirects.
+ * The provider sends the browser back to Better Auth's callback with the state of `start`'s url and `cookie` (merged with `start`'s cookies, as a
+ * browser's jar would): with a code, or with the provider's `error` (`access_denied` when the User cancels there). Returns the cookies the callback
+ * sets and where it redirects. A test of a lost state cookie passes a `start` with an empty `cookie`.
  */
-async function oauthRoundTrip(db: Db, profile: ProviderProfile, start: () => Promise<OAuthStart>, cookie?: string) {
+export async function oauthCallback(db: Db, profile: ProviderProfile, start: OAuthStart, cookie?: string, answer: { error?: string } = {}) {
   stubProvider(profile)
   try {
-    const { url, cookie: startCookie } = await start()
-    const state = new URL(url).searchParams.get('state')!
-    const callback = await createTestApp(db)(`/api/auth/callback/${profile.provider}?code=code&state=${state}`, {
-      headers: { cookie: joinCookies(cookie, startCookie) },
+    const query = new URLSearchParams(answer.error ? { error: answer.error } : { code: 'code' })
+    query.set('state', new URL(start.url).searchParams.get('state')!)
+    const callback = await createTestApp(db)(`/api/auth/callback/${profile.provider}?${query}`, {
+      headers: { cookie: joinCookies(cookie, start.cookie) },
       redirect: 'manual',
     })
     await grantHosts(db, profile)
@@ -113,6 +113,15 @@ async function oauthRoundTrip(db: Db, profile: ProviderProfile, start: () => Pro
   finally {
     vi.unstubAllGlobals()
   }
+}
+
+/**
+ * The full OAuth round trip, with the provider stubbed: `start` sends the browser off to the
+ * provider, which comes back to Better Auth's callback with a code. Returns the cookies the
+ * callback sets and where it redirects.
+ */
+async function oauthRoundTrip(db: Db, profile: ProviderProfile, start: () => Promise<OAuthStart>, cookie?: string) {
+  return oauthCallback(db, profile, await start(), cookie)
 }
 
 /** Signs in as the provider account. Returns the login session cookie header and the redirect. */
@@ -127,20 +136,38 @@ export function signIn(db: Db, profile: ProviderProfile, callbackURL = '/') {
   })
 }
 
-// Linking a second provider comes with T2b, and its HTTP routes stay closed until then, so these
-// call Better Auth's server API. The account hooks fire all the same.
+/**
+ * Where „Verbinden“ on Profil comes back to (#1080): `callbackURL` after a link, `errorCallbackURL` after a refusal or a cancel. `additionalParams` is what a
+ * crafted start could add for the service's authorization page; Profil sends none (#1081).
+ */
+interface LinkTargets { callbackURL?: string, errorCallbackURL?: string, additionalParams?: Record<string, string> }
 
-/** Links a second provider account to the signed-in User. */
-export function linkAccount(db: Db, cookie: string, profile: ProviderProfile) {
-  return oauthRoundTrip(db, profile, async () => {
-    const { headers, response } = await createAuth(db).api.linkSocialAccount({
-      headers: new Headers({ cookie }),
-      body: { provider: profile.provider, callbackURL: '/' },
-      returnHeaders: true,
-    })
-    return { url: response.url, cookie: cookiesFrom({ headers }) }
-  }, cookie)
+/**
+ * Starts a link of `provider` over HTTP for the signed-in User of `cookie`, with the body Profil's „Verbinden“ sends (#1080). `origin` is the
+ * page's; Better Auth refuses a foreign one. Throws when Better Auth refuses the start; `startLinkRequest` gives the raw response.
+ */
+export async function startLink(db: Db, cookie: string, provider: ProviderProfile['provider'], targets: LinkTargets = {}): Promise<OAuthStart> {
+  const response = await startLinkRequest(db, cookie, provider, targets)
+  if (!response.ok) throw new Error(`link-social answered ${response.status}`)
+  return { url: ((await response.json()) as { url: string }).url, cookie: cookiesFrom(response) }
 }
+
+/** `POST /api/auth/link-social` as Profil sends it, answered as is. `origin` defaults to the app's own. */
+export function startLinkRequest(db: Db, cookie: string, provider: ProviderProfile['provider'], targets: LinkTargets = {}, origin = 'http://localhost') {
+  const { callbackURL = '/profil', errorCallbackURL = `/profil?provider=${provider}`, additionalParams } = targets
+  return createTestApp(db)('/api/auth/link-social', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin, cookie },
+    body: JSON.stringify({ provider, callbackURL, errorCallbackURL, additionalParams, disableRedirect: true }),
+  })
+}
+
+/** Links a second provider account to the signed-in User over HTTP, as „Verbinden“ on Profil does. Returns where the callback redirects. */
+export function linkAccount(db: Db, cookie: string, profile: ProviderProfile, targets: LinkTargets = {}) {
+  return oauthRoundTrip(db, profile, () => startLink(db, cookie, profile.provider, targets), cookie)
+}
+
+// Better Auth's own unlink route stays closed (it wants a session younger than a day); this calls its server API, and the account hook fires all the same.
 
 export async function unlinkAccount(db: Db, cookie: string, profile: ProviderProfile) {
   const [account] = await db.select({ id: authAccounts.id }).from(authAccounts)

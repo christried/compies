@@ -102,7 +102,7 @@ describe('„Konto löschen“ on the Profil page', () => {
     const text = sheetText()
     for (const line of [
       'Dein Name, deine E-Mail-Adresse, dein Anzeigename und dein Profilbild',
-      'Die Verknüpfung mit Discord oder Twitch',
+      'Die Verknüpfung mit Discord, Twitch oder beiden',
       'Der Text deiner Nachrichten im Chat',
       'Deine Stimmen und Anmerkungen',
       'Dein Teamwort',
