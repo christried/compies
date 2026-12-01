@@ -357,6 +357,12 @@
     "saved": "Gespeichert.",
     "saveFailed": "Speichern hat nicht geklappt. Versuch’s nochmal."
   },
+  "accounts": {
+    "title": "Verbundene Konten",
+    "connected": "Verbunden",
+    "notConnected": "Nicht verbunden",
+    "loadFailed": "Die verbundenen Konten konnten nicht geladen werden. Lade die Seite neu."
+  },
   "accountDelete": {
     "title": "Konto löschen",
     "text": "Löscht dein Konto sofort und endgültig. Was dabei verschwindet, siehst du vorher.",

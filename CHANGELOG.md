@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.33.0] - 2026-12-01 – Verbundene Konten
+
 ## [0.31.0] - 2026-11-30 – Pick & Ban
 
 ### Neu

@@ -8,6 +8,10 @@ COMPIES organises game nights for groups of friends: finding a date, forming tea
 Anyone who has signed in with Discord or Twitch.
 _Avoid_: Account (UI copy says „Konto“ only where a User deletes theirs), profile (a profile is what a User edits, not the User)
 
+**Provider account**:
+A User's account at Discord or Twitch that they sign in with; a User has one or two (UI: „Verbundene Konten“).
+_Avoid_: Account alone (ambiguous with the User), linked account, identity, login
+
 **Platform admin**:
 The operator, who grants and revokes the Host permission, removes another User's uploaded Profile picture and deletes another User; nobody gains or loses this role in the app, and a Platform admin always has the Host permission. They see a row for every Event, Deleted Events included, but open only the Events they are a Member of, and have no rights over another User's Game library or inside an Event (UI: Admin).
 _Avoid_: Admin (ambiguous with the session admin role a Host has)
