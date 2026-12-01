@@ -82,6 +82,11 @@ export interface CuePlayer {
   /** Fetches and decodes the files once per id. */
   preload: (ids: readonly CueId[]) => void
   /**
+   * Preloads these files and resolves once none of them is loading any more: decoded, or failed (a missing sound never holds what waits for it). For a
+   * moment that sounds as it starts (the Tour's demo chapter greets as it opens, review 0.36); resolves at once once the player is disposed.
+   */
+  loaded: (ids: readonly CueId[]) => Promise<void>
+  /**
    * Plays a cue `delayMs` from now, for one that the arrival of a read causes (`veto-seal`, a set game's `veto-open`, #532): it is no part of
    * any plan and never cancelled by one. Gated like every cue: Ton off plays nothing and logs nothing; a context that does not run, a file
    * that is not decoded yet or one that failed is logged `skipped`; otherwise it starts at the context's `currentTime` plus the delay and is
@@ -204,8 +209,21 @@ export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
         }
       }
       if (!disposed) reconcile()
+      for (const wake of [...waiters]) wake()
     })()
   }
+
+  function preload(ids: readonly CueId[]) {
+    if (disposed) return
+    const now = serverNow()
+    for (const id of ids) {
+      if (asks(id, now)) load(id)
+    }
+  }
+
+  /** What waits for files to finish loading (`loaded`): each is called after every load and on `dispose`, and drops itself once its files are done. */
+  const waiters = new Set<() => void>()
+  const doneLoading = (ids: readonly CueId[]) => disposed || ids.every(id => buffers.get(id)?.state !== 'loading')
 
   /** Stops every source `playNow` started that is pending or sounding; one still ahead is logged cancelled. */
   function stopImmediates() {
@@ -371,12 +389,18 @@ export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
       plans[source] = cues
       reconcile()
     },
-    preload(ids) {
-      if (disposed) return
-      const now = serverNow()
-      for (const id of ids) {
-        if (asks(id, now)) load(id)
-      }
+    preload,
+    loaded(ids) {
+      preload(ids)
+      if (doneLoading(ids)) return Promise.resolve()
+      return new Promise<void>((resolve) => {
+        const wake = () => {
+          if (!doneLoading(ids)) return
+          waiters.delete(wake)
+          resolve()
+        }
+        waiters.add(wake)
+      })
     },
     playNow(id, delayMs = 0, factor = 1) {
       if (disposed || !enabled) return
@@ -420,6 +444,7 @@ export function createCuePlayer(options: CuePlayerOptions): CuePlayer {
       stopImmediates()
       context.removeEventListener('statechange', onState)
       disposed = true
+      for (const wake of [...waiters]) wake()
     },
   }
 }

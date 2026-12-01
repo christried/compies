@@ -235,7 +235,12 @@ const tour = useTour({ view: () => (demo ? null : data.value), clipShown: () => 
 // The demo's chapter (#1097, spec #1095 § The chapter): on the demo the Tour's layer shows its third list from the start, each step moving the demo to
 // the state it names; „Fertig“ on its last step, „Demo beenden“ in the header and Esc end the demo, back on the Event page. The header is the demo's
 // mark on every step, with the step it is on.
-const tourOpen = computed(() => !!demo || tour.shown.value)
+// The chapter opens once the Tour's sounds are loaded, so its greeting is heard (review 0.36).
+const demoSoundsLoaded = ref(false)
+onMounted(() => {
+  if (demo) void cues.tourLoaded().then(() => (demoSoundsLoaded.value = true))
+})
+const tourOpen = computed(() => (demo ? demoSoundsLoaded.value : tour.shown.value))
 const tourSteps = computed(() => (demo ? DEMO_TOUR : tour.run.value))
 const demoStep = ref(1)
 const demoMark = computed(() => (demo ? { step: demoStep.value, total: DEMO_TOUR.length, leave: () => demo.leave('left') } : undefined))

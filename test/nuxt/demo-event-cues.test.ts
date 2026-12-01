@@ -32,6 +32,8 @@ async function mountDemo() {
   }))
   page = await mountSuspended(EventPage, { route: `/e/${slug}?demo=1` })
   await vi.waitFor(() => expect(page!.findComponent(DemoEventPage).exists()).toBe(true))
+  // The chapter has opened (once the Tour's files are loaded) and moved the demo to its first step's state: a test moves it on from there.
+  await vi.waitFor(() => expect(page!.element.querySelector('[data-tour-layer] [role="dialog"]')).not.toBeNull())
   return page.findComponent(DemoEventPage).vm.demo as DemoEvent
 }
 
@@ -49,5 +51,13 @@ describe('the demo\'s cues', () => {
     demo.moveTo('reveal')
     await flushPromises()
     await vi.waitFor(() => expect(cueLog().filter(entry => entry.id === 'veto-reveal' && entry.outcome === 'scheduled')).toHaveLength(1))
+  })
+
+  // The chapter's greeting sounds (review 0.36): the Tour's files are asked for and decoded before the chapter opens, so its first step's chirp is
+  // played, not skipped as a file not there yet.
+  it('greets with the Tour\'s chirp: its files are loaded before the chapter opens', async () => {
+    await mountDemo()
+
+    await vi.waitFor(() => expect(cueLog().filter(entry => entry.id === 'cb-hi').map(entry => entry.outcome)).toEqual(['scheduled']))
   })
 })
