@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
+import type { TourKind } from '~~/shared/tour'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
 // (GLOSSARY § Sound), the same state as the header's button, stored as before; under its row the Volume's three sliders (#1032, 21-spieleabend
@@ -7,24 +8,27 @@ import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
 // `PushSettingRow`), next to Ton since both belong to the device. Weniger Bewegung is the device's Reduced motion (GLOSSARY,
 // #680): a tap shows it at once and saves it in a cookie; a failed save switches back with a notice. Darstellung is the User's Appearance (GLOSSARY § Appearance,
 // #404): a tap shows it at once and saves it; a failed save switches back with a notice. Rundgang (GLOSSARY: Tour, #649) sets the User's
-// stored Tour version back to 0, so the Tour shows again; a failed reset changes nothing and says so.
+// stored Tour version back to 0, so the Tour shows again; a failed reset changes nothing and says so. A User with the Host permission gets
+// two buttons there, one per Tour (the Tour for Members, the Host tour; #1093), each started on the next Event page that calls for it.
 const { t } = useI18n()
 const sound = useSound()
 const motion = useReducedMotionSetting()
 const appearance = useAppearance()
 const { reset: resetSeen } = useTourSeen()
 const { toast } = useToast()
+const user = useAuthUser()
+const canHost = computed(() => user.value?.canHost === true)
 const tourResetting = ref(false)
 const tourResetFailed = ref(false)
 
-async function resetTour() {
+async function resetTour(kind: TourKind = 'member') {
   // The button is aria-disabled while this runs (a native `disabled` would drop the focus, AppButton): a click still arrives, so it is turned away here (#785).
   if (tourResetting.value) return
   tourResetFailed.value = false
   tourResetting.value = true
   try {
-    await resetSeen()
-    toast({ tone: 'success', text: t('settings.tourResetDone') })
+    await resetSeen(kind)
+    toast({ tone: 'success', text: t(kind === 'host' ? 'settings.tourResetHostDone' : 'settings.tourResetDone') })
   }
   catch {
     tourResetFailed.value = true
@@ -97,15 +101,39 @@ async function resetTour() {
     <SettingsRow
       :icon="Compass"
       :title="t('settings.tour')"
-      :description="t('settings.tourHelp')"
+      :description="t(canHost ? 'settings.tourHelpHost' : 'settings.tourHelp')"
     >
       <template #default="{ descriptionId }">
+        <div
+          v-if="canHost"
+          class="flex flex-wrap justify-end gap-2"
+        >
+          <AppButton
+            variant="secondary"
+            size="md"
+            :aria-disabled="tourResetting || undefined"
+            :aria-describedby="descriptionId"
+            @click="resetTour('member')"
+          >
+            {{ t('settings.tourAgainMember') }}
+          </AppButton>
+          <AppButton
+            variant="secondary"
+            size="md"
+            :aria-disabled="tourResetting || undefined"
+            :aria-describedby="descriptionId"
+            @click="resetTour('host')"
+          >
+            {{ t('settings.tourAgainHost') }}
+          </AppButton>
+        </div>
         <AppButton
+          v-else
           variant="secondary"
           size="md"
           :aria-disabled="tourResetting || undefined"
           :aria-describedby="descriptionId"
-          @click="resetTour"
+          @click="resetTour('member')"
         >
           {{ t('settings.tourAgain') }}
         </AppButton>

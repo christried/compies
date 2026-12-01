@@ -2,6 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import SettingsCard from '~/components/profile/SettingsCard.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import { defaultSettings } from '~~/shared/settings'
 import { HOST_TOUR_VERSION, TOUR_CALM_MS, TOUR_VERSION } from '~~/shared/tour'
@@ -205,6 +206,39 @@ describe('when the Host tour does not start', () => {
   })
 
   it('shows nothing on somebody else\'s Event to a Host who has seen the Members\' Tour only', async () => {
+    await mount(serveEvent(slug => hosted(slug, true, false)))
+
+    await past()
+
+    expect(tour()).toBeNull()
+  })
+})
+
+// „Rundgang“ on the Profil (#1093): a Host who asks for the Host tour again gets it on the next Event they host, not on one they are only a Member of.
+describe('the Host tour asked for again on the Profil', () => {
+  async function askAgain() {
+    registerEndpoint('/api/me/tour-reset', { method: 'POST', handler: () => ({ tourSeen: TOUR_VERSION, hostTourSeen: 0 }) })
+    const card = await mountSuspended(SettingsCard)
+    await card.findAll('button').find(element => element.text() === 'Bei deinen Events')!.trigger('click')
+    await vi.waitFor(() => expect(user().hostTourSeen).toBe(0))
+    card.unmount()
+  }
+
+  beforeEach(() => {
+    signInAs({ ...kitty, canHost: true, tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION })
+  })
+
+  it('shows on the next Event the Host hosts', async () => {
+    await askAgain()
+    await mount(serveEvent())
+
+    await shown()
+
+    expect(tourTitle()).toBe('Dein Event')
+  })
+
+  it('does not show on an Event the Host does not host', async () => {
+    await askAgain()
     await mount(serveEvent(slug => hosted(slug, true, false)))
 
     await past()
