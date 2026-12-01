@@ -90,6 +90,18 @@ describe('dev sign-in', { timeout: 20_000 }, () => {
     expect(user).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION })
   })
 
+  // The notice „Du darfst jetzt hosten“ (#461) is cleared on every sign-in, so no check meets it; `?hostNotice=waiting` is the one check that wants it.
+  it('clears the notice about the Host permission on every sign-in, and leaves it waiting with `?hostNotice=waiting`', async () => {
+    const { db } = await createTestDb()
+    const waiting = await signInAs('?as=member&hostNotice=waiting', db)
+    expect(waiting.user).toMatchObject({ hostNotice: true })
+
+    const { user } = await signInAs('?as=member', db)
+
+    expect(user).toMatchObject({ hostNotice: false })
+    expect((await signInAs('?as=host&hostNotice=waiting', db)).user).toMatchObject({ hostNotice: true })
+  })
+
   it('leaves both Tours unseen with `?tour=unseen`, on the first sign-in and on a later one', async () => {
     const { db } = await createTestDb()
     const first = await signInAs('?as=host&tour=unseen', db)

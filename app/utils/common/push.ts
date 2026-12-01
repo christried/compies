@@ -1,4 +1,5 @@
 import type { Platform } from '~/utils/common/platform'
+import { fromBase64Url } from '~~/shared/crypto'
 
 // What this device can do with Push messages, and when the Event page asks (#1089, spec #1085 stories 1 to 9). Pure: `usePushDevice` reads the facts from
 // the browser; the Profil row „Push“ draws the state, the card `PushAsk` on the Event page draws the question.
@@ -50,9 +51,9 @@ export function parsePushAskEntry(raw: string | null): PushAskEntry {
   return raw === 'later' || raw === 'answered' ? raw : 'none'
 }
 
-/** The public key (unpadded base64url, as `VAPID_PUBLIC_KEY` holds it) as the bytes `pushManager.subscribe` takes. */
+/** The public key (unpadded base64url, as `VAPID_PUBLIC_KEY` holds it) as the bytes `pushManager.subscribe` takes. Throws for a key that is not base64url. */
 export function vapidKeyBytes(key: string): Uint8Array<ArrayBuffer> {
-  const base64 = key.replace(/-/g, '+').replace(/_/g, '/')
-  const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4))
-  return Uint8Array.from(binary, letter => letter.charCodeAt(0))
+  const bytes = fromBase64Url(key)
+  if (!bytes) throw new Error('The app\'s public key for Push messages is not base64url')
+  return bytes
 }

@@ -14,6 +14,12 @@ const PROVIDERS: Record<string, string> = {
   'google.com': 'Google',
   'live.com': 'Microsoft',
   'cloudflarestorage.com': 'Cloudflare',
+  'discordapp.com': 'Discord',
+  // The push services the server sends Push messages to (#1087, shared/push.ts).
+  'googleapis.com': 'Google',
+  'apple.com': 'Apple',
+  'mozilla.com': 'Mozilla',
+  'windows.com': 'Microsoft',
 }
 
 const root = resolve(import.meta.dirname, '../..')
@@ -24,13 +30,14 @@ function sourceFiles(): string[] {
     .map(file => join(root, dir, file)))
 }
 
-// A host is written after `https://`, or after an interpolation (`${account}.r2.cloudflarestorage.com`).
-// Comment lines don't count: they name hosts the app never contacts.
+// A host is written after `https://`, after an interpolation (`${account}.r2.cloudflarestorage.com`), or bare in quotes, as an address is matched
+// against it (`'fcm.googleapis.com'`, a suffix `'.notify.windows.com'`). Comment lines don't count: they name hosts the app never contacts.
 function hostsIn(text: string): string[] {
   const code = text.split('\n').filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
   return [
     ...code.matchAll(/https?:\/\/((?:[a-z0-9-]+\.)+[a-z]{2,})/gi),
     ...code.matchAll(/\}\.((?:[a-z0-9-]+\.)+(?:com|net|org|tv|be|io|dev|me|app|de|eu))\b/gi),
+    ...code.matchAll(/['"`]\.?((?:[a-z0-9-]+\.)+(?:com|net|org|tv|be|io|dev|me|app|de|eu))['"`]/gi),
   ].map(match => match[1]!.toLowerCase())
 }
 
@@ -42,6 +49,7 @@ describe('third parties in the privacy page', () => {
   it('finds the hosts it checks', () => {
     expect(sites).toContain('youtube-nocookie.com')
     expect(sites).toContain('cloudflarestorage.com')
+    expect(sites).toEqual(expect.arrayContaining(['googleapis.com', 'apple.com', 'mozilla.com', 'windows.com']))
   })
 
   it('knows the provider of every host the app contacts', () => {

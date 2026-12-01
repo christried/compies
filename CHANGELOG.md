@@ -7,10 +7,12 @@
 ### Neu
 
 - Rundgang für Hosts: Auf deinem ersten eigenen Event zeigt dir ein kurzer Rundgang, wo deine Host-Steuerung ist, wo du einlädst, wo die Sessions und die Terminumfrage stehen und wo du die Einstellungen findest. Du musst dabei nichts tun ([#462](https://github.com/christried/compies/issues/462))
+- Du darfst jetzt hosten: Bekommst du die Host-Berechtigung, sagt dir Compies das beim nächsten Öffnen in einem Hinweis, mit dem du gleich dein erstes Event erstellen kannst ([#461](https://github.com/christried/compies/issues/461))
 
 ### Geändert
 
 - Die Datenschutzerklärung sagt jetzt, dass wir uns für den Rundgang für Hosts eine eigene Version merken, die du zuletzt gesehen oder übersprungen hast ([#462](https://github.com/christried/compies/issues/462))
+- Die Datenschutzerklärung sagt jetzt, dass wir uns merken, ob der Hinweis auf deine neue Host-Berechtigung für dich bereitliegt ([#461](https://github.com/christried/compies/issues/461))
 
 ## [0.34.0] - 2026-12-01 – Push
 

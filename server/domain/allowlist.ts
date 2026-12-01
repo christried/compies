@@ -23,9 +23,10 @@ export function parseAllowlist(raw: string | undefined): Set<string> {
 
 /**
  * The columns a sign-in sets, from all of a User's linked accounts. The role is recomputed every time; the Host permission
- * is only ever switched on, for a Platform admin (who always hosts), and otherwise left as stored.
+ * is only ever switched on, for a Platform admin (who always hosts), and otherwise left as stored. A Platform admin never has the notice about the Host
+ * permission waiting (#461): their sign-in clears one a grant left before they got the role.
  */
-export function permissionsFor(accounts: ProviderAccount[], admins: Set<string>): { isAdmin: boolean, canHost?: true } {
+export function permissionsFor(accounts: ProviderAccount[], admins: Set<string>): { isAdmin: boolean, canHost?: true, hostNotice?: false } {
   const isAdmin = accounts.some(account => admins.has(`${account.providerId}:${account.accountId}`))
-  return isAdmin ? { isAdmin, canHost: true } : { isAdmin }
+  return isAdmin ? { isAdmin, canHost: true, hostNotice: false } : { isAdmin }
 }

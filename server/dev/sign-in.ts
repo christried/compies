@@ -12,7 +12,7 @@ import { HOST_TOUR_VERSION, TOUR_VERSION } from '../../shared/tour'
 // Only the builds carriesDevSignIn names register this route (stage.ts, read by nuxt.config.ts; #247).
 // The handler has no check of its own: the staging build carries it and runs with NODE_ENV=production.
 // `?as=host|member|admin|member2` picks the User, `?to=/path` where to land, `?news=unseen` leaves „Was ist neu“ unseen,
-// `?tour=unseen` leaves both Tours unseen (#646; the Host tour, #462),
+// `?tour=unseen` leaves both Tours unseen (#646; the Host tour, #462), `?hostNotice=waiting` leaves the notice „Du darfst jetzt hosten“ waiting (#461),
 // `?appearance=dark|system|light` sets the Appearance, light when absent (#401), `?name=unset` stores no Display name,
 // so Profile setup opens (#407).
 // `member2` is the fourth User (#599): two Parties of two need four Players, and with three a check of a teammate's
@@ -47,12 +47,14 @@ export default defineEventHandler(async (event) => {
   // Both Tours are reset on every sign-in like the news: seen, so no check or wizard walk is interrupted, unless `?tour=unseen` (#646, #462).
   const tourSeen = query.tour === 'unseen' ? 0 : TOUR_VERSION
   const hostTourSeen = query.tour === 'unseen' ? 0 : HOST_TOUR_VERSION
+  // The notice about the Host permission is cleared on every sign-in, unless `?hostNotice=waiting` (#461).
+  const hostNotice = query.hostNotice === 'waiting'
   // No route removes a Display name, so this is the one way to see Profile setup. Every other sign-in puts the dev name
   // back only where there is none: a dev User renamed on the Profil page keeps the name (#398).
   const nameUnset = query.name === 'unset'
   const db = useDb(event)
   const [user] = await db.insert(users)
-    .values({ ...person, displayName: nameUnset ? null : person.name, image: PICTURE, email: `${as}@dev.compies.invalid`, emailVerified: true, newsSeen, tourSeen, hostTourSeen, appearance })
+    .values({ ...person, displayName: nameUnset ? null : person.name, image: PICTURE, email: `${as}@dev.compies.invalid`, emailVerified: true, newsSeen, tourSeen, hostTourSeen, hostNotice, appearance })
     .onConflictDoUpdate({ target: users.email, set: {
       canHost: person.canHost,
       isAdmin: person.isAdmin,
@@ -60,6 +62,7 @@ export default defineEventHandler(async (event) => {
       newsSeen,
       tourSeen,
       hostTourSeen,
+      hostNotice,
       appearance,
       displayName: nameUnset ? null : sql`coalesce(${users.displayName}, ${person.name})`,
     } })

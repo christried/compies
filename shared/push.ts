@@ -7,8 +7,9 @@ import { isRecord } from './record'
 /** The longest push service address taken; the services' own are a few hundred characters. */
 export const PUSH_ENDPOINT_MAX = 2048
 
-// The push services of the browsers (written bare: these are matched, not contacted, by the page). Google's serves Chrome, Android, Opera and Samsung Internet,
-// Mozilla's Firefox, Apple's Safari, Microsoft's (WNS) Edge. A suffix starts with a dot, so only a subdomain matches.
+// The push services of the browsers, written bare because an address is matched against them; the server sends to these hosts, so
+// test/unit/privacy-hosts.test.ts names each one's provider. Google's serves Chrome, Android, Opera and Samsung Internet, Mozilla's Firefox, Apple's
+// Safari, Microsoft's (WNS) Edge. A suffix starts with a dot, so only a subdomain matches.
 const PUSH_SERVICE_HOSTS = ['fcm.googleapis.com', 'web.push.apple.com']
 const PUSH_SERVICE_SUFFIXES = ['.push.services.mozilla.com', '.notify.windows.com']
 

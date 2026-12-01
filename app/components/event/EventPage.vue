@@ -242,6 +242,9 @@ function tourOver(how: 'finished' | 'skipped') {
 }
 // The Battle replay's layer (#1076) makes the page behind it inert too.
 const covered = computed(() => clipShown.value || tourOpen.value || replayOpen.value)
+// The notice „Du darfst jetzt hosten“ waits while the page is held (#461): under the Tour, the Clip or the replay, and while a Session runs. The Award
+// ceremony's layer is a tracked dialog, which the notice waits for anyway.
+usePageHold().hold(() => covered.value || pageState.value?.kind === 'running')
 
 // The Tour's Aktivität step shows the Aktivität tab (#766): the Member's own tab is put back when the Tour leaves the step or ends. The page behind is inert
 // while the Tour shows, so the Member cannot change the tab meanwhile.
