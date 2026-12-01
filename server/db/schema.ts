@@ -98,6 +98,19 @@ export const authVerifications = pgTable('auth_verifications', {
   updatedAt: updatedAt(),
 }, table => [index('auth_verifications_identifier_idx').on(table.identifier)])
 
+// A device's registration for Push messages (#672, spec #1085, GLOSSARY: Push message): the User, the push service's address and the device's two keys, as the
+// browser's `PushSubscription` hands them over (`parsePushRegistration` in shared/push.ts checks them). One row per address: registering the same address again
+// replaces its row. Nothing else about the device is stored. The row of a User is never deleted (ADR 0020), so `deleteUser` deletes these rows itself; `userId`
+// has its index for that and for the sender, which reads the registrations of an Event's Members.
+export const pushRegistrations = pgTable('push_registrations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: createdAt(),
+}, table => [index('push_registrations_user_id_idx').on(table.userId)])
+
 export const eventPhase = pgEnum('event_phase', PHASES)
 export const eventFormat = pgEnum('event_format', FORMATS)
 export const selectionMode = pgEnum('selection_mode', SELECTION_MODES)

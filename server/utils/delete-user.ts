@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm'
-import { authAccounts, authSessions, draws, eventGameNotes, eventMembers, eventPoolGames, events, gameShares, games, messages, pickbanChoices, pollVotes, rounds, users } from '../db/schema'
+import { authAccounts, authSessions, draws, eventGameNotes, eventMembers, eventPoolGames, events, gameShares, games, messages, pickbanChoices, pollVotes, pushRegistrations, rounds, users } from '../db/schema'
 import type { Db } from './db'
 import type { ImageStore } from './image-store'
 import { endMembership } from './invite'
@@ -31,7 +31,7 @@ export interface UserDeletion {
 /**
  * Deletes the User in one transaction (ADR 0020): their Messages lose their text and read „Gelöscht“, their Votes go with their Notes, their Team word is
  * cleared, their membership of every Event that has not finished ends (`endMembership`; in a finished Event they stay on their Seat or on the Stands), the provider
- * accounts and the sign-in sessions go, a choice of theirs in a running turn of Pick & Ban no longer names them (#1068), and the row is emptied and marked. The row itself stays: Vetoes, Activity entries and the Seat of a finished Event
+ * accounts, the sign-in sessions and every device's registration for Push messages (#672) go, a choice of theirs in a running turn of Pick & Ban no longer names them (#1068), and the row is emptied and marked. The row itself stays: Vetoes, Activity entries and the Seat of a finished Event
  * still point at it. `now` is the caller's clock (ADR 0013); every instant written is `now`.
  *
  * A Host's Events and library go with the account (#917, ADR 0020): every Event they host is removed outright with all that hangs on it (it counts as no membership
@@ -115,6 +115,8 @@ export async function deleteUser(db: Db, userId: string, now: Date): Promise<Use
     // Straight on the tables: Better Auth's hooks (permission sync) are not wanted for an account that goes.
     await tx.delete(authSessions).where(eq(authSessions.userId, userId))
     await tx.delete(authAccounts).where(eq(authAccounts.userId, userId))
+    // Every device's registration for Push messages (#672, spec #1085 story 25): nothing is sent to a Deleted User.
+    await tx.delete(pushRegistrations).where(eq(pushRegistrations.userId, userId))
 
     // Last, so a failure here (the placeholder email is unique) undoes everything above.
     await tx.update(users).set({

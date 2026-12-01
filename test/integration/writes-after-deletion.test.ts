@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as schema from '../../server/db/schema'
-import { authSessions, eventMembers, events, gameShares, games, messages, pollVotes, users } from '../../server/db/schema'
+import { authSessions, eventMembers, events, gameShares, games, messages, pollVotes, pushRegistrations, users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import type { Db } from '../../server/utils/db'
 import { deleteUser } from '../../server/utils/delete-user'
@@ -189,6 +189,20 @@ describe('writes after the deletion of an account (#991)', () => {
       const { players } = await world()
       stale.user = await deleted(players.doomed)
       expect((await send('DELETE', '/api/me/image', players.doomed.cookie)).status).toBe(401)
+    })
+
+    it('POST /api/me/push (#672)', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/doomed', keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'A'.repeat(22) } }
+      expect((await send('POST', '/api/me/push', players.doomed.cookie, subscription)).status).toBe(401)
+      expect(await counted.select().from(pushRegistrations)).toEqual([])
+    })
+
+    it('DELETE /api/me/push (#672)', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('DELETE', '/api/me/push', players.doomed.cookie, { endpoint: 'https://fcm.googleapis.com/fcm/send/doomed' })).status).toBe(401)
     })
 
     it('DELETE /api/me/accounts/:provider (#1082)', async () => {
