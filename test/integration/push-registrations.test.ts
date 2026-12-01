@@ -79,6 +79,22 @@ describe('registering a device for Push messages', () => {
     expect((await registrations()).map(row => [row.userId, row.endpoint])).toEqual([[kitty.id, PHONE], [kitty.id, LAPTOP]])
   })
 
+  it('keeps at most ten devices of a User: the eleventh replaces the one registered first, and another User\'s stay', async () => {
+    const kitty = await signInAs(rig, kittyP)
+    const quokka = await signInAs(rig, quokkaP)
+    await register(quokka, subscription(`${PHONE}-quokka`))
+    const devices = Array.from({ length: 11 }, (_, index) => `${PHONE}-${String(index).padStart(2, '0')}`)
+    for (const device of devices.slice(0, 10)) expect((await register(kitty, subscription(device))).status).toBe(200)
+    // The first device again keeps its row: the same address replaces its row and adds none.
+    await register(kitty, subscription(devices[0]!))
+    expect((await registrations()).filter(row => row.userId === kitty.id).map(row => row.endpoint)).toEqual(devices.slice(0, 10))
+
+    expect((await register(kitty, subscription(devices[10]!))).status).toBe(200)
+
+    expect((await registrations()).filter(row => row.userId === kitty.id).map(row => row.endpoint)).toEqual(devices.slice(1))
+    expect((await registrations()).filter(row => row.userId === quokka.id).map(row => row.endpoint)).toEqual([`${PHONE}-quokka`])
+  })
+
   it('gives a device to the User who registers it now: a browser another User signed in on before is theirs no more', async () => {
     const kitty = await signInAs(rig, kittyP)
     const quokka = await signInAs(rig, quokkaP)
