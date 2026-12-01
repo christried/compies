@@ -295,6 +295,10 @@ _Avoid_: History, log, timeline
 The show of a finished Event's Winners, started by the Host and seen by every Member with the Event open at the same moment. Until the Host first starts it, the finished Event shows that it is pending instead of its Standings and Winners (UI: Siegerehrung).
 _Avoid_: Ceremony screen, finale, results screen, podium
 
+**Battle replay**:
+A playback of a finished Event in which each Party's lane moves on game by game to the final Standings; every Member starts it on their own device (UI: Replay).
+_Avoid_: Recap, highlights, rewind, summary
+
 ## Chat and emotes
 
 **Chat**:
@@ -382,7 +386,7 @@ A User's list of the finished Events they are a Member of, played or on the Stan
 _Avoid_: History, past Events, „Meine Sessions“ (its rows are Events), archived Event
 
 **Share image**:
-The picture of a finished Event's Winners, Standings and played games that a Member downloads or shares from their own device; only Members can get it, and there is no public link, which would show the Team words to anyone (UI: Ergebnis-Bild).
+The picture of a finished Event's Winners, Standings and played games, in a light or a dark version, that a Member downloads or shares from their own device; only Members can get it, and there is no public link, which would show the Team words to anyone (UI: Ergebnis-Bild).
 _Avoid_: Poster, OG image, screenshot, share link
 
 ## App

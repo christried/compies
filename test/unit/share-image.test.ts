@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import de from '~~/i18n/locales/de.json'
 import { seatNameAt, teamNameAt } from '../../app/utils/board/board'
 import type { Translate } from '../../app/utils/setup/settings-summary'
-import { fillCopy, parseShareFormat, pluralCopy, shareImageModel, SHARE_SIZE, type ShareFormat, type ShareImageModel, type ShareTiePanel, type ShareWinnerPanel } from '../../shared/share-image'
+import { fillCopy, parseShareFormat, parseShareLook, pluralCopy, shareImageModel, SHARE_SIZE, type ShareFormat, type ShareImageModel, type ShareTiePanel, type ShareWinnerPanel } from '../../shared/share-image'
 import { TEAM_COLORS } from '../../shared/team-colors'
 import { type Options, SHARE_CASES, session, source, WORST_EVENT, worstGame, worstName } from './share-image-fixtures'
 
@@ -48,6 +48,18 @@ describe('parseShareFormat', () => {
 
   it.each([undefined, null, '', 'Wide', 'png', ['wide', 'square'], ['wide'], 1, {}])('refuses %j', (raw) => {
     expect(parseShareFormat(raw)).toBeNull()
+  })
+})
+
+describe('parseShareLook (#686)', () => {
+  it('accepts light and dark, and takes none for light', () => {
+    expect(parseShareLook('light')).toBe('light')
+    expect(parseShareLook('dark')).toBe('dark')
+    expect(parseShareLook(undefined)).toBe('light')
+  })
+
+  it.each([null, '', 'Dark', 'dunkel', 'hell', 'system', ['dark', 'light'], ['dark'], 1, {}])('refuses %j', (raw) => {
+    expect(parseShareLook(raw)).toBeNull()
   })
 })
 
@@ -374,6 +386,7 @@ describe('shareImageModel', () => {
       const base = source({ games: [{ name: 'Leer', firsts: [1] }] })
       const nobody = { ...base, results: base.results.map(result => ({ ...result, places: result.places.map(place => ({ ...place, place: 2 })) })) }
       expect(model(nobody).games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#fffdf8'] })
+      expect(shareImageModel(nobody, 'wide', copy, 'dark')!.games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#221b2b'] })
     })
 
     it('strips pictographs from a game name', () => {
@@ -485,6 +498,8 @@ describe('shareImageModel', () => {
         expect(partyBands(seven).map(band => band.team)).toEqual([1, 2, 3, 4, 5])
         expect(seven.bands).toHaveLength(6)
         expect(seven.bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#fffdf8', ink: '#151515' })
+        // The dark version's band is its surface with its ink (#686).
+        expect(tieOf(shareImageModel(source({ points: Array(7).fill(5) }), 'wide', copy, 'dark')!).bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#221b2b', ink: '#f7efe1' })
         expect(seven.label).toBe('Alle 7 gleichauf')
         const eight = tieOf(model({ points: Array(8).fill(5) }))
         expect(partyBands(eight)).toHaveLength(5)

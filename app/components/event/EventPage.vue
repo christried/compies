@@ -97,6 +97,8 @@ const ceremonyLayer = useTemplateRef('ceremonyLayer')
 const inviteOpen = ref(false)
 const calendarOpen = ref(false)
 const shareOpen = ref(false)
+/** The Battle replay's layer (#1076): opened by „Replay ansehen“, for this Member alone. */
+const replayOpen = ref(false)
 
 /** The Host's „Korrigieren“ in the history (#275, historyCorrections): the Standings tab and the phone's view have it, the stage's history does not (#277). */
 const corrections = computed(() => (data.value ? historyCorrections(data.value, actions.enterResult) : null))
@@ -216,7 +218,8 @@ const { news } = useStandingsNews(data, slug)
 // The Tour (#647, spec #622): a Member who has not seen it gets it once the page is calm; only this page has one. It makes the page behind inert like the Clip's backdrop does, without
 // drawing one: `covered` is the one flag for both, since the Tour's layer, like the Clip, stays usable in the `layers` slot.
 const tour = useTour({ view: () => data.value, clipShown: () => clipShown.value, wide: () => wide.value === true })
-const covered = computed(() => clipShown.value || tour.shown.value)
+// The Battle replay's layer (#1076) makes the page behind it inert too.
+const covered = computed(() => clipShown.value || tour.shown.value || replayOpen.value)
 
 // The Tour's Aktivität step shows the Aktivität tab (#766): the Member's own tab is put back when the Tour leaves the step or ends. The page behind is inert
 // while the Tour shows, so the Member cannot change the tab meanwhile.
@@ -412,6 +415,7 @@ watch(() => tour.shown.value, (isShown) => {
       @calendar="calendarOpen = true"
       @share="shareOpen = true"
       @replay="ceremonyLayer?.replay()"
+      @battle-replay="replayOpen = true"
       @emote="sendEmote"
     />
 
@@ -495,6 +499,14 @@ watch(() => tour.shown.value, (isShown) => {
       :open="calendarOpen"
       :view="data"
       @close="calendarOpen = false"
+    />
+
+    <!-- The Battle replay (#684, #1076): mounted always (`useDialog` watches `open`); nothing is sent, it plays on this device alone. -->
+    <BattleReplayLayer
+      v-if="data"
+      :open="replayOpen"
+      :view="data"
+      @close="replayOpen = false"
     />
 
     <!-- „Bild teilen“ (#313): from the finished stage's row and from the ceremony's end frame; mounted once, the sheet asks nothing while closed. -->
