@@ -147,6 +147,15 @@ describe('the Web Push sender', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('gAAAAAsecret')
   })
 
+  it('never follows a redirect: a push service\'s 3xx answers failed and is logged without the address', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { outcome, calls } = await sendWith(async () => new Response(null, { status: 302, headers: { location: 'https://example.com/elsewhere' } }))
+    expect(calls[0]!.redirect).toBe('manual')
+    expect(outcome).toBe('failed')
+    expect(log).toHaveBeenCalled()
+    expect(JSON.stringify(log.mock.calls)).not.toContain('gAAAAAsecret')
+  })
+
   it('answers failed when the push service cannot be reached, and logs it without the address', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect((await sendWith(async () => {

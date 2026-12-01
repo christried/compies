@@ -99,8 +99,8 @@ export interface WebPushSenderOptions {
 }
 
 /**
- * Sends Push messages through the browsers' push services. 404 and 410 mean the registration is gone (RFC 8030 § 7.3); any other refusal and any
- * failure is logged without the device's address, which is personal, and answers `failed`. It never throws.
+ * Sends Push messages through the browsers' push services. 404 and 410 mean the registration is gone (RFC 8030 § 7.3); any other refusal, a redirect
+ * (not followed) and any failure is logged without the device's address, which is personal, and answers `failed`. It never throws.
  */
 export function webPushSender({ keys, fetch: post = fetch, now = () => new Date(), timeoutMs = PUSH_SEND_TIMEOUT_MS }: WebPushSenderOptions): PushSender {
   return {
@@ -117,6 +117,8 @@ export function webPushSender({ keys, fetch: post = fetch, now = () => new Date(
             'urgency': 'normal',
           },
           body: body as BufferSource,
+          // A push service never redirects a send; following one would post to an address nobody checked (decision 4 of 0.34), so a 3xx is a failure.
+          redirect: 'manual',
           signal: AbortSignal.timeout(timeoutMs),
         })
         if (response.ok) return 'sent'
