@@ -3,7 +3,10 @@ import { asRecord } from './record'
 
 // The two secrets of the room (ADR 0012, ADR 0013, #156). Web Crypto only, so Nitro and workerd run the same code.
 //  - The room token: Nuxt signs it, the browser carries it to the Worker. HS256 JWT, valid for 60 s, checked at connect.
-//  - The internal call: Nuxt posts messages to a room, signed with an HMAC over timestamp and body.
+//  - The internal call: Nuxt posts messages to a room, signed with an HMAC over timestamp and body. The Worker's reminder call to Nuxt (#1088,
+//    `POST /api/push/reminders`) is signed the same way with its own secret, PUSH_REMINDER_SECRET: `signRoomCall`/`verifyRoomCall` and the
+//    `x-room-*` headers serve both. The names stay: the headers are on the wire between a deployed Nuxt and a deployed Worker, which switch over
+//    one after the other, and a second set of names for the same HMAC would be the same code twice.
 // Every verifier takes a list of keys: the current one first, the previous one after it while a key is rotated.
 
 export const ROOM_TOKEN_TTL_SECONDS = 60
