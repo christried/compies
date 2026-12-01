@@ -117,3 +117,6 @@ Purely in-app, GSAP, no server, no video. Reference engine: `reference/battle-re
 - ≈ 10 s for 6 games. Compibert never speaks in the replay.
 - Reduced motion: no timeline; „Start / Weiter / Ergebnis“ steps through still frames with a 0.2 s crossfade; an `aria-live` line reports the leader after each game.
 - Drop rule (brief): if it doesn't run smoothly with 8 lanes on a mid-range phone, the feature is cut and the archive button removed.
+- **Deviation (0.32, #684):** a Party's face in a lane is the one of 0.29: the token carries the Team's mark (in free-for-all the Player's Profile picture), and the names stand in a column left of the track, in full, not as a two-letter abbreviation on the token.
+- **Deviation (0.32, #684):** the calm variant (still frames, „Start / Weiter / Ergebnis“) also plays when the GSAP chunk fails to load, under full motion too. On the end frame the button reads „Fertig“ and is `aria-disabled`: it does nothing, as the reference's „Fertig“ does nothing. The motion as built: 04-motion § Battle replay, Deviation (0.32, #684).
+- **Deviation (0.32, #1076):** „Replay ansehen“ on the finished Event's page is a secondary button (`App Ende & Archiv` draws the archive's „Battle-Replay“ primary): the page keeps its one primary, the Host's dock. The layer's heading is „Replay“, the glossary's UI word.
