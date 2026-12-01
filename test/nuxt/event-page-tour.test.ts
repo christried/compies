@@ -185,7 +185,7 @@ describe('the start', () => {
 
     expect(tour()).toBeNull()
     expect(stored()).toBe(TOUR_VERSION)
-    await vi.waitFor(() => expect(saves.posts).toEqual([{ version: TOUR_VERSION }]))
+    await vi.waitFor(() => expect(saves.posts).toEqual([{ version: TOUR_VERSION, tour: 'member' }]))
   })
 
   it.each([
@@ -203,7 +203,7 @@ describe('the start', () => {
 
     expect(tour()).toBeNull()
     expect(stored()).toBe(TOUR_VERSION)
-    await vi.waitFor(() => expect(saves.posts).toEqual([{ version: TOUR_VERSION }]))
+    await vi.waitFor(() => expect(saves.posts).toEqual([{ version: TOUR_VERSION, tour: 'member' }]))
   })
 
   it('does not show again after a read of the Event or the calm second again', async () => {
@@ -617,7 +617,7 @@ describe('the page behind', () => {
 })
 
 describe('when it does not start', () => {
-  it('never shows for the Host', async () => {
+  it('never shows the Members\' Tour to the Host', async () => {
     const { slug } = serveEvent(s => poll(s, true))
     await mount(slug)
 

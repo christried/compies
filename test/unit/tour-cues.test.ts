@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CUE_GROUPS, cueFilesOf, tourStepCue } from '../../app/utils/sound/sound-cues'
-import { MEMBER_TOUR } from '../../shared/tour'
+import { HOST_TOUR, MEMBER_TOUR } from '../../shared/tour'
 
 // The Tour's voice (#747, spec #718): which step sounds which cue, and which group of files the Tour's rule reaches. The Tour's own start rule is
 // `tourMayStart` (shared/tour.ts); `groupInputOf` asks it with `tourStartInputOf`, so no copy of its conditions is tested here.
@@ -17,6 +17,15 @@ describe('tourStepCue', () => {
     expect(others.length).toBeGreaterThan(0)
     for (const id of others) expect(tourStepCue(id), id).toBeNull()
     expect(tourStepCue('')).toBeNull()
+  })
+
+  it('gives the Host tour\'s greeting and end the same chirp and cheer, and keeps its other steps silent (#462)', () => {
+    expect(tourStepCue('hostGreeting')).toBe('cb-hi')
+    expect(tourStepCue('hostEnd')).toBe('cb-yay')
+    const others = HOST_TOUR.map(step => step.id).filter(id => id !== 'hostGreeting' && id !== 'hostEnd')
+
+    expect(others.length).toBeGreaterThan(0)
+    for (const id of others) expect(tourStepCue(id), id).toBeNull()
   })
 })
 

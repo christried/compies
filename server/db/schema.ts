@@ -46,6 +46,8 @@ export const users = pgTable('users', {
   newsSeen: text('news_seen_version'),
   // The Tour version the User last saw, 0 for never (#646, GLOSSARY: Tour). Better Auth's insert gets the default (ADR 0004).
   tourSeen: integer('tour_seen_version').default(0).notNull(),
+  // The Host tour version the User last saw, 0 for never (#462, GLOSSARY: Host tour): beside the Members' Tour's, so each shows once. Better Auth's insert gets the default.
+  hostTourSeen: integer('host_tour_seen_version').default(0).notNull(),
   // The User's Appearance (#401, GLOSSARY): light unless they choose otherwise. Better Auth's insert gets the default (ADR 0004).
   appearance: text('appearance', { enum: APPEARANCES }).default('light').notNull(),
   // The time of the deletion; null for a User who is not deleted (ADR 0020, #915).
