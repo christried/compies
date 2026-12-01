@@ -1,7 +1,8 @@
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { appendResponseHeader, createError, type H3Event } from 'h3'
 import { users } from '../db/schema'
-import { profilePicture, type AuthUser } from '../../shared/auth'
+import { profilePicture, type AuthUser, type SavedTourSeen } from '../../shared/auth'
+import { TOUR_SEEN_FIELDS } from '../../shared/tour'
 import { useAuth } from './auth'
 import { useDb, type Db } from './db'
 import { liveUser } from './live-user'
@@ -25,6 +26,12 @@ export const userRowColumns = {
   hostNoticeWaiting: users.hostNoticeWaiting,
   profileImageKey: users.profileImageKey,
 } satisfies Record<Exclude<keyof AuthUser, 'hasOwnImage'> | 'profileImageKey', AnyPgColumn>
+
+/**
+ * The User's stored Tour numbers as the routes that save and reset one answer them (#462, #1098): a column per field of `TOUR_SEEN_FIELDS`, so a
+ * new Tour's number is in the answer without touching the routes.
+ */
+export const tourSeenColumns = Object.fromEntries(Object.values(TOUR_SEEN_FIELDS).map(field => [field, users[field]])) as { [Field in keyof SavedTourSeen]: (typeof users)[Field] }
 
 /**
  * The AuthUser of a row read with `userRowColumns`: the key is dropped and `image` is the picture shown, the uploaded one else the provider's (#678).

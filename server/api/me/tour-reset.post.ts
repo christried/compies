@@ -5,7 +5,7 @@ import type { SavedTourSeen } from '../../../shared/auth'
 import { parseTourRole, TOUR_SEEN_FIELDS } from '../../../shared/tour'
 import { useDb } from '../../utils/db'
 import { apiError } from '../../utils/errors'
-import { requireUser, signInRequired } from '../../utils/user'
+import { requireUser, signInRequired, tourSeenColumns } from '../../utils/user'
 import { liveUser } from '../../utils/live-user'
 
 // The Profil row „Rundgang“ (#646, GLOSSARY: Tour, Host tour): sets the User's own number of one Tour back to 0, so that Tour shows again and the
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event): Promise<SavedTourSeen> => {
   const [saved] = await useDb(event).update(users)
     .set({ [TOUR_SEEN_FIELDS[kind]]: 0 })
     .where(liveUser(id))
-    .returning({ tourSeen: users.tourSeen, hostTourSeen: users.hostTourSeen, demoSeen: users.demoSeen })
+    .returning(tourSeenColumns)
   if (!saved) throw signInRequired()
   return saved
 })

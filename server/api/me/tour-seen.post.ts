@@ -6,7 +6,7 @@ import type { SavedTourSeen } from '../../../shared/auth'
 import { parseTourKind, parseTourVersion, TOUR_SEEN_FIELDS } from '../../../shared/tour'
 import { useDb } from '../../utils/db'
 import { apiError } from '../../utils/errors'
-import { requireUser, signInRequired } from '../../utils/user'
+import { requireUser, signInRequired, tourSeenColumns } from '../../utils/user'
 import { liveUser } from '../../utils/live-user'
 
 // A Tour was shown and finished or skipped (#646, GLOSSARY: Tour, Host tour): the User has seen this version, on every device. The body names
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event): Promise<SavedTourSeen> => {
   const [saved] = await useDb(event).update(users)
     .set({ [field]: sql`greatest(${users[field]}, ${version})` })
     .where(liveUser(id))
-    .returning({ tourSeen: users.tourSeen, hostTourSeen: users.hostTourSeen, demoSeen: users.demoSeen })
+    .returning(tourSeenColumns)
   // A User deleted since `requireUser` read them changes no row (#991).
   if (!saved) throw signInRequired()
   return saved
