@@ -341,6 +341,7 @@ Every screen exists in the design files at desktop 1280 and mobile 390, light an
 - **States:** Profil · Bild lädt hoch · Letztes Konto · Einstellungen
 - **Realtime:** —
 - **Deviation (0.11, #398):** ships trimmed: one column at most 640 px wide, with a card „Profil“ (picture, Anzeigename with „Speichern“) and a card „Einstellungen“ (Ton, Weniger Bewegung from 0.19 (#680), Darstellung), then „Abmelden“, instead of the Profil / Einstellungen tablist. No Meine Sessions, no Verbundene Konten, no upload states (Hochladen, „Discord-Bild nutzen“), no Push or Sprache rows. The Anzeigename takes 32 characters, not 24. The reference artboard still shows the full screen.
+- **Deviation (0.34, #1089):** „Einstellungen“ gets the row „Push“ (the spec's word, not „Push-Benachrichtigungen“) after Ton, for this device: a switch, or in its description that the browser blocks push and how to allow it, that the browser cannot push, or on iPhone and iPad in the browser that push needs the installed app, with „Anleitung“ for the install steps. Its description names Termin, Erinnerung and Start, not Ergebnis, and promises nothing about an open Session.
 
 
 ### 26 Plattform-Admin
@@ -375,6 +376,7 @@ Every screen exists in the design files at desktop 1280 and mobile 390, light an
 - **Host vs player:** —
 - **States:** Eigene Frage · Browser-Dialog · Erlaubt · Abgelehnt
 - **Realtime:** —
+- **Deviation (0.34, #1089):** a card under the poll's saved notice on the Event page, not a dialog or sheet, after the first Vote on the page and once per device (`compies-push-ask`). New copy (decision 6 of 0.34): three moments (Termin steht, verschiebt sich oder wird neu gesucht; eine Stunde vorher; Start), no drawn game, nothing about an open Session, „Später“ for „Lieber nicht“. The states „Erlaubt“ and „Abgelehnt“ are toasts; on iPhone and iPad in the browser the button is „App installieren“ and opens the install steps of § 29.
 
 
 ### 29 PWA installieren
@@ -387,7 +389,7 @@ Every screen exists in the design files at desktop 1280 and mobile 390, light an
 - **States:** Hinweis · iOS-Anleitung · Installiert
 - **Realtime:** —
 - **Deviation (0.23, #676):** the text no longer promises push („Eigenes Fenster und ein Icon auf dem Home-Bildschirm: Compies öffnet sich wie eine App.“); the banner shows only after the User has played and only on a phone (a coarse primary pointer), on Android while the browser holds its install prompt; „Später“ hides it for 14 days; the states are built as the spec's § The install hint (#927) says. The iOS sheet is #929.
-- **Deviation (0.23, #929):** the iOS state „iOS-Anleitung“ is an `AppSheet` with its title and the three steps, without the app icon beside the title and without the push note (push is #672, not built); closing it, however it is closed, stores `done` in `compies-pwa`, so the banner does not come back on this device.
+- **Deviation (0.23, #929):** the iOS state „iOS-Anleitung“ is an `AppSheet` with its title and the three steps, without the app icon beside the title and without the push note (push is #672, not built) (0.34, #1089, brings the note back: „Auf iPhone und iPad geht Push nur mit installierter App.“, under the steps); closing it, however it is closed, stores `done` in `compies-pwa`, so the banner does not come back on this device.
 
 
 ### 30 Ton aktivieren

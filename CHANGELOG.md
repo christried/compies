@@ -2,6 +2,10 @@
 
 ## [0.34.0] - 2026-12-01 – Push
 
+### Neu
+
+- Push: Compies sagt deinem Gerät Bescheid, wenn der Termin steht, sich verschiebt oder neu gesucht wird, eine Stunde vor der Session und wenn sie losgeht. Nach deiner ersten Stimme fragt dich die Event-Seite einmal, und unter „Profil“ schaltest du Push für jedes Gerät an und aus. Auf iPhone und iPad geht Push nur mit installierter App ([#1089](https://github.com/christried/compies/issues/1089))
+
 ## [0.33.0] - 2026-12-01 – Verbundene Konten
 
 ### Neu
