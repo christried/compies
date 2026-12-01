@@ -12,7 +12,7 @@ import type { ClipView, ResultView, RoundView, SpinView, VetoCast, VetoView, Whe
 import { shownName, type AuthUser } from '~~/shared/auth'
 import { parseTeamWord } from '~~/shared/team-word'
 import type { EventWrite } from '~/composables/event/useEventWrites'
-import { DEMO_STATES, type DemoState } from '~~/shared/tour'
+import { DEMO_STATES, DEMO_TEAM, type DemoState } from '~~/shared/tour'
 
 // The demo Event of the Tour's second chapter (#624, spec #1095 § The demo Event): one Round with the Lucky Wheel on an Event that exists only on
 // this device. Pure: the cast, the Round's instants, the read the page gets in each state at the demo's clock, and the writes the page makes, taken
@@ -37,9 +37,6 @@ export interface DemoFacts {
 }
 
 export const DEMO_START: DemoFacts = { place: { zone: 'stands' }, teamWord: null, vetoCast: false }
-
-/** The User's team: Pit keeps the second Seat free for them. */
-export const DEMO_TEAM = 1
 
 const OTHER_TEAM = 2
 const SESSION_ID = 'demo-session'

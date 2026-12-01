@@ -14,7 +14,7 @@ import { livingMemberIds } from '~/utils/chat/members'
 import { emotePop, motionMs, reducedMotion } from '~/utils/common/motion'
 import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
-import { DEMO_TOUR, type TourStep } from '~~/shared/tour'
+import { DEMO_TOUR, tourMayGoOn, type TourAct, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
 
@@ -246,17 +246,29 @@ function tourOver(how: 'finished' | 'skipped') {
   if (demo) demo.leave(how === 'finished' ? 'finished' : 'left')
   else tour.over()
 }
+// The demo's steps in which the User acts (#691): while one waits for its action, the page is not inert, so the board and the Veto bar take the User's
+// own gestures; the Tour's shield keeps everything outside its hole out of reach. „Überspringen“ there has the demo do the action.
+const demoShown = shallowRef<TourStep | null>(null)
+const actLive = computed(() => !!demo && demoShown.value !== null && !tourMayGoOn(demoShown.value, demo.facts.value))
+function demoAct(action: TourAct): Promise<boolean> {
+  if (!demo) return Promise.resolve(false)
+  return action === 'seat' ? demo.seat() : demo.veto()
+}
+const tourCovers = computed(() => tourOpen.value && !actLive.value)
 // The Battle replay's layer (#1076) makes the page behind it inert too.
-const covered = computed(() => clipShown.value || tourOpen.value || replayOpen.value)
-// The notice „Du darfst jetzt hosten“ waits while the page is held (#461): under the Tour, the Clip or the replay, and while a Session runs. The Award
-// ceremony's layer is a tracked dialog, which the notice waits for anyway.
-usePageHold().hold(() => covered.value || pageState.value?.kind === 'running')
+const covered = computed(() => clipShown.value || tourCovers.value || replayOpen.value)
+// The notice „Du darfst jetzt hosten“ waits while the page is held (#461): under the Tour (an acting step too), the Clip or the replay, and while a
+// Session runs. The Award ceremony's layer is a tracked dialog, which the notice waits for anyway.
+usePageHold().hold(() => covered.value || tourOpen.value || pageState.value?.kind === 'running')
 
 // The Tour's Aktivität step shows the Aktivität tab (#766): the Member's own tab is put back when the Tour leaves the step or ends. The page behind is inert
 // while the Tour shows, so the Member cannot change the tab meanwhile.
 let tabBeforeTour: string | null = null
 function tourShows(step: TourStep) {
-  if (demo) demoStep.value = DEMO_TOUR.indexOf(step as (typeof DEMO_TOUR)[number]) + 1
+  if (demo) {
+    demoStep.value = DEMO_TOUR.indexOf(step as (typeof DEMO_TOUR)[number]) + 1
+    demoShown.value = step
+  }
   if (step.panelTab === undefined) return restoreTab()
   tabBeforeTour ??= panelTab.value
   panelTab.value = step.panelTab
@@ -600,6 +612,8 @@ watch(() => tour.shown.value, (isShown) => {
         :ffa="isFfa(data.settings)"
         :demo="!!demo"
         :prepare="demo ? prepareStep : undefined"
+        :facts="demo?.facts.value"
+        :act="demo ? demoAct : undefined"
         @over="tourOver"
         @show="tourShows"
       />

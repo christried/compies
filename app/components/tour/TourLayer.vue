@@ -2,7 +2,7 @@
 import { bubbleIn, bubbleOut, canAnimate, cancelQuietly, glideScroll, moveHole, tourEnter, tourExit, tourTick, type TourHole, type TourPlay } from '~/utils/tour/tour-motion'
 import { placeTour, TOUR_BUBBLE_WIDTH, tourBubbleWidth, TOUR_NARROW_BELOW, type TourPlacement, type TourThing } from '~/utils/tour/tour-placement'
 import { tourStepCue } from '~/utils/sound/sound-cues'
-import { tourFace, tourMove, tourThing, type TourStep } from '~~/shared/tour'
+import { tourActDone, tourFace, tourMayGoOn, tourMove, tourSkip, tourThing, type TourAct, type TourActFacts, type TourStep } from '~~/shared/tour'
 
 // The Tour's layer (#647, #460, ADR 0017): the controller of the Rundgang. It measures the thing a step points at, asks `placeTour` where the hole and the
 // bubble stand, scrolls the page to it, follows it through resizing and scrolling, and plays the note's motion (17-rundgang.md); the pieces it moves are
@@ -23,6 +23,13 @@ const props = defineProps<{
   demo?: boolean
   /** Called with a step before it is measured, on each start and change of step (not on a re-place): the demo moves to the state it needs (#1097). */
   prepare?: (step: TourStep) => void
+  /**
+   * What the User did in the demo (#691): a step in which they act waits until its action counts as done here (`tourActDone`). While it waits, the
+   * shield has a cut-out over the thing, so the page takes the User's gestures there, and Tab goes round the thing and the bubble.
+   */
+  facts?: TourActFacts | null
+  /** Has the demo do a step's action for the User („Überspringen“ on an acting step, #691); resolves to whether it took it. */
+  act?: (action: TourAct) => Promise<boolean>
 }>()
 const emit = defineEmits<{
   over: [how: 'finished' | 'skipped']
@@ -52,6 +59,13 @@ const top = ref(0)
 const bubbleWidth = ref(TOUR_BUBBLE_WIDTH)
 /** The step the hidden twin holds to read its height. */
 const measuring = ref(0)
+/** The shield around the hole of an acting step (#691): the whole layer, less the hole (even-odd), so a pointer in the hole reaches the page. */
+const shieldStyle = computed(() => {
+  const rect = hole.value
+  if (!rect) return undefined
+  const [left, top, right, bottom] = [rect.x, rect.y, rect.x + rect.w, rect.y + rect.h].map(value => `${value}px`)
+  return { clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left} ${top}, ${right} ${top}, ${right} ${bottom}, ${left} ${bottom}, ${left} ${top})` }
+})
 
 const root = useTemplateRef<HTMLElement>('root')
 const spot = useTemplateRef<{ el: HTMLElement | null }>('spot')
@@ -65,14 +79,42 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => finish('skipp
 
 /** The steps whose text has a free-for-all form (#1056): the Game board's. */
 const SEAT_STEPS = new Set(['board', 'boardOpen', 'boardLocked'])
+
+/** The acting steps „Überspringen“ did for the User in this run (#691): their confirmation says so. */
+const skipped = ref(new Set<string>())
+/** An acting step whose action is done (#691): it confirms. */
+const actDone = (index: number) => {
+  const current = props.steps[index]
+  return !!current?.act && !!props.facts && tourActDone(current, props.facts)
+}
+/** The shown step asks the User to act and waits for it: the page takes their gestures in the hole, and „Weiter“ is off. */
+const acting = computed(() => !!step.value?.act && !tourMayGoOn(step.value, props.facts ?? null))
+
 const texts = (index: number) => {
   const id = props.steps[index]?.id
-  const text = props.ffa && id && SEAT_STEPS.has(id) ? 'textFfa' : 'text'
-  return id ? { title: t(`tour.${id}.title`), text: t(`tour.${id}.${text}`) } : { title: '', text: '' }
+  if (!id) return { title: '', text: '', task: '' }
+  if (props.steps[index]?.act) {
+    // An acting step asks with its own texts and its task, and once done confirms with the done ones (27-rundgang-2.md § TourBubble).
+    if (!actDone(index)) return { title: t(`tour.${id}.title`), text: t(`tour.${id}.text`), task: t(`tour.${id}.task`) }
+    return { title: t(`tour.${id}.doneTitle`), text: t(`tour.${id}.${skipped.value.has(id) ? 'doneTextSkipped' : 'doneText'}`), task: t(`tour.${id}.doneTask`) }
+  }
+  const text = props.ffa && SEAT_STEPS.has(id) ? 'textFfa' : 'text'
+  return { title: t(`tour.${id}.title`), text: t(`tour.${id}.${text}`), task: '' }
+}
+const actOf = (index: number) => {
+  const current = props.steps[index]
+  return current?.act ? { action: current.act, moment: actDone(index) ? 'done' as const : 'ask' as const, task: texts(index).task } : undefined
 }
 const shown = computed(() => texts(shownAt.value))
-const live = computed(() => t('tour.live', { n: shownAt.value + 1, total: props.steps.length, title: shown.value.title, text: shown.value.text }))
+const shownAct = computed(() => actOf(shownAt.value))
+const live = computed(() => t('tour.live', {
+  n: shownAt.value + 1,
+  total: props.steps.length,
+  title: shown.value.title,
+  text: shown.value.task ? `${shown.value.text} ${shown.value.task}` : shown.value.text,
+}))
 const measured = computed(() => texts(measuring.value))
+const measuredAct = computed(() => actOf(measuring.value))
 
 // --- Measuring and placing --------------------------------------------------------------------------------------------------------------------------
 
@@ -191,7 +233,40 @@ function settle() {
 function focusForward() {
   // The bubble is fixed: a focus that scrolls the page would move it under a glide (#785).
   panel.value?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
+  // A step in which the User acts puts the focus on the thing they act on (#691): the page takes it once it is no longer inert, a tick on.
+  if (acting.value) void nextTick(() => actTarget()?.focus({ preventScroll: true }))
 }
+
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+/** What the User acts on (#691): the focusable at the step's anchor (the User on the Stands, the Veto bar's hold), else the thing's first. */
+function actTarget(): HTMLElement | null {
+  const thing = findThing(step.value)
+  if (!thing) return null
+  const anchor = step.value?.anchor ? thing.querySelector<HTMLElement>(`[data-tour-anchor="${step.value.anchor}"]`) : null
+  return (anchor?.matches(FOCUSABLE) ? anchor : anchor?.querySelector<HTMLElement>(FOCUSABLE)) ?? thing.querySelector<HTMLElement>(FOCUSABLE)
+}
+
+/** While a step waits for the User to act, Tab goes round the thing and the bubble's buttons (27-rundgang-2.md § Accessibility). True when it took the key. */
+function cycleFocus(event: KeyboardEvent): boolean {
+  const items = [...(findThing(step.value)?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []), ...(panel.value?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
+  const active = document.activeElement as HTMLElement | null
+  const index = active ? items.indexOf(active) : -1
+  // The focus is elsewhere on its own way (the board's menu, a sheet): that layer keeps its keys.
+  if (index < 0 && active && active !== document.body) return false
+  if (items.length === 0) return false
+  event.preventDefault()
+  const nextIndex = index < 0 ? 0 : (index + (event.shiftKey ? -1 : 1) + items.length) % items.length
+  items[nextIndex]!.focus({ preventScroll: true })
+  return true
+}
+
+// A step's action done (#691): the bubble swaps to its confirmation, whose height is placed afresh, and the focus goes to „Weiter“ (the page behind
+// is inert again).
+watch(() => actDone(shownAt.value), (done, was) => {
+  if (!done || was || !mounted.value) return
+  replace(true)
+  void nextTick(() => panel.value?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true }))
+})
 
 /** Opens: places the first step and plays the start. */
 async function start() {
@@ -203,6 +278,7 @@ async function start() {
   const mine = run
   at.value = 0
   shownAt.value = 0
+  skipped.value = new Set()
   placement.value = null
   hole.value = null
   mounted.value = true
@@ -242,12 +318,22 @@ function sing(index: number) {
 
 /** One move of the Tour: next and back change the step, skip and the end are over. */
 async function go(action: 'next' | 'back' | 'skip') {
+  const current = props.steps[at.value]
   if (action === 'skip') {
+    // On a step in which the User acts, „Überspringen“ has the demo do it, and the step confirms it (#691); elsewhere the Tour is over.
+    const skip = current ? tourSkip(current) : { over: 'skipped' as const }
+    if ('act' in skip && props.act) {
+      skipped.value = new Set([...skipped.value, current!.id])
+      await props.act(skip.act)
+      return
+    }
     finish('skipped')
     return
   }
   // A change plays for half a second; a second click on „Weiter“ meanwhile does nothing.
   if (changing) return
+  // An acting step waits for its action: „Weiter“ is off until then (#691).
+  if (action === 'next' && current && !tourMayGoOn(current, props.facts ?? null)) return
   const move = tourMove(props.steps.length, at.value, action)
   if ('over' in move) {
     finish(move.over)
@@ -433,6 +519,14 @@ async function close() {
 
 // On the document, not on the box: a click on the inert page behind puts the focus on the body, and the box's own keydown would miss the next key.
 function onDocumentKeydown(event: KeyboardEvent) {
+  // While the User acts on the page (#691), a layer the page opened keeps its own keys (the board's menu or sheet takes Esc and the arrows); from the
+  // thing and the bubble, Esc still leaves.
+  if (acting.value) {
+    if (event.key === 'Tab' && cycleFocus(event)) return
+    const target = event.target
+    const own = !(target instanceof Element) || target === document.body || target === document.documentElement || !!panel.value?.contains(target) || !!findThing(step.value)?.contains(target)
+    if (!own) return
+  }
   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     // Alt+Left is the browser's Back.
     if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -472,8 +566,16 @@ onBeforeUnmount(() => {
     ref="root"
     data-tour-layer
     class="fixed inset-0 layer-modal"
+    :class="{ 'pointer-events-none': acting }"
     :style="top > 0 ? { clipPath: `inset(${top}px 0 0 0)` } : undefined"
   >
+    <!-- While a step waits for the User to act (#691), the shield has a cut-out over the hole: the page takes their gestures there and nowhere else. -->
+    <div
+      v-if="acting"
+      data-tour-shield
+      class="pointer-events-auto absolute inset-0"
+      :style="shieldStyle"
+    />
     <TourSpotlight
       ref="spot"
       :rect="hole"
@@ -493,6 +595,8 @@ onBeforeUnmount(() => {
       :narrow="narrow"
       :live="live"
       :skippable="!demo"
+      :act="shownAct"
+      class="pointer-events-auto"
       :style="{
         left: `${placement?.bubble.x ?? 0}px`,
         top: `${placement?.bubble.y ?? 0}px`,
@@ -528,6 +632,7 @@ onBeforeUnmount(() => {
       :last="measuring >= steps.length - 1"
       :narrow="narrow"
       :skippable="!demo"
+      :act="measuredAct"
       :style="{ left: '-9999px', top: '0px', width: `${bubbleWidth}px`, visibility: 'hidden' }"
     />
   </div>

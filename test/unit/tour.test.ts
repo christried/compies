@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Phase } from '../../shared/phase'
-import { DEMO_STATES, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_VERSION, TOURS, tourMayStart, tourFace, tourMove, tourRun, tourStartInputOf, tourThing, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
+import { DEMO_STATES, DEMO_TEAM, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_VERSION, TOURS, tourActDone, tourMayGoOn, tourMayStart, tourFace, tourMove, tourRun, tourSkip, tourStartInputOf, tourThing, type TourActFacts, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
 
 // The Tour's pure rules (#647, ADR 0017): which steps a run holds for the page it opens on, when it may start, and how a step moves.
 
@@ -407,7 +407,7 @@ describe('the demo chapter', () => {
     expect(tourFace(DEMO_TOUR.at(-1)!)).toBe('cheers')
   })
 
-  it('keeps the places of the two acting steps (#691) as pointing steps: the Seat before the spin, the Veto in the window', () => {
+  it('has two acting steps (#691): the Seat before the spin, the Veto in the window', () => {
     const seat = DEMO_TOUR.findIndex(step => step.id === 'demoSeat')
     const veto = DEMO_TOUR.find(step => step.id === 'demoVeto')!
 
@@ -415,6 +415,7 @@ describe('the demo chapter', () => {
     expect(DEMO_TOUR[seat + 1]!.demo).toBe('spin')
     expect(veto.demo).toBe('veto')
     expect(veto.target).toBe('veto-bar')
+    expect(DEMO_TOUR.filter(step => step.act).map(step => [step.id, step.act])).toEqual([['demoSeat', 'seat'], ['demoVeto', 'veto']])
   })
 
   it('holds every step on any page: its data is fixed, so no step is left out', () => {
@@ -436,5 +437,47 @@ describe('the demo chapter', () => {
 
   it('is no Tour a page starts by itself: neither of the other lists names a demo state', () => {
     expect([...MEMBER_TOUR, ...HOST_TOUR].every(step => step.demo === undefined)).toBe(true)
+  })
+})
+
+// Steps in which the User acts (#691, spec #1095 § The chapter): only on the demo; what counts as done and what „Überspringen“ does are the Tour's own rules.
+describe('acting steps', () => {
+  const seatStep = DEMO_TOUR.find(step => step.id === 'demoSeat')!
+  const vetoStep = DEMO_TOUR.find(step => step.id === 'demoVeto')!
+  const lookStep = DEMO_TOUR.find(step => step.id === 'demoSpin')!
+  const start: TourActFacts = { place: { zone: 'stands' }, vetoCast: false }
+  const seated: TourActFacts = { place: { zone: 'team', team: DEMO_TEAM }, vetoCast: false }
+
+  it('are none in the first chapter nor in the Host tour: on a real Event the Tour only points (ADR 0017)', () => {
+    expect(MEMBER_TOUR.filter(step => step.act !== undefined)).toEqual([])
+    expect(HOST_TOUR.filter(step => step.act !== undefined)).toEqual([])
+  })
+
+  it('count the Seat as taken when the User sits in the demo\'s team, not on the Stands nor in the other team', () => {
+    expect(tourActDone(seatStep, start)).toBe(false)
+    expect(tourActDone(seatStep, { ...start, place: { zone: 'team', team: DEMO_TEAM + 1 } })).toBe(false)
+    expect(tourActDone(seatStep, seated)).toBe(true)
+  })
+
+  it('count the Veto as held when the User\'s Party cast it, and a Seat alone is not a Veto', () => {
+    expect(tourActDone(vetoStep, seated)).toBe(false)
+    expect(tourActDone(vetoStep, { ...seated, vetoCast: true })).toBe(true)
+    expect(tourActDone(seatStep, { ...start, vetoCast: true })).toBe(false)
+  })
+
+  it('wait for the action before „Weiter“: a step that only points never waits', () => {
+    expect(tourMayGoOn(seatStep, start)).toBe(false)
+    expect(tourMayGoOn(seatStep, seated)).toBe(true)
+    expect(tourMayGoOn(vetoStep, seated)).toBe(false)
+    expect(tourMayGoOn(vetoStep, { ...seated, vetoCast: true })).toBe(true)
+    expect(tourMayGoOn(lookStep, start)).toBe(true)
+    expect(tourMayGoOn(MEMBER_TOUR[1]!, null)).toBe(true)
+  })
+
+  it('make „Überspringen“ do the action for the User, where it ends the Tour on a step that only points', () => {
+    expect(tourSkip(seatStep)).toEqual({ act: 'seat' })
+    expect(tourSkip(vetoStep)).toEqual({ act: 'veto' })
+    expect(tourSkip(lookStep)).toEqual({ over: 'skipped' })
+    expect(tourSkip(MEMBER_TOUR[1]!)).toEqual({ over: 'skipped' })
   })
 })
