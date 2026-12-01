@@ -4,7 +4,7 @@ import { reducedMotion } from '~/utils/common/motion'
 import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, pickBanCuePlan, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
 import type { EventView } from '~~/shared/event'
 import { partyVetoAllowances } from '~~/shared/settings'
-import { TOUR_CALM_MS, tourMayStart, tourStartInputOf } from '~~/shared/tour'
+import { TOUR_CALM_MS, tourMayStart, tourStartInputOf, type TourSeen } from '~~/shared/tour'
 
 // The sound of the Event page (#531, spec #504 § The cue player): the page's one Web Audio context, the cue player on it, and the plan the
 // Event read gives it. The page's read is what carries a plan to a device, so a refetch (the room's `event.changed`, which reaches a hidden
@@ -17,9 +17,11 @@ import { TOUR_CALM_MS, tourMayStart, tourStartInputOf } from '~~/shared/tour'
  * What the group rule reads of a read (#740): a few flags, so no file is requested from anything the viewer may not know. Which groups they
  * reach and which files each group holds are `reachableGroups` and `CUE_GROUPS` in sound-cues.ts (#531, #532).
  */
-function groupInputOf(view: EventView | null | undefined, storedTourVersion: number | null = null): GroupInput {
+function groupInputOf(view: EventView | null | undefined, tourSeen: TourSeen | null = null): GroupInput {
   const phase = view?.event.phase
-  // The Event is set up and not finished, the page's own rule of `useStandingsNews`: the Host's read and a Member's hold both fields (#741).
+  // The Event is set up and not finished, the page's own rule of `useStandingsNews`: the Host's read and a Member's hold both fields (#741). The
+  // Tour's start rule spells „set up“ as `settings !== null` (`tourStartInputOf`, #462): the same idea, since a read's Standings are null exactly when
+  // its settings are. This one reads the Standings so the sounds' Secrecy rule (event-cues-board.test.ts) stays on the fields it names.
   const setUp = view?.standings != null && phase !== 'finished'
   // „A Session is running“, spelled as `tourStartInputOf` spells it: `runningSessionId` is `string | null`.
   const sessionRunning = view != null && view.runningSessionId !== null
@@ -38,9 +40,10 @@ function groupInputOf(view: EventView | null | undefined, storedTourVersion: num
     board: setUp,
     // The Emotes' sounds (#770): the same rule again, in its own field.
     emote: setUp,
-    // The Tour may start for this Member (#747): the Tour's own rule, asked with the layer closed and the calm second over, so the files are there before
-    // the greeting. It reads the Member's stored version and the Event's host flag, phase and running Session, nothing of a draw, a Result or a ceremony.
-    tour: tourMayStart(tourStartInputOf(view, storedTourVersion, false, TOUR_CALM_MS)),
+    // A Tour may start for this viewer (#747; the Host tour, #462): the Tour's own rule, asked with the layer closed and the calm second over, so the files
+    // are there before the greeting. It reads the User's stored versions and the Event's host flag, settings, phase and running Session, nothing of a draw, a
+    // Result or a ceremony.
+    tour: tourMayStart(tourStartInputOf(view, tourSeen, false, TOUR_CALM_MS)),
     // The Countdown (#958): every Member's read has it while a Session runs.
     countdown: view?.countdown != null,
     // Pick & Ban (#1069): every Member's read of a running Event of the mode has it; whether a turn runs is no part of it.
@@ -104,7 +107,7 @@ export function useCuePlayer(input: {
 }): { suspended: Readonly<Ref<boolean>>, resume: () => Promise<void>, playNow: CuePlayer['playNow'] } {
   // Order matters: `useSound` registers its read of the stored switch first, so Ton has its stored value when `mounted` turns true.
   const { enabled, volumes } = useSound()
-  // The Member's stored Tour version: the one thing of the Tour's start rule that is not in the Event read (#747).
+  // The User's stored Tour versions: the one thing of the Tour's start rule that is not in the Event read (#747, #462).
   const { stored: tourSeen } = useTourSeen()
   const mounted = ref(false)
   onMounted(() => {

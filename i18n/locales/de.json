@@ -1786,8 +1786,12 @@
     "appearanceSaveFailed": "Das hat nicht geklappt, die Darstellung ist wieder wie vorher. Versuch’s nochmal.",
     "tour": "Rundgang",
     "tourHelp": "Zeigt dir die Event-Seite noch einmal.",
+    "tourHelpHost": "Zeigt dir die Event-Seite noch einmal, bei Events anderer und bei deinen.",
     "tourAgain": "Wiederholen",
+    "tourAgainMember": "Bei Events anderer",
+    "tourAgainHost": "Bei deinen Events",
     "tourResetDone": "Der Rundgang startet beim nächsten Event, das du nicht hostest.",
+    "tourResetHostDone": "Der Host-Rundgang startet beim nächsten Event, das du hostest.",
     "tourResetFailed": "Das hat nicht geklappt, der Rundgang ist wie vorher. Versuch’s nochmal."
   },
   "eventSettings": {
@@ -1850,6 +1854,12 @@
     "title": "Was ist neu",
     "all": "Alle Neuigkeiten"
   },
+  "hostNotice": {
+    "title": "Du darfst jetzt hosten",
+    "text": "Du kannst jetzt eigene Events erstellen und hast eine Bibliothek für deine Spiele.",
+    "create": "Event erstellen",
+    "later": "Später"
+  },
   "tour": {
     "skip": "Überspringen",
     "finish": "Fertig",
@@ -1900,6 +1910,38 @@
       "text": "Hier machst du den Ton an oder aus und stellst ein, wie laut Rad, Emotes und Clip sind."
     },
     "end": {
+      "title": "Das war’s",
+      "text": "Du willst den Rundgang noch einmal sehen? Auf deinem Profil unter „Einstellungen“ startest du ihn neu."
+    },
+    "hostGreeting": {
+      "title": "Dein Event",
+      "text": "Ich zeige dir kurz, wo du dein Event steuerst. Du musst nichts tun: nur schauen und auf „Weiter“ klicken."
+    },
+    "hostDock": {
+      "title": "Host-Steuerung",
+      "text": "Hier steuerst du dein Event. Der farbige Knopf ist immer dein nächster Schritt, etwa „Termin fixieren“ oder „Session starten“."
+    },
+    "hostCrown": {
+      "title": "Host-Steuerung",
+      "text": "Hinter der Krone steuerst du dein Event: dein nächster Schritt, „Einladen“ und die „Einstellungen“."
+    },
+    "hostInvite": {
+      "title": "Einladen",
+      "text": "Hier holst du dir den Einladungslink. Wer ihn öffnet, kann deinem Event beitreten."
+    },
+    "hostSessions": {
+      "title": "Sessions",
+      "text": "Hier stehen die Sessions deines Events mit ihren Terminen. Du kannst weitere hinzufügen oder einen Termin verschieben."
+    },
+    "hostPoll": {
+      "title": "Terminumfrage",
+      "text": "Hier stimmen alle über die Termine ab. Passt einer, fixierst du ihn in der Host-Steuerung mit „Termin fixieren“."
+    },
+    "hostSettings": {
+      "title": "Einstellungen",
+      "text": "Unter „Mehr“ findest du die Einstellungen deines Events: das Format, wie die Spiele gewählt werden und wie die Punkte zählen."
+    },
+    "hostEnd": {
       "title": "Das war’s",
       "text": "Du willst den Rundgang noch einmal sehen? Auf deinem Profil unter „Einstellungen“ startest du ihn neu."
     }
@@ -1963,7 +2005,7 @@
       },
       "signIn": {
         "heading": "6. Anmeldung über Discord oder Twitch und Anzeigename",
-        "text": "Die Anmeldung erfolgt ausschließlich über den OAuth-Dienst von Discord (Discord Inc., San Francisco, USA) oder Twitch (Twitch Interactive, Inc., San Francisco, USA). Dabei wirst du auf eine Seite von Discord bzw. Twitch weitergeleitet, für die deren Datenschutzbestimmungen gelten. Angefragt werden nur die Berechtigungen für deine Profilangaben und deine E-Mail-Adresse. Aus deinem Discord- bzw. Twitch-Konto speichern wir: deinen Namen dort, deine E-Mail-Adresse und deren Bestätigungsstatus, die Adresse (URL) deines Profilbilds, deine Benutzerkennung beim jeweiligen Dienst sowie die zur Anmeldung gehörenden OAuth-Token. Name und Adresse des Profilbilds werden bei jeder Anmeldung aktualisiert; ein eigenes Profilbild (Abschnitt 7) bleibt davon unberührt. Auf dein Konto bei Discord oder Twitch greift Compies darüber hinaus nicht zu.\n\nAuf der Seite „Profil“ kannst du unter „Verbundene Konten“ den zweiten Dienst verbinden: Bist du mit Discord angemeldet, verbindest du Twitch, und umgekehrt. Dazu leitet dich Compies wie bei der Anmeldung zu dem Dienst weiter, und es gilt dasselbe wie oben. Der Dienst muss dabei eine E-Mail-Adresse melden, die er bestätigt hat; ein Dienst ohne bestätigte E-Mail-Adresse lässt sich nicht verbinden. Die Adresse darf von der E-Mail-Adresse deines Nutzerkontos abweichen. Für jeden verbundenen Dienst speichern wir seine Benutzerkennung bei ihm und die zur Anmeldung gehörenden OAuth-Token; bei Twitch gehört dazu auch ein ID-Token, in dem deine E-Mail-Adresse bei Twitch und deren Bestätigungsstatus stehen. Dein Nutzerkonto hat dagegen nur einen Namen, eine Adresse des Profilbilds und eine E-Mail-Adresse, nicht je Dienst eine: Name und Adresse des Profilbilds übernehmen wir bei jeder Anmeldung von dem Dienst, mit dem du dich anmeldest. Mit „Trennen“ auf der Seite „Profil“ löst du einen der beiden Dienste wieder; was dabei entfernt wird, steht in Abschnitt 18. Einer bleibt immer verbunden, damit du dich anmelden kannst.\n\nHat dein Konto keine E-Mail-Adresse, speichern wir stattdessen einen Platzhalter. Deine E-Mail-Adresse wird niemandem angezeigt. Dein Nutzerkonto hat nur eine: Sind zwei Dienste verbunden, bleibt es die von vorher, egal, mit welchem Dienst du dich anmeldest; ist nur ein Dienst verbunden, übernehmen wir bei einer Anmeldung die E-Mail-Adresse, die er meldet, es sei denn, ein anderes Nutzerkonto verwendet sie schon. Die E-Mail-Adresse des zweiten Dienstes lesen wir beim Verbinden nur, um zu prüfen, ob er sie bestätigt hat; zur E-Mail-Adresse deines Nutzerkontos wird sie dadurch nicht. Deine E-Mail-Adresse dient nur dazu, eine Anmeldung über einen Dienst, den du noch nicht verbunden hast, demselben Nutzerkonto zuzuordnen, wenn dieser Dienst dieselbe, von ihm bestätigte E-Mail-Adresse meldet.\n\nNach der ersten Anmeldung wählst du einen Anzeigenamen. Er ist der Name, unter dem dich andere in Compies sehen; dein Name bei Discord bzw. Twitch wird gespeichert, aber anderen nicht angezeigt. Du kannst deinen Anzeigenamen jederzeit auf der Seite „Profil“ ändern. Der neue Name erscheint überall in Compies, auch in dem, was schon geschehen ist, etwa im Aktivitäts-Feed und in den Ergebnissen; einen früheren Anzeigenamen speichern wir nicht.\n\nAußerdem speichern wir zu deinem Nutzerkonto, welche Version von Compies du unter „Was ist neu“ zuletzt gesehen hast, damit der Hinweis auf jedem Gerät nur einmal erscheint. Genauso merken wir uns, welche Version des Rundgangs über die Event-Seite du zuletzt gesehen oder übersprungen hast, damit er auf jedem Gerät nur einmal startet; startest du ihn auf der Seite „Profil“ neu, setzen wir diesen Wert zurück.\n\nEbenso speichern wir zu deinem Nutzerkonto deine Darstellung: Hell, Dunkel oder System (System folgt der Einstellung deines Geräts). Du wählst sie auf der Seite „Profil“; solange du nichts wählst, ist es Hell. Die Wahl gilt auf jedem Gerät, auf dem du dich anmeldest. Wie ein Gerät sie für Seiten ohne Anmeldung behält, steht in Abschnitt 9.\n\nDiese Daten sind erforderlich, um dein Nutzerkonto bereitzustellen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Begründung und Durchführung des Nutzungsverhältnisses).\n\nWelche Nutzerkonten Events anlegen dürfen (Host-Berechtigung), legen wir in Compies fest: Wir vergeben und entziehen die Berechtigung auf einer Admin-Seite, die nur wir sehen, und vermerken sie in deinem Nutzerkonto. Löschst du dein Nutzerkonto und meldest dich wieder an, hat das neue Nutzerkonto keine Host-Berechtigung. Auf der Admin-Seite sehen wir alle Nutzerkonten mit Anzeigename, Profilbild, den verknüpften Diensten (Discord, Twitch), dem Datum der ersten Anmeldung und der Host-Berechtigung; deinen Namen bei Discord bzw. Twitch und deine E-Mail-Adresse zeigt sie nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse daran, dass nur bekannte Personen Events anlegen, und an einem Überblick über den Betrieb)."
+        "text": "Die Anmeldung erfolgt ausschließlich über den OAuth-Dienst von Discord (Discord Inc., San Francisco, USA) oder Twitch (Twitch Interactive, Inc., San Francisco, USA). Dabei wirst du auf eine Seite von Discord bzw. Twitch weitergeleitet, für die deren Datenschutzbestimmungen gelten. Angefragt werden nur die Berechtigungen für deine Profilangaben und deine E-Mail-Adresse. Aus deinem Discord- bzw. Twitch-Konto speichern wir: deinen Namen dort, deine E-Mail-Adresse und deren Bestätigungsstatus, die Adresse (URL) deines Profilbilds, deine Benutzerkennung beim jeweiligen Dienst sowie die zur Anmeldung gehörenden OAuth-Token. Name und Adresse des Profilbilds werden bei jeder Anmeldung aktualisiert; ein eigenes Profilbild (Abschnitt 7) bleibt davon unberührt. Auf dein Konto bei Discord oder Twitch greift Compies darüber hinaus nicht zu.\n\nAuf der Seite „Profil“ kannst du unter „Verbundene Konten“ den zweiten Dienst verbinden: Bist du mit Discord angemeldet, verbindest du Twitch, und umgekehrt. Dazu leitet dich Compies wie bei der Anmeldung zu dem Dienst weiter, und es gilt dasselbe wie oben. Der Dienst muss dabei eine E-Mail-Adresse melden, die er bestätigt hat; ein Dienst ohne bestätigte E-Mail-Adresse lässt sich nicht verbinden. Die Adresse darf von der E-Mail-Adresse deines Nutzerkontos abweichen. Für jeden verbundenen Dienst speichern wir seine Benutzerkennung bei ihm und die zur Anmeldung gehörenden OAuth-Token; bei Twitch gehört dazu auch ein ID-Token, in dem deine E-Mail-Adresse bei Twitch und deren Bestätigungsstatus stehen. Dein Nutzerkonto hat dagegen nur einen Namen, eine Adresse des Profilbilds und eine E-Mail-Adresse, nicht je Dienst eine: Name und Adresse des Profilbilds übernehmen wir bei jeder Anmeldung von dem Dienst, mit dem du dich anmeldest. Mit „Trennen“ auf der Seite „Profil“ löst du einen der beiden Dienste wieder; was dabei entfernt wird, steht in Abschnitt 18. Einer bleibt immer verbunden, damit du dich anmelden kannst.\n\nHat dein Konto keine E-Mail-Adresse, speichern wir stattdessen einen Platzhalter. Deine E-Mail-Adresse wird niemandem angezeigt. Dein Nutzerkonto hat nur eine: Sind zwei Dienste verbunden, bleibt es die von vorher, egal, mit welchem Dienst du dich anmeldest; ist nur ein Dienst verbunden, übernehmen wir bei einer Anmeldung die E-Mail-Adresse, die er meldet, es sei denn, ein anderes Nutzerkonto verwendet sie schon. Die E-Mail-Adresse des zweiten Dienstes lesen wir beim Verbinden nur, um zu prüfen, ob er sie bestätigt hat; zur E-Mail-Adresse deines Nutzerkontos wird sie dadurch nicht. Deine E-Mail-Adresse dient nur dazu, eine Anmeldung über einen Dienst, den du noch nicht verbunden hast, demselben Nutzerkonto zuzuordnen, wenn dieser Dienst dieselbe, von ihm bestätigte E-Mail-Adresse meldet.\n\nNach der ersten Anmeldung wählst du einen Anzeigenamen. Er ist der Name, unter dem dich andere in Compies sehen; dein Name bei Discord bzw. Twitch wird gespeichert, aber anderen nicht angezeigt. Du kannst deinen Anzeigenamen jederzeit auf der Seite „Profil“ ändern. Der neue Name erscheint überall in Compies, auch in dem, was schon geschehen ist, etwa im Aktivitäts-Feed und in den Ergebnissen; einen früheren Anzeigenamen speichern wir nicht.\n\nAußerdem speichern wir zu deinem Nutzerkonto, welche Version von Compies du unter „Was ist neu“ zuletzt gesehen hast, damit der Hinweis auf jedem Gerät nur einmal erscheint. Genauso merken wir uns, welche Version des Rundgangs über die Event-Seite du zuletzt gesehen oder übersprungen hast, damit er auf jedem Gerät nur einmal startet; startest du ihn auf der Seite „Profil“ neu, setzen wir diesen Wert zurück. Für den Rundgang, der Hosts ihr eigenes Event zeigt, merken wir uns ebenso eine eigene Version, die du zuletzt gesehen oder übersprungen hast; startest du ihn auf der Seite „Profil“ neu, setzen wir nur diesen Wert zurück. Vergeben wir dir die Host-Berechtigung (siehe unten), merken wir uns außerdem, dass ein Hinweis darauf für dich bereitliegt, damit du es beim nächsten Öffnen von Compies erfährst; schließt du den Hinweis oder entziehen wir die Berechtigung, löschen wir diesen Vermerk.\n\nEbenso speichern wir zu deinem Nutzerkonto deine Darstellung: Hell, Dunkel oder System (System folgt der Einstellung deines Geräts). Du wählst sie auf der Seite „Profil“; solange du nichts wählst, ist es Hell. Die Wahl gilt auf jedem Gerät, auf dem du dich anmeldest. Wie ein Gerät sie für Seiten ohne Anmeldung behält, steht in Abschnitt 9.\n\nDiese Daten sind erforderlich, um dein Nutzerkonto bereitzustellen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Begründung und Durchführung des Nutzungsverhältnisses).\n\nWelche Nutzerkonten Events anlegen dürfen (Host-Berechtigung), legen wir in Compies fest: Wir vergeben und entziehen die Berechtigung auf einer Admin-Seite, die nur wir sehen, und vermerken sie in deinem Nutzerkonto. Löschst du dein Nutzerkonto und meldest dich wieder an, hat das neue Nutzerkonto keine Host-Berechtigung. Auf der Admin-Seite sehen wir alle Nutzerkonten mit Anzeigename, Profilbild, den verknüpften Diensten (Discord, Twitch), dem Datum der ersten Anmeldung und der Host-Berechtigung; deinen Namen bei Discord bzw. Twitch und deine E-Mail-Adresse zeigt sie nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse daran, dass nur bekannte Personen Events anlegen, und an einem Überblick über den Betrieb)."
       },
       "avatar": {
         "heading": "7. Profilbild",

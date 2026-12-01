@@ -6,6 +6,8 @@ import { Crown, Ellipsis } from '@lucide/vue'
 // crown button bottom right, above the tab bar, that opens the same actions in a sheet. Shortcut H focuses the toolbar.
 // The pill shows at most three actions; the rest, and every action placed in „Mehr“ (#155), wait behind
 // the „Mehr“ button, which lists all actions grouped. Each action carries what it does.
+// The Host tour points at the dock (#462): the pill (`dock`, its primary the anchor), each plain pill button (`dock-<key>`, so „Einladen“ is `dock-invite`),
+// „Mehr“ (`dock-more`) and the crown (`dock-crown`). Pill and crown are fixed, so each sits in a `data-tour-edge`: the Tour does not scroll to them.
 // An action with a `disabledReason` looks disabled (dashed) but stays focusable and clickable: its `run`
 // answers the click with the reason, as a neutral toast (#52). On the pill the reason also shows in a bubble above it,
 // linked with aria-describedby (#164); on the phone sheet it sits under the button.
@@ -136,6 +138,8 @@ function moveFocus(event: KeyboardEvent) {
 function onShortcut(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (event.key.toLowerCase() !== 'h' || event.metaKey || event.ctrlKey || event.altKey) return
+  // An inert dock (the page makes it so while a Tour shows, #462) takes no focus.
+  if (toolbar.value?.closest('[inert]')) return
   if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
   toolbar.value?.querySelector<HTMLElement>('button')?.focus()
 }
@@ -161,6 +165,8 @@ onBeforeUnmount(() => {
       ref="toolbar"
       role="toolbar"
       data-emote-floor
+      data-tour="dock"
+      data-tour-edge="dock"
       :aria-label="t('dock.label')"
       class="fixed bottom-6 left-1/2 layer-dock hidden -translate-x-1/2 items-center gap-2 rounded-pill border-(length:--cp-bw) border-line bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card md:flex"
       :class="centre"
@@ -186,6 +192,8 @@ onBeforeUnmount(() => {
           :class="action.primary ? 'bg-primary text-on-primary' : 'border-(length:--cp-bw) border-line bg-surface text-ink'"
           :aria-disabled="action.disabledReason ? 'true' : undefined"
           :aria-describedby="action === bubbleAction ? reasonId : undefined"
+          :data-tour="`dock-${action.key}`"
+          :data-tour-anchor="action.primary ? 'primary' : undefined"
           @click="run(action)"
         >
           <AppIcon
@@ -200,6 +208,7 @@ onBeforeUnmount(() => {
         v-if="hasMore"
         ref="moreButton"
         type="button"
+        data-tour="dock-more"
         class="outline-memphis hit-44 inline-flex h-11 items-center gap-2 rounded-pill border-(length:--cp-bw) border-line bg-surface px-4 font-bold whitespace-nowrap text-ink shadow-btn lift"
         aria-haspopup="menu"
         :aria-expanded="moreOpen"
@@ -286,6 +295,8 @@ onBeforeUnmount(() => {
       class="outline-memphis hit-44 fixed right-3.5 bottom-24 layer-dock grid size-14 place-items-center rounded-pill border-(length:--cp-bw) border-line bg-primary text-on-primary shadow-btn lift md:hidden"
       :aria-label="t('dock.label')"
       data-emote-floor
+      data-tour="dock-crown"
+      data-tour-edge="dock"
       aria-haspopup="dialog"
       :aria-expanded="sheetOpen"
       @click="sheetOpen = true"

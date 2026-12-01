@@ -100,8 +100,10 @@ function pick(rowId: string, key: string) {
 </script>
 
 <template>
+  <!-- `data-tour` (#462): the Host tour's Sessions step points at the card. -->
   <section
     :aria-labelledby="headingId"
+    data-tour="sessions"
     class="flex flex-col gap-1 rounded-[16px] border-(length:--cp-bw) border-line bg-surface px-4 pt-4 pb-2 text-ink"
     :class="shadow && 'shadow-card'"
   >

@@ -215,11 +215,15 @@ const stageShown = computed(() => (data.value && pageState.value && (wide.value 
 // together, and for the live region below.
 const { news } = useStandingsNews(data, slug)
 
-// The Tour (#647, spec #622): a Member who has not seen it gets it once the page is calm; only this page has one. It makes the page behind inert like the Clip's backdrop does, without
+// The Tour (#647, spec #622): a Member who has not seen it gets it once the page is calm, and a Host gets the Host tour on an Event they host once it is
+// set up (#462); only this page has one. It makes the page behind inert like the Clip's backdrop does, without
 // drawing one: `covered` is the one flag for both, since the Tour's layer, like the Clip, stays usable in the `layers` slot.
 const tour = useTour({ view: () => data.value, clipShown: () => clipShown.value, wide: () => wide.value === true })
 // The Battle replay's layer (#1076) makes the page behind it inert too.
 const covered = computed(() => clipShown.value || tour.shown.value || replayOpen.value)
+// The notice „Du darfst jetzt hosten“ waits while the page is held (#461): under the Tour, the Clip or the replay, and while a Session runs. The Award
+// ceremony's layer is a tracked dialog, which the notice waits for anyway.
+usePageHold().hold(() => covered.value || pageState.value?.kind === 'running')
 
 // The Tour's Aktivität step shows the Aktivität tab (#766): the Member's own tab is put back when the Tour leaves the step or ends. The page behind is inert
 // while the Tour shows, so the Member cannot change the tab meanwhile.
@@ -568,10 +572,12 @@ watch(() => tour.shown.value, (isShown) => {
         @show="tourShows"
       />
 
-      <!-- The Host has the dock in every Phase; in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). -->
+      <!-- The Host has the dock in every Phase; in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). The Host tour points at it and
+           never asks the Host to act (#462): while a Tour shows the dock is inert, its shortcut H included. -->
       <HostDock
         v-if="data?.event.isHost && !chatOnPhone"
         :actions="hostActions"
+        :inert="tour.shown.value || undefined"
         panel
       />
 

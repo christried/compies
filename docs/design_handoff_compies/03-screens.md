@@ -342,6 +342,7 @@ Every screen exists in the design files at desktop 1280 and mobile 390, light an
 - **Realtime:** —
 - **Deviation (0.11, #398):** ships trimmed: one column at most 640 px wide, with a card „Profil“ (picture, Anzeigename with „Speichern“) and a card „Einstellungen“ (Ton, Weniger Bewegung from 0.19 (#680), Darstellung), then „Abmelden“, instead of the Profil / Einstellungen tablist. No Meine Sessions, no Verbundene Konten, no upload states (Hochladen, „Discord-Bild nutzen“), no Push or Sprache rows. The Anzeigename takes 32 characters, not 24. The reference artboard still shows the full screen.
 - **Deviation (0.34, #1089):** „Einstellungen“ gets the row „Push“ (the spec's word, not „Push-Benachrichtigungen“) after Ton, for this device: a switch, or in its description that the browser blocks push and how to allow it, that the browser cannot push, or on iPhone and iPad in the browser that push needs the installed app, with „Anleitung“ for the install steps. Its description names Termin, Erinnerung and Start, not Ergebnis, and promises nothing about an open Session.
+- **Deviation (0.35, #1093):** the row „Rundgang“ of a User with the Host permission has two buttons in place of „Wiederholen“, „Bei Events anderer“ (the Tour for Members) and „Bei deinen Events“ (the Host tour), each with its own toast; its description names both cases. A User without the Host permission sees the row as before.
 
 
 ### 26 Plattform-Admin

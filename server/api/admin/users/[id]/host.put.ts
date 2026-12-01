@@ -12,6 +12,7 @@ import type { SavedHostPermission } from '../../../../../shared/admin'
 // database on every request, so the User creates an Event and sees the library at the next request, without signing in again. Their Events stay theirs, running
 // ones included. An unknown id, text that is no id and a Deleted User answer like a missing route; a Platform admin always hosts, so taking it from one is refused
 // with `platform_admin_hosts` (the page locks the switch, the server holds the rule without the page). The value the User has already succeeds and writes nothing.
+// A grant leaves the notice „Du darfst jetzt hosten“ waiting for the User and taking the permission clears it (#461), so a grant after a take brings it once more.
 // Nothing is published: the User sees the change at their next load (ADR 0013). The log line holds the action and the two User ids, never a name.
 export default defineEventHandler(async (event): Promise<SavedHostPermission> => {
   const admin = await requirePlatformAdmin(event)
@@ -24,7 +25,7 @@ export default defineEventHandler(async (event): Promise<SavedHostPermission> =>
     const [row] = await tx.select({ canHost: users.canHost, isAdmin: users.isAdmin }).from(users).where(liveUser(id)).for('update')
     if (!row) throw apiNotFound()
     if (!canHost && row.isAdmin) throw apiError('platform_admin_hosts')
-    if (row.canHost !== canHost) await tx.update(users).set({ canHost }).where(eq(users.id, id))
+    if (row.canHost !== canHost) await tx.update(users).set({ canHost, hostNoticeWaiting: canHost }).where(eq(users.id, id))
   })
   console.info(`admin.host.${canHost ? 'grant' : 'take'}`, admin.id, id)
   return { canHost }
