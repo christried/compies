@@ -366,7 +366,6 @@
     "connectLabel": "{provider} verbinden",
     "link": {
       "taken": "Dieses {provider}-Konto gehört schon zu einem anderen Compies-Konto. Zusammenlegen geht nicht: Melde dich mit {provider} an, lösch das andere Konto unter „Konto löschen“ und verbinde {provider} dann hier.",
-      "emailDiffers": "{provider} meldet eine andere E-Mail-Adresse als dein Compies-Konto. Verbinden geht nur mit derselben Adresse.",
       "noEmail": "{provider} hat keine bestätigte E-Mail-Adresse geschickt. Bestätige deine Adresse dort und versuch’s nochmal.",
       "otherBrowser": "Das Verbinden ließ sich diesem Browser nicht zuordnen. Versuch’s hier nochmal.",
       "cancelled": "Verbinden abgebrochen. {provider} hat uns nichts geschickt.",
@@ -374,7 +373,7 @@
     },
     "disconnect": "Trennen",
     "disconnectTitle": "{service} trennen?",
-    "disconnectText": "Danach kannst du dich nicht mehr mit {service} bei diesem Konto anmelden. Meldest du dich später wieder mit {service} an, bekommst du ein neues Compies-Konto, außer {service} und {other} haben dieselbe bestätigte E-Mail-Adresse.",
+    "disconnectText": "Danach kannst du dich nicht mehr mit {service} bei diesem Konto anmelden. Meldest du dich später wieder mit {service} an, bekommst du ein neues Compies-Konto, außer {service} meldet dieselbe bestätigte E-Mail-Adresse wie dein Compies-Konto.",
     "disconnected": "{service} ist getrennt.",
     "disconnectFailed": "Das Trennen hat nicht geklappt. Versuch’s nochmal.",
     "lastOne": "Ein Dienst muss verbunden bleiben, sonst kannst du dich nicht mehr anmelden."

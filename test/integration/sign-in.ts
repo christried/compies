@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { parseAllowlist } from '../../server/domain/allowlist'
 import { authAccounts, users } from '../../server/db/schema'
 import { createAuth } from '../../server/utils/auth'
+import { LINK_AUTHORIZATION_PARAMS } from '../../shared/auth'
 import type { Db } from '../../server/utils/db'
 import { createTestApp } from './app'
 
@@ -155,7 +156,7 @@ export function startLinkRequest(db: Db, cookie: string, provider: ProviderProfi
   return createTestApp(db)('/api/auth/link-social', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin, cookie },
-    body: JSON.stringify({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+    body: JSON.stringify({ provider, callbackURL, errorCallbackURL, additionalParams: LINK_AUTHORIZATION_PARAMS[provider], disableRedirect: true }),
   })
 }
 

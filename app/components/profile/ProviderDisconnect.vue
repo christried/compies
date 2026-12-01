@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Unlink } from '@lucide/vue'
-import { SIGN_IN_PROVIDERS, type DisconnectedProviderAccount, type SignInProvider } from '~~/shared/auth'
+import type { DisconnectedProviderAccount, SignInProvider } from '~~/shared/auth'
 
 // „Trennen“ at a connected service in „Verbundene Konten“ (#1082, spec #1078 stories 11 to 15): the button, named with its row's title, and the confirmation
-// that says the User cannot sign in with that service as this User any more, and that a later sign-in with it makes a new account unless the emails match
-// (ADR 0009). After the disconnect the list is read again and the Profile picture the server answers shows at once (it gives way when it came from that
+// that says the User cannot sign in with that service as this User any more, and that a later sign-in with it makes a new account unless it reports the
+// User's email (ADR 0009; since #1081 the two services' emails may differ, and the User's is the one they had before linking). After the disconnect the list is read again and the Profile picture the server answers shows at once (it gives way when it came from that
 // service). The caller shows it only while two services are connected: the server refuses the last one (`last_provider_account`).
 const props = defineProps<{
   provider: SignInProvider
@@ -21,7 +21,6 @@ const asking = ref(false)
 const busy = ref(false)
 
 const service = computed(() => t(`auth.provider.${props.provider}`))
-const other = computed(() => t(`auth.provider.${SIGN_IN_PROVIDERS.find(provider => provider !== props.provider)}`))
 
 async function disconnect() {
   if (busy.value) return
@@ -65,7 +64,7 @@ async function disconnect() {
     @cancel="asking = false"
   >
     <p class="m-0">
-      {{ t('accounts.disconnectText', { service, other }) }}
+      {{ t('accounts.disconnectText', { service }) }}
     </p>
   </ConfirmModal>
 </template>

@@ -345,7 +345,7 @@ Checked again on 2026-11-30 for 0.33-1 (#1079): may `allowDifferentEmails` be tu
 These must stay as they are:
 
 1. **The state cookie check stays on.** Do not set `account.skipStateCookieCheck` and do not change `account.storeStateStrategy` [D6 L134-140][D8 L137-138]. *Test:* a link callback with a valid stored link state but without the starting browser's state cookie is refused (`state_mismatch`) and creates no `auth_accounts` row.
-2. **The Origin check stays on**, with `trustedOrigins` no wider than the app's own origins. Do not set `advanced.disableCSRFCheck` or `advanced.disableOriginCheck` [D7 L96-117]. *Test:* a `POST /link-social` with a session cookie and a foreign `Origin` is refused with 403 and stores no state.
+2. **The Origin check stays on**, with `trustedOrigins` no wider than the app's own origins. Do not set `advanced.disableCSRFCheck` or `advanced.disableOriginCheck` [D7 L96-117]. *Test:* a `POST /link-social` with a session cookie and a foreign `Origin` is refused with 403 and stores no state. Under `NODE_ENV=test` the library skips this check unless `disableOriginCheck` is set [D8 L211], so the app sets it to `false` and the test sees the refusal (#1081).
 3. **`trustedProviders` stays unset**, so a link still needs an email the service has verified [D1 L43]. *Test:* a link whose service reports an unverified email is refused (`unable_to_link_account`).
 4. **Sign-in stays ADR 0009's rule.** `allowDifferentEmails` is not read there (6b). *Test:* a sign-in with an email that differs from every User's makes a new User.
 5. **An account of another User is refused** [D1 L48-50]. *Test:* `account_already_linked_to_different_user`, and both Users are unchanged.
@@ -355,12 +355,12 @@ These must stay as they are:
 
 These must be built:
 
-9. **The User's email after a sign-in with a linked service whose email differs (6b).** Today such a sign-in replaces the User's email, and it fails when another User holds that email. One fix is a `databaseHooks.user.update.before` that keeps the stored email when the incoming one belongs to another linked service. Whichever fix is chosen, it is not an auth setting. *Test:* after a link with a different email, a sign-in with the linked service is the same User and does not fail when another User holds that email. The User's email (which decides ADR 0009's lookup) is the one the fix chooses.
+9. **The User's email after a sign-in with a linked service whose email differs (6b).** Today such a sign-in replaces the User's email, and it fails when another User holds that email. One fix is a `databaseHooks.user.update.before` that keeps the stored email when the incoming one belongs to another linked service. Whichever fix is chosen, it is not an auth setting. *Built in #1081:* the hook keeps the stored email while the User has two Provider accounts and whenever another User holds the incoming one; the rule and how the hook learns the User are in ADR 0009, amendment of 2026-12-01. *Test:* after a link with a different email, a sign-in with the linked service is the same User and does not fail when another User holds that email. The User's email (which decides ADR 0009's lookup) is the one the fix chooses.
 10. **A message for each refusal on Profil.** Pass a relative `errorCallbackURL` to `/link-social` [D7 L66-69]. Otherwise errors land on `<baseURL>/error` [D4 L62]. Codes: `unable_to_link_account` (unverified or missing email), `account_already_linked_to_different_user`, `state_mismatch`, and the provider's `access_denied` [D2 L84].
 
 Recommended:
 
-11. **Make the service show which account is being linked.** On Discord, pass `additionalParams: { prompt: "consent" }` to `/link-social` [D14 L54-57][D15 L24]. On Twitch, pass its re-prompt parameter (`force_verify`, **UNVERIFIED** against Twitch's docs). This closes the gap of a browser signed in at the service with somebody else's account (6c). *Test:* the authorization URL of a link carries the parameter.
+11. **Make the service show which account is being linked.** On Discord, pass `additionalParams: { prompt: "consent" }` to `/link-social` [D14 L54-57][D15 L24]. On Twitch, pass its re-prompt parameter (`force_verify`, **UNVERIFIED** against Twitch's docs). This closes the gap of a browser signed in at the service with somebody else's account (6c). *Test:* the authorization URL of a link carries the parameter. *Built in #1081:* „Verbinden“ sends both as `additionalParams` (`LINK_AUTHORIZATION_PARAMS` in `shared/auth.ts`).
 
 ### Sources for this section (installed code)
 
@@ -372,7 +372,7 @@ Recommended:
 - [D5] `api/routes/sign-in.mjs`: L221-224.
 - [D6] `state.mjs`: L8-35 state schema, L57-91 `generateGenericState`, L92-150 `parseGenericState`.
 - [D7] `api/middlewares/origin-check.mjs`: L43-70, L96-118.
-- [D8] `context/create-context.mjs`: L129, L136-142.
+- [D8] `context/create-context.mjs`: L129, L136-142, L211 (`skipOriginCheck` defaults to true under test).
 - [D9] `context/helpers.mjs`: L151-156.
 - [D11] `context/store-capabilities.mjs`: L2-4.
 - [D12] `db/internal-adapter.mjs`: L616-628 `updateUser`.
