@@ -19,6 +19,9 @@
         // The Battle replay's prototype page, added by the inline module in nuxt.config.ts through extendPages with a path
         // string; dev server and staging build only (#1075).
         "app/dev/replay-prototype.vue!",
+        // The push and click handlers of Push messages, imported by the generated service worker through `pwa.workbox.importScripts`
+        // in nuxt.config.ts with a path string (#672).
+        "public/sw-push.js!",
         // Run by hand with node by the operator's skill christried-tag-review (#619); nothing imports it.
         ".claude/skills/christried-tag-review/library-tags.mjs!"
       ],
