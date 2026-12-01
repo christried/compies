@@ -4,7 +4,7 @@
 
 ### Neu
 
-- Proberunde: Vor deinem ersten Spieleabend bietet dir die Event-Seite eine kurze Proberunde mit erfundenen Leuten an. Sie zeigt dir eine Runde, und du legst einmal selbst ein Veto ein. Unter „Profil“ startest du sie jederzeit wieder ([#1098](https://github.com/christried/compies/issues/1098))
+- Proberunde: Sobald ein Termin steht, bietet dir die Event-Seite eine kurze Proberunde mit erfundenen Leuten an. Sie zeigt dir eine Runde, und du setzt dich selbst ins Team und legst ein Veto ein. Unter „Profil“ startest du sie jederzeit wieder ([#1098](https://github.com/christried/compies/issues/1098))
 
 ### Geändert
 

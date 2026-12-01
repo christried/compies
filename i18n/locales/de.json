@@ -1794,7 +1794,7 @@
     "tourResetHostDone": "Der Host-Rundgang startet beim nächsten Event, das du hostest.",
     "tourResetFailed": "Das hat nicht geklappt, der Rundgang ist wie vorher. Versuch’s nochmal.",
     "demo": "Proberunde",
-    "demoHelp": "Eine Runde mit erfundenen Leuten zum Ausprobieren: Platz nehmen, Glücksrad, Veto.",
+    "demoHelp": "Eine Runde mit erfundenen Leuten zum Ausprobieren: ins Team setzen, Glücksrad, Veto.",
     "demoStart": "Proberunde starten"
   },
   "eventSettings": {
@@ -1950,10 +1950,10 @@
     },
     "demoHello": {
       "title": "Eine Runde zum Üben",
-      "text": "Das hier ist ein Probe-Abend mit erfundenen Leuten. Ich zeige dir eine Runde, und nichts davon landet in deinem Event."
+      "text": "Ich zeige dir eine ganze Runde, vom Glücksrad bis zu den Punkten. Zweimal bist du selbst dran."
     },
     "demoSeat": {
-      "title": "Such dir einen Platz",
+      "title": "Such dir einen Slot",
       "text": "Steht der Termin, setzen sich alle in ein Team. Bei Nudel ist noch ein Slot frei: Der ist für dich.",
       "task": "Zieh dich zu Nudel, oder tipp auf dich und wähl „Nach Nudel“.",
       "doneTitle": "Du sitzt!",
@@ -1992,13 +1992,13 @@
     },
     "demoEnd": {
       "title": "Das war eine Runde",
-      "text": "So läuft jedes Spiel. Jetzt mit deinen Leuten: Dein Event wartet."
+      "text": "So läuft jedes Spiel. Im echten Event spielst du mit deinen eigenen Leuten."
     }
   },
   "demo": {
     "offer": {
       "title": "Erster Spieleabend? Kurz erklärt",
-      "text": "Spiel eine Proberunde mit erfundenen Leuten: Platz nehmen, Glücksrad, Veto. Dauert etwa zwei Minuten.",
+      "text": "Spiel eine Proberunde mit erfundenen Leuten: ins Team setzen, Glücksrad, Veto. Dauert etwa zwei Minuten.",
       "start": "Proberunde starten",
       "dismiss": "Ausblenden",
       "hidden": "Ausgeblendet. Die Proberunde findest du in deinem Profil."

@@ -84,7 +84,7 @@ describe('the demo\'s offer on the Event page', () => {
     const heading = card()!.querySelector('h2')!
     expect(heading.textContent?.trim()).toBe('Erster Spieleabend? Kurz erklärt')
     expect(card()!.getAttribute('aria-labelledby')).toBe(heading.id)
-    expect(card()!.textContent).toContain('Spiel eine Proberunde mit erfundenen Leuten: Platz nehmen, Glücksrad, Veto. Dauert etwa zwei Minuten.')
+    expect(card()!.textContent).toContain('Spiel eine Proberunde mit erfundenen Leuten: ins Team setzen, Glücksrad, Veto. Dauert etwa zwei Minuten.')
     expect(cardButton('Proberunde starten')).toBeTruthy()
     expect(cardButton('Ausblenden')).toBeTruthy()
     const blocks = [...document.querySelectorAll<HTMLElement>('[data-block]')].map(block => block.dataset.block)
