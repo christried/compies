@@ -1,12 +1,13 @@
 import de from '../../i18n/locales/de.json'
 import { eventPath } from '../../shared/links'
 import { beforeFinish, type Phase } from '../../shared/phase'
-import { berlinDay, utcToBerlin } from '../../shared/time'
+import { berlinDay, splitBerlinLocal, utcToBerlin } from '../../shared/time'
 import { fillCopy } from './ics'
 
 // Push messages (#1087, spec #1085 § Sending, GLOSSARY: Push message): who gets one for a moment and what it says, pure. The sender
 // (server/utils/push-sender.ts) reads the facts in the write's transaction and sends after the response. A message names the Event and the time
-// in Berlin (ADR 0003), never a person (story 17): its text passes through the push service of the browser's maker.
+// in Berlin (ADR 0003), and Compies adds no person's name to it (story 17; the Event's name is the Host's own text): it passes through the push service
+// of the browser's maker.
 //
 // A new kind (#1088's reminder) is one entry in PUSH_TEXTS and its text under `push.*` in de.json; whether its causer is left out is the moment's
 // `causedBy` (null: nobody is, the Host gets it like everyone else).
@@ -68,7 +69,7 @@ export function inReminderWindow(startsAt: Date, now: Date): boolean {
 
 /** The message of a moment: the Event's name as its title, the kind's text with the Date in Berlin as its body. */
 export function pushMessageOf(moment: PushMoment, event: Pick<PushEventFacts, 'name' | 'slug'>): PushMessage {
-  const when: Record<string, string> = moment.startsAt ? { day: berlinDay(moment.startsAt, false), time: utcToBerlin(moment.startsAt).slice('YYYY-MM-DDT'.length) } : {}
+  const when: Record<string, string> = moment.startsAt ? { day: berlinDay(moment.startsAt, false), time: splitBerlinLocal(utcToBerlin(moment.startsAt)).time } : {}
   return {
     title: event.name,
     body: fillCopy(PUSH_TEXTS[moment.kind], when),
