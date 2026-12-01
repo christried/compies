@@ -218,7 +218,8 @@ function nodIfPointing(index: number) {
 
 /** The step that just showed sounds its cue, if it has one (#747): once per showing, so also after „Zurück“. A re-place of the same step (resize, scroll) is no showing. */
 function sing(index: number) {
-  const id = tourStepCue(props.steps[index]?.id ?? '')
+  const current = props.steps[index]
+  const id = current ? tourStepCue(current) : null
   if (id) playNow(id)
 }
 
