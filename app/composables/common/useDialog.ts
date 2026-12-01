@@ -28,8 +28,12 @@ export function useDialog(open: Ref<boolean>, container: Ref<HTMLElement | null>
   watch(open, (isOpen) => {
     if (isOpen) void focusIn()
     else {
-      returnFocus?.focus()
+      const target = returnFocus
       returnFocus = null
+      target?.focus()
+      // A layer that makes the page behind inert (#1076, `covered`) closes before the page renders without it, and an inert trigger takes no focus:
+      // it gets it once the page is live again.
+      if (target && document.activeElement !== target) void nextTick(() => target.focus())
     }
   })
 
