@@ -45,7 +45,7 @@ function serveEvent(build: (slug: string) => Read) {
 const App = defineComponent({ render: () => [h(EventPage), h(HostNoticeDialog)] })
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-const notice = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(dialog => dialog.textContent?.includes('Du darfst jetzt hosten')) ?? null
+const notice = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(dialog => dialog.querySelector('h2')?.textContent?.trim() === 'Du darfst jetzt hosten') ?? null
 const tour = () => document.querySelector<HTMLElement>('[data-tour-layer] [role="dialog"]')
 
 let page: { unmount: () => void } | undefined

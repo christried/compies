@@ -37,7 +37,7 @@ const App = defineComponent({ render: () => [h(ImpressumPage), h(Holder), h(What
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const dialogs = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
-const notice = () => dialogs().find(dialog => dialog.textContent?.includes('Du darfst jetzt hosten')) ?? null
+const notice = () => dialogs().find(dialog => dialog.querySelector('h2')?.textContent?.trim() === 'Du darfst jetzt hosten') ?? null
 const button = (label: string) => [...notice()?.querySelectorAll('button, a') ?? []].find(element => element.textContent?.trim() === label) as HTMLElement
 const shown = () => vi.waitFor(() => expect(notice()).not.toBeNull(), { timeout: 3000, interval: 50 })
 /** Longer than the calm wait, so a notice that was going to open has opened. */
