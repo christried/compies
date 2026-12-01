@@ -21,15 +21,6 @@ export function providersOf(providerIds: Iterable<string>): SignInProvider[] {
   return SIGN_IN_PROVIDERS.filter(provider => linked.has(provider))
 }
 
-/**
- * What „Verbinden“ adds to the service's authorization page (#1081, protection 11 in `docs/research/better-auth-discord-twitch.md` § 6e): the service asks
- * which account to connect even when the browser is signed in there and has allowed Compies before, so a link never takes somebody else's account unseen.
- */
-export const LINK_AUTHORIZATION_PARAMS: Record<SignInProvider, Record<string, string>> = {
-  discord: { prompt: 'consent' },
-  twitch: { force_verify: 'true' },
-}
-
 /** A Display name has 1–32 characters after trimming; an emoji counts as one. */
 export const DISPLAY_NAME_MAX = 32
 

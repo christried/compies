@@ -12,11 +12,13 @@ const LINK_NOTICES: Record<string, LinkNotice> = {
   // The state cookie of the start did not come back: another browser, or the cookie ran out.
   state_mismatch: { key: 'accounts.link.otherBrowser', tone: 'critical' },
   access_denied: { key: 'accounts.link.cancelled', tone: 'info' },
+  // Refused at the start, by the app's own rule (server/utils/auth.ts): Profil offered „Verbinden“ at a service a link from another tab has connected since.
+  provider_already_connected: { key: 'accounts.link.alreadyConnected', tone: 'info' },
 }
 
 const LINK_FAILED: LinkNotice = { key: 'accounts.link.failed', tone: 'critical' }
 
-/** The line for Better Auth's `error` code after a link; `null` (a start that failed before leaving Profil) gets the plain one. */
+/** The line for Better Auth's `error` code after a link or its refusal of the start; `null` (a start that failed with no code) gets the plain one. */
 export function linkNotice(code: string | null): LinkNotice {
   return (code !== null && Object.hasOwn(LINK_NOTICES, code) ? LINK_NOTICES[code] : undefined) ?? LINK_FAILED
 }

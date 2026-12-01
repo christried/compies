@@ -369,6 +369,7 @@
       "noEmail": "{provider} hat keine bestätigte E-Mail-Adresse geschickt. Bestätige deine Adresse dort und versuch’s nochmal.",
       "otherBrowser": "Das Verbinden ließ sich diesem Browser nicht zuordnen. Versuch’s hier nochmal.",
       "cancelled": "Verbinden abgebrochen. {provider} hat uns nichts geschickt.",
+      "alreadyConnected": "{provider} ist schon verbunden.",
       "failed": "Verbinden hat nicht geklappt. Versuch’s nochmal."
     },
     "disconnect": "Trennen",

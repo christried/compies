@@ -1,11 +1,13 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { count, eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { parseAllowlist, permissionsFor } from '../domain/allowlist'
 import * as schema from '../db/schema'
 import { useDb, type Db } from './db'
 import { CURRENT_RELEASE } from './release'
+import { isSignInProvider, type SignInProvider } from '../../shared/auth'
 
 export type Auth = ReturnType<typeof createAuth>
 
@@ -45,6 +47,24 @@ async function keepsEmail(db: Db, userId: string | undefined, email: string) {
 }
 
 /**
+ * What every link start adds to the service's authorization page (#1081, protection 11 in `docs/research/better-auth-discord-twitch.md` § 6e), whatever the
+ * start sends: the service asks which account to connect even when the browser is signed in there and has allowed Compies before, so a link never takes
+ * somebody else's account unseen. A sign-in gets none of it.
+ */
+const LINK_AUTHORIZATION_PARAMS: Record<SignInProvider, Record<string, string>> = {
+  discord: { prompt: 'consent' },
+  twitch: { force_verify: 'true' },
+}
+
+/**
+ * Whether the User has a Provider account at the service already: a User has one per service (GLOSSARY), and „Trennen“ goes by service. It reads through
+ * Better Auth's adapter of the call, so it sees, and waits for, the transaction a sign-in makes a new User in.
+ */
+async function connectedWith(adapter: { findAccounts: (userId: string) => Promise<{ providerId: string }[]> }, userId: string, providerId: string) {
+  return (await adapter.findAccounts(userId)).some(account => account.providerId === providerId)
+}
+
+/**
  * Better Auth on the given database. Built per request, because the database is (ADR 0005).
  * The admin list is read at each sign-in, so a change takes effect at the User's next sign-in.
  */
@@ -81,6 +101,20 @@ export function createAuth(db: Db) {
       accountLinking: { enabled: true, allowDifferentEmails: true },
     },
     verification: { modelName: 'auth_verifications' },
+    hooks: {
+      // A link start („Verbinden“, #1081): refused for a service the User is already connected with, and its authorization page gets protection 11.
+      before: createAuthMiddleware(async (ctx) => {
+        const provider: unknown = ctx.body?.provider
+        if (ctx.path !== '/link-social' || !isSignInProvider(provider)) return
+        // A signed-out start goes on to the route, which refuses it.
+        const session = await getSessionFromCtx(ctx)
+        if (session && await connectedWith(ctx.context.internalAdapter, session.user.id, provider)) {
+          throw new APIError('CONFLICT', { code: 'provider_already_connected', message: 'The User is already connected with this service' })
+        }
+        // Merged over the body, so these keys win over the same keys of the start's own.
+        return { context: { body: { ...ctx.body, additionalParams: LINK_AUTHORIZATION_PARAMS[provider] } } }
+      }),
+    },
     advanced: {
       database: { generateId: 'uuid' },
       // Better Auth's default, spelled out because it skips the check under NODE_ENV=test: the tests then see the refusal of a POST with the User's cookies
@@ -89,7 +123,15 @@ export function createAuth(db: Db) {
     },
     databaseHooks: {
       account: {
-        create: sync,
+        create: {
+          // A second account at a service the User is already connected with is never created (#1081): not by a link whose start came before the first
+          // link of that service came back, and not by a sign-in that joins the User by email (ADR 0009). Better Auth answers `unable_to_link_account`.
+          // Every such call is an endpoint's, so it has a context.
+          before: async (account, context) => {
+            if (context && await connectedWith(context.context.internalAdapter, account.userId, account.providerId)) return false
+          },
+          ...sync,
+        },
         update: {
           after: async (account, context) => {
             if (context) signingIn.set(context, account.userId)
