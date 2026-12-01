@@ -5,7 +5,7 @@ import DemoEventPage from '~/components/tour/DemoEventPage.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import type { DemoEvent } from '~/composables/tour/useDemoEvent'
 import type { RoomSocketOptions } from '~/utils/event/room-socket'
-import { DEMO_STATES, type DemoState } from '~~/shared/tour'
+import type { DemoState } from '~~/shared/tour'
 import { eventDataKey } from '~/utils/event/event-data'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
@@ -13,10 +13,10 @@ import { restoreScreen, serve, stubScreen, viewWithSessions } from './event-page
 import { members, team } from './event-page-states'
 
 // The demo Event of the Tour's second chapter on the Event page (#624, spec #1095 § The demo Event): `/e/<slug>?demo=1` remounts the page on the demo's
-// source; each state renders the real stage from the demo's read; a whole run sends no request and no room message, the page's writes (a Seat, a Veto,
-// an Emote) are taken on the device; and a real Session that starts ends the demo.
+// source; each state renders the real stage from the demo's read; and a real Session that starts ends the demo. That a whole run sends nothing is
+// demo-sends-nothing.test.ts.
 
-// Every socket the page opens, and what it says on it: the real Event's room is still followed (story 16), and must hear nothing from the demo.
+// Every socket the page opens: the real Event's room is still followed (story 16).
 const { sockets, createRoomSocket } = vi.hoisted(() => {
   const sockets: { options: RoomSocketOptions, close: ReturnType<typeof vi.fn>, reconnect: ReturnType<typeof vi.fn>, send: ReturnType<typeof vi.fn> }[] = []
   return {
@@ -29,16 +29,6 @@ const { sockets, createRoomSocket } = vi.hoisted(() => {
   }
 })
 mockNuxtImport('createRoomSocket', () => createRoomSocket)
-
-// Every request the app makes through `$fetch`, with its method.
-const requests = vi.hoisted(() => [] as { url: string, method: string }[])
-mockNuxtImport('$fetch', (original) => {
-  const recorded = (url: string, options: { method?: string } = {}) => {
-    requests.push({ url: String(url), method: (options.method ?? 'GET').toUpperCase() })
-    return (original as (...args: unknown[]) => Promise<unknown>)(url, options)
-  }
-  return Object.assign(recorded, original)
-})
 
 const FIRST = new Date(Date.now() + 2 * 86_400_000).toISOString()
 
@@ -69,15 +59,11 @@ async function moveTo(demo: DemoEvent, state: DemoState) {
 const text = () => page!.element.textContent ?? ''
 /** An element of the page, its fixed layers included: the page is not attached to the document. */
 const find = (selector: string) => (page!.element as Element).querySelector<HTMLElement>(selector)
-const writes = () => requests.filter(request => request.method !== 'GET')
-const sentOnSockets = () => sockets.flatMap(socket => socket.send.mock.calls)
-const menuItem = (label: string) => [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find(item => item.textContent?.includes(label))
 
 beforeEach(() => {
   signInAs(kitty)
   useRuntimeConfig().public.realtimeUrl = 'https://rt.test'
   stubScreen(true)
-  requests.length = 0
   sockets.length = 0
   document.body.innerHTML = ''
 })
@@ -147,47 +133,6 @@ describe('the Event page on the demo Event', () => {
 
     await vi.waitFor(() => expect(find('[data-testid="veto-hold"]')).not.toBeNull())
     expect(find('[role="timer"]')?.textContent).toContain('0:23')
-  })
-
-  it('takes a whole run, a Seat, a Veto and an Emote included, without a request or a room message', async () => {
-    const { slug } = serveReal()
-    const demo = await mountDemo(slug)
-
-    // The Seat, by the board's own gesture: tap the own avatar, then the team in the menu.
-    await page!.get(`[data-user-id="${kitty.id}"]`).trigger('click')
-    await flushPromises()
-    menuItem('Nudel')!.click()
-    await vi.waitFor(() => expect(demo.facts.value.place).toEqual({ zone: 'team', team: 1 }))
-
-    await moveTo(demo, 'spin')
-    // The Emote: the board's bar, passed back by the demo's room to this page alone.
-    const emote = page!.find('[role="toolbar"][aria-label="Emotes"] button')
-    expect(emote.exists()).toBe(true)
-    await emote.trigger('click')
-    await flushPromises()
-    await vi.waitFor(() => expect(find('.layer-emote [data-emote]')).not.toBeNull())
-
-    await moveTo(demo, 'clip')
-    await moveTo(demo, 'veto')
-    // The Veto, by the Veto bar's hold: one second held.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] })
-    try {
-      find('[data-testid="veto-hold"] button')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-      await vi.advanceTimersByTimeAsync(1100)
-    }
-    finally {
-      vi.useRealTimers()
-    }
-    await vi.waitFor(() => expect(demo.facts.value.vetoCast).toBe(true))
-
-    for (const state of DEMO_STATES.slice(DEMO_STATES.indexOf('reveal'))) await moveTo(demo, state)
-    await flushPromises()
-
-    // Only the real Event is read (its read and its room's ticket, for story 16): nothing of the demo leaves the device.
-    expect(requests.filter(request => request.url.includes('probe-abend'))).toEqual([])
-    expect(requests.some(request => /\/(messages|activity)/.test(request.url))).toBe(false)
-    expect(writes()).toEqual([{ url: `/api/e/${slug}/room`, method: 'POST' }])
-    expect(sentOnSockets()).toEqual([])
   })
 
   it('leaves the demo when a Session of the real Event starts, and the real page shows', async () => {
