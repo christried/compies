@@ -3,7 +3,7 @@ import { defineEventHandler, readBody } from 'h3'
 import { users } from '../../db/schema'
 import { asRecord } from '../../../shared/record'
 import type { SavedTourSeen } from '../../../shared/auth'
-import { parseTourKind, parseTourVersion } from '../../../shared/tour'
+import { parseTourKind, parseTourVersion, TOUR_SEEN_FIELDS } from '../../../shared/tour'
 import { useDb } from '../../utils/db'
 import { apiError } from '../../utils/errors'
 import { requireUser, signInRequired } from '../../utils/user'
@@ -19,10 +19,9 @@ export default defineEventHandler(async (event): Promise<SavedTourSeen> => {
   const version = kind === null ? null : parseTourVersion(body.version, kind)
   if (kind === null || version === null) throw apiError('invalid_value')
 
-  const column = kind === 'host' ? users.hostTourSeen : kind === 'demo' ? users.demoSeen : users.tourSeen
-  const raised = sql`greatest(${column}, ${version})`
+  const field = TOUR_SEEN_FIELDS[kind]
   const [saved] = await useDb(event).update(users)
-    .set(kind === 'host' ? { hostTourSeen: raised } : kind === 'demo' ? { demoSeen: raised } : { tourSeen: raised })
+    .set({ [field]: sql`greatest(${users[field]}, ${version})` })
     .where(liveUser(id))
     .returning({ tourSeen: users.tourSeen, hostTourSeen: users.hostTourSeen, demoSeen: users.demoSeen })
   // A User deleted since `requireUser` read them changes no row (#991).

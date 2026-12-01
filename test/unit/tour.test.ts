@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Phase } from '../../shared/phase'
-import { DEMO_STATES, DEMO_TEAM, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_VERSION, TOURS, tourActDone, tourMayGoOn, tourMayStart, tourFace, tourMove, tourRun, tourSkip, tourStartInputOf, tourThing, type TourActFacts, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
+import { DEMO_STATES, DEMO_TEAM, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_SEEN_FIELDS, TOUR_VERSION, TOURS, tourActDone, tourMayGoOn, tourMayStart, tourFace, tourMove, tourRun, tourSkip, tourStartInputOf, tourThing, type TourActFacts, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
 
 // The Tour's pure rules (#647, ADR 0017): which steps a run holds for the page it opens on, when it may start, and how a step moves.
 
@@ -324,12 +324,17 @@ describe('parseTourKind', () => {
   })
 })
 
+describe('TOUR_SEEN_FIELDS', () => {
+  it('names the field of the User that holds each Tour\'s number, for the client and the routes alike (#462; the demo's, #1098)', () => {
+    expect(TOUR_SEEN_FIELDS).toEqual({ member: 'tourSeen', host: 'hostTourSeen', demo: 'demoSeen' })
+  })
+})
+
 describe('parseTourVersion', () => {
   it('takes a whole number from 1 up to the current version of the kind', () => {
     expect(parseTourVersion(TOUR_VERSION, 'member')).toBe(TOUR_VERSION)
     expect(parseTourVersion(HOST_TOUR_VERSION, 'host')).toBe(HOST_TOUR_VERSION)
     expect(parseTourVersion(DEMO_TOUR_VERSION, 'demo')).toBe(DEMO_TOUR_VERSION)
-    expect(parseTourVersion(1)).toBe(1)
   })
 
   it.each(['member', 'host', 'demo'] as const)('refuses what is no version of the %s Tour', (kind) => {

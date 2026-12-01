@@ -19,7 +19,9 @@ import { TOUR_CALM_MS, tourMayStart, tourStartInputOf, type TourSeen } from '~~/
  */
 function groupInputOf(view: EventView | null | undefined, tourSeen: TourSeen | null = null): GroupInput {
   const phase = view?.event.phase
-  // The Event is set up and not finished, the page's own rule of `useStandingsNews`: the Host's read and a Member's hold both fields (#741).
+  // The Event is set up and not finished, the page's own rule of `useStandingsNews`: the Host's read and a Member's hold both fields (#741). The
+  // Tour's start rule spells „set up“ as `settings !== null` (`tourStartInputOf`, #462): the same idea, since a read's Standings are null exactly when
+  // its settings are. This one reads the Standings so the sounds' Secrecy rule (event-cues-board.test.ts) stays on the fields it names.
   const setUp = view?.standings != null && phase !== 'finished'
   // „A Session is running“, spelled as `tourStartInputOf` spells it: `runningSessionId` is `string | null`.
   const sessionRunning = view != null && view.runningSessionId !== null

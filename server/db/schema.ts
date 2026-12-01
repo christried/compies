@@ -53,7 +53,7 @@ export const users = pgTable('users', {
   demoSeen: integer('demo_seen_version').default(0).notNull(),
   // Whether the notice „Du darfst jetzt hosten“ waits for the User (#461, spec #1092): the Admin page's grant sets it, taking the Host permission and closing
   // the dialog clear it, and a Platform admin's sign-in clears it. False for everyone the migration finds and for a new User (Better Auth's insert gets the default).
-  hostNotice: boolean('host_notice_waiting').default(false).notNull(),
+  hostNoticeWaiting: boolean('host_notice_waiting').default(false).notNull(),
   // The User's Appearance (#401, GLOSSARY): light unless they choose otherwise. Better Auth's insert gets the default (ADR 0004).
   appearance: text('appearance', { enum: APPEARANCES }).default('light').notNull(),
   // The time of the deletion; null for a User who is not deleted (ADR 0020, #915).

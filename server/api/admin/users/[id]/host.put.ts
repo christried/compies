@@ -25,7 +25,7 @@ export default defineEventHandler(async (event): Promise<SavedHostPermission> =>
     const [row] = await tx.select({ canHost: users.canHost, isAdmin: users.isAdmin }).from(users).where(liveUser(id)).for('update')
     if (!row) throw apiNotFound()
     if (!canHost && row.isAdmin) throw apiError('platform_admin_hosts')
-    if (row.canHost !== canHost) await tx.update(users).set({ canHost, hostNotice: canHost }).where(eq(users.id, id))
+    if (row.canHost !== canHost) await tx.update(users).set({ canHost, hostNoticeWaiting: canHost }).where(eq(users.id, id))
   })
   console.info(`admin.host.${canHost ? 'grant' : 'take'}`, admin.id, id)
   return { canHost }

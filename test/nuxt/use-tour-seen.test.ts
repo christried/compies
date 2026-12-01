@@ -53,8 +53,8 @@ describe('useTourSeen', () => {
     await vi.waitFor(() => expect(sent.seen).toEqual([{ version: HOST_TOUR_VERSION, tour: 'host' }]))
   })
 
-  it('marks the Members\' Tour seen when no kind is named', async () => {
-    useTourSeen().markSeen()
+  it('marks the Members\' Tour seen, leaving the Host tour unseen', async () => {
+    useTourSeen().markSeen('member')
 
     expect(user()).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: 0 })
     await vi.waitFor(() => expect(sent.seen).toEqual([{ version: TOUR_VERSION, tour: 'member' }]))
@@ -69,10 +69,10 @@ describe('useTourSeen', () => {
     expect(user()).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: 0 })
   })
 
-  it('resets the Members\' Tour alone when no kind is named', async () => {
+  it('resets the Members\' Tour alone', async () => {
     signInAs({ ...kitty, tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION })
 
-    await useTourSeen().reset()
+    await useTourSeen().reset('member')
 
     expect(sent.reset).toEqual([{ tour: 'member' }])
     expect(user()).toMatchObject({ tourSeen: 0, hostTourSeen: HOST_TOUR_VERSION })

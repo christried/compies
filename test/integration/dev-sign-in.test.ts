@@ -94,12 +94,12 @@ describe('dev sign-in', { timeout: 20_000 }, () => {
   it('clears the notice about the Host permission on every sign-in, and leaves it waiting with `?hostNotice=waiting`', async () => {
     const { db } = await createTestDb()
     const waiting = await signInAs('?as=member&hostNotice=waiting', db)
-    expect(waiting.user).toMatchObject({ hostNotice: true })
+    expect(waiting.user).toMatchObject({ hostNoticeWaiting: true })
 
     const { user } = await signInAs('?as=member', db)
 
-    expect(user).toMatchObject({ hostNotice: false })
-    expect((await signInAs('?as=host&hostNotice=waiting', db)).user).toMatchObject({ hostNotice: true })
+    expect(user).toMatchObject({ hostNoticeWaiting: false })
+    expect((await signInAs('?as=host&hostNotice=waiting', db)).user).toMatchObject({ hostNoticeWaiting: true })
   })
 
   it('leaves both Tours unseen with `?tour=unseen`, on the first sign-in and on a later one', async () => {

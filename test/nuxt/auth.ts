@@ -16,7 +16,7 @@ export const kitty: AuthUser = {
   tourSeen: TOUR_VERSION,
   hostTourSeen: HOST_TOUR_VERSION,
   demoSeen: DEMO_TOUR_VERSION,
-  hostNotice: false,
+  hostNoticeWaiting: false,
 }
 
 /** Seeds what the auth middleware would load from `GET /api/me`; null signs out. */

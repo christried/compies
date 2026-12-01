@@ -27,7 +27,9 @@ export async function syncPermissions(db: Db, userId: string) {
     .select({ providerId: schema.authAccounts.providerId, accountId: schema.authAccounts.accountId })
     .from(schema.authAccounts)
     .where(eq(schema.authAccounts.userId, userId))
-  await db.update(schema.users).set(permissionsFor(accounts, parseAllowlist(process.env.ADMIN_PROVIDER_IDS))).where(eq(schema.users.id, userId))
+  const permissions = permissionsFor(accounts, parseAllowlist(process.env.ADMIN_PROVIDER_IDS))
+  // A Platform admin never has the notice about the Host permission waiting (#461): their sign-in clears one a grant left before they got the role.
+  await db.update(schema.users).set(permissions.isAdmin ? { ...permissions, hostNoticeWaiting: false } : permissions).where(eq(schema.users.id, userId))
 }
 
 /**

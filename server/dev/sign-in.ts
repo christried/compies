@@ -49,13 +49,13 @@ export default defineEventHandler(async (event) => {
   const hostTourSeen = query.tour === 'unseen' ? 0 : HOST_TOUR_VERSION
   const demoSeen = query.tour === 'unseen' ? 0 : DEMO_TOUR_VERSION
   // The notice about the Host permission is cleared on every sign-in, unless `?hostNotice=waiting` (#461).
-  const hostNotice = query.hostNotice === 'waiting'
+  const hostNoticeWaiting = query.hostNotice === 'waiting'
   // No route removes a Display name, so this is the one way to see Profile setup. Every other sign-in puts the dev name
   // back only where there is none: a dev User renamed on the Profil page keeps the name (#398).
   const nameUnset = query.name === 'unset'
   const db = useDb(event)
   const [user] = await db.insert(users)
-    .values({ ...person, displayName: nameUnset ? null : person.name, image: PICTURE, email: `${as}@dev.compies.invalid`, emailVerified: true, newsSeen, tourSeen, hostTourSeen, demoSeen, hostNotice, appearance })
+    .values({ ...person, displayName: nameUnset ? null : person.name, image: PICTURE, email: `${as}@dev.compies.invalid`, emailVerified: true, newsSeen, tourSeen, hostTourSeen, demoSeen, hostNoticeWaiting, appearance })
     .onConflictDoUpdate({ target: users.email, set: {
       canHost: person.canHost,
       isAdmin: person.isAdmin,
@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
       tourSeen,
       hostTourSeen,
       demoSeen,
-      hostNotice,
+      hostNoticeWaiting,
       appearance,
       displayName: nameUnset ? null : sql`coalesce(${users.displayName}, ${person.name})`,
     } })
