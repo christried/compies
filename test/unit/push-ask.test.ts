@@ -76,4 +76,8 @@ describe('the public key', () => {
     expect([...vapidKeyBytes('AQID')]).toEqual([1, 2, 3])
     expect([...vapidKeyBytes('-_-_')]).toEqual([0xFB, 0xFF, 0xBF])
   })
+
+  it('refuses a key that is not base64url', () => {
+    expect(() => vapidKeyBytes('not a key')).toThrow()
+  })
 })
