@@ -8,6 +8,10 @@
 - Dienst trennen: Bist du mit Discord und Twitch verbunden, trennst du unter „Profil“ bei „Verbundene Konten“ einen der beiden wieder. Einer bleibt immer verbunden, damit du dich anmelden kannst ([#1082](https://github.com/christried/compies/issues/1082))
 - Verbinden mit anderer E-Mail-Adresse: Discord und Twitch verbindest du jetzt auch, wenn sie verschiedene E-Mail-Adressen melden. Dabei zeigt dir der Dienst immer, welches Konto du verbindest ([#1081](https://github.com/christried/compies/issues/1081))
 
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, dass du auf „Profil“ den zweiten Dienst, Discord oder Twitch, verbinden und wieder trennen kannst, was wir für jeden verbundenen Dienst speichern und dass „Trennen“ entfernt, was wir für diesen Dienst gespeichert haben ([#1083](https://github.com/christried/compies/issues/1083))
+
 ## [0.31.0] - 2026-11-30 – Pick & Ban
 
 ### Neu
