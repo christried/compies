@@ -4,6 +4,16 @@ Adds a dark version to 14-share-image-redesign. Reference: `Ergebnis-Bild Dunkel
 
 **Unchanged from 14:** structure, sizes, fonts, type tiers, overflow rules, alt text, the free-for-all rules of 23 § F, assets. Rendered by Satori at **1200 × 630** and **1080 × 1080**. Replaces only „Always light“ in 14: the image now has `bild = hell | dunkel`, default `hell`.
 
+## Where the app differs from this export (0.32, #686)
+
+The export below is as it was handed over. Where it and this section differ, this section holds. The spec (#1073, with the decisions made at the start of the build) holds for rules, the export for the look.
+
+- **The version's parameter** is `look=light|dark` beside `format=wide|square` on `/api/e/{slug}/share-image`, not `bild=hell|dunkel` and `fmt=`. Without it the image is the light one, so earlier addresses and the light image stay as they were; an unknown value is refused with 400. The route makes the picture on every request and caches nothing (`Cache-Control: private`), so there is no cache key to extend.
+- **No „Link kopieren“:** the app has no public link to an Event (GLOSSARY), so the dialog downloads the picture and, where the browser can share files, „Teilen“ sends it. Nothing unfurls.
+- **The file name** stays `{slug}-{querformat|quadrat}.png` for Hell, as every version before 0.32 named it, and gains `-dunkel` for Dunkel only: `{slug}-querformat-dunkel.png`.
+- **Fläche** (`#fffdf8` / `#221b2b`) also fills the stripe segment of a game nobody won, as the light image did before 0.32: the export names Fläche for the band „+N weitere“ only (`SHARE_PALETTES` in `shared/share-palette.ts`, the colours' one home).
+- **„Darstellung“** is the app's `SegmentedControl`, the one „Format“ uses, as „Same segmented style as „Format““ asks: its icons are 15 px (not 16) and its unselected segments are on `surface`.
+
 ## The rule
 - **Linie** = every edge that sits on the paper. In Dunkel it turns cream.
 - **Fuge** = every edge between two colour fields (bands, tie bar, stripe segments, the ring of a mark on a Team colour). In Dunkel it stays dark.

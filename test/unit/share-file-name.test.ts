@@ -24,13 +24,19 @@ describe('shareImageCopy', () => {
   })
 })
 
-// The name the Share image downloads and shares under (#313): the Event's slug and the format, nothing of the Event's name or a Player's.
+// The name the Share image downloads and shares under (#313): the Event's slug and the format, nothing of the Event's name or a Player's;
+// „-dunkel“ for the dark version (#686), the light one as before.
 describe('shareFileName', () => {
   it('names the wide format Querformat', () => {
-    expect(shareFileName('freitags-zocken-k7q2', 'wide')).toBe('freitags-zocken-k7q2-querformat.png')
+    expect(shareFileName('freitags-zocken-k7q2', 'wide', 'light')).toBe('freitags-zocken-k7q2-querformat.png')
   })
 
   it('names the square format Quadrat', () => {
-    expect(shareFileName('freitags-zocken-k7q2', 'square')).toBe('freitags-zocken-k7q2-quadrat.png')
+    expect(shareFileName('freitags-zocken-k7q2', 'square', 'light')).toBe('freitags-zocken-k7q2-quadrat.png')
+  })
+
+  it('adds „-dunkel“ for the dark version, in both formats', () => {
+    expect(shareFileName('freitags-zocken-k7q2', 'wide', 'dark')).toBe('freitags-zocken-k7q2-querformat-dunkel.png')
+    expect(shareFileName('freitags-zocken-k7q2', 'square', 'dark')).toBe('freitags-zocken-k7q2-quadrat-dunkel.png')
   })
 })

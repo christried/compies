@@ -63,6 +63,8 @@ const emit = defineEmits<{
   share: []
   /** „Siegerehrung ansehen“ of the same row (#314): the page's layer plays the ceremony again. */
   replay: []
+  /** „Replay ansehen“ of the same row (#1076): the page opens the Battle replay's layer. */
+  battleReplay: []
   /** The notice's „Ton aktivieren“ (#533): the page's gesture handler takes it like any tap. */
   unlock: []
   /** A tap on an Emote button of the Game board (#668): the page sends it to the room. */
@@ -171,6 +173,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :ceremony-started="view.ceremony !== null"
           @share="emit('share')"
           @replay="emit('replay')"
+          @battle-replay="emit('battleReplay')"
         />
 
         <!-- The finished stage while the Award ceremony is still to come (#445): the card has no button, the Host's action is the dock's. -->

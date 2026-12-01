@@ -96,6 +96,40 @@ export function wheelLabelFlip(outgoing: Element, incoming: Element, index: numb
   ]
 }
 
+/** How long the Battle replay's still frames cross-fade (05-assets § Battle replay storyboard: „still frames with a 0.2 s crossfade“). */
+const FRAME_FADE_MS = 200
+/** The still copy each element is fading out, so a quick second change starts from the first's copy gone. */
+const frameCopies = new WeakMap<Element, HTMLElement>()
+
+/**
+ * Cross-fades `element` from how it looks now to how it looks after the caller's change (the Battle replay's calm frames, #684): a still copy of
+ * it, laid over it, fades out in 200 ms, linear, and goes. Call it just before the change; `element` is positioned (the copy is its last child).
+ * The copy is inert, hidden from assistive technology and carries no `id` or `data-*` hook, so nothing finds it twice. Opacity only, so reduced
+ * motion keeps it. Returns the animation, none where an element cannot animate.
+ */
+export function crossfadeFrame(element: HTMLElement): Animation | undefined {
+  if (typeof element.animate !== 'function') return undefined
+  frameCopies.get(element)?.remove()
+  const copy = element.cloneNode(true) as HTMLElement
+  for (const node of [copy, ...copy.querySelectorAll('*')]) {
+    for (const { name } of [...node.attributes]) if (name === 'id' || name.startsWith('data-')) node.removeAttribute(name)
+  }
+  copy.setAttribute('aria-hidden', 'true')
+  copy.inert = true
+  // Over the element's own border box, above everything in it.
+  Object.assign(copy.style, { position: 'absolute', inset: `${-element.clientTop}px ${-element.clientLeft}px`, zIndex: '8', pointerEvents: 'none' })
+  element.appendChild(copy)
+  frameCopies.set(element, copy)
+  const animation = copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FRAME_FADE_MS, easing: 'linear', fill: 'forwards' })
+  const done = () => {
+    copy.remove()
+    if (frameCopies.get(element) === copy) frameCopies.delete(element)
+  }
+  animation.onfinish = done
+  animation.oncancel = done
+  return animation
+}
+
 // Emotes (21-spieleabend § 04-motion addition › Emote flight, #1027). Web Animations, not GSAP (ADR 0015): a picture that flies once and is gone.
 
 /** The tracks of a flight run on three nested elements, so they do not fight over one `transform`: the path and the opacity, the sway, the pop. */

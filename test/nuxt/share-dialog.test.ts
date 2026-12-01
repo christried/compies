@@ -4,16 +4,19 @@ import { createError, getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ShareDialog from '~/components/event/ShareDialog.vue'
 import type { EventView } from '~~/shared/event'
-import { dialog, shownToasts, view } from './event-page'
+import { signInAs, kitty } from './auth'
+import { dialog, restoreScreen, shownToasts, view } from './event-page'
 
-// „Bild teilen“ (#313): the sheet shows the route's real PNG of the chosen format, with its download and, where the browser can share files,
-// „Teilen“. The route is a registered endpoint that answers per format, can be held back, and can fail; URL.createObjectURL is not in
-// happy-dom, so it is a counting stub. What is asserted is what the Member sees and the requests the page makes.
+// „Bild teilen“ (#313): the sheet shows the route's real PNG of the chosen format and version (#686), with its download and, where the browser
+// can share files, „Teilen“. The route is a registered endpoint that answers per format and version, can be held back (per format), and can
+// fail; URL.createObjectURL is not in happy-dom, so it is a counting stub. What is asserted is what the Member sees and the requests the page
+// makes: each request as `format:look`.
 
 let testNumber = 0
 
 /** What the registered route has been asked, and what it does next. */
 const route = {
+  /** `format:look` of each request. */
   asked: [] as string[],
   /** Format -> a promise the answer waits for. */
   held: new Map<string, Promise<void>>(),
@@ -28,10 +31,11 @@ function serveImages() {
     method: 'GET',
     handler: async (event) => {
       const format = String(getQuery(event).format)
-      route.asked.push(format)
+      const look = String(getQuery(event).look)
+      route.asked.push(`${format}:${look}`)
       await route.held.get(format)
       if (route.failing.has(format)) throw createError({ statusCode: 500, statusMessage: 'boom' })
-      return new Blob([`png-${format}`], { type: 'image/png' })
+      return new Blob([`png-${format}-${look}`], { type: 'image/png' })
     },
   })
   return slug
@@ -81,6 +85,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  restoreScreen()
+  signInAs(null)
   Reflect.deleteProperty(navigator, 'canShare')
   Reflect.deleteProperty(navigator, 'share')
 })
@@ -132,7 +138,7 @@ describe('the share sheet', () => {
     await flush()
     expect(picture()!.getAttribute('src')).toBe('blob:share-1')
     expect(picture()!.getAttribute('alt')).toBe('Wilde Gurken gewinnt Freitags-Zocken mit 9 Punkten. Platz 2: Nacht Eulen.')
-    expect(route.asked).toEqual(['wide'])
+    expect(route.asked).toEqual(['wide:light'])
   })
 
   it('keeps the shape of the picture before it is there, for both formats', async () => {
@@ -156,7 +162,7 @@ describe('the share sheet', () => {
 
     await sheet.setProps({ open: true })
     await flush()
-    expect(route.asked).toEqual(['wide'])
+    expect(route.asked).toEqual(['wide:light'])
   })
 
   describe('the format', () => {
@@ -169,7 +175,7 @@ describe('the share sheet', () => {
       radio('Quadrat').click()
       await flush()
 
-      expect(route.asked).toEqual(['wide', 'square'])
+      expect(route.asked).toEqual(['wide:light', 'square:light'])
       expect(radio('Quadrat').getAttribute('aria-checked')).toBe('true')
       expect(picture()!.getAttribute('src')).toBe('blob:share-2')
       expect(await download()).toEqual([{ href: 'blob:share-2', download: `${slug}-quadrat.png` }])
@@ -184,7 +190,7 @@ describe('the share sheet', () => {
       radio('Querformat').click()
       await flush()
 
-      expect(route.asked).toEqual(['wide', 'square'])
+      expect(route.asked).toEqual(['wide:light', 'square:light'])
       expect(picture()!.getAttribute('src')).toBe('blob:share-1')
     })
 
@@ -203,6 +209,131 @@ describe('the share sheet', () => {
       expect(created).toEqual(['blob:share-1'])
       expect(picture()!.getAttribute('src')).toBe('blob:share-1')
       expect(await download()).toEqual([{ href: 'blob:share-1', download: `${slug}-quadrat.png` }])
+    })
+  })
+
+  describe('the version (#686)', () => {
+    /** The device answers „prefers dark“ with `dark`, every other query with no. */
+    function deviceAsksDark(dark: boolean) {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({
+          matches: query === '(prefers-color-scheme: dark)' && dark, media: query, addEventListener: () => {}, removeEventListener: () => {},
+        }),
+      })
+    }
+
+    it.each([
+      ['light', false, 'Hell', 'light'],
+      ['light', true, 'Hell', 'light'],
+      ['dark', false, 'Dunkel', 'dark'],
+      ['dark', true, 'Dunkel', 'dark'],
+      ['system', false, 'Hell', 'light'],
+      ['system', true, 'Dunkel', 'dark'],
+    ] as const)('starts, for the Appearance %s on a device that asks dark: %s, from %s', async (appearance, dark, label, look) => {
+      deviceAsksDark(dark)
+      signInAs({ ...kitty, appearance })
+      await open(serveImages())
+
+      expect(radio(label).getAttribute('aria-checked')).toBe('true')
+      expect(route.asked).toEqual([`wide:${look}`])
+    })
+
+    it('starts from what the page renders by the one rule, the device\'s cookie when nobody is signed in', async () => {
+      deviceAsksDark(false)
+      signInAs(null)
+      document.cookie = 'compies-appearance=dark; path=/'
+      try {
+        await open(serveImages())
+        expect(radio('Dunkel').getAttribute('aria-checked')).toBe('true')
+        expect(route.asked).toEqual(['wide:dark'])
+      }
+      finally {
+        document.cookie = 'compies-appearance=; path=/; max-age=0'
+      }
+    })
+
+    it('sits beside the format as a group of its own, „Darstellung“, with a sun and a moon', async () => {
+      await open(serveImages())
+
+      const groups = [...dialog()!.querySelectorAll('[role="radiogroup"]')]
+      expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Format', 'Darstellung'])
+      expect([...groups[1]!.querySelectorAll('[role="radio"]')].map(node => [node.textContent?.trim(), node.querySelector('svg') !== null])).toEqual([['Hell', true], ['Dunkel', true]])
+    })
+
+    it('switches the request, the preview, the download and „Teilen“ to the dark version, with the same alt text', async () => {
+      const share = browserCanShare(true)
+      const slug = serveImages()
+      await open(slug)
+      const alt = picture()!.getAttribute('alt')
+
+      radio('Dunkel').click()
+      await flush()
+
+      expect(route.asked).toEqual(['wide:light', 'wide:dark'])
+      expect(radio('Dunkel').getAttribute('aria-checked')).toBe('true')
+      expect(picture()!.getAttribute('src')).toBe('blob:share-2')
+      expect(picture()!.getAttribute('alt')).toBe(alt)
+      expect(await download()).toEqual([{ href: 'blob:share-2', download: `${slug}-querformat-dunkel.png` }])
+      buttonNamed('Teilen')!.click()
+      await flush()
+      const [{ files: [file] }] = share.mock.calls[0] as unknown as [{ files: File[] }]
+      expect(file!.name).toBe(`${slug}-querformat-dunkel.png`)
+      expect(await file!.text()).toBe('png-wide-dark')
+
+      radio('Quadrat').click()
+      await flush()
+      expect(route.asked).toEqual(['wide:light', 'wide:dark', 'square:dark'])
+      expect(await download()).toEqual([{ href: 'blob:share-3', download: `${slug}-quadrat-dunkel.png` }])
+    })
+
+    it('asks nothing when the Member switches back to a version it has', async () => {
+      await open(serveImages())
+      radio('Dunkel').click()
+      await flush()
+
+      radio('Hell').click()
+      await flush()
+
+      expect(route.asked).toEqual(['wide:light', 'wide:dark'])
+      expect(picture()!.getAttribute('src')).toBe('blob:share-1')
+    })
+
+    it('stores nothing: not the Appearance, not a cookie, nothing in the browser', async () => {
+      signInAs({ ...kitty, appearance: 'light' })
+      const cookie = document.cookie
+      const stored = [localStorage.length, sessionStorage.length]
+      await open(serveImages())
+
+      radio('Dunkel').click()
+      await flush()
+
+      expect(useAuthUser().value?.appearance).toBe('light')
+      expect(document.cookie).toBe(cookie)
+      expect([localStorage.length, sessionStorage.length]).toEqual(stored)
+    })
+
+    it('starts from the device again at each opening, whatever was chosen before', async () => {
+      deviceAsksDark(false)
+      signInAs({ ...kitty, appearance: 'system' })
+      const sheet = await open(serveImages())
+      radio('Dunkel').click()
+      await flush()
+      await sheet.setProps({ open: false })
+      await flush()
+
+      await sheet.setProps({ open: true })
+      await flush()
+      expect(radio('Hell').getAttribute('aria-checked')).toBe('true')
+
+      await sheet.setProps({ open: false })
+      await flush()
+      deviceAsksDark(true)
+      await sheet.setProps({ open: true })
+      await flush()
+      expect(radio('Dunkel').getAttribute('aria-checked')).toBe('true')
+      expect(route.asked).toEqual(['wide:light', 'wide:dark', 'wide:light', 'wide:dark'])
     })
   })
 
@@ -247,8 +378,8 @@ describe('the share sheet', () => {
       const [{ files: [file] }] = share.mock.calls[0] as unknown as [{ files: File[] }]
       expect(file!.name).toBe(`${slug}-querformat.png`)
       expect(file!.type).toBe('image/png')
-      expect(await file!.text()).toBe('png-wide')
-      expect(route.asked).toEqual(['wide'])
+      expect(await file!.text()).toBe('png-wide-light')
+      expect(route.asked).toEqual(['wide:light'])
     })
 
     it('does nothing until the picture is there', async () => {
@@ -299,7 +430,7 @@ describe('the share sheet', () => {
       buttonNamed('Erneut versuchen')!.click()
       await flush()
 
-      expect(route.asked).toEqual(['wide', 'wide'])
+      expect(route.asked).toEqual(['wide:light', 'wide:light'])
       expect(picture()!.getAttribute('src')).toBe('blob:share-1')
     })
   })
@@ -340,7 +471,7 @@ describe('the share sheet', () => {
       await sheet.setProps({ open: true })
       await flush()
 
-      expect(route.asked).toEqual(['wide', 'wide'])
+      expect(route.asked).toEqual(['wide:light', 'wide:light'])
       expect(picture()!.getAttribute('src')).toBe('blob:share-2')
     })
   })
