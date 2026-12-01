@@ -144,12 +144,8 @@ defineExpose({ replay })
 const { onKeydown } = useDialog(open, panel, close)
 
 // Escape closes from anywhere while the layer is open: on a desktop the side panel stays clickable, so focus can sit outside the dialog.
-function onWindowKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && !event.defaultPrevented && open.value) close()
-}
-onMounted(() => window.addEventListener('keydown', onWindowKeydown))
+useWindowEscape(open, close)
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onWindowKeydown)
   cancelled++
 })
 

@@ -5,7 +5,7 @@
 ### Neu
 
 - Ergebnis-Bild in Dunkel: Beim Teilen wählst du unter „Darstellung“ zwischen Hell und Dunkel, im Querformat wie im Quadrat. Die Wahl startet bei dem, was dein Gerät gerade zeigt, und das dunkle Bild zeigt genau das, was das helle zeigt ([#686](https://github.com/christried/compies/issues/686))
-- Battle-Replay: Nach dem Event siehst du mit „Replay ansehen“, wie sich die Tabelle Spiel für Spiel bis zum Endstand bewegt hat, jederzeit und auch aus dem Archiv. Das Replay läuft nur bei dir und beginnt jedes Mal von vorn ([#1076](https://github.com/christried/compies/issues/1076))
+- Replay: Nach dem Event siehst du mit „Replay ansehen“, wie sich die Tabelle Spiel für Spiel bis zum Endstand bewegt hat, jederzeit und auch aus dem Archiv. Das Replay läuft nur bei dir und beginnt jedes Mal von vorn ([#1076](https://github.com/christried/compies/issues/1076))
 
 ## [0.31.0] - 2026-11-30 – Pick & Ban
 

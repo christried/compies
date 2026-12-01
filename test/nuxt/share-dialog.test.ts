@@ -240,6 +240,20 @@ describe('the share sheet', () => {
       expect(route.asked).toEqual([`wide:${look}`])
     })
 
+    it('starts from what the page renders by the one rule, the device\'s cookie when nobody is signed in', async () => {
+      deviceAsksDark(false)
+      signInAs(null)
+      document.cookie = 'compies-appearance=dark; path=/'
+      try {
+        await open(serveImages())
+        expect(radio('Dunkel').getAttribute('aria-checked')).toBe('true')
+        expect(route.asked).toEqual(['wide:dark'])
+      }
+      finally {
+        document.cookie = 'compies-appearance=; path=/; max-age=0'
+      }
+    })
+
     it('sits beside the format as a group of its own, „Darstellung“, with a sun and a moon', async () => {
       await open(serveImages())
 

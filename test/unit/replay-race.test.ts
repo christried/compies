@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { raceBeats, raceGames, raceLanes, raceX } from '../../app/utils/replay/race'
+import { raceBeats, raceGames, raceLanes, raceLeft, raceTokenTop, raceTop, raceX } from '../../app/utils/replay/race'
 import type { ResultView } from '../../shared/stage'
 
 // The Battle replay's race (#684): the lanes' positions after each game are the Standings after that game, a pure function of the Results
@@ -43,8 +43,21 @@ describe('raceBeats: the Standings after each game', () => {
     ])
     expect(beats.map(beat => beat.totals)).toEqual([[3, 2, 1], [4, 4, 4], [6, 5, 7]])
     expect(beats.map(beat => beat.leaders)).toEqual([[1], [1, 2, 3], [3]])
-    expect(beats.map(beat => beat.leaderChanged)).toEqual([false, true, true])
+    // The FÜHRUNG stamp goes on the first leader that was not in the front before: team 2 joins team 1, then team 3 leads alone.
+    expect(beats.map(beat => beat.newLeader)).toEqual([null, 2, 3])
     expect(beats.map(beat => beat.gameWinner)).toEqual([1, 3, 3])
+  })
+
+  it('stamps the Party that draws level, not the one that led already', () => {
+    const beats = raceBeats(3, raceGames([
+      result(1, 'Rocket League', [[1, 1, 3], [2, 2, 1], [3, 3, 0]]),
+      result(2, 'Mario Kart 8', [[2, 1, 2], [1, 2, 0], [3, 3, 0]]),
+      result(3, 'Codenames', [[1, 1, 3], [2, 2, 1], [3, 3, 0]]),
+      result(4, 'Tetris 99', [[3, 1, 1], [1, 2, 0], [2, 3, 0]]),
+    ]))
+    expect(beats.map(beat => beat.leaders)).toEqual([[1], [1, 2], [1], [1]])
+    // [1] → [1, 2]: team 2 is new in the front. [1, 2] → [1]: nobody is new, team 1 leads alone. [1] → [1]: no stamp.
+    expect(beats.map(beat => beat.newLeader)).toEqual([null, 2, 1, null])
   })
 
   it('gives a Shared place the same points and the same rank', () => {
@@ -91,7 +104,7 @@ describe('raceBeats: the Standings after each game', () => {
     const beats = raceBeats(8, raceGames([result(1, 'Pummel Party', lines)]))
     expect(beats).toHaveLength(1)
     expect(ranks(beats[0]!)).toEqual([[8, 1, 8], [7, 2, 6], [6, 3, 5], [5, 4, 4], [4, 5, 3], [3, 6, 2], [2, 7, 1], [1, 8, 0]])
-    expect(beats[0]!.leaderChanged).toBe(false)
+    expect(beats[0]!.newLeader).toBeNull()
   })
 
   it('runs 30 games to the final Standings', () => {
@@ -124,5 +137,24 @@ describe('the lanes', () => {
     expect(raceX(0, 20, 400, 28)).toBe(4)
     expect(raceX(20, 20, 400, 28)).toBe(4 + 400 - 28 - 52)
     expect(raceX(0, 0, 400, 28)).toBe(4)
+  })
+
+  it('places a token in CSS the same way, for a box as wide as the track', () => {
+    // 42 px tokens: 4 px from the left at 0 points, 94 px short of the right edge (token + 52) at the top score.
+    expect(raceLeft(0, 4, 42)).toBe('calc(4px + 0%)')
+    expect(raceLeft(2, 4, 42)).toBe('calc(-43px + 50%)')
+    expect(raceLeft(4, 4, 42)).toBe('calc(-90px + 100%)')
+  })
+
+  it('takes the final top score as the right end, at least 1', () => {
+    const beats = raceBeats(2, raceGames([result(1, 'Tetris 99', [[2, 1, 3], [1, 2, 1]]), result(2, 'Fall Guys', [[1, 1, 3], [2, 2, 2]])]))
+    expect(raceTop(beats)).toBe(5)
+    expect(raceTop(raceBeats(2, raceGames([result(1, 'Tetris 99', [[1, 1, 0], [2, 2, 0]])])))).toBe(1)
+    expect(raceTop([])).toBe(1)
+  })
+
+  it('centres each token in its lane', () => {
+    expect([0, 1, 2].map(party => raceTokenTop(party, raceLanes(3)))).toEqual([8, 66, 124])
+    expect(raceTokenTop(7, raceLanes(8))).toBe(7 * 38 + 5)
   })
 })

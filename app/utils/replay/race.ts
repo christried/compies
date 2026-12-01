@@ -27,8 +27,12 @@ export interface RaceBeat {
   scored: number[]
   /** The Parties on rank 1 after this game (several while they are level; every Winner after the last game). */
   leaders: number[]
-  /** Whether the front changed with this game (never on the first one): the FÜHRUNG stamp. */
-  leaderChanged: boolean
+  /**
+   * Where the FÜHRUNG stamp goes when the front changed with this game (never on the first one): the first leader that was not in the front
+   * before (the storyboard's „new leader“: the one that took the lead or drew level), or the first leader when the front only shrank. null
+   * while the front stays as it was.
+   */
+  newLeader: number | null
 }
 
 /** Seconds: the intro in which the lanes draw in (05-assets: 0–0.8 s), one game's length (BattleReplay.dc.html `STEP = 1.45`), the end. */
@@ -49,14 +53,14 @@ export function raceGames(results: readonly Pick<ResultView, 'number' | 'game' |
 /** The beats of `games` for `teamCount` Parties: the Standings after each game and what the race shows of it. */
 export function raceBeats(teamCount: number, games: readonly RaceGame[]): RaceBeat[] {
   let totals = Array.from({ length: teamCount }, () => 0)
-  let front = ''
+  let front: number[] = []
   return games.map((game, index) => {
     totals = totals.map((total, party) => total + (game.places.find(line => line.team === party + 1)?.points ?? 0))
     const standings = standingsOf(totals)
     const leaders = leadersOf(standings)
-    const key = leaders.join(',')
-    const leaderChanged = index > 0 && key !== front
-    front = key
+    const changed = index > 0 && leaders.join(',') !== front.join(',')
+    const newLeader = changed ? (leaders.find(team => !front.includes(team)) ?? leaders[0]!) : null
+    front = leaders
     const top = Math.min(...game.places.map(line => line.place))
     return {
       totals,
@@ -64,26 +68,26 @@ export function raceBeats(teamCount: number, games: readonly RaceGame[]): RaceBe
       gameWinner: Math.min(...game.places.filter(line => line.place === top).map(line => line.team)),
       scored: game.places.filter(line => line.points > 0).map(line => line.team).sort((a, b) => a - b),
       leaders,
-      leaderChanged,
+      newLeader,
     }
   })
 }
 
 /**
- * What the replay says: after each game its Standings (the calm variant's live line, one per frame), and the end's line with every Winner
- * (the final line under the track, and the only thing the running replay announces). `nameOf` is the Party face's name.
+ * What the replay says: after each game its Standings (the calm variant's live line, one per frame), every Winner (the end's cut-in), and the
+ * end's line with them (the final line under the track, and the only thing the running replay announces). `nameOf` is the Party face's name.
  */
-export function raceSpeech(beats: readonly RaceBeat[], games: readonly RaceGame[], nameOf: (team: number) => string, t: Translate): { after: string[], finale: string } {
+export function raceSpeech(beats: readonly RaceBeat[], games: readonly RaceGame[], nameOf: (team: number) => string, t: Translate): { after: string[], winners: string, finale: string } {
   const after = beats.map((beat, game) => t('replay.after', {
     n: game + 1,
     game: games[game]!.name,
     rows: beat.standings.map(row => t('replay.row', { rank: row.rank, party: nameOf(row.team), points: t('table.points', { n: row.points }, row.points) })).join('; '),
   }))
   const last = beats.at(-1)
-  if (!last) return { after, finale: '' }
+  if (!last) return { after, winners: '', finale: '' }
   const points = last.totals[last.leaders[0]! - 1]!
-  const names = joinNames(last.leaders.map(nameOf))
-  return { after, finale: t(last.leaders.length > 1 ? 'replay.tie' : 'replay.wins', { names, n: points }, points) }
+  const winners = joinNames(last.leaders.map(nameOf))
+  return { after, winners, finale: t(last.leaders.length > 1 ? 'replay.tie' : 'replay.wins', { names: winners, n: points }, points) }
 }
 
 /** The lane's height and the token's size by the number of lanes (05-assets: ≤ 4 58/42, ≤ 6 46/34, ≤ 8 38/28). */
@@ -93,12 +97,26 @@ export function raceLanes(count: number): { lane: number, token: number } {
   return { lane: 38, token: 28 }
 }
 
+/** The right end of the race: the final top score, at least 1 (so a race with no points has a scale). */
+export function raceTop(beats: readonly RaceBeat[]): number {
+  return Math.max(1, ...(beats.at(-1)?.totals ?? [0]))
+}
+
+/** A token's top in the track: centred in its lane. `party` is 0-based (team position − 1). */
+export function raceTokenTop(party: number, { lane, token }: { lane: number, token: number }): number {
+  return party * lane + lane / 2 - token / 2
+}
+
 /** A token's x in a track `width` wide, for `points` of the final top score `max` (BattleReplay.dc.html `xOf`). */
 export function raceX(points: number, max: number, width: number, token: number): number {
   return 4 + (width - token - 52) * points / Math.max(1, max)
 }
 
-/** `raceX` as CSS for a box as wide as the track (the calm variant's still frames, which measure nothing). */
+/**
+ * `raceX` as CSS for a box as wide as the track (the calm variant's still frames, which measure nothing). `raceX` is linear in the width, so
+ * it is its value for no width plus its share of the track's: one formula for both.
+ */
 export function raceLeft(points: number, max: number, token: number): string {
-  return `calc(4px + (100% - ${token + 52}px) * ${points / Math.max(1, max)})`
+  const at = (width: number) => raceX(points, max, width, token)
+  return `calc(${at(0)}px + ${Math.round((at(100) - at(0)) * 1e4) / 1e4}%)`
 }

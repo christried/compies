@@ -1,6 +1,6 @@
 import { Monitor, Moon, Sun } from '@lucide/vue'
 import type { Component } from 'vue'
-import { APPEARANCES } from '~~/shared/appearance'
+import { APPEARANCE_COOKIE, APPEARANCES } from '~~/shared/appearance'
 import type { Appearance } from '~~/shared/appearance'
 import type { SavedAppearance } from '~~/shared/auth'
 
@@ -54,8 +54,10 @@ export function useAppearance(options?: { toast?: boolean }) {
     onScopeDispose(() => onFailure.delete(id))
   }
 
-  /** The Appearance the page shows, by the one render rule (light for a User state without a valid one). */
-  const appearance = computed(() => renderedAppearance({ user: user.value }))
+  // Read-only and undecoded, as app/plugins/appearance.ts reads it: the render rule wants its raw value.
+  const cookie = useCookie<string | null | undefined>(APPEARANCE_COOKIE, { readonly: true, decode: value => value })
+  /** The Appearance the page shows, by the one render rule (light for a User state without a valid one; signed out, the device's cookie). */
+  const appearance = computed(() => renderedAppearance({ user: user.value, cookie: cookie.value }))
   const failed = computed(() => state.value.failedFor === id)
   /** The three choices, written once from the list (#603): value and label for a control, icon for a menu. */
   const choices = computed(() => APPEARANCES.map(value => ({ value, label: t(`settings.${value}`) })))
@@ -66,6 +68,9 @@ export function useAppearance(options?: { toast?: boolean }) {
 
   /** What the device shows for System. */
   const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches
+
+  /** The look the page shows now: Hell and Dunkel as they are, System as the device asks (light on the server, which cannot ask). */
+  const look = () => shownLook(appearance.value, import.meta.client && systemDark())
 
   /**
    * The showing of the newest choice, called by the reveal: the newest, not the choice it was made for, since the callbacks of quick
@@ -124,5 +129,5 @@ export function useAppearance(options?: { toast?: boolean }) {
     }
   }
 
-  return { appearance, failed, choices, icons: ICONS, choose }
+  return { appearance, look, failed, choices, icons: ICONS, choose }
 }

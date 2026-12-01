@@ -2,8 +2,9 @@
 import { Pause, Play } from '@lucide/vue'
 import { teamSurfaceStyle } from '~/utils/common/team-style'
 import type { Gsap } from '~/utils/common/gsap'
-import { raceAt, raceBeats, raceGames, raceLanes, raceLeft, raceSpeech } from '~/utils/replay/race'
-import { buildRace, CROWN_RISE, nextRaceLabel, poseRace, type RaceOptions, type RaceParts, type RaceRig } from '~/utils/replay/race-timeline'
+import { crossfadeFrame } from '~/utils/common/motion'
+import { raceAt, raceBeats, raceGames, raceLanes, raceLeft, raceSpeech, raceTokenTop, raceTop } from '~/utils/replay/race'
+import { buildRace, CROWN_RISE, crownShift, labelRace, nextRaceLabel, poseRace, raceFrameAt, type Race, type RaceOptions, type RaceRig } from '~/utils/replay/race-timeline'
 import type { BoardTeam } from '~~/shared/event'
 import type { ResultView } from '~~/shared/stage'
 
@@ -34,7 +35,7 @@ const faces = computed(() => Array.from({ length: count.value }, (_, index) => f
 const games = computed(() => raceGames(props.results))
 const beats = computed(() => raceBeats(count.value, games.value))
 const geometry = computed(() => raceLanes(count.value))
-const max = computed(() => Math.max(1, ...(beats.value.at(-1)?.totals ?? [0])))
+const max = computed(() => raceTop(beats.value))
 const winners = computed(() => beats.value.at(-1)?.leaders ?? [])
 const speech = computed(() => raceSpeech(beats.value, games.value, team => faces.value[team - 1]!.name, t))
 const refs = computed(() => (tm('replay.refs') as unknown as Parameters<typeof rt>[0][]).map(message => rt(message)))
@@ -63,19 +64,23 @@ const stepLabel = computed(() => {
 const calmCounter = computed(() => (frame.value < 0 ? t('replay.start') : t('replay.counter', { n: Math.min(frame.value + 1, games.value.length), count: games.value.length })))
 const calmCut = computed(() => {
   if (frame.value < 0) return null
-  if (ended.value) return { a: t('replay.win'), b: winners.value.map(team => faces.value[team - 1]!.name).join(' & ') }
+  if (ended.value) return { a: t('replay.win'), b: speech.value.winners }
   return { a: t('replay.game', { n: frame.value + 1 }), b: games.value[frame.value]!.name }
 })
 const won = (party: number) => ended.value && winners.value.includes(party + 1)
 
+/** The calm frame's track box: it cross-fades from frame to frame. */
+const board = useTemplateRef<HTMLElement>('board')
+
 function step() {
   if (ended.value) return
+  if (board.value) crossfadeFrame(board.value)
   frame.value++
   rig.value = ended.value ? 'dance' : 'idle'
   announcement.value = ended.value ? speech.value.finale : speech.value.after[frame.value]!
 }
 
-/** A token's, its points' and its crown's place in a calm frame. */
+/** A token's and its points' place in a calm frame. */
 function calmToken(party: number) {
   const { token } = geometry.value
   return { left: raceLeft(frameTotals.value[party]!, max.value, token), transform: won(party) ? 'scale(1.25)' : undefined, opacity: ended.value && !won(party) ? 0.6 : undefined }
@@ -93,13 +98,14 @@ const track = useTemplateRef<HTMLElement>('track')
 const fx = useTemplateRef<HTMLElement>('fx')
 const counter = useTemplateRef<HTMLElement>('counter')
 const cut = useTemplateRef<HTMLElement>('cut')
-const cutA = useTemplateRef<HTMLElement>('cutA')
-const cutB = useTemplateRef<HTMLElement>('cutB')
+const cutNumber = useTemplateRef<HTMLElement>('cutNumber')
+const cutName = useTemplateRef<HTMLElement>('cutName')
 const finale = useTemplateRef<HTMLElement>('finale')
 // Function refs, so the arrays keep the order of the Parties.
 const lanes: HTMLElement[] = []
 const tokens: HTMLElement[] = []
 const points: HTMLElement[] = []
+const crowns: HTMLElement[] = []
 
 const state = ref<'idle' | 'playing' | 'paused' | 'done'>('idle')
 const fast = ref(false)
@@ -108,7 +114,7 @@ let timeline: ReturnType<Gsap['timeline']> | undefined
 let width = 0
 
 const options = computed<RaceOptions>(() => ({
-  parties: faces.value,
+  count: count.value,
   games: games.value,
   beats: beats.value,
   texts: {
@@ -116,11 +122,11 @@ const options = computed<RaceOptions>(() => ({
     counter: (n, all) => t('replay.counter', { n, count: all }),
     cutNumber: n => t('replay.game', { n }),
     win: t('replay.win'),
+    winners: speech.value.winners,
     lead: t('replay.lead'),
     refs: refs.value,
     finale: speech.value.finale,
   },
-  // The storyboard's sound cues (`br-cutin` …) have no files yet: `onCue` is where they will play.
   onRig: (pose) => {
     rig.value = pose
   },
@@ -129,10 +135,15 @@ const options = computed<RaceOptions>(() => ({
   },
 }))
 
-function parts(): RaceParts {
+function race(): Race {
   return {
-    track: track.value!, fx: fx.value!, counter: counter.value!, cut: cut.value!, cutA: cutA.value!, cutB: cutB.value!,
-    lanes, tokens, points, finale: finale.value!,
+    gsap: gsap!,
+    parts: {
+      track: track.value!, fx: fx.value!, counter: counter.value!, cut: cut.value!, cutNumber: cutNumber.value!, cutName: cutName.value!,
+      lanes, tokens, points, crowns, finale: finale.value!,
+    },
+    width,
+    options: options.value,
   }
 }
 
@@ -142,14 +153,14 @@ function build(keep: boolean) {
   const playing = state.value === 'playing'
   timeline?.kill()
   width = track.value.clientWidth
-  timeline = buildRace(gsap, parts(), width, options.value)
+  timeline = buildRace(race())
   timeline.timeScale(fast.value ? 2 : 1)
   timeline.eventCallback('onComplete', () => {
     state.value = 'done'
   })
   if (keep && was > 0) {
     timeline.time(Math.min(was, timeline.duration()), true)
-    poseRace(gsap, parts(), width, options.value, nextRaceLabel(was, games.value.length) - 1)
+    poseRace(race(), raceFrameAt(was, games.value.length))
     gsap.set(lanes, { scaleX: 1 })
     if (playing) timeline.play()
   }
@@ -172,11 +183,23 @@ function toggle() {
   state.value = 'paused'
   rig.value = 'idle'
 }
+/** „Nächstes Spiel“: to the next game's label, posed from the data; from the last game to the end, posed as the race lands. */
 function next() {
   if (!timeline || !gsap) return
-  const game = nextRaceLabel(timeline.time(), games.value.length)
+  const count = games.value.length
+  const game = nextRaceLabel(timeline.time(), count)
+  if (game >= count) {
+    timeline.progress(1, true)
+    poseRace(race(), count)
+    gsap.set(lanes, { scaleX: 1 })
+    rig.value = 'dance'
+    state.value = 'done'
+    announcement.value = speech.value.finale
+    return
+  }
   timeline.seek(raceAt(game), true)
-  poseRace(gsap, parts(), width, options.value, game - 1)
+  poseRace(race(), game - 1)
+  labelRace(race(), game)
   gsap.set(lanes, { scaleX: 1 })
   rig.value = 'idle'
   if (state.value !== 'playing') timeline.pause()
@@ -248,46 +271,33 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
       {{ t('replay.intro') }}
     </p>
 
-    <!-- The counter and the game's cut-in. GSAP writes the full variant's texts; Vue the calm frames'. -->
+    <!-- The counter and the game's cut-in. GSAP writes the full variant's texts (Vue's stay as they were, so it never writes over them); Vue the
+         calm frames'. -->
     <div
       class="flex min-h-[34px] items-center gap-2.5"
       aria-hidden="true"
     >
-      <template v-if="calm">
+      <span
+        ref="counter"
+        data-counter
+        class="flex-none rounded-pill border-2 border-line bg-surface px-2.5 py-1 text-[13px] font-extrabold"
+      >{{ calm ? calmCounter : t('replay.start') }}</span>
+      <div
+        v-if="!calm || calmCut"
+        ref="cut"
+        data-cut
+        class="flex min-w-0 items-baseline gap-2 overflow-hidden rounded-[10px] border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-line)]"
+        :class="!calm && 'invisible'"
+      >
+        <b
+          ref="cutNumber"
+          class="font-num text-[13px] font-normal"
+        >{{ calmCut?.a }}</b>
         <span
-          data-counter
-          class="flex-none rounded-pill border-2 border-line bg-surface px-2.5 py-1 text-[13px] font-extrabold"
-        >{{ calmCounter }}</span>
-        <div
-          v-if="calmCut"
-          data-cut
-          class="flex min-w-0 items-baseline gap-2 overflow-hidden rounded-[10px] border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-line)]"
-        >
-          <b class="font-num text-[13px] font-normal">{{ calmCut.a }}</b>
-          <span class="truncate font-display text-[22px] leading-none">{{ calmCut.b }}</span>
-        </div>
-      </template>
-      <template v-else>
-        <span
-          ref="counter"
-          data-counter
-          class="flex-none rounded-pill border-2 border-line bg-surface px-2.5 py-1 text-[13px] font-extrabold"
-        >{{ t('replay.start') }}</span>
-        <div
-          ref="cut"
-          data-cut
-          class="invisible flex min-w-0 items-baseline gap-2 overflow-hidden rounded-[10px] border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-line)]"
-        >
-          <b
-            ref="cutA"
-            class="font-num text-[13px] font-normal"
-          />
-          <span
-            ref="cutB"
-            class="truncate font-display text-[22px] leading-none"
-          />
-        </div>
-      </template>
+          ref="cutName"
+          class="truncate font-display text-[22px] leading-none"
+        >{{ calmCut?.b }}</span>
+      </div>
     </div>
 
     <!-- The race: the Parties' names beside their lanes, the track, Compibert beside it on a wide screen. Hidden from assistive technology,
@@ -311,6 +321,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
         </li>
       </ol>
       <div
+        ref="board"
         class="relative min-w-0 flex-1 rounded-[12px] border-[3px] border-line bg-surface"
         :style="{ height: `${count * geometry.lane + 14}px` }"
       >
@@ -330,6 +341,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
             >
               <div
                 :ref="el => { lanes[index] = el as HTMLElement }"
+                data-lane
                 class="absolute inset-y-1 left-0 w-full rounded-[6px] opacity-30"
                 :style="teamSurfaceStyle(face.position)"
               />
@@ -340,7 +352,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
               :data-team="face.position"
               class="absolute left-0 z-2 grid place-items-center rounded-full shadow-[3px_3px_0_var(--cp-line)]"
               :style="{
-                top: `${index * geometry.lane + geometry.lane / 2 - geometry.token / 2}px`,
+                top: `${raceTokenTop(index, geometry)}px`,
                 width: `${geometry.token}px`,
                 height: `${geometry.token}px`,
                 ...(calm ? calmToken(index) : {}),
@@ -365,24 +377,30 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
               class="absolute left-0 z-2 font-num text-[16px] leading-none"
               :style="{ top: `${index * geometry.lane + geometry.lane / 2 - 8}px` }"
             >0</span>
-            <!-- The calm end frame's crowns; the full variant's are GSAP's, in the fx layer. -->
-            <svg
-              v-if="calm && won(index)"
+            <!-- A crown over each token: the calm end frame's Winners', placed by Vue; in the full variant GSAP places, hides and drops them. -->
+            <span
+              v-if="!calm || won(index)"
+              :ref="el => { crowns[index] = el as HTMLElement }"
               data-crown
-              viewBox="0 0 40 26"
-              width="34"
-              height="22"
-              class="absolute z-7"
+              class="absolute left-0 z-7 block"
+              :class="!calm && 'invisible'"
               :style="{
-                top: `${index * geometry.lane + geometry.lane / 2 - geometry.token / 2 - CROWN_RISE}px`,
-                left: `calc(${raceLeft(frameTotals[index]!, max, geometry.token)} + ${geometry.token / 2 - 17}px)`,
+                top: `${raceTokenTop(index, geometry) - CROWN_RISE}px`,
+                ...(calm ? { left: `calc(${raceLeft(frameTotals[index]!, max, geometry.token)} + ${crownShift(geometry.token)}px)` } : {}),
               }"
             >
-              <path
-                d="M3 23L6 5L14 14L20 2L26 14L34 5L37 23Z"
-                style="fill:var(--cp-primary);stroke:var(--cp-line);stroke-width:3;stroke-linejoin:round"
-              />
-            </svg>
+              <svg
+                viewBox="0 0 40 26"
+                width="34"
+                height="22"
+                class="block"
+              >
+                <path
+                  d="M3 23L6 5L14 14L20 2L26 14L34 5L37 23Z"
+                  style="fill:var(--cp-primary);stroke:var(--cp-line);stroke-width:3;stroke-linejoin:round"
+                />
+              </svg>
+            </span>
           </template>
           <div
             ref="fx"

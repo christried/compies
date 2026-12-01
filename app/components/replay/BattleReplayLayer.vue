@@ -26,14 +26,8 @@ const { onKeydown } = useDialog(open, panel, () => emit('close'))
 // The back gesture closes it too (#1076), and puts nothing on the history that outlives the layer.
 useBackClose(open, () => emit('close'))
 
-// Escape closes from anywhere while the layer is open, as the ceremony's does: on a desktop the side panel stays visible, so focus can sit outside the dialog.
-function onWindowKeydown(event: KeyboardEvent) {
-  // Inside the dialog, `useDialog` has it already.
-  if (event.key !== 'Escape' || event.defaultPrevented || !props.open || panel.value?.contains(event.target as Node)) return
-  emit('close')
-}
-onMounted(() => window.addEventListener('keydown', onWindowKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
+// Escape closes from anywhere while the layer is open, as the ceremony's does.
+useWindowEscape(open, () => emit('close'))
 </script>
 
 <template>
