@@ -27,8 +27,12 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `ROOM_TOKEN_SECRET` | Random string that signs the 60-second room token; the Worker holds the same value |
    | `ROOM_INTERNAL_SECRET` | Random string that signs the calls from the app to the Worker; the Worker holds the same value |
    | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the Worker reads them) |
+   | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`, at runtime also `NUXT_PUBLIC_VAPID_PUBLIC_KEY`). Empty: push is unavailable, nothing fails |
+   | `VAPID_PRIVATE_KEY` | Private half of that pair (base64url `d`, 43 characters); the server signs and encrypts Push messages with it. Empty: nothing is sent |
 
    The admin list applies at each sign-in, so a change takes effect at that User's next sign-in.
+
+   The two VAPID variables are set in Vercel, each environment with its own pair (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
 
    The R2 variables are set in Vercel, not in your `.env` (#139): for the Production environment with `R2_BUCKET=compies-production`, and for the Preview environment limited to the git branch `staging` with `R2_BUCKET=compies-staging`. The API token needs Object Read & Write on both buckets, which stay private. Image upload needs them; tests use an in-memory store, so leave them empty locally.
 

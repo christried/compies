@@ -45,12 +45,22 @@ describe('PWA build', () => {
     expect(styles.some(css => /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{[^@]*?\[data-theme="?system"?\]\s*\{[^}]*--cp-paper:\s*#17121d/.test(css))).toBe(true)
   })
 
-  it('never caches API responses or the build manifest, and sends no push', () => {
+  it('never caches API responses or the build manifest', () => {
     const sw = read('sw.js')
 
     expect(sw).not.toMatch(/\/api/)
     expect(sw).not.toMatch(/_nuxt\/builds/)
     expect(sw).not.toMatch(/CacheFirst|StaleWhileRevalidate|NetworkFirst/)
-    expect(sw).not.toMatch(/addEventListener\(\s*["']push["']/)
+  })
+
+  // Push messages (#672): the service worker imports the push and click handlers, which test/unit/sw-push.test.ts covers, and they read no API either.
+  it('imports the handlers of Push messages, which ship beside it', () => {
+    const sw = read('sw.js')
+    const handlers = read('sw-push.js')
+
+    expect(sw).toMatch(/importScripts\(\s*["']\/sw-push\.js["']\s*\)/)
+    expect(handlers).toMatch(/addEventListener\(\s*["']push["']/)
+    expect(handlers).toMatch(/addEventListener\(\s*["']notificationclick["']/)
+    expect(handlers).not.toMatch(/\/api/)
   })
 })
