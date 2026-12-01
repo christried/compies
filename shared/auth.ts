@@ -12,6 +12,15 @@ export function isSignInProvider(value: unknown): value is SignInProvider {
   return (SIGN_IN_PROVIDERS as readonly unknown[]).includes(value)
 }
 
+/**
+ * The services among a User's Provider accounts (GLOSSARY), from their rows' provider ids: in the order of `SIGN_IN_PROVIDERS`, with no repeat, an
+ * unknown id left out. The one rule for the Admin page's column (#682) and Profil's „Verbundene Konten“ (#677).
+ */
+export function providersOf(providerIds: Iterable<string>): SignInProvider[] {
+  const linked = new Set(providerIds)
+  return SIGN_IN_PROVIDERS.filter(provider => linked.has(provider))
+}
+
 /** A Display name has 1–32 characters after trimming; an emoji counts as one. */
 export const DISPLAY_NAME_MAX = 32
 
@@ -71,6 +80,11 @@ export function readPerson({ name, displayName, image, profileImageKey, deletedA
 /** What `GET /api/me` returns: the signed-in User, or null when signed out. */
 export interface MeView {
   user: AuthUser | null
+}
+
+/** What `GET /api/me/accounts` returns (#677): which services the signed-in User is connected with, and nothing else of their Provider accounts. */
+export interface ProviderAccountsView {
+  providers: SignInProvider[]
 }
 
 /** What `POST /api/me/news-seen` returns: the newest Release the User has seen now (#184). */
