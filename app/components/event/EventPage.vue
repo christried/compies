@@ -244,9 +244,6 @@ const tourOpen = computed(() => (demo ? demoSoundsLoaded.value : tour.shown.valu
 const tourSteps = computed(() => (demo ? DEMO_TOUR : tour.run.value))
 const demoStep = ref(1)
 const demoMark = computed(() => (demo ? { step: demoStep.value, total: DEMO_TOUR.length, leave: () => demo.leave('left') } : undefined))
-function prepareStep(step: TourStep) {
-  if (demo && step.demo) demo.moveTo(step.demo)
-}
 function tourOver(how: 'finished' | 'skipped') {
   if (demo) demo.leave(how === 'finished' ? 'finished' : 'left')
   else tour.over()
@@ -611,10 +608,7 @@ watch(() => tour.shown.value, (isShown) => {
         :open="tourOpen"
         :steps="tourSteps"
         :ffa="isFfa(data.settings)"
-        :demo="!!demo"
-        :prepare="demo ? prepareStep : undefined"
-        :facts="demo?.facts.value"
-        :act="demo?.act"
+        :demo="demo ?? undefined"
         @over="tourOver"
         @show="tourShows"
       />
