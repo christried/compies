@@ -2,6 +2,14 @@
 
 ## [0.36.0] - 2026-12-01 – Rundgang 2
 
+### Neu
+
+- Proberunde: Vor deinem ersten Spieleabend bietet dir die Event-Seite eine kurze Proberunde mit erfundenen Leuten an. Sie zeigt dir eine Runde, und du legst einmal selbst ein Veto ein. Unter „Profil“ startest du sie jederzeit wieder ([#1098](https://github.com/christried/compies/issues/1098))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, dass wir uns für die Proberunde eine eigene Version merken, die du gesehen hast, und was sie als gesehen zählt ([#1098](https://github.com/christried/compies/issues/1098))
+
 ## [0.35.0] - 2026-12-01 – Host-Einstieg
 
 ### Neu

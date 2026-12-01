@@ -1,18 +1,18 @@
 import { TOUR_VERSIONS, type TourKind, type TourSeen } from '~~/shared/tour'
 import type { AuthUser, SavedTourSeen } from '~~/shared/auth'
 
-// The one home of the User's stored Tour versions (`user.tourSeen` for the Members' Tour, #785; `user.hostTourSeen` for the Host tour, #462; GLOSSARY:
-// Tour, Host tour): who reads them and who writes them, with the routes. `useTour` finishes or skips with `markSeen(kind)`, the Profil's „Rundgang“ row
+// The one home of the User's stored Tour versions (`user.tourSeen` for the Members' Tour, #785; `user.hostTourSeen` for the Host tour, #462;
+// `user.demoSeen` for the demo chapter's offer, #1098; GLOSSARY: Tour, Host tour): who reads them and who writes them, with the routes. `useTour` finishes or skips with `markSeen(kind)`, the Profil's „Rundgang“ row
 // sets one back with `reset(kind)`. Like useNewsSeen, the number is shown at once and the server's number comes back with the next `GET /api/me`.
 
 /** The field of AuthUser that holds a Tour's number. */
-const FIELD = { member: 'tourSeen', host: 'hostTourSeen' } as const satisfies Record<TourKind, keyof AuthUser>
+const FIELD = { member: 'tourSeen', host: 'hostTourSeen', demo: 'demoSeen' } as const satisfies Record<TourKind, keyof AuthUser>
 
 export function useTourSeen() {
   const user = useAuthUser()
 
   /** Both stored versions; null when nobody is signed in. */
-  const stored = computed<TourSeen | null>(() => (user.value ? { member: user.value.tourSeen, host: user.value.hostTourSeen } : null))
+  const stored = computed<TourSeen | null>(() => (user.value ? { member: user.value.tourSeen, host: user.value.hostTourSeen, demo: user.value.demoSeen } : null))
 
   /** The current version of that Tour is seen at once and never lowered, like the server; the save runs in the background and is never awaited. */
   function markSeen(kind: TourKind = 'member') {

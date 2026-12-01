@@ -249,7 +249,7 @@ describe('the Weniger Bewegung row on the Profil card', () => {
   it('is the third row, after Ton and Push (#1089) and before Darstellung', async () => {
     const card = await mountSuspended(SettingsCard)
 
-    expect(card.findAll('b[id$="-title"]').map(title => title.text())).toEqual(['Ton', 'Push', MOTION_TITLE, 'Darstellung', 'Rundgang'])
+    expect(card.findAll('b[id$="-title"]').map(title => title.text())).toEqual(['Ton', 'Push', MOTION_TITLE, 'Darstellung', 'Rundgang', 'Proberunde'])
     card.unmount()
   })
 
@@ -424,6 +424,42 @@ describe('the Weniger Bewegung row on the Profil card', () => {
 
     await vi.waitFor(() => expect(card.find('[role="alert"]').exists()).toBe(false))
     expect(motionSwitch(card).attributes('aria-checked')).toBe('true')
+    card.unmount()
+  })
+})
+
+// The demo again at any time (#1098, spec #1095 story 5): a row of its own right under „Rundgang“, so the Host's two Tour buttons keep their row; its
+// link opens the demo on its own page (`/proberunde`, decision 6), whatever the demo's „seen“ says.
+describe('the Proberunde row on the Profil card', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const rowTitles = (card: VueWrapper) => card.findAll('b').map(title => title.text())
+  const startLink = (card: VueWrapper) => card.findAll('a').find(link => link.text() === 'Proberunde starten')
+
+  it.each([
+    ['a Member who has seen the demo', { ...kitty }],
+    ['a Member who has not', { ...kitty, demoSeen: 0 }],
+    ['a User with the Host permission', { ...kitty, canHost: true }],
+  ])('offers the demo to %s, right under „Rundgang“, described by its row', async (_who, user) => {
+    signInAs(user)
+    const card = await mountSuspended(SettingsCard)
+
+    const titles = rowTitles(card)
+    expect(titles[titles.indexOf(TITLE) + 1]).toBe('Proberunde')
+    const link = startLink(card)!
+    expect(link.attributes('href')).toBe('/proberunde')
+    expect(card.get(`[id="${link.attributes('aria-describedby')}"]`).text()).toBe('Eine Runde mit erfundenen Leuten zum Ausprobieren: Platz nehmen, Glücksrad, Veto.')
+    card.unmount()
+  })
+
+  it('leaves the Rundgang row\'s buttons as they are', async () => {
+    signInAs({ ...kitty, canHost: true })
+    const card = await mountSuspended(SettingsCard)
+
+    expect(card.findAll('button').map(button => button.text())).toEqual(expect.arrayContaining([MEMBER_BUTTON, HOST_BUTTON]))
+    expect(card.findAll('button').some(button => button.text() === BUTTON)).toBe(false)
     card.unmount()
   })
 })

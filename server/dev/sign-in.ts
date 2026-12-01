@@ -6,7 +6,7 @@ import { isAppearance, type Appearance } from '../../shared/appearance'
 import { createAuth } from '../utils/auth'
 import { useDb } from '../utils/db'
 import { CURRENT_RELEASE } from '../utils/release'
-import { HOST_TOUR_VERSION, TOUR_VERSION } from '../../shared/tour'
+import { DEMO_TOUR_VERSION, HOST_TOUR_VERSION, TOUR_VERSION } from '../../shared/tour'
 
 // Signs in without Discord or Twitch, so Host and Member pages open locally
 // Only the builds carriesDevSignIn names register this route (stage.ts, read by nuxt.config.ts; #247).
@@ -44,9 +44,10 @@ export default defineEventHandler(async (event) => {
   // check starts from a known look: the one `?appearance=` names, else light (#401).
   const newsSeen = query.news === 'unseen' ? null : CURRENT_RELEASE
   const appearance: Appearance = isAppearance(query.appearance) ? query.appearance : 'light'
-  // Both Tours are reset on every sign-in like the news: seen, so no check or wizard walk is interrupted, unless `?tour=unseen` (#646, #462).
+  // Both Tours and the demo's offer are reset on every sign-in like the news: seen, so no check or wizard walk is interrupted, unless `?tour=unseen` (#646, #462, #1098).
   const tourSeen = query.tour === 'unseen' ? 0 : TOUR_VERSION
   const hostTourSeen = query.tour === 'unseen' ? 0 : HOST_TOUR_VERSION
+  const demoSeen = query.tour === 'unseen' ? 0 : DEMO_TOUR_VERSION
   // The notice about the Host permission is cleared on every sign-in, unless `?hostNotice=waiting` (#461).
   const hostNotice = query.hostNotice === 'waiting'
   // No route removes a Display name, so this is the one way to see Profile setup. Every other sign-in puts the dev name
@@ -54,7 +55,7 @@ export default defineEventHandler(async (event) => {
   const nameUnset = query.name === 'unset'
   const db = useDb(event)
   const [user] = await db.insert(users)
-    .values({ ...person, displayName: nameUnset ? null : person.name, image: PICTURE, email: `${as}@dev.compies.invalid`, emailVerified: true, newsSeen, tourSeen, hostTourSeen, hostNotice, appearance })
+    .values({ ...person, displayName: nameUnset ? null : person.name, image: PICTURE, email: `${as}@dev.compies.invalid`, emailVerified: true, newsSeen, tourSeen, hostTourSeen, demoSeen, hostNotice, appearance })
     .onConflictDoUpdate({ target: users.email, set: {
       canHost: person.canHost,
       isAdmin: person.isAdmin,
@@ -62,6 +63,7 @@ export default defineEventHandler(async (event) => {
       newsSeen,
       tourSeen,
       hostTourSeen,
+      demoSeen,
       hostNotice,
       appearance,
       displayName: nameUnset ? null : sql`coalesce(${users.displayName}, ${person.name})`,

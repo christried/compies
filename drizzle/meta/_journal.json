@@ -414,6 +414,13 @@
       "when": 1796118020367,
       "tag": "0058_host_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796121823706,
+      "tag": "0059_demo_seen",
+      "breakpoints": true
     }
   ]
 }
