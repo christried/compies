@@ -6,7 +6,10 @@ import type { PushDevice, PushOutcome, PushSender } from './push-sender'
 // (ADR 0005) and needs no dependency: the payload is encrypted for the device (RFC 8291, aes128gcm, one record) and the request carries the app's
 // VAPID signature (RFC 8292). The push service sees the address and the timing, never the text.
 
-/** The contact the push services may write to about the app's messages (RFC 8292 `sub`): the address of the Datenschutzerklärung's controller. */
+/**
+ * The contact the push services may write to about the app's messages (RFC 8292 `sub`): the address of the Datenschutzerklärung's controller. A second
+ * copy of it: the legal texts in de.json are prose and cannot read a constant. test/unit/copy.test.ts pins the address there, test/unit/web-push.test.ts here.
+ */
 const VAPID_SUBJECT = 'mailto:compies@christried.me'
 
 /** How long a VAPID token holds; RFC 8292 allows at most 24 hours. */
@@ -59,8 +62,9 @@ async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, length:
 
 /**
  * The body of a Push message for one device (RFC 8291 § 3 and 4): a header (salt, record size, the server's one-time public key) and the payload
- * with its last-record delimiter, encrypted with AES-128-GCM under a key both sides derive from ECDH and the device's auth secret. `fixed` takes the
- * salt and the server's key pair of the RFC's example in its test; otherwise both are new for every message.
+ * with its last-record delimiter, encrypted with AES-128-GCM under a key both sides derive from ECDH and the device's auth secret. Both the salt and
+ * the server's key pair are new for every message. `fixed` is for the RFC 8291 test vector alone (test/unit/web-push.test.ts), which needs the RFC's salt
+ * and key pair to give the RFC's body; the sender never passes it.
  */
 export async function encryptPushPayload(plaintext: Uint8Array, keys: { p256dh: string, auth: string }, fixed?: { salt: Uint8Array, serverKeys: CryptoKeyPair }): Promise<Uint8Array> {
   const devicePublic = decoded(keys.p256dh, 'p256dh')
