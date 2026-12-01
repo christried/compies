@@ -10,7 +10,7 @@
 
 ### Geändert
 
-- Die Datenschutzerklärung sagt jetzt, dass du auf „Profil“ den zweiten Dienst, Discord oder Twitch, verbinden und wieder trennen kannst, was wir für jeden verbundenen Dienst speichern und dass „Trennen“ entfernt, was wir für diesen Dienst gespeichert haben ([#1083](https://github.com/christried/compies/issues/1083))
+- Die Datenschutzerklärung sagt jetzt, dass du auf „Profil“ den zweiten Dienst, Discord oder Twitch, verbinden und wieder trennen kannst, was wir für jeden verbundenen Dienst speichern und was „Trennen“ entfernt und was bleibt ([#1083](https://github.com/christried/compies/issues/1083))
 
 ## [0.32.0] - 2026-12-01 – Nach dem Finish
 
