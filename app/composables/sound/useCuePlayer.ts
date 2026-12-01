@@ -1,7 +1,7 @@
 import { audioContextClass, createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
 import { viewWheelHidden } from '~/utils/event/event-page'
 import { reducedMotion } from '~/utils/common/motion'
-import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, pickBanCuePlan, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
+import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, cuesUntil, pickBanCuePlan, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
 import type { EventView } from '~~/shared/event'
 import { partyVetoAllowances } from '~~/shared/settings'
 import { TOUR_CALM_MS, tourMayStart, tourStartInputOf, type TourSeen } from '~~/shared/tour'
@@ -93,6 +93,9 @@ function planOf(view: EventView): Cue[] {
   ]
 }
 
+/** The longest the demo's chapter waits for the Tour's files before it opens without them (`tourLoaded`): a slow request never holds it. */
+const TOUR_SOUND_WAIT_MS = 1500
+
 export function useCuePlayer(input: {
   view: () => EventView | null | undefined
   serverNow: () => number
@@ -104,7 +107,9 @@ export function useCuePlayer(input: {
   ceremony?: () => readonly Cue[]
   /** Told of every cue `playNow` scheduled (#670): the Event page's Clip duck listens. */
   onSounding?: CuePlayerOptions['onSounding']
-}): { suspended: Readonly<Ref<boolean>>, resume: () => Promise<void>, playNow: CuePlayer['playNow'] } {
+  /** The latest instant a cue of the read's plan may have (#624): the demo's clock holds there while a step waits, so a cue beyond it waits for its next move. */
+  until?: () => number
+}): { suspended: Readonly<Ref<boolean>>, resume: () => Promise<void>, playNow: CuePlayer['playNow'], tourLoaded: () => Promise<void> } {
   // Order matters: `useSound` registers its read of the stored switch first, so Ton has its stored value when `mounted` turns true.
   const { enabled, volumes } = useSound()
   // The User's stored Tour versions: the one thing of the Tour's start rule that is not in the Event read (#747, #462).
@@ -166,7 +171,7 @@ export function useCuePlayer(input: {
     made.setEnabled(true)
     const view = input.view()
     made.preload(cueFilesOf(reachableGroups(groupInputOf(view, tourSeen.value))))
-    made.setPlan(view ? planOf(view) : [])
+    made.setPlan(cuesUntil(view ? planOf(view) : [], input.until?.()))
     made.setPlan(input.ceremony?.() ?? [], 'ceremony')
   }
 
@@ -220,5 +225,15 @@ export function useCuePlayer(input: {
   /** The player's immediate play, for what the page hands down (`useImmediateCue`, #741): with Ton off there is no player, so nothing is scheduled or logged. */
   const playNow: CuePlayer['playNow'] = (...args) => player?.playNow(...args)
 
-  return { suspended: readonly(suspended), resume, playNow }
+  /**
+   * Resolves once the Tour's files are loaded (decoded, or failed), at most `TOUR_SOUND_WAIT_MS` on: the demo's chapter opens after it, so its
+   * greeting's chirp sounds instead of being skipped as a file not there yet (review 0.36). At once with no player (Ton off, no Web Audio).
+   */
+  function tourLoaded(): Promise<void> {
+    const made = ensure()
+    if (!made) return Promise.resolve()
+    return Promise.race([made.loaded(cueFilesOf(['tour'])), new Promise<void>(resolve => setTimeout(resolve, TOUR_SOUND_WAIT_MS))])
+  }
+
+  return { suspended: readonly(suspended), resume, playNow, tourLoaded }
 }

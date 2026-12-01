@@ -1057,3 +1057,31 @@ describe('the Volume (#1024)', () => {
     expect(context.started()).toEqual([])
   })
 })
+
+// A moment that must not start before its files are there (the demo's chapter, whose greeting sounds as it opens; review 0.36).
+describe('loaded', () => {
+  it('asks for the files and resolves once each is decoded, so a cue of them then plays', async () => {
+    const { context, player, loadFile } = setup()
+
+    await player.loaded(['cb-hi', 'cb-yay'])
+
+    expect(loadFile.mock.calls.map(([id]) => id)).toEqual(['cb-hi', 'cb-yay'])
+    player.playNow('cb-hi')
+    expect(context.started().map(source => source.id)).toEqual(['cb-hi'])
+  })
+
+  it('resolves too for a file whose request failed: a missing sound never holds the moment', async () => {
+    const { player } = setup({ loadFile: () => Promise.reject(new Error('dropped')) })
+
+    await expect(player.loaded(['cb-hi'])).resolves.toBeUndefined()
+  })
+
+  it('resolves at once for files already decoded', async () => {
+    const { player, loadFile } = setup()
+    await player.loaded(['cb-hi'])
+
+    await player.loaded(['cb-hi'])
+
+    expect(loadFile).toHaveBeenCalledTimes(1)
+  })
+})

@@ -1,13 +1,20 @@
 import type { SavedTourSeen } from './auth'
+import type { Place } from './board'
 import { beforeFinish, type Phase } from './phase'
 
 // The Tour (#647, ADR 0017): steps are data, and which of them a run holds and when it starts are pure functions of that list and the page's state.
 
 /**
  * The two Tours (#462, GLOSSARY: Tour, Host tour): the Members' Tour on an Event the viewer does not host, and the Host tour on one they host. The
- * kind is the viewer's role on the page, so a page calls for exactly one of them.
+ * role is the viewer's on the page, so a page calls for exactly one of them.
  */
-export type TourKind = 'member' | 'host'
+export type TourRole = 'member' | 'host'
+
+/**
+ * What a User's stored numbers are kept for: the two Tours (the first chapter, by role) and the second chapter, the demo (#1098, spec #1095 § The
+ * offer), which is offered on the Event page and in Profil and never starts by itself.
+ */
+export type TourKind = TourRole | 'demo'
 
 /** The Members' Tour's current version (#646, GLOSSARY: Tour): a User's stored number says which version they last saw, 0 for never. */
 export const TOUR_VERSION = 1
@@ -15,16 +22,19 @@ export const TOUR_VERSION = 1
 /** The Host tour's current version (#462, GLOSSARY: Host tour): its own stored number, so a reworked Host tour shows once more without the Members'. */
 export const HOST_TOUR_VERSION = 1
 
+/** The demo chapter's current version (#1098): a User's stored number says which version they last finished, left or dismissed the offer of, 0 for never. */
+export const DEMO_TOUR_VERSION = 1
+
 /** The current version of each Tour. */
-export const TOUR_VERSIONS: Readonly<Record<TourKind, number>> = { member: TOUR_VERSION, host: HOST_TOUR_VERSION }
+export const TOUR_VERSIONS: Readonly<Record<TourKind, number>> = { member: TOUR_VERSION, host: HOST_TOUR_VERSION, demo: DEMO_TOUR_VERSION }
 
 /**
- * The field that holds the User's stored number of each Tour, the same name on `AuthUser` and on the `users` table (#462): `useTourSeen` and the
- * routes that save and reset a number read this one map.
+ * The field that holds the User's stored number of each Tour, the same name on `AuthUser` and on the `users` table (#462, the demo's #1098):
+ * `useTourSeen` and the routes that save and reset a number read this one map.
  */
-export const TOUR_SEEN_FIELDS = { member: 'tourSeen', host: 'hostTourSeen' } as const satisfies Record<TourKind, keyof SavedTourSeen>
+export const TOUR_SEEN_FIELDS = { member: 'tourSeen', host: 'hostTourSeen', demo: 'demoSeen' } as const satisfies Record<TourKind, keyof SavedTourSeen>
 
-/** The User's stored number of each Tour (`AuthUser.tourSeen` and `.hostTourSeen`): the version last seen or skipped, 0 for never. */
+/** The User's stored number of each Tour (`AuthUser.tourSeen`, `.hostTourSeen` and `.demoSeen`): the version last seen or skipped, 0 for never. */
 export type TourSeen = Readonly<Record<TourKind, number>>
 
 /**
@@ -33,7 +43,41 @@ export type TourSeen = Readonly<Record<TourKind, number>>
  */
 export function parseTourKind(raw: unknown): TourKind | null {
   if (raw === undefined) return 'member'
-  return raw === 'member' || raw === 'host' ? raw : null
+  return raw === 'member' || raw === 'host' || raw === 'demo' ? raw : null
+}
+
+/**
+ * The Tour a client names in a reset (the Profil row „Rundgang“): one of the two Tours, read as `parseTourKind` reads it. The demo has no reset: the
+ * Profil row „Proberunde“ runs it at any time (#1098), so its number only goes up.
+ */
+export function parseTourRole(raw: unknown): TourRole | null {
+  const kind = parseTourKind(raw)
+  return kind === 'demo' ? null : kind
+}
+
+/**
+ * The demo Event's states (#624, spec #1095 § The demo Event), in the order of its Round; the second chapter's steps name the one they need (#1097).
+ * `teamChoice`: the Session has its Date, Team choice is open, the User stands on the Stands beside a free Seat. `spin`: the Session runs and the Host
+ * spins; the wheel stops on Socken Golf. `clip`: its Clip, the game's card (no video, D4). `veto`: the Veto window, held open well before its last
+ * seconds. `reveal`: the window ends, the other team's Veto (and the User's, if cast) shows, Socken Golf is off the wheel. `play`: the wheel drew
+ * Kartoffel Kart again, the Round is set. `result`: its Result is entered, the Standings follow it.
+ */
+export const DEMO_STATES = ['teamChoice', 'spin', 'clip', 'veto', 'reveal', 'play', 'result'] as const
+export type DemoState = (typeof DEMO_STATES)[number]
+
+/** The User's team in the demo (#624): Pit keeps its second Seat free for them, so a Seat taken is a place in it (#691). */
+export const DEMO_TEAM = 1
+
+/**
+ * An action the User does in a step (#691, spec #1095 § The chapter): `seat` takes a Seat in the demo's team on the Game board, `veto` holds the Veto
+ * of their Party in the demo's Veto window. Only the demo's steps have one: its data is made up and never leaves the device (ADR 0017).
+ */
+export type TourAct = 'seat' | 'veto'
+
+/** What the acting rules read of the demo (`DemoFacts` has it): the User's place on the Game board, whether their Party cast its Veto. */
+export interface TourActFacts {
+  place: Place
+  vetoCast: boolean
 }
 
 /** The page's calm for this long before the Tour starts (about one second, spec #622). */
@@ -50,7 +94,7 @@ export function parseTourVersion(raw: unknown, kind: TourKind): number | null {
 /** What a run reads of the page it opens on. */
 export interface TourPage {
   phase: Phase
-  role: TourKind
+  role: TourRole
   /** The `data-tour` values of the things on the page that can be seen now. */
   present: ReadonlySet<string>
   /** From md (980 px) up: `useEventTabs`' `wide`. */
@@ -77,7 +121,17 @@ export interface TourStep {
    * `EventTabKey` lives in `app/` and `shared/` imports nothing of it, so this is a string.
    */
   panelTab?: string
+  /** The demo Event's state the step needs (the second chapter, #1097): the demo moves there before the step is placed. The first chapter's steps have none. */
+  demo?: DemoState
+  /**
+   * The step asks the User to act (#691): it waits until the action counts as done (`tourActDone`), and „Überspringen“ has the demo do it for them
+   * (`tourSkip`). Only on the demo's chapter: on a real Event the Tour only points (ADR 0017).
+   */
+  act?: TourAct
 }
+
+/** A step of the second chapter: it always names the demo's state it needs. */
+export type DemoTourStep = TourStep & { demo: DemoState }
 
 export type TourFace = 'hello' | 'points' | 'cheers'
 
@@ -122,8 +176,27 @@ export const HOST_TOUR: readonly TourStep[] = [
   { id: 'hostEnd', target: null, face: 'cheers' },
 ]
 
+/**
+ * The second chapter (#1097, spec #1095 § The chapter): one Round on the demo Event, offered once a Session has a Date and never started by the page
+ * itself. Each step names the demo's state it needs, in the Round's order: the Host spins and the wheel stops, the Clip plays (the game's card), the
+ * Veto window with its Veto bar, the Draw settles, the Round is set, the Result is entered and the Standings follow. The data is fixed, so a run holds
+ * every step. In two the User acts (#691): `demoSeat` (take a Seat on the board, before the spin, with the board's own gestures) and `demoVeto` (hold
+ * the Veto in the window); the others only point. The ids differ from the other lists' (`tour.<id>.*`).
+ */
+export const DEMO_TOUR: readonly DemoTourStep[] = [
+  { id: 'demoHello', target: null, demo: 'teamChoice' },
+  { id: 'demoSeat', target: 'board', anchor: 'me', demo: 'teamChoice', act: 'seat' },
+  { id: 'demoSpin', target: 'wheel', demo: 'spin' },
+  { id: 'demoClip', target: 'clip', demo: 'clip' },
+  { id: 'demoVeto', target: 'veto-bar', anchor: 'veto-hold', demo: 'veto', act: 'veto' },
+  { id: 'demoReveal', target: 'veto-window', demo: 'reveal' },
+  { id: 'demoPlay', target: 'rounds', demo: 'play' },
+  { id: 'demoPoints', target: 'standings', demo: 'result' },
+  { id: 'demoEnd', target: null, face: 'cheers', demo: 'result' },
+]
+
 /** The steps of each Tour. */
-export const TOURS: Readonly<Record<TourKind, readonly TourStep[]>> = { member: MEMBER_TOUR, host: HOST_TOUR }
+export const TOURS: Readonly<Record<TourRole, readonly TourStep[]>> = { member: MEMBER_TOUR, host: HOST_TOUR }
 
 /** The `data-tour` value a step points at on a window that is `narrow` or not: the narrow child where the step has one and it is narrow. */
 export function tourThing(step: TourStep, narrow: boolean): string | null {
@@ -143,7 +216,7 @@ export interface TourStartInput {
   /** The User's stored version of the Tour the role calls for; null when nobody is signed in. */
   storedVersion: number | null
   /** The viewer's role, which is also the kind of Tour the page calls for. */
-  role: TourKind
+  role: TourRole
   /**
    * The Event has its settings (the page is past `setup`, #462): only the Host tour asks for it. The cue player's groups spell „set up“ as
    * `standings != null` (`groupInputOf`): the same idea, since a read's Standings are null exactly when its settings are (`stage-read.ts`).
@@ -186,8 +259,8 @@ export interface TourStartView {
  * the files the cue player requests for it (`useCuePlayer`) cannot drift when the rule gains an input. The role picks which of the User's two
  * numbers is read (#462). No read (not loaded, deleted, not readable) gives a Member on no Event; the two values the page itself holds come in as they are.
  */
-export function tourStartInputOf(view: TourStartView | null | undefined, seen: TourSeen | null, layerOpen: boolean, calmFor: number): TourStartInput {
-  const role: TourKind = view?.event.isHost ? 'host' : 'member'
+export function tourStartInputOf(view: TourStartView | null | undefined, seen: Readonly<Record<TourRole, number>> | null, layerOpen: boolean, calmFor: number): TourStartInput {
+  const role: TourRole = view?.event.isHost ? 'host' : 'member'
   return {
     storedVersion: seen?.[role] ?? null,
     role,
@@ -197,6 +270,29 @@ export function tourStartInputOf(view: TourStartView | null | undefined, seen: T
     layerOpen,
     calmFor,
   }
+}
+
+/**
+ * Whether a step's action counts as done (#691): a Seat in the demo's team for `seat`, the Party's Veto cast for `veto`. A step without an action has
+ * nothing to do, so it is done.
+ */
+export function tourActDone(step: TourStep, facts: TourActFacts): boolean {
+  switch (step.act) {
+    case 'seat': return facts.place.zone === 'team' && facts.place.team === DEMO_TEAM
+    case 'veto': return facts.vetoCast
+    default: return true
+  }
+}
+
+/** Whether „Weiter“ goes on from a step (#691): an acting step waits for its action; with no demo to read (`null`) only a step that only points goes on. */
+export function tourMayGoOn(step: TourStep, facts: TourActFacts | null): boolean {
+  if (!step.act) return true
+  return facts !== null && tourActDone(step, facts)
+}
+
+/** What „Überspringen“ does at a step (#691): on an acting step the demo does the action for the User and the chapter goes on; elsewhere the Tour is over. */
+export function tourSkip(step: TourStep): { act: TourAct } | { over: 'skipped' } {
+  return step.act ? { act: step.act } : { over: 'skipped' }
 }
 
 /** One move of a run of `count` steps standing at `at`: the next index, or how the Tour is over. */

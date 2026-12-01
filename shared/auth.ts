@@ -61,6 +61,8 @@ export interface AuthUser {
   tourSeen: number
   /** The Host tour version the User last saw; 0 for never (#462). */
   hostTourSeen: number
+  /** The demo chapter's version the User last finished, left or dismissed the offer of; 0 for never (#1098). */
+  demoSeen: number
   /** Whether the notice „Du darfst jetzt hosten“ waits: set by a grant of the Host permission, cleared by taking it and by closing the dialog (#461). */
   hostNoticeWaiting: boolean
 }
@@ -153,10 +155,11 @@ export interface HostedCounts {
   games: number
 }
 
-/** What POST /api/me/tour-seen and POST /api/me/tour-reset return: both Tours' versions stored now (#646, #462). A client before the Host tour reads `tourSeen` alone. */
+/** What POST /api/me/tour-seen and POST /api/me/tour-reset return: every Tour's version stored now (#646, #462, #1098). A client before the Host tour reads `tourSeen` alone. */
 export interface SavedTourSeen {
   tourSeen: number
   hostTourSeen: number
+  demoSeen: number
 }
 
 /** What POST /api/me/host-notice returns: the notice about the Host permission is closed (#461). */

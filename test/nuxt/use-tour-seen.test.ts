@@ -2,10 +2,10 @@ import { registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { HOST_TOUR_VERSION, TOUR_VERSION } from '~~/shared/tour'
+import { DEMO_TOUR_VERSION, HOST_TOUR_VERSION, TOUR_VERSION } from '~~/shared/tour'
 import { kitty, signInAs } from './auth'
 
-// The User's two stored Tour numbers on the client (#785, #462; GLOSSARY: Tour, Host tour): `markSeen` and `reset` name the Tour, and touch that one alone.
+// The User's stored Tour numbers on the client (#785, #462, the demo #1098; GLOSSARY: Tour, Host tour): `markSeen` and `reset` name the Tour, and touch that one alone.
 // No kind is the Members' Tour. The Profil's „Rundgang“ row (#1093) resets either through `reset(kind)`.
 
 /** What the two routes received; one endpoint per path for the file, because the first handler registered for a path stays. */
@@ -23,23 +23,23 @@ registerEndpoint('/api/me/tour-reset', {
     const body = await readBody(event)
     sent.reset.push(body)
     if (sent.fail) throw createError({ statusCode: 500 })
-    return body.tour === 'host' ? { tourSeen: TOUR_VERSION, hostTourSeen: 0 } : { tourSeen: 0, hostTourSeen: HOST_TOUR_VERSION }
+    return body.tour === 'host' ? { tourSeen: TOUR_VERSION, hostTourSeen: 0, demoSeen: 0 } : { tourSeen: 0, hostTourSeen: HOST_TOUR_VERSION, demoSeen: 0 }
   },
 })
 
 const user = () => useAuthUser().value!
 
 beforeEach(() => {
-  signInAs({ ...kitty, tourSeen: 0, hostTourSeen: 0 })
+  signInAs({ ...kitty, tourSeen: 0, hostTourSeen: 0, demoSeen: 0 })
   sent.seen = []
   sent.reset = []
   sent.fail = false
 })
 
 describe('useTourSeen', () => {
-  it('reads both numbers, and none when nobody is signed in', () => {
-    signInAs({ ...kitty, tourSeen: 1, hostTourSeen: 0 })
-    expect(useTourSeen().stored.value).toEqual({ member: 1, host: 0 })
+  it('reads every number, and none when nobody is signed in', () => {
+    signInAs({ ...kitty, tourSeen: 1, hostTourSeen: 0, demoSeen: 1 })
+    expect(useTourSeen().stored.value).toEqual({ member: 1, host: 0, demo: 1 })
 
     signInAs(null)
     expect(useTourSeen().stored.value).toBeNull()
@@ -85,5 +85,13 @@ describe('useTourSeen', () => {
     await flushPromises()
 
     expect(user()).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION })
+  })
+
+  // The demo chapter (#1098): its own number, which the first chapter's never moves.
+  it('marks the demo seen at once and saves it with its kind, leaving both Tours as they are', async () => {
+    useTourSeen().markSeen('demo')
+
+    expect(user()).toMatchObject({ tourSeen: 0, hostTourSeen: 0, demoSeen: DEMO_TOUR_VERSION })
+    await vi.waitFor(() => expect(sent.seen).toEqual([{ version: DEMO_TOUR_VERSION, tour: 'demo' }]))
   })
 })

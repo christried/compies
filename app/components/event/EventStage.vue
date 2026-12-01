@@ -72,6 +72,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+/** The blocks the Tour's demo chapter points at by their own name (#1097): the set Round, and the Standings after its Result. */
+const TOUR_BLOCKS: ReadonlySet<string> = new Set(['rounds', 'standings'])
 
 // Whether this stage has shown the Event without a Countdown (#332): a Countdown that arrives after that was set while the page is open,
 // and its card announces it. A stage that opens on an Event that already has one (load, or a client navigation) stays quiet.
@@ -152,6 +154,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         v-for="block in pageState.blocks"
         :key="block"
         :data-block="block"
+        :data-tour="TOUR_BLOCKS.has(block) ? block : undefined"
         class="min-w-0 empty:hidden"
       >
         <EventPageHead
@@ -162,6 +165,9 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :teams="view.teams"
           :ffa="ffa"
         />
+
+        <!-- The demo's offer (#1098): listed for a Member who is offered it (event-stage.ts). -->
+        <DemoOfferCard v-else-if="block === 'offer'" />
 
         <ReopenNotices
           v-else-if="block === 'reopen'"

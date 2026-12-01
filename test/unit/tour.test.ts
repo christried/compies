@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Phase } from '../../shared/phase'
-import { HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_SEEN_FIELDS, TOUR_VERSION, TOURS, tourMayStart, tourFace, tourMove, tourRun, tourStartInputOf, tourThing, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
+import { DEMO_STATES, DEMO_TEAM, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourRole, parseTourVersion, TOUR_CALM_MS, TOUR_SEEN_FIELDS, TOUR_VERSION, TOURS, tourActDone, tourMayGoOn, tourMayStart, tourFace, tourMove, tourRun, tourSkip, tourStartInputOf, tourThing, type TourActFacts, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
 
 // The Tour's pure rules (#647, ADR 0017): which steps a run holds for the page it opens on, when it may start, and how a step moves.
 
@@ -315,7 +315,7 @@ describe('parseTourKind', () => {
     expect(parseTourKind(undefined)).toBe('member')
   })
 
-  it.each(['member', 'host'] as const)('takes %s', (kind) => {
+  it.each(['member', 'host', 'demo'] as const)('takes %s', (kind) => {
     expect(parseTourKind(kind)).toBe(kind)
   })
 
@@ -324,9 +324,20 @@ describe('parseTourKind', () => {
   })
 })
 
+describe('parseTourRole', () => {
+  it('reads a reset\'s Tour like parseTourKind: none is the Members\' Tour', () => {
+    expect(parseTourRole(undefined)).toBe('member')
+    expect(parseTourRole('host')).toBe('host')
+  })
+
+  it.each(['demo', 'admin', null])('refuses %j: the demo has no reset (#1098)', (raw) => {
+    expect(parseTourRole(raw)).toBeNull()
+  })
+})
+
 describe('TOUR_SEEN_FIELDS', () => {
-  it('names the field of the User that holds each Tour\'s number, for the client and the routes alike (#462)', () => {
-    expect(TOUR_SEEN_FIELDS).toEqual({ member: 'tourSeen', host: 'hostTourSeen' })
+  it('names the field of the User that holds each Tour\'s number, for the client and the routes alike (#462; the demo, #1098)', () => {
+    expect(TOUR_SEEN_FIELDS).toEqual({ member: 'tourSeen', host: 'hostTourSeen', demo: 'demoSeen' })
   })
 })
 
@@ -334,10 +345,11 @@ describe('parseTourVersion', () => {
   it('takes a whole number from 1 up to the current version of the kind', () => {
     expect(parseTourVersion(TOUR_VERSION, 'member')).toBe(TOUR_VERSION)
     expect(parseTourVersion(HOST_TOUR_VERSION, 'host')).toBe(HOST_TOUR_VERSION)
+    expect(parseTourVersion(DEMO_TOUR_VERSION, 'demo')).toBe(DEMO_TOUR_VERSION)
   })
 
-  it.each(['member', 'host'] as const)('refuses what is no version of the %s Tour', (kind) => {
-    const current = kind === 'host' ? HOST_TOUR_VERSION : TOUR_VERSION
+  it.each(['member', 'host', 'demo'] as const)('refuses what is no version of the %s Tour', (kind) => {
+    const current = { member: TOUR_VERSION, host: HOST_TOUR_VERSION, demo: DEMO_TOUR_VERSION }[kind]
     for (const raw of [0, -1, 1.5, '1', null, undefined, current + 1]) expect(parseTourVersion(raw, kind), String(raw)).toBeNull()
   })
 })
@@ -375,5 +387,113 @@ describe('TOUR_VERSION', () => {
 
   it('has the Host tour start at 1 (#462)', () => {
     expect(HOST_TOUR_VERSION).toBe(1)
+  })
+})
+
+// The second chapter (#1097, spec #1095 § The chapter): a third list, on the demo Event. Each step names the demo's state it needs; the demo moves there.
+describe('the demo chapter', () => {
+  it('walks one Round in this order: hello, Seat, spin, Clip, Veto, reveal, play, points, end', () => {
+    expect(ids(DEMO_TOUR)).toEqual(['demoHello', 'demoSeat', 'demoSpin', 'demoClip', 'demoVeto', 'demoReveal', 'demoPlay', 'demoPoints', 'demoEnd'])
+  })
+
+  it('names the demo\'s state each step needs', () => {
+    expect(DEMO_TOUR.map(step => [step.id, step.demo])).toEqual([
+      ['demoHello', 'teamChoice'],
+      ['demoSeat', 'teamChoice'],
+      ['demoSpin', 'spin'],
+      ['demoClip', 'clip'],
+      ['demoVeto', 'veto'],
+      ['demoReveal', 'reveal'],
+      ['demoPlay', 'play'],
+      ['demoPoints', 'result'],
+      ['demoEnd', 'result'],
+    ])
+  })
+
+  it('never goes back in the Round, and passes through every state of the demo', () => {
+    const order = DEMO_TOUR.map(step => DEMO_STATES.indexOf(step.demo))
+
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect([...new Set(DEMO_TOUR.map(step => step.demo))]).toEqual([...DEMO_STATES])
+  })
+
+  it('points at the page\'s things in between and at nothing at its start and end, where Compibert waves and cheers', () => {
+    expect(DEMO_TOUR.map(step => step.target)).toEqual([null, 'board', 'wheel', 'clip', 'veto-bar', 'veto-window', 'rounds', 'standings', null])
+    expect(tourFace(DEMO_TOUR[0]!)).toBe('hello')
+    expect(tourFace(DEMO_TOUR.at(-1)!)).toBe('cheers')
+  })
+
+  it('has two acting steps (#691): the Seat before the spin, the Veto in the window', () => {
+    const seat = DEMO_TOUR.findIndex(step => step.id === 'demoSeat')
+    const veto = DEMO_TOUR.find(step => step.id === 'demoVeto')!
+
+    expect(DEMO_TOUR[seat]!.demo).toBe('teamChoice')
+    expect(DEMO_TOUR[seat + 1]!.demo).toBe('spin')
+    expect(veto.demo).toBe('veto')
+    expect(veto.target).toBe('veto-bar')
+    expect(DEMO_TOUR.filter(step => step.act).map(step => [step.id, step.act])).toEqual([['demoSeat', 'seat'], ['demoVeto', 'veto']])
+  })
+
+  it('holds every step on any page: its data is fixed, so no step is left out', () => {
+    expect(tourRun(DEMO_TOUR, { ...page, present: new Set(DEMO_TOUR.flatMap(step => (step.target ? [step.target] : []))) })).toEqual(DEMO_TOUR)
+  })
+
+  it('ends on „Fertig“ at its last step, and on leaving at any step', () => {
+    const last = DEMO_TOUR.length - 1
+
+    expect(tourMove(DEMO_TOUR.length, last, 'next')).toEqual({ over: 'finished' })
+    expect(tourMove(DEMO_TOUR.length, 3, 'skip')).toEqual({ over: 'skipped' })
+  })
+
+  it('shares no id with the other two lists: the texts are keyed by id', () => {
+    const all = [...MEMBER_TOUR, ...HOST_TOUR, ...DEMO_TOUR].map(step => step.id)
+
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('is no Tour a page starts by itself: neither of the other lists names a demo state', () => {
+    expect([...MEMBER_TOUR, ...HOST_TOUR].every(step => step.demo === undefined)).toBe(true)
+  })
+})
+
+// Steps in which the User acts (#691, spec #1095 § The chapter): only on the demo; what counts as done and what „Überspringen“ does are the Tour's own rules.
+describe('acting steps', () => {
+  const seatStep = DEMO_TOUR.find(step => step.id === 'demoSeat')!
+  const vetoStep = DEMO_TOUR.find(step => step.id === 'demoVeto')!
+  const lookStep = DEMO_TOUR.find(step => step.id === 'demoSpin')!
+  const start: TourActFacts = { place: { zone: 'stands' }, vetoCast: false }
+  const seated: TourActFacts = { place: { zone: 'team', team: DEMO_TEAM }, vetoCast: false }
+
+  it('are none in the first chapter nor in the Host tour: on a real Event the Tour only points (ADR 0017)', () => {
+    expect(MEMBER_TOUR.filter(step => step.act !== undefined)).toEqual([])
+    expect(HOST_TOUR.filter(step => step.act !== undefined)).toEqual([])
+  })
+
+  it('count the Seat as taken when the User sits in the demo\'s team, not on the Stands nor in the other team', () => {
+    expect(tourActDone(seatStep, start)).toBe(false)
+    expect(tourActDone(seatStep, { ...start, place: { zone: 'team', team: DEMO_TEAM + 1 } })).toBe(false)
+    expect(tourActDone(seatStep, seated)).toBe(true)
+  })
+
+  it('count the Veto as held when the User\'s Party cast it, and a Seat alone is not a Veto', () => {
+    expect(tourActDone(vetoStep, seated)).toBe(false)
+    expect(tourActDone(vetoStep, { ...seated, vetoCast: true })).toBe(true)
+    expect(tourActDone(seatStep, { ...start, vetoCast: true })).toBe(false)
+  })
+
+  it('wait for the action before „Weiter“: a step that only points never waits', () => {
+    expect(tourMayGoOn(seatStep, start)).toBe(false)
+    expect(tourMayGoOn(seatStep, seated)).toBe(true)
+    expect(tourMayGoOn(vetoStep, seated)).toBe(false)
+    expect(tourMayGoOn(vetoStep, { ...seated, vetoCast: true })).toBe(true)
+    expect(tourMayGoOn(lookStep, start)).toBe(true)
+    expect(tourMayGoOn(MEMBER_TOUR[1]!, null)).toBe(true)
+  })
+
+  it('make „Überspringen“ do the action for the User, where it ends the Tour on a step that only points', () => {
+    expect(tourSkip(seatStep)).toEqual({ act: 'seat' })
+    expect(tourSkip(vetoStep)).toEqual({ act: 'veto' })
+    expect(tourSkip(lookStep)).toEqual({ over: 'skipped' })
+    expect(tourSkip(MEMBER_TOUR[1]!)).toEqual({ over: 'skipped' })
   })
 })

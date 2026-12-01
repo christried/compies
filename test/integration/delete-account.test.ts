@@ -122,7 +122,7 @@ describe('deleting an account', () => {
       { slotId: b.slotIds[0]!, userId: a.players.mate.id, value: 'no', note: 'Auch alt' },
     ])
 
-    await testDb.db.update(users).set({ displayName: 'Quokka-Anzeige', canHost: true, isAdmin: true, newsSeen: '0.20.0', tourSeen: 3, hostTourSeen: 2, hostNoticeWaiting: true, appearance: 'dark', profileImageKey: null })
+    await testDb.db.update(users).set({ displayName: 'Quokka-Anzeige', canHost: true, isAdmin: true, newsSeen: '0.20.0', tourSeen: 3, hostTourSeen: 2, demoSeen: 1, hostNoticeWaiting: true, appearance: 'dark', profileImageKey: null })
       .where(eq(users.id, a.players.doomed.id))
     notifier.clear()
     return { a, b, c, id: a.players.doomed.id, cookie: a.players.doomed.cookie, open1, open2, aLive, aHostDeleted, mateWrote, bMessage, drawId }
@@ -234,7 +234,7 @@ describe('deleting an account', () => {
 
       expect(await userRow(w.id)).toMatchObject({
         id: w.id, name: '', email: `${w.id}@deleted.placeholder.invalid`, emailVerified: false, image: null, displayName: null, profileImageKey: null,
-        canHost: false, isAdmin: false, newsSeen: null, tourSeen: 0, hostTourSeen: 0, hostNoticeWaiting: false, appearance: 'light', deletedAt: new Date(NOW),
+        canHost: false, isAdmin: false, newsSeen: null, tourSeen: 0, hostTourSeen: 0, demoSeen: 0, hostNoticeWaiting: false, appearance: 'light', deletedAt: new Date(NOW),
       })
       expect(await testDb.db.select().from(authAccounts).where(eq(authAccounts.userId, w.id))).toEqual([])
       expect(await testDb.db.select().from(authSessions).where(eq(authSessions.userId, w.id))).toEqual([])

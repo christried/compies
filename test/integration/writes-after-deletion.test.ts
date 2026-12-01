@@ -192,6 +192,15 @@ describe('writes after the deletion of an account (#991)', () => {
       expect((await send('POST', '/api/me/tour-reset', players.doomed.cookie, { tour: 'host' })).status).toBe(401)
     })
 
+    // The demo chapter's number (#1098): the save with `tour: 'demo'` (it has no reset).
+    it('POST /api/me/tour-seen for the demo', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('POST', '/api/me/tour-seen', players.doomed.cookie, { version: 1, tour: 'demo' })).status).toBe(401)
+      const [row] = await counted.select({ demoSeen: users.demoSeen }).from(users).where(eq(users.id, players.doomed.id))
+      expect(row!.demoSeen).toBe(0)
+    })
+
     // Closing the notice „Du darfst jetzt hosten“ (#461).
     it('POST /api/me/host-notice', async () => {
       const { players } = await world()

@@ -131,6 +131,7 @@ export async function deleteUser(db: Db, userId: string, now: Date): Promise<Use
       newsSeen: null,
       tourSeen: 0,
       hostTourSeen: 0,
+      demoSeen: 0,
       hostNoticeWaiting: false,
       appearance: 'light',
       deletedAt: now,

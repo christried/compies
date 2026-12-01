@@ -22,15 +22,13 @@ export const TICKET_RETRY_MS = 5000
 const TICKET_REFUSALS = [401, 403, 404, 410]
 const refusesTicket = (status: number) => TICKET_REFUSALS.includes(status)
 
-export function useEventRoom(slug: MaybeRefOrGetter<string>) {
-  const enabled = Boolean(useRuntimeConfig().public.realtimeUrl)
-  const state = ref<RoomState>(enabled ? 'connecting' : 'closed')
+/**
+ * Who listens to a room, by message type and to all of them (`on`, `onAny`), and the hand-over of one message to them (`deliver`). The live room
+ * delivers what its socket receives; the Tour's demo room (#624) delivers what the demo says happened, and its socket is none.
+ */
+export function roomListeners() {
   const handlers = new Map<string, Set<(message: Envelope) => void>>()
   const anyHandlers = new Set<(message: Envelope) => void>()
-
-  let socket: RoomSocket | null = null
-  let retryTimer: ReturnType<typeof setTimeout> | undefined
-  let disposed = false
 
   /** Listens to one message type; returns the function that stops listening. */
   function on<T extends RoomMessageType>(type: T, handler: (message: MessageOf<T>) => void): () => void {
@@ -48,6 +46,23 @@ export function useEventRoom(slug: MaybeRefOrGetter<string>) {
     return () => void anyHandlers.delete(handler)
   }
 
+  function deliver(message: Envelope) {
+    for (const handler of anyHandlers) handler(message)
+    for (const handler of handlers.get(message.type) ?? []) handler(message)
+  }
+
+  return { on, onAny, deliver }
+}
+
+export function useEventRoom(slug: MaybeRefOrGetter<string>) {
+  const enabled = Boolean(useRuntimeConfig().public.realtimeUrl)
+  const state = ref<RoomState>(enabled ? 'connecting' : 'closed')
+  const { on, onAny, deliver } = roomListeners()
+
+  let socket: RoomSocket | null = null
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
+
   /** Says something to the room; nothing happens while the connection is not open. */
   function send(message: ClientMessage) {
     if (state.value === 'open') socket?.send(JSON.stringify(message))
@@ -63,8 +78,7 @@ export function useEventRoom(slug: MaybeRefOrGetter<string>) {
     }
     const { v, type } = asRecord(message)
     if (v !== ROOM_PROTOCOL_VERSION || typeof type !== 'string') return
-    for (const handler of anyHandlers) handler(message as Envelope)
-    for (const handler of handlers.get(type) ?? []) handler(message as Envelope)
+    deliver(message as Envelope)
   }
 
   const askForTicket = () => $fetch<RoomTicket>(`/api/e/${toValue(slug)}/room`, { method: 'POST' })

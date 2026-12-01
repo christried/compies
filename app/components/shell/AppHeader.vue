@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { X } from '@lucide/vue'
+import type { DemoMark } from '~/composables/tour/useDemoEvent'
 import type { EventContext } from '~/utils/event/event-page'
 
 // Logo (Compibert head), then the hub nav (on the Event page from md up, with the Event under its current tab, #426) or, on a phone, the event title area, then the Appearance button (signed in, from md up, #617), the Sound button (it opens the Sound panel, #1032) and
@@ -11,7 +13,10 @@ import type { EventContext } from '~/utils/event/event-page'
 // connection, `useHeaderReaction`); then the rig (`CompibertRig`, same box and viewBox, so nothing jumps) takes its place for good. The header loads
 // GSAP itself before it mounts the rig, so a chunk that fails to load never replaces the still head by the rig's still pose; every other page provides
 // no reaction and keeps the still head with no code of its own.
-const props = defineProps<{ kind: 'hub' | 'event' | 'bare', flush?: boolean, accessory?: 'partyhat', event?: EventContext }>()
+// `demo` (#1097, 27-rundgang-2 § AppHeader variant `demo`) is the demo's mark while the Tour's second chapter runs: ink with paper type, the stamp „Demo“
+// where the logo was, the demo's name and that all of it is made up, the step it is on, and „Demo beenden“. Nav, Appearance, Sound and the avatar are
+// gone. The Tour's layer starts under it, so it is never dimmed and stays usable.
+const props = defineProps<{ kind: 'hub' | 'event' | 'bare', flush?: boolean, accessory?: 'partyhat', event?: EventContext, demo?: DemoMark }>()
 
 const { t } = useI18n()
 const user = useAuthUser()
@@ -55,6 +60,39 @@ watch(() => props.accessory, () => (stale.value = look?.reaction.value ?? null))
 
 <template>
   <header
+    v-if="demo"
+    data-tour-edge="header"
+    data-demo-mark
+    :aria-label="t('demo.mark.aria')"
+    class="sticky top-0 layer-header flex-none bg-ink text-paper"
+  >
+    <div class="mx-auto flex h-14 max-w-shell flex-nowrap items-center gap-3 px-3.5 md:h-header">
+      <span class="flex h-7 flex-none -rotate-3 items-center rounded-[7px] border-2 border-paper bg-primary px-2 font-display text-[17px] leading-none tracking-[.04em] text-on-primary uppercase md:h-[34px] md:rounded-[8px] md:text-[21px]">
+        {{ t('demo.mark.stamp') }}
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col leading-tight">
+        <b class="truncate text-[15px] font-extrabold md:text-[16px]">{{ t('demo.mark.title') }}</b>
+        <span class="truncate text-[12px] font-semibold md:hidden">{{ t('demo.mark.lineShort', { n: demo.step, total: demo.total }) }}</span>
+        <span class="truncate text-[13px] font-semibold max-md:hidden">{{ t('demo.mark.line') }}</span>
+      </span>
+      <span class="flex-none text-[13px] font-bold tabular-nums max-md:hidden">{{ t('tour.countLabel', { n: demo.step, total: demo.total }) }}</span>
+      <button
+        type="button"
+        :aria-label="t('demo.mark.exit')"
+        class="inline-flex h-11 flex-none items-center gap-1.5 rounded-pill border-2 border-paper px-3.5 text-[14px] font-extrabold text-paper hover:bg-paper hover:text-ink md:text-[15px]"
+        @click="demo.leave"
+      >
+        <X
+          :size="18"
+          aria-hidden="true"
+        />
+        <span class="md:hidden">{{ t('demo.mark.exitShort') }}</span>
+        <span class="max-md:hidden">{{ t('demo.mark.exit') }}</span>
+      </button>
+    </div>
+  </header>
+  <header
+    v-else
     data-tour-edge="header"
     class="sticky top-0 layer-header flex-none border-b-(length:--cp-bw) border-line bg-surface"
   >
