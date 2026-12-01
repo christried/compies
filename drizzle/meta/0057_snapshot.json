@@ -1,6 +1,6 @@
 {
   "id": "ce2a9c2f-55a0-4721-95e0-1becb8af232c",
-  "prevId": "96a16b3b-d413-4fd5-bd6e-283b6167fecd",
+  "prevId": "82730fa7-035b-4878-b359-5652fd18bfc1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3228,6 +3228,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "reminded_for": {
+          "name": "reminded_for",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3243,6 +3249,22 @@
           ],
           "isUnique": true,
           "where": "\"sessions\".\"started_at\" IS NOT NULL AND \"sessions\".\"ended_at\" IS NULL AND \"sessions\".\"removed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sessions_reminder_due_idx": {
+          "name": "sessions_reminder_due_idx",
+          "columns": [
+            {
+              "expression": "starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"sessions\".\"started_at\" IS NULL AND \"sessions\".\"removed_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}

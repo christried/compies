@@ -5,6 +5,7 @@ import { addSessionRejection } from '../../../../domain/phase'
 import { hasDateAt } from '../../../../domain/session'
 import { recordActivity } from '../../../../utils/activity'
 import { apiError } from '../../../../utils/errors'
+import { remindedAtOnce } from '../../../../utils/push-reminders'
 import { changeSessions, slotAt } from '../../../../utils/sessions'
 import { isoInstant } from '../../../../../shared/activity'
 import type { SessionAdded } from '../../../../../shared/event'
@@ -32,10 +33,11 @@ export default defineEventHandler((event): Promise<SessionAdded> => changeSessio
   const takenSlot = slotId !== null && before.some(row => row.slotId === slotId)
   const [row] = await tx
     .insert(sessions)
-    .values({ eventId: eventRow.id, startsAt, slotId: takenSlot ? null : slotId })
+    .values({ eventId: eventRow.id, startsAt, slotId: takenSlot ? null : slotId, ...remindedAtOnce(startsAt, now) })
     .returning({ id: sessions.id })
   await recordActivity(tx, publish, eventRow.id, { type: 'session_added', actorId: user.id, params: { sessionId: row!.id, startsAt: startsAt ? isoInstant(startsAt) : null }, now })
-  // A given Date is a Date set for the other Members (story 10, #1087); a Session left to the Date poll tells them nothing yet.
+  // A given Date is a Date set for the other Members (story 10, #1087); a Session left to the Date poll tells them nothing yet. A Date less than an hour
+  // ahead gets no reminder besides it (#1088).
   if (startsAt) await push({ kind: 'date_set', sessionId: row!.id, startsAt })
   return { id: row!.id }
 }))

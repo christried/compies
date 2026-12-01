@@ -34,3 +34,11 @@ Rejected: Emotes through Nuxt. The two-second rule would need a database write p
 - The call has its own shape so that it fails closed, as the named send does: an older Worker answers 400, sends nothing and closes nothing. The Worker deploys before Nuxt.
 
 Rejected: sockets that end with their token (a reconnect a minute for every Member, and up to a minute of reading along), and the room asking Nuxt per message whether a User is still a Member (a call per socket and message, and a second place that knows about membership).
+
+## The Worker's timer triggers, Nuxt decides (amendment, 2026-12-01)
+
+- Work that is due at a time is triggered by the Worker's timer and decided by Nuxt. The first such work is the reminder an hour before a Session (#1088): a Cron Trigger of the deployed Workers calls Nuxt's reminder route every five minutes, signed with its own secret as Nuxt's calls to a room are, and Nuxt finds the due Sessions, sends and marks them. The timer carries no state and decides nothing: a missed or doubled call costs at most a late reminder, never a second one.
+- „No timer runs anywhere“ above still holds for the Event's timed moments: those settle at the first read or write after their instant. A timer is only for work that must happen at a time when nobody reads or writes, such as a Push message.
+- The mark is the Date that was reminded (`sessions.reminded_for`), not a flag: a Reschedule changes the Date, so the Session is due again without any write clearing it.
+
+Rejected: Vercel Cron (ADR 0005: no Vercel-only feature, and its free plan runs once a day), and a timer in the room (Durable Object alarms, rejected above).
