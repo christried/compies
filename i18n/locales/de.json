@@ -1785,8 +1785,12 @@
     "appearanceSaveFailed": "Das hat nicht geklappt, die Darstellung ist wieder wie vorher. Versuch’s nochmal.",
     "tour": "Rundgang",
     "tourHelp": "Zeigt dir die Event-Seite noch einmal.",
+    "tourHelpHost": "Zeigt dir die Event-Seite noch einmal, bei Events anderer und bei deinen.",
     "tourAgain": "Wiederholen",
+    "tourAgainMember": "Bei Events anderer",
+    "tourAgainHost": "Bei deinen Events",
     "tourResetDone": "Der Rundgang startet beim nächsten Event, das du nicht hostest.",
+    "tourResetHostDone": "Der Host-Rundgang startet beim nächsten Event, das du hostest.",
     "tourResetFailed": "Das hat nicht geklappt, der Rundgang ist wie vorher. Versuch’s nochmal."
   },
   "eventSettings": {
