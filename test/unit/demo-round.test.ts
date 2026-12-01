@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { eventPageState } from '../../app/utils/event/event-page'
 import { stageUnsettled } from '../../app/utils/event/event-stage'
-import { DEMO_START, DEMO_STATES, DEMO_TEAM, demoInterrupted, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoState, type DemoWriteResult } from '../../app/utils/tour/demo-round'
+import { DEMO_START, DEMO_TEAM, demoInterrupted, demoSpan, demoTimeline, demoView, demoWrite, type DemoFacts, type DemoWriteResult } from '../../app/utils/tour/demo-round'
+import { DEMO_STATES, type DemoState } from '../../shared/tour'
 import type { EventView } from '../../shared/event'
 import type { RoomMessage } from '../../shared/realtime'
 

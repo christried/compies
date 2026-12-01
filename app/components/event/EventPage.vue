@@ -13,7 +13,7 @@ import { livingMemberIds } from '~/utils/chat/members'
 import { emotePop, motionMs, reducedMotion } from '~/utils/common/motion'
 import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
 import type { EmoteId } from '~~/shared/emote'
-import type { TourStep } from '~~/shared/tour'
+import { DEMO_TOUR, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
 
@@ -226,13 +226,28 @@ const { news } = useStandingsNews(data, slug)
 // drawing one: `covered` is the one flag for both, since the Tour's layer, like the Clip, stays usable in the `layers` slot.
 // The first chapter never starts on the demo (#624): the demo's chapter is its own.
 const tour = useTour({ view: () => (demo ? null : data.value), clipShown: () => clipShown.value, wide: () => wide.value === true })
+// The demo's chapter (#1097, spec #1095 § The chapter): on the demo the Tour's layer shows its third list from the start, each step moving the demo to
+// the state it names; „Fertig“ on its last step, „Demo beenden“ in the header and Esc end the demo, back on the Event page. The header is the demo's
+// mark on every step, with the step it is on.
+const tourOpen = computed(() => !!demo || tour.shown.value)
+const tourSteps = computed(() => (demo ? DEMO_TOUR : tour.run.value))
+const demoStep = ref(1)
+const demoMark = computed(() => (demo ? { step: demoStep.value, total: DEMO_TOUR.length, leave: () => demo.leave('left') } : undefined))
+function prepareStep(step: TourStep) {
+  if (demo && step.demo) demo.moveTo(step.demo)
+}
+function tourOver(how: 'finished' | 'skipped') {
+  if (demo) demo.leave(how === 'finished' ? 'finished' : 'left')
+  else tour.over()
+}
 // The Battle replay's layer (#1076) makes the page behind it inert too.
-const covered = computed(() => clipShown.value || tour.shown.value || replayOpen.value)
+const covered = computed(() => clipShown.value || tourOpen.value || replayOpen.value)
 
 // The Tour's Aktivität step shows the Aktivität tab (#766): the Member's own tab is put back when the Tour leaves the step or ends. The page behind is inert
 // while the Tour shows, so the Member cannot change the tab meanwhile.
 let tabBeforeTour: string | null = null
 function tourShows(step: TourStep) {
+  if (demo) demoStep.value = DEMO_TOUR.indexOf(step as (typeof DEMO_TOUR)[number]) + 1
   if (step.panelTab === undefined) return restoreTab()
   tabBeforeTour ??= panelTab.value
   panelTab.value = step.panelTab
@@ -254,6 +269,7 @@ watch(() => tour.shown.value, (isShown) => {
     :accessory="accessory"
     :event="data ? { name: data.event.name, ...pill } : undefined"
     :covered="covered"
+    :demo="demoMark"
   >
     <template
       v-if="data"
@@ -569,10 +585,12 @@ watch(() => tour.shown.value, (isShown) => {
       <!-- The Tour (#647, #460): its own layer (the scrim, the spotlight, the bubble) on the modal step; the page behind is inert through `covered`. Mounted always (it watches `open`). -->
       <TourLayer
         v-if="data"
-        :open="tour.shown.value"
-        :steps="tour.run.value"
+        :open="tourOpen"
+        :steps="tourSteps"
         :ffa="isFfa(data.settings)"
-        @over="tour.over"
+        :demo="!!demo"
+        :prepare="demo ? prepareStep : undefined"
+        @over="tourOver"
         @show="tourShows"
       />
 
