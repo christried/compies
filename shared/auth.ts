@@ -17,8 +17,16 @@ export function isSignInProvider(value: unknown): value is SignInProvider {
  * unknown id left out. The one rule for the Admin page's column (#682) and Profil's „Verbundene Konten“ (#677).
  */
 export function providersOf(providerIds: Iterable<string>): SignInProvider[] {
-  const linked = new Set(providerIds)
-  return SIGN_IN_PROVIDERS.filter(provider => linked.has(provider))
+  const held = new Set(providerIds)
+  return SIGN_IN_PROVIDERS.filter(provider => held.has(provider))
+}
+
+/**
+ * Whether „Trennen“ is open (#1082, spec #1078 story 16): one Provider account must stay, or the User could not sign in any more. Takes the services of the
+ * User's Provider accounts, one per account. Profil shows „Trennen“ by it, and the server refuses the last account by it (`last_provider_account`).
+ */
+export function canDisconnect(providerIds: readonly string[]): boolean {
+  return providerIds.length > 1
 }
 
 /** A Display name has 1–32 characters after trimming; an emoji counts as one. */
@@ -67,6 +75,16 @@ export function profilePicture({ image, profileImageKey }: { image?: string | nu
 }
 
 /**
+ * The service a provider's picture (`users.image`) came from, told by its address: Discord serves every picture, its default ones too, from its CDN, so any
+ * other address is Twitch's (decision 4 on spec #1078; nothing stores where it came from). Null for no picture. „Trennen“ clears the picture of the service
+ * it disconnects (#1082).
+ */
+export function pictureProvider(image: string | null): SignInProvider | null {
+  if (!image) return null
+  return URL.canParse(image) && new URL(image).hostname === 'cdn.discordapp.com' ? 'discord' : 'twitch'
+}
+
+/**
  * What a read shows of a User (#915, ADR 0020): the shown name and the picture (`profilePicture`, #678), or for a Deleted User an empty name, no picture and
  * `deleted: true`, cut whatever the row still holds, the uploaded picture's key included. The `deleted` key is there only for a Deleted User, so a User who is
  * not deleted comes as before. The client shows the mark as „Gelöschtes Konto“ (`shownPerson`). `profileImageKey` is required, so a read that forgets to
@@ -91,7 +109,7 @@ export interface ProviderAccountsView {
  * What `DELETE /api/me/accounts/:provider` returns (#1082): the services the User is still connected with, and the Profile picture shown now (the uploaded
  * one, else the provider's, or null for the initial), which changes when the picture came from the disconnected service.
  */
-export interface DisconnectedProviderAccount extends ProviderAccountsView {
+export interface RemainingProviderAccounts extends ProviderAccountsView {
   image: string | null
 }
 

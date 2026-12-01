@@ -3,7 +3,8 @@ import type { NoticeTone } from '~/utils/common/notice'
 /** Profil's line after „Verbinden“ came back without a link: its de.json key (with `{provider}`) and the tone of its notice. */
 export interface LinkNotice { key: string, tone: NoticeTone }
 
-// Better Auth's callback sends the browser back to Profil with `?error=<code>` (#1080). One line per code a User can do something about; any other code,
+// Better Auth's callback sends the browser back to Profil with `?error=<code>` (#1080). Its own codes, not `ApiErrorCode`s, so they are worded here and not in
+// `api-error.ts`. One line per code a User can do something about; any other code,
 // and a start that failed, get the plain one. A cancel at the service is no failure, so it is not an alert.
 const LINK_NOTICES: Record<string, LinkNotice> = {
   account_already_linked_to_different_user: { key: 'accounts.link.taken', tone: 'critical' },

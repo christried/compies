@@ -71,8 +71,9 @@ async function connectedWith(adapter: { findAccounts: (userId: string) => Promis
 export function createAuth(db: Db) {
   const env = process.env
   const sync = { after: async (account: { userId: string }) => syncPermissions(db, account.userId) }
-  // Whose sign-in an endpoint call is: a sign-in updates the account's tokens before it updates the User, and only the account's hook is told the User.
-  const signingIn = new WeakMap<object, string>()
+  // The User of a sign-in, by its endpoint call: a sign-in updates the account's tokens before it updates the User, and only the account's hook is told the
+  // User, so the account's `update.after` records it here and the User's `update.before` reads it (ADR 0009, amendment of 2026-12-01).
+  const signInUserIds = new WeakMap<object, string>()
 
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
@@ -134,7 +135,7 @@ export function createAuth(db: Db) {
         },
         update: {
           after: async (account, context) => {
-            if (context) signingIn.set(context, account.userId)
+            if (context) signInUserIds.set(context, account.userId)
             await sync.after(account)
           },
         },
@@ -153,7 +154,7 @@ export function createAuth(db: Db) {
         update: {
           before: async (user, context) => {
             if (typeof user.email !== 'string') return
-            if (!await keepsEmail(db, context ? signingIn.get(context) : undefined, user.email)) return
+            if (!await keepsEmail(db, context ? signInUserIds.get(context) : undefined, user.email)) return
             return { data: { ...user, email: undefined, emailVerified: undefined } }
           },
         },

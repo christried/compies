@@ -6,7 +6,7 @@ import { CENTRE_CROP, PROFILE_IMAGE_TARGET } from '~~/shared/image'
 // tells the card the picture's size and fails early), the card's crop makes its own WebPs, and the one the User saves is sent through `PUT /api/me/image`
 // (`send`). Nothing is published; the User's own picture follows `useAuthUser`, and others read the new one at their next load (ADR 0013).
 export function useProfileImageUpload() {
-  const user = useAuthUser()
+  const showPicture = useShowPicture()
   const converting = ref(false)
   const uploading = ref(false)
   /** What went wrong with the last pick or send; cleared by the next one. The old picture stays either way. */
@@ -20,8 +20,7 @@ export function useProfileImageUpload() {
     uploading.value = true
     try {
       const response = await $fetch<SavedProfileImage>('/api/me/image', { method: 'PUT', headers: { 'content-type': 'image/webp' }, body: blob })
-      // Only the address is taken: a snapshot of the whole User can carry an older Appearance (#404).
-      if (user.value) user.value = { ...user.value, image: response.image, hasOwnImage: true }
+      showPicture({ image: response.image, hasOwnImage: true })
       failure.value = null
       return true
     }

@@ -91,6 +91,7 @@ describe('„Verbinden“ on Profil', () => {
   })
 
   it('shows no line after a plain visit or a link that worked', async () => {
+    answer(['discord', 'twitch'])
     const page = await mount('/profil')
 
     expect(section(page).find('[role="alert"]').exists()).toBe(false)

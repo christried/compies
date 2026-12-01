@@ -3,7 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProfilePage from '~/pages/profil.vue'
-import type { DisconnectedProviderAccount, ProviderAccountsView, SignInProvider } from '~~/shared/auth'
+import type { RemainingProviderAccounts, ProviderAccountsView, SignInProvider } from '~~/shared/auth'
 import { kitty, signInAs } from './auth'
 import { shownToasts } from './event-page'
 
@@ -15,7 +15,7 @@ const disconnects = vi.fn()
 
 registerEndpoint('/api/me/accounts', { method: 'GET', handler: (): ProviderAccountsView => ({ providers }) })
 for (const provider of ['discord', 'twitch'] as const) {
-  registerEndpoint(`/api/me/accounts/${provider}`, { method: 'DELETE', handler: (): DisconnectedProviderAccount => {
+  registerEndpoint(`/api/me/accounts/${provider}`, { method: 'DELETE', handler: (): RemainingProviderAccounts => {
     disconnects(provider)
     if (refusal) throw createError(refusal)
     providers = providers.filter(other => other !== provider)
@@ -64,7 +64,7 @@ describe('„Trennen“ in „Verbundene Konten“', () => {
 
     expect(disconnectButton(page, 'twitch')).toBeUndefined()
     expect(disconnectButton(page, 'discord')).toBeUndefined()
-    expect(section(page).text()).toContain(lastOne)
+    expect(section(page).get('[role="status"]').text()).toBe(lastOne)
   })
 
   it('asks first, says what follows, and sends nothing when cancelled', async () => {
