@@ -27,7 +27,7 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `ROOM_TOKEN_SECRET` | Random string that signs the 60-second room token; the Worker holds the same value |
    | `ROOM_INTERNAL_SECRET` | Random string that signs the calls from the app to the Worker; the Worker holds the same value |
    | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the Worker reads them) |
-   | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`, at runtime also `NUXT_PUBLIC_VAPID_PUBLIC_KEY`). Empty: push is unavailable, nothing fails |
+   | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`; the server's sender reads the same name, so set no other). Empty: push is unavailable, nothing fails |
    | `VAPID_PRIVATE_KEY` | Private half of that pair (base64url `d`, 43 characters); the server signs and encrypts Push messages with it. Empty: nothing is sent |
    | `PUSH_REMINDER_SECRET` | Random string that signs the realtime Worker's call to the reminder route every five minutes (#1088); the Worker holds the same value. Empty: the route refuses every call, no reminder is sent |
 

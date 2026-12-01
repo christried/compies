@@ -3,6 +3,7 @@ import { useClock } from '../../utils/clock'
 import { useDb } from '../../utils/db'
 import { claimDueReminders } from '../../utils/push-reminders'
 import { preparePush, sendPushAfterResponse, type PushDelivery } from '../../utils/push-sender'
+import { warnOnce } from '../../utils/warn-once'
 import type { PushRemindersSent } from '../../../shared/push'
 import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, verifyRoomCall } from '../../../shared/room-auth'
 
@@ -12,16 +13,13 @@ import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, verifyRoomCall 
 // in one statement (claimDueReminders), reads each one's recipients in the same transaction, and sends after the commit and the response: every Member's
 // device, the Host's included (story 15). Two calls send one reminder.
 
-let toldSecretMissing = false
+const tellSecretMissing = warnOnce('The reminder route refuses every call: PUSH_REMINDER_SECRET is not set')
 
 /** Whether the call carries a fresh signature of the secret. The signature keeps the real clock, as a room call does (server/utils/clock.ts). */
 async function signedByTheWorker(event: H3Event): Promise<boolean> {
   const secret = process.env.PUSH_REMINDER_SECRET
   if (!secret) {
-    if (!toldSecretMissing) {
-      toldSecretMissing = true
-      console.warn('The reminder route refuses every call: PUSH_REMINDER_SECRET is not set')
-    }
+    tellSecretMissing()
     return false
   }
   return await verifyRoomCall({

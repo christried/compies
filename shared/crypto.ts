@@ -25,7 +25,7 @@ export function base64Url(bytes: Uint8Array): string {
 }
 
 /** The bytes behind a base64url string, or null when it is not one. */
-export function fromBase64Url(text: string): Uint8Array | null {
+export function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
   if (!/^[\w-]*$/.test(text)) return null
   try {
     const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'))

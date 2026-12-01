@@ -1,7 +1,10 @@
 import { eq } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as schema from '../../server/db/schema'
 import { eventMembers, events, sessions } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
+import type { Db } from '../../server/utils/db'
 import { memoryPushSender } from '../../server/utils/push-sender'
 import { PUSH_REMINDERS_PATH } from '../../shared/realtime'
 import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, signRoomCall } from '../../shared/room-auth'
@@ -13,7 +16,8 @@ import { stubAuthEnv } from './sign-in'
 
 // The reminder an hour before a Session (#1088, spec #1085 § The reminder, stories 13, 15, 19): the realtime Worker calls the route every five minutes with
 // the shared secret, and the route sends a reminder for each Session whose Date is within the next hour, to every Member's device, the Host's included.
-// The push service is faked at the edge of the sending module (`memoryPushSender`), the time by a test clock.
+// The push service is faked at the edge of the sending module (`memoryPushSender`), the time by a test clock. The PGlite tests run one connection, so the
+// lock order of the claim is read off the statements drizzle logs (as test/integration/writes-after-deletion.test.ts reads a deletion's).
 
 const host = { provider: 'discord', id: '1', name: 'Hostess', email: 'host@example.com', image: undefined } as const
 const players = {
@@ -43,13 +47,17 @@ describe('The reminder an hour before a Session', () => {
   let testDb: Awaited<ReturnType<typeof createTestDb>>
   let request: TestRequest
   let rig: Rig
+  let counted: Db
+  const log: { query: string, params: unknown[] }[] = []
   const pushes = memoryPushSender()
   const clock = testClock(START)
 
   beforeAll(async () => {
     testDb = await createTestDb()
-    request = createTestApp(testDb.db, { pushSender: pushes, clock })
-    rig = { request, db: testDb.db, clock }
+    const logger = { logQuery: (query: string, params: unknown[]) => void log.push({ query, params }) }
+    counted = drizzle({ client: testDb.client, schema, logger }) as unknown as Db
+    request = createTestApp(counted, { pushSender: pushes, clock })
+    rig = { request, db: counted, clock }
   })
   afterAll(async () => {
     await testDb.client.close()
@@ -164,6 +172,29 @@ describe('The reminder an hour before a Session', () => {
     expect(answers.map(answer => answer.status)).toEqual([200, 200])
     expect((await Promise.all(answers.map(answer => answer.json()))).map(body => (body as { reminded: number }).reminded).sort()).toEqual([0, 1])
     expect(sentTo()).toEqual(MEMBERS_DEVICES)
+  })
+
+  it('locks the Events of two due Sessions first, in id order, before it marks a Session, as every write does (CODING_STANDARDS § Database)', async () => {
+    const event = await world()
+    const other = await world()
+    const [first, second] = await datesOf(event)
+    const [otherFirst] = await datesOf(other)
+    // Both Sessions of the first Event and one of the second fall into the same hour.
+    await testDb.db.update(sessions).set({ startsAt: new Date(first!.startsAt.getTime() + 20 * MINUTE) }).where(eq(sessions.id, second!.id))
+    await testDb.db.update(sessions).set({ startsAt: new Date(first!.startsAt.getTime() + 10 * MINUTE) }).where(eq(sessions.id, otherFirst!.id))
+    clock.set(new Date(first!.startsAt.getTime() - 30 * MINUTE))
+
+    log.length = 0
+    expect(await (await remind()).json()).toEqual({ reminded: 3 })
+
+    const marking = log.findIndex(entry => /^update "sessions"/i.test(entry.query))
+    expect(marking).toBeGreaterThan(-1)
+    const locks = log.slice(0, marking).filter(entry => /for update/i.test(entry.query))
+    expect(locks).toHaveLength(1)
+    expect(locks[0]!.query).toMatch(/from "events"/)
+    expect(locks[0]!.query).toMatch(/order by "events"\."id"/)
+    expect(new Set(locks[0]!.params)).toEqual(new Set([event.eventId, other.eventId]))
+    expect(sentTo()).toHaveLength(2 * MEMBERS_DEVICES.length + 3)
   })
 
   it('never reminds of a Session that has started', async () => {
