@@ -23,7 +23,6 @@ registerEndpoint('/api/me/tour-reset', {
     const body = await readBody(event)
     sent.reset.push(body)
     if (sent.fail) throw createError({ statusCode: 500 })
-    if (body.tour === 'demo') return { tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION, demoSeen: 0 }
     return body.tour === 'host' ? { tourSeen: TOUR_VERSION, hostTourSeen: 0, demoSeen: 0 } : { tourSeen: 0, hostTourSeen: HOST_TOUR_VERSION, demoSeen: 0 }
   },
 })
@@ -94,14 +93,5 @@ describe('useTourSeen', () => {
 
     expect(user()).toMatchObject({ tourSeen: 0, hostTourSeen: 0, demoSeen: DEMO_TOUR_VERSION })
     await vi.waitFor(() => expect(sent.seen).toEqual([{ version: DEMO_TOUR_VERSION, tour: 'demo' }]))
-  })
-
-  it('resets the demo alone, to what the server says', async () => {
-    signInAs({ ...kitty, tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION, demoSeen: DEMO_TOUR_VERSION })
-
-    await useTourSeen().reset('demo')
-
-    expect(user()).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION, demoSeen: 0 })
-    expect(sent.reset).toEqual([{ tour: 'demo' }])
   })
 })

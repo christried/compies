@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Phase } from '../../shared/phase'
-import { DEMO_STATES, DEMO_TEAM, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_SEEN_FIELDS, TOUR_VERSION, TOURS, tourActDone, tourMayGoOn, tourMayStart, tourFace, tourMove, tourRun, tourSkip, tourStartInputOf, tourThing, type TourActFacts, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
+import { DEMO_STATES, DEMO_TEAM, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourRole, parseTourVersion, TOUR_CALM_MS, TOUR_SEEN_FIELDS, TOUR_VERSION, TOURS, tourActDone, tourMayGoOn, tourMayStart, tourFace, tourMove, tourRun, tourSkip, tourStartInputOf, tourThing, type TourActFacts, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
 
 // The Tour's pure rules (#647, ADR 0017): which steps a run holds for the page it opens on, when it may start, and how a step moves.
 
@@ -321,6 +321,17 @@ describe('parseTourKind', () => {
 
   it.each([null, '', 'Host', 'admin', 1, true, [], {}])('refuses %j', (raw) => {
     expect(parseTourKind(raw)).toBeNull()
+  })
+})
+
+describe('parseTourRole', () => {
+  it('reads a reset\'s Tour like parseTourKind: none is the Members\' Tour', () => {
+    expect(parseTourRole(undefined)).toBe('member')
+    expect(parseTourRole('host')).toBe('host')
+  })
+
+  it.each(['demo', 'admin', null])('refuses %j: the demo has no reset (#1098)', (raw) => {
+    expect(parseTourRole(raw)).toBeNull()
   })
 })
 

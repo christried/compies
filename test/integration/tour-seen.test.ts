@@ -270,16 +270,14 @@ describe('the Tour version a User has seen', () => {
       expect(await (await markDemoSeen(cookie, 1)).json()).toEqual({ tourSeen: 0, hostTourSeen: 0, demoSeen: 5 })
     })
 
-    it('is set back to 0 by its own reset, which leaves the first chapter seen', async () => {
+    it('has no reset: the Profil row runs the demo itself, so the reset route refuses the demo and its number stays', async () => {
       const { cookie } = await signIn(testDb.db, kitty)
-      await markSeen(cookie, TOUR_VERSION)
       await markDemoSeen(cookie, DEMO_TOUR_VERSION)
 
       const response = await resetDemo(cookie)
 
-      expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ tourSeen: TOUR_VERSION, hostTourSeen: 0, demoSeen: 0 })
-      expect(await tourSeenOf(cookie)).toBe(TOUR_VERSION)
+      expect(response.status).toBe(400)
+      expect(await demoSeenOf(cookie)).toBe(DEMO_TOUR_VERSION)
     })
 
     it('touches only the signed-in User', async () => {
@@ -302,7 +300,6 @@ describe('the Tour version a User has seen', () => {
 
     it('requires sign-in', async () => {
       expect((await markDemoSeen('', 1)).status).toBe(401)
-      expect((await resetDemo('')).status).toBe(401)
     })
   })
 })

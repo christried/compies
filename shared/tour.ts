@@ -47,6 +47,15 @@ export function parseTourKind(raw: unknown): TourKind | null {
 }
 
 /**
+ * The Tour a client names in a reset (the Profil row „Rundgang“): one of the two Tours, read as `parseTourKind` reads it. The demo has no reset: the
+ * Profil row „Proberunde“ runs it at any time (#1098), so its number only goes up.
+ */
+export function parseTourRole(raw: unknown): TourRole | null {
+  const kind = parseTourKind(raw)
+  return kind === 'demo' ? null : kind
+}
+
+/**
  * The demo Event's states (#624, spec #1095 § The demo Event), in the order of its Round; the second chapter's steps name the one they need (#1097).
  * `teamChoice`: the Session has its Date, Team choice is open, the User stands on the Stands beside a free Seat. `spin`: the Session runs and the Host
  * spins; the wheel stops on Socken Golf. `clip`: its Clip, the game's card (no video, D4). `veto`: the Veto window, held open well before its last
