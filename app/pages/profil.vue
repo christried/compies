@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LogOut } from '@lucide/vue'
 
-// Profil (screen 25, shipped trimmed, #399): one column, the card „Profil“, the card „Einstellungen“ (#400), „Abmelden“ and the section „Konto löschen“ (#918).
+// Profil (screen 25, shipped trimmed, #399): one column, the card „Profil“, the card „Einstellungen“ (#400), the card „Verbundene Konten“ (#677), „Abmelden“ and the section „Konto löschen“ (#918).
 const { t } = useI18n()
 useHead({ title: () => t('profile.title') })
 const signOut = useSignOut()
@@ -17,6 +17,8 @@ const signOut = useSignOut()
       <ProfileCard />
 
       <SettingsCard />
+
+      <ConnectedAccountsCard />
 
       <button
         type="button"

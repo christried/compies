@@ -30,15 +30,15 @@ export function adminUsers({ rows, accounts, openEvents }: {
   return [...rows]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? -1 : 1))
     .map(row => ({
-        id: row.id,
-        displayName: row.displayName,
-        image: profilePicture(row),
-        hasOwnImage: row.profileImageKey !== null,
-        providers: providersOf((accountsOf.get(row.id) ?? []).map(account => account.providerId)),
-        firstSignInAt: row.createdAt.toISOString(),
-        canHost: row.canHost,
-        isAdmin: row.isAdmin,
-        openEvents: openEvents.get(row.id) ?? 0,
+      id: row.id,
+      displayName: row.displayName,
+      image: profilePicture(row),
+      hasOwnImage: row.profileImageKey !== null,
+      providers: providersOf((accountsOf.get(row.id) ?? []).map(account => account.providerId)),
+      firstSignInAt: row.createdAt.toISOString(),
+      canHost: row.canHost,
+      isAdmin: row.isAdmin,
+      openEvents: openEvents.get(row.id) ?? 0,
     }))
 }
 
