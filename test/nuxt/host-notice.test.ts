@@ -6,7 +6,7 @@ import HostNoticeDialog from '~/components/profile/HostNoticeDialog.vue'
 import WhatsNewDialog from '~/components/hub/WhatsNewDialog.vue'
 import ImpressumPage from '~/pages/impressum.vue'
 import type { AuthUser } from '~~/shared/auth'
-import { HOST_NOTICE_CALM_MS } from '~/composables/profile/useHostNotice'
+import { TOUR_CALM_MS } from '~~/shared/tour'
 import { RELEASES } from '~/utils/hub/changelog'
 import { kitty, signInAs } from './auth'
 
@@ -42,7 +42,7 @@ const button = (label: string) => [...notice()?.querySelectorAll('button, a') ??
 const shown = () => vi.waitFor(() => expect(notice()).not.toBeNull(), { timeout: 3000, interval: 50 })
 /** Longer than the calm wait, so a notice that was going to open has opened. */
 async function past() {
-  await sleep(HOST_NOTICE_CALM_MS + 300)
+  await sleep(TOUR_CALM_MS + 300)
   await flushPromises()
 }
 

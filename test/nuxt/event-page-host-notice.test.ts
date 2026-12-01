@@ -3,7 +3,6 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import HostNoticeDialog from '~/components/profile/HostNoticeDialog.vue'
-import { HOST_NOTICE_CALM_MS } from '~/composables/profile/useHostNotice'
 import EventPage from '~/pages/e/[slug]/index.vue'
 import { defaultSettings } from '~~/shared/settings'
 import { TOUR_CALM_MS } from '~~/shared/tour'
@@ -75,7 +74,7 @@ describe('the notice „Du darfst jetzt hosten“ on the Event page', () => {
   it('waits while a Session runs', async () => {
     await visit(serveEvent(running))
 
-    await sleep(Math.max(HOST_NOTICE_CALM_MS, TOUR_CALM_MS) + 600)
+    await sleep(TOUR_CALM_MS + 600)
     await flushPromises()
 
     expect(notice()).toBeNull()
@@ -86,7 +85,7 @@ describe('the notice „Du darfst jetzt hosten“ on the Event page', () => {
     await vi.waitFor(() => expect(tour()).not.toBeNull(), { timeout: 4000, interval: 50 })
     expect(notice()).toBeNull()
 
-    await sleep(HOST_NOTICE_CALM_MS + 300)
+    await sleep(TOUR_CALM_MS + 300)
     expect(notice()).toBeNull()
     ;[...tour()!.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Überspringen')!.click()
     await flushPromises()
