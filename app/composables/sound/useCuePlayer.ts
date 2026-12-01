@@ -1,7 +1,7 @@
 import { audioContextClass, createCuePlayer, exposesCueLog, type CueLogEntry, type CuePlayer, type CuePlayerOptions } from '~/utils/sound/cue-player'
 import { viewWheelHidden } from '~/utils/event/event-page'
 import { reducedMotion } from '~/utils/common/motion'
-import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, pickBanCuePlan, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
+import { arrivalOf, coinCuePlan, countdownCuePlan, cueFileUrl, cuesUntil, pickBanCuePlan, cueFilesOf, reachableGroups, vetoArrivalCues, vetoCuePlan, wheelCuePlan, wheelVoicePlan, type Cue, type GroupInput, type VetoArrivalState } from '~/utils/sound/sound-cues'
 import type { EventView } from '~~/shared/event'
 import { partyVetoAllowances } from '~~/shared/settings'
 import { TOUR_CALM_MS, tourMayStart, tourStartInputOf, type TourSeen } from '~~/shared/tour'
@@ -168,9 +168,7 @@ export function useCuePlayer(input: {
     made.setEnabled(true)
     const view = input.view()
     made.preload(cueFilesOf(reachableGroups(groupInputOf(view, tourSeen.value))))
-    const plan = view ? planOf(view) : []
-    const until = input.until?.()
-    made.setPlan(until === undefined ? plan : plan.filter(cue => cue.at <= until))
+    made.setPlan(cuesUntil(view ? planOf(view) : [], input.until?.()))
     made.setPlan(input.ceremony?.() ?? [], 'ceremony')
   }
 

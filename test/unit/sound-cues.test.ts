@@ -7,7 +7,7 @@ import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
 import { groupInput } from './group-input'
 import { pinCrossings } from '../../app/utils/rounds/wheel-pins'
 import {
-  ARRIVAL_LATE_MS, CUE_GROUPS, CUE_IDS, CUE_VOLUME, EMOTE_CUE, OTHERS_EMOTE_VOLUME, STAMP_GAP_MS, TICK_MIN_GAP_MS, countdownCuePlan, cueFilesOf, pickBanCuePlan, emoteCue, reachableGroups, revealedOnArrival, thinTicks, vetoArrivalCues, vetoCuePlan, wheelCuePlan,
+  ARRIVAL_LATE_MS, CUE_GROUPS, CUE_IDS, CUE_VOLUME, EMOTE_CUE, OTHERS_EMOTE_VOLUME, STAMP_GAP_MS, TICK_MIN_GAP_MS, countdownCuePlan, cueFilesOf, cuesUntil, pickBanCuePlan, emoteCue, reachableGroups, revealedOnArrival, thinTicks, vetoArrivalCues, vetoCuePlan, wheelCuePlan,
   type ArrivalCue, type CountdownCueInput, type Cue, type CueGroup, type CueId, type GroupInput, type VetoArrivalState, type VetoCueInput, type WheelCueInput,
 } from '../../app/utils/sound/sound-cues'
 
@@ -811,5 +811,18 @@ describe('pickBanCuePlan', () => {
     expect(Math.min(...ticks)).toBeGreaterThanOrEqual(1500)
     expect(Math.max(...ticks)).toBeLessThanOrEqual(9500)
     expect(pickBanCuePlan({ turn: null, draw: null, tieSpin, reducedMotion: true })).toEqual([])
+  })
+})
+
+// A clock that holds (the Tour's demo Event, #624): a plan reaches no further than the instant it holds at, so a held Veto window never drums its end.
+describe('cuesUntil', () => {
+  const plan: Cue[] = [{ id: 'veto-open', at: 1000 }, { id: 'veto-drumroll', at: 5000 }, { id: 'veto-reveal', at: 6000 }]
+
+  it('keeps the cues up to the instant the clock holds at, that instant included', () => {
+    expect(cuesUntil(plan, 5000)).toEqual([{ id: 'veto-open', at: 1000 }, { id: 'veto-drumroll', at: 5000 }])
+  })
+
+  it('keeps the whole plan for a clock that does not hold', () => {
+    expect(cuesUntil(plan, undefined)).toEqual(plan)
   })
 })
