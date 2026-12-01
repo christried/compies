@@ -325,7 +325,7 @@ describe('parseTourKind', () => {
 })
 
 describe('TOUR_SEEN_FIELDS', () => {
-  it('names the field of the User that holds each Tour\'s number, for the client and the routes alike (#462; the demo's, #1098)', () => {
+  it('names the field of the User that holds each Tour\'s number, for the client and the routes alike (#462; the demo, #1098)', () => {
     expect(TOUR_SEEN_FIELDS).toEqual({ member: 'tourSeen', host: 'hostTourSeen', demo: 'demoSeen' })
   })
 })
