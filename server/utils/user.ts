@@ -21,6 +21,7 @@ export const userRowColumns = {
   appearance: users.appearance,
   tourSeen: users.tourSeen,
   hostTourSeen: users.hostTourSeen,
+  demoSeen: users.demoSeen,
   hostNotice: users.hostNotice,
   profileImageKey: users.profileImageKey,
 } satisfies Record<Exclude<keyof AuthUser, 'hasOwnImage'> | 'profileImageKey', AnyPgColumn>

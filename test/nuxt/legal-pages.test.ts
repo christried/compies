@@ -41,6 +41,14 @@ describe('legal pages', () => {
     expect(page.get('main').text()).toContain('Cloudflare')
   })
 
+  it('say what is stored for the Tour\'s demo and what sets it, next to the Tours (#1098)', async () => {
+    const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
+    const text = page.get('main').text()
+
+    expect(text).toContain('Für den Rundgang, der Hosts ihr eigenes Event zeigt,')
+    expect(text).toContain('Für die Proberunde, die dir eine Runde mit erfundenen Leuten zeigt, merken wir uns ebenso eine eigene Version, die du gesehen hast: Sie gilt als gesehen, wenn du die Proberunde zu Ende schaust oder beendest oder ihre Karte auf der Event-Seite ausblendest; danach bietet dir die Event-Seite sie nicht mehr an. Auf der Seite „Profil“ kannst du sie jederzeit wieder starten.')
+  })
+
   it('tell in the image and YouTube sections that Members see a game drawn or set in their Event, and the pools\' games before only while the Host shows them the pools (#225, review 0.7)', async () => {
     const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
 

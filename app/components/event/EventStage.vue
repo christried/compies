@@ -166,6 +166,9 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           :ffa="ffa"
         />
 
+        <!-- The demo's offer (#1098): listed for a Member who is offered it (event-stage.ts). -->
+        <DemoOfferCard v-else-if="block === 'offer'" />
+
         <ReopenNotices
           v-else-if="block === 'reopen'"
           :view="view"

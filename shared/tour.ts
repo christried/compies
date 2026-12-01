@@ -4,9 +4,15 @@ import { beforeFinish, type Phase } from './phase'
 
 /**
  * The two Tours (#462, GLOSSARY: Tour, Host tour): the Members' Tour on an Event the viewer does not host, and the Host tour on one they host. The
- * kind is the viewer's role on the page, so a page calls for exactly one of them.
+ * role is the viewer's on the page, so a page calls for exactly one of them.
  */
-export type TourKind = 'member' | 'host'
+export type TourRole = 'member' | 'host'
+
+/**
+ * What a User's stored numbers are kept for: the two Tours (the first chapter, by role) and the second chapter, the demo (#1098, spec #1095 § The
+ * offer), which is offered on the Event page and in Profil and never starts by itself.
+ */
+export type TourKind = TourRole | 'demo'
 
 /** The Members' Tour's current version (#646, GLOSSARY: Tour): a User's stored number says which version they last saw, 0 for never. */
 export const TOUR_VERSION = 1
@@ -14,10 +20,13 @@ export const TOUR_VERSION = 1
 /** The Host tour's current version (#462, GLOSSARY: Host tour): its own stored number, so a reworked Host tour shows once more without the Members'. */
 export const HOST_TOUR_VERSION = 1
 
-/** The current version of each Tour. */
-export const TOUR_VERSIONS: Readonly<Record<TourKind, number>> = { member: TOUR_VERSION, host: HOST_TOUR_VERSION }
+/** The demo chapter's current version (#1098): a User's stored number says which version they last finished, left or dismissed the offer of, 0 for never. */
+export const DEMO_TOUR_VERSION = 1
 
-/** The User's stored number of each Tour (`AuthUser.tourSeen` and `.hostTourSeen`): the version last seen or skipped, 0 for never. */
+/** The current version of each Tour. */
+export const TOUR_VERSIONS: Readonly<Record<TourKind, number>> = { member: TOUR_VERSION, host: HOST_TOUR_VERSION, demo: DEMO_TOUR_VERSION }
+
+/** The User's stored number of each Tour (`AuthUser.tourSeen`, `.hostTourSeen` and `.demoSeen`): the version last seen or skipped, 0 for never. */
 export type TourSeen = Readonly<Record<TourKind, number>>
 
 /**
@@ -26,7 +35,7 @@ export type TourSeen = Readonly<Record<TourKind, number>>
  */
 export function parseTourKind(raw: unknown): TourKind | null {
   if (raw === undefined) return 'member'
-  return raw === 'member' || raw === 'host' ? raw : null
+  return raw === 'member' || raw === 'host' || raw === 'demo' ? raw : null
 }
 
 /**
@@ -53,7 +62,7 @@ export function parseTourVersion(raw: unknown, kind: TourKind = 'member'): numbe
 /** What a run reads of the page it opens on. */
 export interface TourPage {
   phase: Phase
-  role: TourKind
+  role: TourRole
   /** The `data-tour` values of the things on the page that can be seen now. */
   present: ReadonlySet<string>
   /** From md (980 px) up: `useEventTabs`' `wide`. */
@@ -152,7 +161,7 @@ export const DEMO_TOUR: readonly DemoTourStep[] = [
 ]
 
 /** The steps of each Tour. */
-export const TOURS: Readonly<Record<TourKind, readonly TourStep[]>> = { member: MEMBER_TOUR, host: HOST_TOUR }
+export const TOURS: Readonly<Record<TourRole, readonly TourStep[]>> = { member: MEMBER_TOUR, host: HOST_TOUR }
 
 /** The `data-tour` value a step points at on a window that is `narrow` or not: the narrow child where the step has one and it is narrow. */
 export function tourThing(step: TourStep, narrow: boolean): string | null {
@@ -172,7 +181,7 @@ export interface TourStartInput {
   /** The User's stored version of the Tour the role calls for; null when nobody is signed in. */
   storedVersion: number | null
   /** The viewer's role, which is also the kind of Tour the page calls for. */
-  role: TourKind
+  role: TourRole
   /** The Event has its settings (the page is past `setup`, #462): only the Host tour asks for it. */
   setUp: boolean
   /** The Event's Phase; null when there is no Event to read (deleted, not readable). */
@@ -212,8 +221,8 @@ export interface TourStartView {
  * the files the cue player requests for it (`useCuePlayer`) cannot drift when the rule gains an input. The role picks which of the User's two
  * numbers is read (#462). No read (not loaded, deleted, not readable) gives a Member on no Event; the two values the page itself holds come in as they are.
  */
-export function tourStartInputOf(view: TourStartView | null | undefined, seen: TourSeen | null, layerOpen: boolean, calmFor: number): TourStartInput {
-  const role: TourKind = view?.event.isHost ? 'host' : 'member'
+export function tourStartInputOf(view: TourStartView | null | undefined, seen: Readonly<Record<TourRole, number>> | null, layerOpen: boolean, calmFor: number): TourStartInput {
+  const role: TourRole = view?.event.isHost ? 'host' : 'member'
   return {
     storedVersion: seen?.[role] ?? null,
     role,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
+import { Compass, Play, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
 import type { TourKind } from '~~/shared/tour'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
@@ -9,7 +9,9 @@ import type { TourKind } from '~~/shared/tour'
 // #680): a tap shows it at once and saves it in a cookie; a failed save switches back with a notice. Darstellung is the User's Appearance (GLOSSARY § Appearance,
 // #404): a tap shows it at once and saves it; a failed save switches back with a notice. Rundgang (GLOSSARY: Tour, #649) sets the User's
 // stored Tour version back to 0, so the Tour shows again; a failed reset changes nothing and says so. A User with the Host permission gets
-// two buttons there, one per Tour (the Tour for Members, the Host tour; #1093), each started on the next Event page that calls for it.
+// two buttons there, one per Tour (the Tour for Members, the Host tour; #1093), each started on the next Event page that calls for it. Proberunde
+// (#1098, spec #1095 story 5), a row of its own right under it so the Host's two buttons keep their row, opens the Tour's demo at any time on its own
+// page (`/proberunde`), whatever its stored „seen“ says.
 const { t } = useI18n()
 const sound = useSound()
 const motion = useReducedMotionSetting()
@@ -136,6 +138,23 @@ async function resetTour(kind: TourKind = 'member') {
           @click="resetTour('member')"
         >
           {{ t('settings.tourAgain') }}
+        </AppButton>
+      </template>
+    </SettingsRow>
+
+    <SettingsRow
+      :icon="Play"
+      :title="t('settings.demo')"
+      :description="t('settings.demoHelp')"
+    >
+      <template #default="{ descriptionId }">
+        <AppButton
+          variant="secondary"
+          size="md"
+          to="/proberunde"
+          :aria-describedby="descriptionId"
+        >
+          {{ t('settings.demoStart') }}
         </AppButton>
       </template>
     </SettingsRow>

@@ -9,6 +9,7 @@ import { createClipDuck } from '~/utils/sound/clip-duck'
 import { stageInstants, stageUnsettled } from '~/utils/event/event-stage'
 import { dateBlockedKey, eventPageState, headerPill, waitsForCeremony, wearsPartyhat } from '~/utils/event/event-page'
 import { historyCorrections } from '~/utils/standings/history-corrections'
+import { demoOffered } from '~/utils/tour/demo-offer'
 import { livingMemberIds } from '~/utils/chat/members'
 import { emotePop, motionMs, reducedMotion } from '~/utils/common/motion'
 import { emoteCue, isOwnEmote, type Cue } from '~/utils/sound/sound-cues'
@@ -187,7 +188,12 @@ const hostActions = useHostActions(
 // A finished page waits for the Award ceremony (#445): until the Host has started it, and for a viewer who saw it waiting, until their run of the first start is over (useCeremonyHold).
 const { held, release } = useCeremonyHold(data)
 const { orderAt, counted, arrivals } = useStageOrder(() => data.value, serverClock.now, () => serverClock.ready.value)
-const pageState = computed(() => (data.value ? eventPageState({ ...data.value, ceremonyHeld: held.value }, orderAt.value, counted.value) : null))
+// The demo's offer (#1098, decision 7): the viewer's own flag, like the ceremony's hold. Never on the demo itself, and never in the visit that showed
+// the first chapter (the Tour below sets `firstChapterShown`); the Stage module decides where the card sits and for whom.
+const { stored: tourSeen } = useTourSeen()
+const firstChapterShown = ref(false)
+const offered = computed(() => !demo && demoOffered({ seen: tourSeen.value, firstChapterThisVisit: firstChapterShown.value }))
+const pageState = computed(() => (data.value ? eventPageState({ ...data.value, ceremonyHeld: held.value, demoOffered: offered.value }, orderAt.value, counted.value) : null))
 /** What waits for the ceremony asks the page state, which the Stage module decides (waitsForCeremony): the Winners, the party hat, the Tabelle tab and the feed. */
 // „Ton aktivieren“ (#533): the page-wide gesture listener lives here, not in the stage, which a phone's Standings or Activity view does not mount.
 const { noticeShown: soundNotice, unlock: unlockSound } = useSoundUnlock({
@@ -262,7 +268,8 @@ function restoreTab() {
 }
 // Every end of the Tour, the ones by itself too (a Session starts, the Event goes), which send no `over`.
 watch(() => tour.shown.value, (isShown) => {
-  if (!isShown) restoreTab()
+  if (isShown) firstChapterShown.value = true
+  else restoreTab()
 })
 </script>
 

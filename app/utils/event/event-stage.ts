@@ -21,11 +21,12 @@ export type PageKind = 'setup' | 'poll' | 'teams' | 'running' | 'between' | 'don
  * `board`: the Game board. `cards`: the Sessions and „So wird gespielt“. `stay`: the teams stay between two Sessions.
  * `pending`: the finished stage's card that says the Award ceremony is still to come (#445). `finishedWheel`: the finished Event's uncovered wheel, read-only (#1031).
  * `pickBan`: the turns of Pick & Ban (#1069), and between Sessions the notice that a turn the Session's end interrupted does not count. `waiting`: its waiting picks (#1070).
+ * `offer`: the card that offers the Tour's demo (#1098).
  */
-export type Block = 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel' | 'pickBan' | 'waiting'
+export type Block = 'offer' | 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel' | 'pickBan' | 'waiting'
 
-// `end` is required: the page reads it for the Standings and the finish (#274, #288). `rounds` and `results` are optional: the Host dock has neither, and a missing list counts as none (#278, #441). `ceremonyShown` is optional too, and a view without it counts as shown (#445); `ceremonyHeld` is the viewer's own hold, set by the page only.
-export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes' | 'pickBan'>> & { ceremonyHeld?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
+// `end` is required: the page reads it for the Standings and the finish (#274, #288). `rounds` and `results` are optional: the Host dock has neither, and a missing list counts as none (#278, #441). `ceremonyShown` is optional too, and a view without it counts as shown (#445); `ceremonyHeld` is the viewer's own hold, set by the page only; so is `demoOffered`, whether the viewer is offered the demo (#1098, `demoOffered`).
+export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes' | 'pickBan'>> & { ceremonyHeld?: boolean, demoOffered?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
 
 /** What the waiting rule reads of a read (stageUnsettled): the wheel's spin and the Vetoes' window (#1049: also without a wheel). */
 export type StageReadInput = Pick<EventView, 'wheel'> & Partial<Pick<EventView, 'vetoes' | 'pickBan'>>
@@ -92,6 +93,9 @@ function latest(...instants: (number | null)[]): number | null {
 const PIECES: StagePiece[] = [
   // Kicker and title.
   { block: 'head', at: { setup: 1, poll: 1, teams: 1, running: 1, between: 1, done: 1, finished: 1 }, pinned: true },
+  // The demo's offer (#1098, spec #1095 § The offer, 27-rundgang-2 § DemoOfferCard): right under the Head, above the notices, while a Session has a Date, none
+  // runs and the Event is not finished; for a Member who does not host (decision 2). Whether the viewer is offered it is the page's (`demoOffered`).
+  { block: 'offer', at: { teams: 1.5, between: 1.5, done: 1.5 }, pinned: true, audience: 'members', present: view => view.demoOffered === true },
   // The notices of reopened Dates; the notices of removed Sessions stay in a finished Event too (story 56).
   { block: 'reopen', at: { setup: 2, poll: 2, teams: 2, running: 2, between: 2, done: 2, finished: 2 }, pinned: true },
   // The finished stage's row of buttons (#313: Bild teilen; #314: Siegerehrung ansehen) is the news of the page: right under the Head, with the Result it shows. Bild teilen needs the Standings.

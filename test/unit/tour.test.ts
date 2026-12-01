@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Phase } from '../../shared/phase'
-import { DEMO_STATES, DEMO_TOUR, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_VERSION, TOURS, tourMayStart, tourFace, tourMove, tourRun, tourStartInputOf, tourThing, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
+import { DEMO_STATES, DEMO_TOUR, DEMO_TOUR_VERSION, HOST_TOUR, HOST_TOUR_VERSION, MEMBER_TOUR, parseTourKind, parseTourVersion, TOUR_CALM_MS, TOUR_VERSION, TOURS, tourMayStart, tourFace, tourMove, tourRun, tourStartInputOf, tourThing, type TourPage, type TourStartInput, type TourStep } from '../../shared/tour'
 
 // The Tour's pure rules (#647, ADR 0017): which steps a run holds for the page it opens on, when it may start, and how a step moves.
 
@@ -315,7 +315,7 @@ describe('parseTourKind', () => {
     expect(parseTourKind(undefined)).toBe('member')
   })
 
-  it.each(['member', 'host'] as const)('takes %s', (kind) => {
+  it.each(['member', 'host', 'demo'] as const)('takes %s', (kind) => {
     expect(parseTourKind(kind)).toBe(kind)
   })
 
@@ -328,11 +328,12 @@ describe('parseTourVersion', () => {
   it('takes a whole number from 1 up to the current version of the kind', () => {
     expect(parseTourVersion(TOUR_VERSION, 'member')).toBe(TOUR_VERSION)
     expect(parseTourVersion(HOST_TOUR_VERSION, 'host')).toBe(HOST_TOUR_VERSION)
+    expect(parseTourVersion(DEMO_TOUR_VERSION, 'demo')).toBe(DEMO_TOUR_VERSION)
     expect(parseTourVersion(1)).toBe(1)
   })
 
-  it.each(['member', 'host'] as const)('refuses what is no version of the %s Tour', (kind) => {
-    const current = kind === 'host' ? HOST_TOUR_VERSION : TOUR_VERSION
+  it.each(['member', 'host', 'demo'] as const)('refuses what is no version of the %s Tour', (kind) => {
+    const current = { member: TOUR_VERSION, host: HOST_TOUR_VERSION, demo: DEMO_TOUR_VERSION }[kind]
     for (const raw of [0, -1, 1.5, '1', null, undefined, current + 1]) expect(parseTourVersion(raw, kind), String(raw)).toBeNull()
   })
 })

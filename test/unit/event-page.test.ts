@@ -357,3 +357,40 @@ describe('sessionMenuKeys (#349)', () => {
     }
   })
 })
+
+// The demo's offer (#1098, spec #1095 § The offer): the card under the Head while a Session has a Date, none runs and the Event is not finished, for a
+// Member who does not host (decision 2). Whether the viewer is offered it (`demoOffered`, the chapter's „seen“) is the page's own flag.
+describe('the demo\'s offer card', () => {
+  const ENDED = { startedAt: SAT, endedAt: SUN }
+  const blocksOf = (sessions: PageInput['sessions'], fields: Partial<PageInput> = {}) => eventPageState(input(sessions, { demoOffered: true, ...fields })).blocks
+
+  it('is not there before a Session has a Date', () => {
+    expect(blocksOf([undated('a')])).not.toContain('offer')
+  })
+
+  it('sits right under the Head once a Session has a Date', () => {
+    expect(blocksOf([dated('a', 1, SAT)]).slice(0, 2)).toEqual(['head', 'offer'])
+  })
+
+  it('stays between Sessions and after the last one, under the Head', () => {
+    expect(blocksOf([dated('a', 1, SAT, ENDED), dated('b', 2, SUN)]).slice(0, 2)).toEqual(['head', 'offer'])
+    expect(blocksOf([dated('a', 1, SAT, ENDED)]).slice(0, 2)).toEqual(['head', 'offer'])
+  })
+
+  it('is not there while a Session runs', () => {
+    expect(blocksOf([dated('a', 1, SAT, { startedAt: SAT })], { event: { phase: 'running', isHost: false } })).not.toContain('offer')
+  })
+
+  it('is not there in a finished Event', () => {
+    expect(blocksOf([dated('a', 1, SAT, ENDED)], { event: { phase: 'finished', isHost: false } })).not.toContain('offer')
+  })
+
+  it('is not there once the viewer is not offered it: seen, or the first chapter not yet', () => {
+    expect(blocksOf([dated('a', 1, SAT)], { demoOffered: false })).not.toContain('offer')
+    expect(blocksOf([dated('a', 1, SAT)], { demoOffered: undefined })).not.toContain('offer')
+  })
+
+  it('is not there for the Host', () => {
+    expect(blocksOf([dated('a', 1, SAT)], { event: { phase: 'poll', isHost: true } })).not.toContain('offer')
+  })
+})

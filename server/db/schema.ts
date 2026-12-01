@@ -48,6 +48,9 @@ export const users = pgTable('users', {
   tourSeen: integer('tour_seen_version').default(0).notNull(),
   // The Host tour version the User last saw, 0 for never (#462, GLOSSARY: Host tour): beside the Members' Tour's, so each shows once. Better Auth's insert gets the default.
   hostTourSeen: integer('host_tour_seen_version').default(0).notNull(),
+  // The demo chapter's version the User last finished, left or dismissed the offer of, 0 for never (#1098, spec #1095 § The offer): beside the Tours', so
+  // the offer shows once and the first chapter's number stays as it is. Better Auth's insert gets the default.
+  demoSeen: integer('demo_seen_version').default(0).notNull(),
   // Whether the notice „Du darfst jetzt hosten“ waits for the User (#461, spec #1092): the Admin page's grant sets it, taking the Host permission and closing
   // the dialog clear it, and a Platform admin's sign-in clears it. False for everyone the migration finds and for a new User (Better Auth's insert gets the default).
   hostNotice: boolean('host_notice_waiting').default(false).notNull(),
