@@ -1,5 +1,6 @@
 import { SIGN_IN_PATH } from '~/utils/profile/auth-guard'
 import { ARCHIVE_KEY } from '~/utils/event/event-data'
+import { forgetPushDevice } from '~/utils/common/push-device'
 import { APPEARANCE_COOKIE } from '~~/shared/appearance'
 import type { AuthUser } from '~~/shared/auth'
 
@@ -24,10 +25,11 @@ export function useAfterSignOut() {
   }
 }
 
-/** Ends the login session and goes to sign-in. */
+/** Ends the login session and goes to sign-in; this device's registration for Push messages goes first, while the session lasts (#672). */
 export function useSignOut() {
   const afterSignOut = useAfterSignOut()
   return async () => {
+    await forgetPushDevice()
     await $fetch('/api/auth/sign-out', { method: 'POST', body: {} })
     await afterSignOut()
   }
