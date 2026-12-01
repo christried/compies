@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.32.0] - 2026-11-30 – Nach dem Finish
+## [0.32.0] - 2026-12-01 – Nach dem Finish
 
 ### Neu
 
