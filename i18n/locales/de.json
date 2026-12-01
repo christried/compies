@@ -1951,7 +1951,12 @@
     },
     "demoSeat": {
       "title": "Such dir einen Platz",
-      "text": "Steht der Termin, setzen sich alle in ein Team. Bei Nudel ist noch ein Slot frei: Da setze ich dich gleich hin."
+      "text": "Steht der Termin, setzen sich alle in ein Team. Bei Nudel ist noch ein Slot frei: Der ist für dich.",
+      "task": "Zieh dich zu Nudel, oder tipp auf dich und wähl „Nach Nudel“.",
+      "doneTitle": "Du sitzt!",
+      "doneText": "Du spielst mit Pit im Team Nudel. Im echten Event bleibt dein Team den ganzen Abend.",
+      "doneTextSkipped": "Ich hab dich zu Pit ins Team Nudel gesetzt. Im echten Event suchst du selbst aus.",
+      "doneTask": "Du bist in Nudel"
     },
     "demoSpin": {
       "title": "Das Glücksrad",
@@ -1963,7 +1968,12 @@
     },
     "demoVeto": {
       "title": "Kein Bock? Veto!",
-      "text": "Will dein Team Socken Golf nicht spielen, haltet ihr hier den Veto-Knopf gedrückt. Ein Veto pro Team und Spiel, die Zeit läuft für alle gleich."
+      "text": "Will dein Team Socken Golf nicht spielen, haltet ihr hier den Veto-Knopf gedrückt. Ein Veto pro Team und Spiel, die Zeit läuft für alle gleich.",
+      "task": "Halt den Veto-Knopf gedrückt, bis er voll ist.",
+      "doneTitle": "Veto eingelegt",
+      "doneText": "Die anderen sehen es erst, wenn die Zeit um ist. Dann wird für alle gleichzeitig aufgedeckt.",
+      "doneTextSkipped": "Ich hab das Veto für euch eingelegt. Im echten Spiel hältst du selbst.",
+      "doneTask": "Euer Veto ist drin"
     },
     "demoReveal": {
       "title": "Aufgedeckt",

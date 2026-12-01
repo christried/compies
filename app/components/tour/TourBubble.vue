@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { CircleCheck, Hand, MousePointerClick } from '@lucide/vue'
 import { tourLayout } from '~/utils/tour/tour-placement'
+import type { TourAct } from '~~/shared/tour'
 
 // The Tour's bubble (#460, 17-rundgang.md § TourBubble): the explaining box in the popover look, with a tail that points at the thing and Compibert's face on
 // its corner (the `face` slot). `TourLayer` sets where it stands (the fallthrough `style`) and how wide it is; its height is its content. The drop shadow is
@@ -23,7 +25,12 @@ const props = withDefaults(defineProps<{
   measure?: boolean
   /** „Überspringen“ is offered: not on the demo's chapter, whose way out is the header's „Demo beenden“ (#1097). */
   skippable?: boolean
-}>(), { tail: null, live: '', measure: false, skippable: true })
+  /**
+   * A step in which the User acts (#691, 27-rundgang-2.md § TourBubble `act`): the task row between the text and the buttons. `ask`: it asks, „Weiter“
+   * is off (its reason is the task row) and „Überspringen“ has the demo do it; `done`: it confirms, and „Weiter“ goes on.
+   */
+  act?: { action: TourAct, moment: 'ask' | 'done', task: string }
+}>(), { tail: null, live: '', measure: false, skippable: true, act: undefined })
 
 defineEmits<{
   back: []
@@ -34,6 +41,9 @@ defineEmits<{
 const { t } = useI18n()
 const titleId = useId()
 const bodyId = useId()
+const taskId = useId()
+const asking = computed(() => props.act?.moment === 'ask')
+const taskIcon = computed(() => (props.act?.moment === 'done' ? CircleCheck : props.act?.action === 'veto' ? Hand : MousePointerClick))
 const root = useTemplateRef<HTMLElement>('root')
 defineExpose({ root })
 
@@ -99,9 +109,24 @@ const tailStyle = computed(() => {
         >
           {{ body }}
         </p>
+        <div
+          v-if="act"
+          :id="measure ? undefined : taskId"
+          :role="measure ? undefined : 'status'"
+          data-tour-task
+          :data-moment="act.moment"
+          class="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-xl border-2 px-3 py-2 font-extrabold leading-[1.3] transition-colors duration-(--cp-dur-base) ease-(--cp-ease-out) motion-reduce:transition-none reduced:transition-none"
+          :class="[narrow ? 'text-[14px]' : 'text-[15px]', act.moment === 'done' ? 'border-solid border-line bg-success text-on-success' : 'border-dashed border-line']"
+        >
+          <AppIcon
+            :icon="taskIcon"
+            :size="20"
+          />
+          <span>{{ act.task }}</span>
+        </div>
         <div class="mt-4 flex items-center gap-2">
           <button
-            v-if="skippable"
+            v-if="skippable || asking"
             type="button"
             class="-ml-2 inline-flex h-11 items-center px-2 text-[14px] font-bold text-ink-2 underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
             @click="$emit('skip')"
@@ -118,6 +143,8 @@ const tailStyle = computed(() => {
           </AppButton>
           <AppButton
             data-autofocus
+            :aria-disabled="asking ? 'true' : undefined"
+            :aria-describedby="asking && !measure ? taskId : undefined"
             @click="$emit('next')"
           >
             {{ last ? t('tour.finish') : t('common.next') }}
