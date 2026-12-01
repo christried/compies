@@ -5,6 +5,7 @@ import { setDateRejection } from '../../../domain/phase'
 import { hasDateAt } from '../../../domain/session'
 import { recordActivity } from '../../../utils/activity'
 import { apiError, slotNotFound } from '../../../utils/errors'
+import { remindedAtOnce } from '../../../utils/push-reminders'
 import { findSlot } from '../../../utils/slots'
 import { changeSessions, shownNumber } from '../../../utils/sessions'
 import { isoInstant } from '../../../../shared/activity'
@@ -14,7 +15,7 @@ import type { DateConfirmed } from '../../../../shared/event'
 // time goes to the first Session that still has no Date. The Event stays in the poll while another
 // Session waits and moves to `date_set` once every Session has one. The Slot is taken by that Session, so
 // it is no longer open. The Sessions whose number moves up (a Date earlier than the others) get a higher
-// calendar SEQUENCE (#53). The other Members get a Push message (#1087).
+// calendar SEQUENCE (#53). The other Members get a Push message (#1087); a Date less than an hour ahead gets no reminder besides it (#1088).
 export default defineEventHandler((event): Promise<DateConfirmed> => changeSessions(event, async ({ tx, now, eventRow, user, publish, push, sessions: before, body }) => {
   const slotId = typeof body.slotId === 'string' ? body.slotId : ''
   const slot = await findSlot(tx, eventRow.id, slotId)
@@ -34,7 +35,7 @@ export default defineEventHandler((event): Promise<DateConfirmed> => changeSessi
   const sessionId = undated[0]!.id
   await tx
     .update(sessions)
-    .set({ startsAt: slot.startsAt, previousStartsAt: null, slotId: slot.id })
+    .set({ startsAt: slot.startsAt, previousStartsAt: null, slotId: slot.id, ...remindedAtOnce(slot.startsAt, now) })
     .where(eq(sessions.id, sessionId))
   // The number is the one the Session has with its new Date (#159).
   const number = await shownNumber(tx, eventRow.id, sessionId)

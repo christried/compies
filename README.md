@@ -29,10 +29,11 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the Worker reads them) |
    | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`, at runtime also `NUXT_PUBLIC_VAPID_PUBLIC_KEY`). Empty: push is unavailable, nothing fails |
    | `VAPID_PRIVATE_KEY` | Private half of that pair (base64url `d`, 43 characters); the server signs and encrypts Push messages with it. Empty: nothing is sent |
+   | `PUSH_REMINDER_SECRET` | Random string that signs the realtime Worker's call to the reminder route every five minutes (#1088); the Worker holds the same value. Empty: the route refuses every call, no reminder is sent |
 
    The admin list applies at each sign-in, so a change takes effect at that User's next sign-in.
 
-   The two VAPID variables are set in Vercel, each environment with its own pair (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
+   The two VAPID variables and `PUSH_REMINDER_SECRET` are set in Vercel, each environment with its own values (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
 
    The R2 variables are set in Vercel, not in your `.env` (#139): for the Production environment with `R2_BUCKET=compies-production`, and for the Preview environment limited to the git branch `staging` with `R2_BUCKET=compies-staging`. The API token needs Object Read & Write on both buckets, which stay private. Image upload needs them; tests use an in-memory store, so leave them empty locally.
 
@@ -59,6 +60,8 @@ The workflow needs these GitHub Actions secrets:
 | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Workers |
 
 Each Worker's own `ROOM_TOKEN_SECRET` and `ROOM_INTERNAL_SECRET` are Worker secrets (`wrangler secret put … --env staging|production`, from `realtime/`), and the same pair, with `REALTIME_URL`, is set in Vercel per environment.
+
+The reminder an hour before a Session (#1088, ADR 0013): the deployed Workers have a Cron Trigger every five minutes (`triggers` in `realtime/wrangler.jsonc`) that posts to the app's `/api/push/reminders` at `APP_URL`, a committed var per environment in the same file. The call is signed with `PUSH_REMINDER_SECRET`, a Worker secret with the same value as in Vercel; without it the timer does nothing. Staging sits behind Vercel Authentication, so the staging Worker also has the secret `VERCEL_PROTECTION_BYPASS` (Vercel → Deployment Protection → Protection Bypass for Automation), sent as `x-vercel-protection-bypass`. `scripts/push-setup.sh` walks through both. Locally: put `PUSH_REMINDER_SECRET` in `realtime/.dev.vars` and `.env`, run `wrangler dev --test-scheduled` from `realtime/`, then `curl "http://localhost:8787/__scheduled?cron=*/5+*+*+*+*"`.
 
 Without the Worker the page polls every 15 s, as before. The Worker's checks: `pnpm --dir realtime typecheck` and `pnpm --dir realtime test` (workerd). To rotate a secret, set the new value in Vercel and as the Worker's secret, and the old one as the Worker's `ROOM_TOKEN_SECRET_PREVIOUS` or `ROOM_INTERNAL_SECRET_PREVIOUS` until open tokens and calls have expired.
 

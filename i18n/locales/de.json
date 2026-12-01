@@ -1196,7 +1196,8 @@
     "dateSet": "Termin steht: {day} um {time} Uhr.",
     "dateRescheduled": "Neuer Termin: {day} um {time} Uhr.",
     "dateReopened": "Neue Terminsuche: Der Termin ist wieder offen.",
-    "sessionStarted": "Die Session hat begonnen."
+    "sessionStarted": "Die Session hat begonnen.",
+    "reminder": "Bald geht’s los: {day} um {time} Uhr."
   },
   "admin": {
     "title": "Admin",

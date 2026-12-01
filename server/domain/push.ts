@@ -12,7 +12,7 @@ import { fillCopy } from './ics'
 // `causedBy` (null: nobody is, the Host gets it like everyone else).
 
 /** The moments a Push message is sent for. */
-export type PushKind = 'date_set' | 'date_rescheduled' | 'date_reopened' | 'session_started'
+export type PushKind = 'date_set' | 'date_rescheduled' | 'date_reopened' | 'session_started' | 'reminder'
 
 /** What happened: its kind, the Session, the Session's Date where it has one, and the User who caused it (left out), or null when nobody did. */
 export interface PushMoment {
@@ -52,6 +52,18 @@ const PUSH_TEXTS: Record<PushKind, string> = {
   date_rescheduled: de.push.dateRescheduled,
   date_reopened: de.push.dateReopened,
   session_started: de.push.sessionStarted,
+  reminder: de.push.reminder,
+}
+
+/** How long before its Date a Session is reminded (story 13). */
+export const REMINDER_LEAD_MS = 60 * 60 * 1000
+
+/**
+ * Whether a Date is in the reminder's window at `now`: later than now and at most an hour ahead. The reminder's route reminds such a Session once; a write
+ * that sets or moves a Date into the window marks it as reminded at once, so its own message is the only one (story 19, decision 8 of 0.34).
+ */
+export function inReminderWindow(startsAt: Date, now: Date): boolean {
+  return startsAt > now && startsAt.getTime() - now.getTime() <= REMINDER_LEAD_MS
 }
 
 /** The message of a moment: the Event's name as its title, the kind's text with the Date in Berlin as its body. */

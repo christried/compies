@@ -20,7 +20,7 @@
 #   VERCEL_PROTECTION_BYPASS  Worker secret of the staging Worker only (staging sits behind Vercel Authentication).
 #                         Repo: realtime/src/env.d.ts (optional), the secrets list in realtime/wrangler.jsonc, README.
 #   APP_URL               Not a secret and not set here: a committed `vars` entry per environment in
-#                         realtime/wrangler.jsonc (#1088), plus realtime/src/env.d.ts and realtime/vitest.config.ts.
+#                         realtime/wrangler.jsonc (#1088), plus realtime/src/env.d.ts, realtime/vitest.config.ts and README.
 #   Not involved: GitHub Actions (ci.yml runs without secrets; realtime-deploy.yml has only the Cloudflare token).
 #
 # Push stays off until the variables are set, so the order of the stages does not matter for a build (decision 1 of 0.34).

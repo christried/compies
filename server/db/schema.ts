@@ -183,6 +183,7 @@ export const events = pgTable('events', {
 // Session's own calendar SEQUENCE. `removedAt` is set when the Host removed a Session that has, or had, a
 // Date (#65): the row stays only for its notice and counts nowhere else. `startedAt` and `endedAt` (#164) are the
 // Host's start and end: a Session with `startedAt` and no `endedAt` is the Running Session, at most one per Event.
+// `remindedFor` is the Date whose reminder went out (#1088): the Session is due again only once its Date differs, so a Reschedule needs no clearing.
 export const sessions = pgTable('sessions', {
   id: uuid('id').defaultRandom().primaryKey(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
@@ -193,9 +194,12 @@ export const sessions = pgTable('sessions', {
   removedAt: timestamp('removed_at', { withTimezone: true }),
   startedAt: timestamp('started_at', { withTimezone: true }),
   endedAt: timestamp('ended_at', { withTimezone: true }),
+  remindedFor: timestamp('reminded_for', { withTimezone: true }),
 }, table => [
   check('sessions_ended_after_started_check', sql`${table.endedAt} IS NULL OR ${table.startedAt} IS NOT NULL`),
   uniqueIndex('sessions_one_running_per_event_idx').on(table.eventId).where(sql`${table.startedAt} IS NOT NULL AND ${table.endedAt} IS NULL AND ${table.removedAt} IS NULL`),
+  // The reminder's search (#1088): the Dates of the Sessions that have not started.
+  index('sessions_reminder_due_idx').on(table.startsAt).where(sql`${table.startedAt} IS NULL AND ${table.removedAt} IS NULL`),
 ])
 
 // The names the first Session start froze (#164), read only in an Event finished before 0.12 (#438): one row per team
