@@ -2,7 +2,6 @@
 import { Download, Moon, Share2, Sun } from '@lucide/vue'
 import type { Component } from 'vue'
 import { shareFileName, shareImageCopy } from '~/utils/event/share-image'
-import { renderedAppearance, shownLook } from '~/utils/shell/appearance'
 import type { EventView } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
 import { shareImageModel, sharePlayers, type ShareFormat, type ShareLook } from '~~/shared/share-image'
@@ -28,11 +27,8 @@ const options = computed<{ value: ShareFormat, label: string }[]>(() => [
   { value: 'wide', label: t('share.landscape') },
   { value: 'square', label: t('share.square') },
 ])
-const user = useAuthUser()
 /** The look the device shows now: Hell and Dunkel as they are, System as the device asks. */
-function deviceLook(): ShareLook {
-  return shownLook(renderedAppearance({ user: user.value }), import.meta.client && window.matchMedia('(prefers-color-scheme: dark)').matches)
-}
+const { look: deviceLook } = useAppearance()
 // Set before the picture's watcher runs (it is made first), so an opening asks for the device's version and never the one chosen before.
 const look = ref<ShareLook>(deviceLook())
 watch(() => props.open, (isOpen) => {
