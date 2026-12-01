@@ -17,6 +17,8 @@ export function useOptimisticVotes(
   const { t } = useI18n()
   const { toast } = useToast()
   const { send } = useEventMutation(slug, refresh)
+  // The Votes keep their own loop, but leave the page the one way every write does (#624): a request, or the demo's sink.
+  const write = useEventWrite(slug)
 
   /** Votes that are being saved, by Slot. They are drawn at once and dropped when the server has answered. */
   const pending = ref<Partial<Record<string, VoteValue>>>({})
@@ -83,7 +85,7 @@ export function useOptimisticVotes(
     try {
       let sent: VoteValue | undefined = value
       while (sent !== undefined) {
-        await $fetch(`/api/e/${slug.value}/slots/${slotId}/vote`, { method: 'PUT', body: { value: sent } })
+        await write({ method: 'PUT', path: `slots/${slotId}/vote`, body: { value: sent } })
         savedNote.value = true
         voted.value = true
         const newest: VoteValue | undefined = pending.value[slotId]

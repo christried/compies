@@ -24,13 +24,16 @@ const props = defineProps<{ slug: string }>()
 
 const { t } = useI18n()
 const slug = toRef(() => props.slug)
-const { data, error, refresh, room, removed } = await useEventView(slug)
+// The Tour's demo Event (#624): provided above the page by `DemoEventPage`, it is the page's source in place of the read, the room and the server clock,
+// and it takes the page's writes without sending them (`useEventWrite`). Null on a real Event page.
+const demo = useDemoEvent()
+const { data, error, refresh, room, removed } = demo?.source ?? await useEventView(slug)
 const connection = useConnectionBanner(room.state, room.enabled)
 
 // Who is online (#162) goes to the Game board's dots. The server clock is kept here, on the page's one socket: the blocks that
 // run toward an instant (the wheel #229, the Countdown #236, and the other timers of 0.7) get its `now` as `server-now`.
 const presence = usePresence(room)
-const serverClock = useServerClock(room)
+const serverClock = demo?.clock ?? useServerClock(room)
 provideHeaderReaction({ room, view: () => data.value, serverNow: serverClock.now, ready: () => serverClock.ready.value, banner: connection })
 // The wheel is heard (#531): the cue player schedules the read's plan on the audio clock, on the Event page only.
 // The Award ceremony's plan comes from its layer, which knows the run the viewer sees and when they skip or close it (#743).
@@ -48,6 +51,8 @@ const cues = useCuePlayer({
   ready: () => serverClock.ready.value,
   moved: () => serverClock.moves.value,
   ceremony: () => ceremonyCues.value,
+  // The demo's clock holds while a step waits (#624): no cue past the instant it holds at, so a held Veto window does not drum its end.
+  until: demo?.clock.until,
 })
 // How a Party is shown (#1057): every component below that names one asks `useParties`, which reads the Format, the Members and the viewer here.
 const parties = computed((): Parties => (data.value ? partiesOf(data.value) : { format: 'teams', teams: [], members: [], viewerId: null }))
@@ -205,7 +210,8 @@ const accessory = computed(() => (data.value && wearsPartyhat(data.value, waits.
 const pill = computed(() => headerPill(pageState.value, data.value?.event.phase, t))
 
 // The phone's views and the side panel's tabs are useEventTabs' (#257): the Event page, the Standings (#274), the Chat or the Activity feed (#765).
-const { wide, panelTab, activeView, tabs, panelTabs, selectView } = useEventTabs(room, () => data.value?.viewerId)
+// The demo (#624, decision 10) keeps the Event page and the Standings: the Chat and the feed would read the real server.
+const { wide, panelTab, activeView, tabs, panelTabs, selectView } = useEventTabs(room, () => data.value?.viewerId, { demo: !!demo })
 /** The phone shows the Chat view: the Host's crown would cover its send button, so the dock is not shown there (#765). */
 const chatOnPhone = computed(() => wide.value === false && activeView.value === 'chat')
 /** Where the stage is, for the stage and the smoke behind it (#675): not on a phone's other views, nor in the load and error states. Null elsewhere. */
@@ -218,7 +224,8 @@ const { news } = useStandingsNews(data, slug)
 // The Tour (#647, spec #622): a Member who has not seen it gets it once the page is calm, and a Host gets the Host tour on an Event they host once it is
 // set up (#462); only this page has one. It makes the page behind inert like the Clip's backdrop does, without
 // drawing one: `covered` is the one flag for both, since the Tour's layer, like the Clip, stays usable in the `layers` slot.
-const tour = useTour({ view: () => data.value, clipShown: () => clipShown.value, wide: () => wide.value === true })
+// The first chapter never starts on the demo (#624): the demo's chapter is its own.
+const tour = useTour({ view: () => (demo ? null : data.value), clipShown: () => clipShown.value, wide: () => wide.value === true })
 // The Battle replay's layer (#1076) makes the page behind it inert too.
 const covered = computed(() => clipShown.value || tour.shown.value || replayOpen.value)
 

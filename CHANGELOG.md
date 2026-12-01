@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.36.0] - 2026-12-01 – Rundgang 2
+
 ## [0.35.0] - 2026-12-01 – Host-Einstieg
 
 ### Neu
