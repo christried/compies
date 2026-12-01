@@ -7,8 +7,6 @@ export interface LinkNotice { key: string, tone: NoticeTone }
 // and a start that failed, get the plain one. A cancel at the service is no failure, so it is not an alert.
 const LINK_NOTICES: Record<string, LinkNotice> = {
   account_already_linked_to_different_user: { key: 'accounts.link.taken', tone: 'critical' },
-  // Under today's settings the library links only the same email (ADR 0009); #1081 turns `allowDifferentEmails` on and this entry goes.
-  email_does_not_match: { key: 'accounts.link.emailDiffers', tone: 'critical' },
   // The service vouched for no email (a Twitch account without one, ADR 0008): the library refuses it before anything else.
   unable_to_link_account: { key: 'accounts.link.noEmail', tone: 'critical' },
   // The state cookie of the start did not come back: another browser, or the cookie ran out.

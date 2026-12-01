@@ -1,4 +1,4 @@
-import { isSignInProvider, type SignInProvider } from '~~/shared/auth'
+import { isSignInProvider, LINK_AUTHORIZATION_PARAMS, type SignInProvider } from '~~/shared/auth'
 import { linkNotice, type LinkNotice } from '~/utils/profile/link-error'
 
 /** Where „Verbinden“ comes back to after a link; the providers list on it reads the new state. */
@@ -30,7 +30,13 @@ export function useProviderLink() {
     try {
       const { url } = await $fetch<{ url: string }>('/api/auth/link-social', {
         method: 'POST',
-        body: { provider, callbackURL: LINKED_URL, errorCallbackURL: `${LINKED_URL}?${new URLSearchParams({ provider })}`, disableRedirect: true },
+        body: {
+          provider,
+          callbackURL: LINKED_URL,
+          errorCallbackURL: `${LINKED_URL}?${new URLSearchParams({ provider })}`,
+          additionalParams: LINK_AUTHORIZATION_PARAMS[provider],
+          disableRedirect: true,
+        },
       })
       // Not navigateTo: it stops the app scope first, and the page would flash until the service's page replaces ours (#32).
       window.location.href = url

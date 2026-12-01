@@ -65,6 +65,7 @@ describe('„Verbinden“ on Profil', () => {
       provider: 'twitch',
       callbackURL: '/profil',
       errorCallbackURL: '/profil?provider=twitch',
+      additionalParams: { force_verify: 'true' },
       disableRedirect: true,
     })
     await vi.waitFor(() => expect(section(page).find('[role="alert"]').text()).toContain('Verbinden hat nicht geklappt. Versuch’s nochmal.'))
@@ -80,7 +81,6 @@ describe('„Verbinden“ on Profil', () => {
 
   it.each([
     ['account_already_linked_to_different_user', 'Dieses Twitch-Konto gehört schon zu einem anderen Compies-Konto.', '„Konto löschen“'],
-    ['email_does_not_match', 'Twitch meldet eine andere E-Mail-Adresse als dein Compies-Konto.', 'derselben Adresse'],
     ['unable_to_link_account', 'Twitch hat keine bestätigte E-Mail-Adresse geschickt.', 'versuch’s nochmal'],
     ['state_mismatch', 'Das Verbinden ließ sich diesem Browser nicht zuordnen.', 'nochmal'],
     ['invalid_code', 'Verbinden hat nicht geklappt. Versuch’s nochmal.', 'nochmal'],

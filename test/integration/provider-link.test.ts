@@ -108,15 +108,29 @@ describe('linking the second service from Profil', () => {
     expect(await testDb.db.select({ id: users.id }).from(users)).toHaveLength(2)
   })
 
-  // Under today's settings (#1081 changes this): the library compares the service's email with the User's.
-  it('refuses a service account with a different email, back on Profil', async () => {
+  // `allowDifferentEmails` (#1081, ADR 0009 amendment): the signed-in User links whichever account they confirm at the service.
+  it('links a service account with a different email, and the User keeps their own', async () => {
     const { cookie } = await signIn(testDb.db, kitty)
+    const { id } = (await userOf(kitty))!
 
     const { location } = await linkAccount(testDb.db, cookie, { ...kittyOnTwitch, email: 'kitty.tv@example.com' })
 
-    expect(new URL(location!, 'http://localhost').searchParams.get('error')).toBe('email_does_not_match')
+    expect(location).toBe('/profil')
+    expect(await providersOf(cookie)).toEqual(['discord', 'twitch'])
+    expect(await userOf(kittyOnTwitch)).toMatchObject({ id, email: 'kitty@example.com', name: 'Kitty' })
+  })
+
+  // The library refuses an email the service does not vouch for before anything else (ADR 0008's placeholder is never verified), so a service account
+  // without an email cannot be linked; Profil says why (decision 6 on spec #1078).
+  it('refuses a service account with no email, back on Profil', async () => {
+    const { cookie } = await signIn(testDb.db, kitty)
+
+    const { location } = await linkAccount(testDb.db, cookie, { ...kittyOnTwitch, email: null })
+
+    expect(new URL(location!, 'http://localhost').searchParams.get('error')).toBe('unable_to_link_account')
     expect(location).toMatch(/^\/profil\?provider=twitch&/)
     expect(await providersOf(cookie)).toEqual(['discord'])
+    expect(await testDb.db.select({ id: users.id }).from(users)).toHaveLength(1)
   })
 
   it('comes back to Profil with nothing changed when the User cancels at the service', async () => {
