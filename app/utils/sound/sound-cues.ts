@@ -5,6 +5,7 @@ import type { EmoteId } from '~~/shared/emote'
 import type { EventView } from '~~/shared/event'
 import { stopsAtCommit } from '~~/shared/draw-timeline'
 import { msOf } from '~~/shared/instant'
+import { tourFace, type TourFace, type TourStep } from '~~/shared/tour'
 import { countTicks } from '../common/count-up'
 import { pointsDelta, rankMoves } from '../standings/standings-news'
 import { REVEAL_AFTER_MS, removalStart } from '../rounds/wheel'
@@ -238,10 +239,13 @@ export function wheelVoicePlan(input: WheelVoiceInput): Cue[] {
   return [{ id: 'cb-hype', at: spinStartAt }, { id: 'cb-gulp', at: moments.brakeAt }, yay]
 }
 
-const TOUR_STEP_CUES: Readonly<Record<string, CueId>> = { greeting: 'cb-hi', end: 'cb-yay', hostGreeting: 'cb-hi', hostEnd: 'cb-yay' }
-/** The cue a Tour step sounds when it shows (#747), by the step's id in `MEMBER_TOUR` or `HOST_TOUR` (#462); null = silent. */
-export function tourStepCue(stepId: string): CueId | null {
-  return TOUR_STEP_CUES[stepId] ?? null
+const TOUR_FACE_CUES: Readonly<Record<TourFace, CueId | null>> = { hello: 'cb-hi', cheers: 'cb-yay', points: null }
+/**
+ * The cue a Tour step sounds when it shows (#747), read off its face (`tourFace`): the greeting waves with its chirp, the end cheers, a pointing step
+ * is silent. Every Tour's list (`TOURS`, #462) sounds by this alone: a new list adds nothing here.
+ */
+export function tourStepCue(step: TourStep): CueId | null {
+  return TOUR_FACE_CUES[tourFace(step)]
 }
 
 /**

@@ -31,29 +31,14 @@ export function useTour(options: {
 
   const shown = ref(false)
   const run = ref<readonly TourStep[]>([])
-  const calmFor = ref(0)
   /** The kind of the run that shows, which `over` saves. */
   let kind: TourKind = 'member'
   let done = false
-  let timer: ReturnType<typeof setTimeout> | undefined
 
   const layerOpen = computed(() => busy.value || options.clipShown())
+  // The calm second runs on the client only, from mount: any layer opening resets the wait (`useCalmFor`, shared with the host notice).
+  const calmFor = useCalmFor(() => !layerOpen.value, TOUR_CALM_MS)
   const input = computed<TourStartInput>(() => tourStartInputOf(options.view(), stored.value, layerOpen.value, calmFor.value))
-
-  function clearTimer() {
-    clearTimeout(timer)
-    timer = undefined
-  }
-
-  // The calm second runs on the client only, from mount: any layer opening resets the wait.
-  onMounted(() => {
-    watch(() => !layerOpen.value, (calm) => {
-      clearTimer()
-      calmFor.value = 0
-      if (calm) timer = setTimeout(() => void (calmFor.value = TOUR_CALM_MS), TOUR_CALM_MS)
-    }, { immediate: true })
-  })
-  onBeforeUnmount(clearTimer)
 
   watch(input, (now) => {
     if (shown.value) {

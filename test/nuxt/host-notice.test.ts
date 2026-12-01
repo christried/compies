@@ -6,7 +6,7 @@ import HostNoticeDialog from '~/components/profile/HostNoticeDialog.vue'
 import WhatsNewDialog from '~/components/hub/WhatsNewDialog.vue'
 import ImpressumPage from '~/pages/impressum.vue'
 import type { AuthUser } from '~~/shared/auth'
-import { HOST_NOTICE_CALM_MS } from '~/composables/profile/useHostNotice'
+import { TOUR_CALM_MS } from '~~/shared/tour'
 import { RELEASES } from '~/utils/hub/changelog'
 import { kitty, signInAs } from './auth'
 
@@ -18,7 +18,7 @@ registerEndpoint('/api/me/host-notice', {
   method: 'POST',
   handler: () => {
     closed.push(true)
-    return { hostNotice: false }
+    return { hostNoticeWaiting: false }
   },
 })
 registerEndpoint('/api/me/news-seen', { method: 'POST', handler: () => ({ newsSeen: RELEASES[0]!.version }) })
@@ -42,7 +42,7 @@ const button = (label: string) => [...notice()?.querySelectorAll('button, a') ??
 const shown = () => vi.waitFor(() => expect(notice()).not.toBeNull(), { timeout: 3000, interval: 50 })
 /** Longer than the calm wait, so a notice that was going to open has opened. */
 async function past() {
-  await sleep(HOST_NOTICE_CALM_MS + 300)
+  await sleep(TOUR_CALM_MS + 300)
   await flushPromises()
 }
 
@@ -67,7 +67,7 @@ describe('the notice „Du darfst jetzt hosten“', () => {
   })
 
   it('shows once a calm page has loaded, and says what the permission means', async () => {
-    await visit({ hostNotice: true })
+    await visit({ hostNoticeWaiting: true })
 
     await shown()
 
@@ -77,7 +77,7 @@ describe('the notice „Du darfst jetzt hosten“', () => {
   })
 
   it('shows nothing to a User for whom no notice waits', async () => {
-    await visit({ hostNotice: false })
+    await visit({ hostNoticeWaiting: false })
 
     await past()
 
@@ -85,19 +85,19 @@ describe('the notice „Du darfst jetzt hosten“', () => {
   })
 
   it('closes with „Später“ and counts it as seen', async () => {
-    await visit({ hostNotice: true })
+    await visit({ hostNoticeWaiting: true })
     await shown()
 
     button('Später').click()
     await flushPromises()
 
     expect(notice()).toBeNull()
-    expect(useAuthUser().value?.hostNotice).toBe(false)
+    expect(useAuthUser().value?.hostNoticeWaiting).toBe(false)
     expect(closed).toHaveLength(1)
   })
 
   it('takes the User to the setup of a new Event with „Event erstellen“, and counts it as seen', async () => {
-    await visit({ hostNotice: true })
+    await visit({ hostNoticeWaiting: true })
     await shown()
 
     button('Event erstellen').click()
@@ -108,13 +108,13 @@ describe('the notice „Du darfst jetzt hosten“', () => {
   })
 
   it('counts Escape and a click beside it as seen too', async () => {
-    await visit({ hostNotice: true })
+    await visit({ hostNoticeWaiting: true })
     await shown()
     notice()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
     expect(notice()).toBeNull()
 
-    useAuthUser().value = { ...useAuthUser().value!, hostNotice: true }
+    useAuthUser().value = { ...useAuthUser().value!, hostNoticeWaiting: true }
     await shown()
     notice()!.parentElement!.querySelector<HTMLElement>('[aria-hidden="true"]')!.click()
     await flushPromises()
@@ -124,7 +124,7 @@ describe('the notice „Du darfst jetzt hosten“', () => {
 
   it('waits while the page is held, and shows a calm moment after it is let go', async () => {
     held.value = true
-    await visit({ hostNotice: true })
+    await visit({ hostNoticeWaiting: true })
 
     await past()
     expect(notice()).toBeNull()
@@ -134,7 +134,7 @@ describe('the notice „Du darfst jetzt hosten“', () => {
   })
 
   it('stays away from profile setup', async () => {
-    await visit({ hostNotice: true, displayName: null }, '/einrichten')
+    await visit({ hostNoticeWaiting: true, displayName: null }, '/einrichten')
 
     await past()
 
@@ -142,7 +142,7 @@ describe('the notice „Du darfst jetzt hosten“', () => {
   })
 
   it('never stacks on „Was ist neu“: it waits until that is closed', async () => {
-    await visit({ hostNotice: true, newsSeen: null })
+    await visit({ hostNoticeWaiting: true, newsSeen: null })
     await vi.waitFor(() => expect(dialogs()).toHaveLength(1), { timeout: 3000, interval: 50 })
     expect(notice()).toBeNull()
 

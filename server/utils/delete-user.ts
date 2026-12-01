@@ -131,7 +131,7 @@ export async function deleteUser(db: Db, userId: string, now: Date): Promise<Use
       newsSeen: null,
       tourSeen: 0,
       hostTourSeen: 0,
-      hostNotice: false,
+      hostNoticeWaiting: false,
       appearance: 'light',
       deletedAt: now,
     }).where(eq(users.id, userId))
