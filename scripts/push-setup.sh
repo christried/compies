@@ -501,7 +501,7 @@ stage_checks() {
   stage "$env: the checks"
   say "$url"
   say "These need 0.34 on $env: the route POST /api/push/reminders arrives with #1088, the key on the page with #672."
-  # Staging answers 401 without the bypass secret, so nothing can be learned from the page without it.
+  # Staging sends a request without the bypass secret to the Vercel login (302), so nothing can be learned from the page without it.
   if [[ "$env" == staging && -z "$BYPASS_VALUE" ]]; then
     ask_secret BYPASS_VALUE "Staging's Protection Bypass secret (hidden; Enter to skip, then the HTTP checks mean nothing):" || true
   fi
