@@ -47,15 +47,32 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test --shard=${{ matrix.shard }}/4
 
+  # Commits carry only Chris's identity: no co-author, no session line, no "Generated with Claude". The history was
+  # rewritten once to take such lines out (#1113).
+  attribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No agent attribution in the PR's commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          found=$(git log --format='%h %s%n%b' "$BASE..$HEAD" | grep -iE '^(co-authored-by|claude-session):|generated with \[?claude' || true)
+          if [ -n "$found" ]; then echo "$found"; echo "Remove these lines from the commit messages."; exit 1; fi
+
   # The required check of both protected branches. It fails unless every job above passed. It runs always, a cancelled
   # run included: a required check skipped by its `if` counts as passed, so a cancelled head would be mergeable.
   check:
-    needs: [static, test]
+    needs: [static, test, attribution]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
         run: |
-          echo "static: ${{ needs.static.result }}, test: ${{ needs.test.result }}"
+          echo "static: ${{ needs.static.result }}, test: ${{ needs.test.result }}, attribution: ${{ needs.attribution.result }}"
           test "${{ needs.static.result }}" = success
           test "${{ needs.test.result }}" = success
+          test "${{ needs.attribution.result }}" = success
