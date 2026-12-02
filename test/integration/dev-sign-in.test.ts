@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import devSignIn from '../../server/dev/sign-in'
 import { users } from '../../server/db/schema'
 import type { MeView } from '../../shared/auth'
-import { TOUR_VERSION } from '../../shared/tour'
+import { DEMO_TOUR_VERSION, HOST_TOUR_VERSION, TOUR_VERSION } from '../../shared/tour'
 import { version as current } from '../../package.json'
 import { createTestApp } from './app'
 import { createTestDb } from './harness'
@@ -77,36 +77,48 @@ describe('dev sign-in', { timeout: 20_000 }, () => {
     expect(later.user).toMatchObject({ newsSeen: null })
   })
 
-  // The Dev Users have seen the Tour on every sign-in, so no check or wizard walk opens it; `?tour=unseen` is the one check
-  // that wants it (#646).
-  it('marks the Tour seen on every sign-in, so it never opens on the dev server', async () => {
+  // The Dev Users have seen both Tours and the demo on every sign-in, so no check or wizard walk opens one or shows its offer; `?tour=unseen`
+  // is the one check that wants them (#646; the Host tour, #462; the demo, #1098).
+  it('marks both Tours seen on every sign-in, so neither opens on the dev server', async () => {
     const { db } = await createTestDb()
     const first = await signInAs('?as=host', db)
-    expect(first.user).toMatchObject({ tourSeen: TOUR_VERSION })
-    await db.update(users).set({ tourSeen: 0 }).where(eq(users.email, 'host@dev.compies.invalid'))
+    expect(first.user).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION, demoSeen: DEMO_TOUR_VERSION })
+    await db.update(users).set({ tourSeen: 0, hostTourSeen: 0, demoSeen: 0 }).where(eq(users.email, 'host@dev.compies.invalid'))
 
     const { user } = await signInAs('?as=host', db)
 
-    expect(user).toMatchObject({ tourSeen: TOUR_VERSION })
+    expect(user).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION, demoSeen: DEMO_TOUR_VERSION })
   })
 
-  it('leaves the Tour unseen with `?tour=unseen`, on the first sign-in and on a later one', async () => {
+  // The notice „Du darfst jetzt hosten“ (#461) is cleared on every sign-in, so no check meets it; `?hostNotice=waiting` is the one check that wants it.
+  it('clears the notice about the Host permission on every sign-in, and leaves it waiting with `?hostNotice=waiting`', async () => {
+    const { db } = await createTestDb()
+    const waiting = await signInAs('?as=member&hostNotice=waiting', db)
+    expect(waiting.user).toMatchObject({ hostNoticeWaiting: true })
+
+    const { user } = await signInAs('?as=member', db)
+
+    expect(user).toMatchObject({ hostNoticeWaiting: false })
+    expect((await signInAs('?as=host&hostNotice=waiting', db)).user).toMatchObject({ hostNoticeWaiting: true })
+  })
+
+  it('leaves both Tours unseen with `?tour=unseen`, on the first sign-in and on a later one', async () => {
     const { db } = await createTestDb()
     const first = await signInAs('?as=host&tour=unseen', db)
-    expect(first.user).toMatchObject({ tourSeen: 0 })
+    expect(first.user).toMatchObject({ tourSeen: 0, hostTourSeen: 0, demoSeen: 0 })
 
     await signInAs('?as=host', db)
     const later = await signInAs('?as=host&tour=unseen', db)
-    expect(later.user).toMatchObject({ tourSeen: 0 })
+    expect(later.user).toMatchObject({ tourSeen: 0, hostTourSeen: 0, demoSeen: 0 })
   })
 
-  it('marks the Tour seen again on a plain sign-in after `?tour=unseen`', async () => {
+  it('marks both Tours seen again on a plain sign-in after `?tour=unseen`', async () => {
     const { db } = await createTestDb()
     await signInAs('?as=host&tour=unseen', db)
 
     const { user } = await signInAs('?as=host', db)
 
-    expect(user).toMatchObject({ tourSeen: TOUR_VERSION })
+    expect(user).toMatchObject({ tourSeen: TOUR_VERSION, hostTourSeen: HOST_TOUR_VERSION, demoSeen: DEMO_TOUR_VERSION })
   })
 
   // `?name=unset` stores no Display name, the one way to see Profile setup (#407): on the first sign-in and on one

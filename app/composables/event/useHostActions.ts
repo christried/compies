@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarClock, CircleCheckBig, CirclePlus, Coins, Dices, Eye, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, Timer, Trash2, Trophy } from '@lucide/vue'
+import { Ban, CalendarCheck, CalendarClock, Check, CircleCheckBig, CirclePlus, Coins, Dices, Eye, FerrisWheel, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, Timer, Trash2, Trophy, X } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import { formatScreen, reasonKey, type ReasonScreen } from '~/utils/common/api-error'
 import { partiesOf, partyFace } from '~/utils/board/party-face'
@@ -8,6 +8,10 @@ import type { ApiErrorCode } from '~~/shared/errors'
 import type { EventView } from '~~/shared/event'
 import { settingsPath } from '~~/shared/links'
 import { leadersOf } from '~~/shared/finish'
+import { msOf } from '~~/shared/instant'
+import type { TurnStartRejection } from '~~/shared/pick-ban'
+import { drawEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
+import { clockText } from '~/utils/rounds/veto-bar'
 
 // The Host's dock actions (11-event-seite § HostDock, #155, #164): hostDockState says which primary the Event offers (Event
 // einrichten, Termin fixieren, Session starten, Nächstes Spiel setzen, Rad drehen, Event abschließen, Siegerehrung starten, or none after the last Session) and
@@ -34,6 +38,10 @@ export interface HostDialogs {
   openFinishEarly: () => void
   /** Opens the confirm „Ohne Ban drehen?“ (#1063); its button spins. */
   openSpinNoBan: () => void
+  /** Opens the confirm „Bann-Zug abbrechen?“ (#1069); its button cancels the running turn. */
+  openCancelTurn: () => void
+  /** Opens the waiting picks of Pick & Ban to start one (#1070, „Spiel starten“). */
+  openStartGame: () => void
 }
 
 export function useHostActions(
@@ -74,12 +82,30 @@ export function useHostActions(
     finishEarly: () => toValue(dialogs)?.openFinishEarly(),
     /** Uncovers the Hidden wheel (#957): a tap, no confirm; the send refetches the Event read, and the room's event.changed tells every device. */
     uncover: () => void actions.uncover(),
+    /** Starts a turn of Pick & Ban (#1069): no confirm, the start is cheap to cancel. */
+    startPick: () => void actions.startTurn('pick'),
+    startBan: () => void actions.startTurn('ban'),
+    /** Asks first (#1069, 25-pick-und-ban § Dialogs): a cancel throws away what was chosen. */
+    cancelTurn: () => toValue(dialogs)?.openCancelTurn(),
+    /** Opens the waiting picks (#1070): the Host chooses which one starts. */
+    startGame: () => toValue(dialogs)?.openStartGame(),
   }
+
+  // Pick & Ban's clock in the dock (#1069): the running turn's „läuft · 0:42“ counts down, and the lock while the places are drawn ends at the last place.
+  const until = () => {
+    const pickBan = toValue(view)?.pickBan
+    if (!pickBan) return null
+    return pickBan.turn ? msOf(pickBan.turn.endsAt) : drawEnd(pickBan)
+  }
+  const clock = useServerTicker(serverNow, { until, every: 250 })
+  /** The dock's short words for a start the read refuses (25-pick-und-ban § HostDock „A start blocked“); any other reason in the shared words. */
+  const SHORT: Partial<Record<TurnStartRejection, string>> = { places_full: 'pickBan.blockedFullShort', too_few_open_games: 'pickBan.blockedFewShort', no_open_game: 'pickBan.blockedNoneShort' }
 
   return computed((): DockAction[] => {
     const current = toValue(view)
     if (!current) return []
-    const state = hostDockState(current)
+    const now = clock.value ?? serverNow()
+    const state = hostDockState({ ...current, now })
     // The Bonus Veto is in the dock while the Event's read allows one (#233): a Selection mode that knows Vetoes (#1049: Host pick too), and no Event-level reason refuses it.
     const layout = dockLayout(state, { pollOpen: toValue(pollOpen), bonusVetoOpen: current.bonusVetoes?.rejection === null })
     /** Runs `run`, or answers the click with the reason as a toast while the rule refuses. */
@@ -90,12 +116,20 @@ export function useHostActions(
     // An empty Seat blocks these three in free-for-all (#1056): the reason speaks of Slots there.
     const format = formatScreen(current.settings)
     const startReason = reasonText(state.startRejection, format)
-    const setReason = reasonText(state.setRejection, format)
+    // While the places are drawn the page locks the set (decision 3 on #1066): the server takes it, the page waits for the draw.
+    const setReason = reasonText(state.setRejection, format) ?? (state.drawing ? t('dock.setBlocked.turn_running') : undefined)
+    const turnStartReason = (rejection: TurnStartRejection | null) => (rejection === null ? undefined : SHORT[rejection] ? t(SHORT[rejection]) : reasonText(rejection, format))
+    const startPickReason = turnStartReason(state.turnStart.pick)
+    const startBanReason = turnStartReason(state.turnStart.ban)
+    const turnLabel = state.turn ? t('dock.turnRunning', { turn: t(turnWordKey(state.turn.kind)), time: clockText(turnSecondsLeft(state.turn, now)) }) : ''
     // While a Trailing Party may still ban (#1063, decision 8), the spin waits with the Parties' names; „Ohne Ban drehen“ beside it spins after a confirm.
     const banNames = joinNames(state.banWaiting.map(team => partyFace(team, partiesOf(current), t).name))
     const banReason = state.banWaiting.length === 0 ? undefined : t(format === 'ffa' && state.banWaiting.length === 1 ? 'dock.waitBanFfa' : 'dock.waitBan', { parties: banNames })
     const spinReason = reasonText(state.spinRejection, format) ?? banReason
     const lastGameReason = reasonText(state.lastGameRejection, 'lastGame')
+    // Pick & Ban (#1070): „Letztes Spiel“ spins the Glücksrad over the open and the waiting games; without one left it adds the game alone.
+    const tieWheel = current.pickBan ? current.pickBan.open.length + current.pickBan.waiting.length : null
+    const lastGameLabel = tieWheel === null ? t('dock.lastGame') : tieWheel > 0 ? t('pickBan.lastGame.spin') : t('pickBan.lastGame.add')
     // The coin's reason is the rule's, with the server clock (#235): it stays while the toss flies, and the Event read's landing refetch clears it.
     const coinReason = reasonText(coinRejectionAt(current, serverNow()))
     // The ceremony's reason is the rule's, with the server clock (#309): it stays while a run plays, and the read at the run's end (stageInstants) clears it.
@@ -167,8 +201,8 @@ export function useHostActions(
       // `dockOnly` (#278): in the pill it is not repeated in „Mehr“ (the Tie's pill holds it beside the two holds).
       lastGame: {
         key: 'lastGame',
-        label: t('dock.lastGame'),
-        icon: CirclePlus,
+        label: lastGameLabel,
+        icon: tieWheel ? FerrisWheel : CirclePlus,
         group: t('dock.group.event'),
         disabledReason: lastGameReason,
         dockOnly: true,
@@ -202,6 +236,17 @@ export function useHostActions(
       },
       // „Ohne Ban drehen“ (#1063, 24-aufholjagd § HostDock C2): a plain button beside the waiting spin; the confirm says what lapses.
       spinNoBan: { key: 'spinNoBan', label: t('dock.spinNoBan'), icon: Dices, group: t('dock.group.game'), run: handlers.spinNoBan },
+      // Pick & Ban (#1069, 25-pick-und-ban § HostDock): the two starts, each disabled with the read's short reason; the running turn as a disabled primary that
+      // counts down, with „Zug abbrechen“ beside it; „Glücksrad zieht …“ while the places are drawn.
+      startPick: { key: 'startPick', label: t('pickBan.startPick'), icon: Check, group: t('dock.group.game'), disabledReason: startPickReason, run: guarded(startPickReason, handlers.startPick) },
+      startBan: { key: 'startBan', label: t('pickBan.startBan'), icon: Ban, group: t('dock.group.game'), disabledReason: startBanReason, run: guarded(startBanReason, handlers.startBan) },
+      turnRunning: { key: 'turnRunning', label: turnLabel, icon: Timer, group: t('dock.group.game'), disabledReason: t('dock.turnRunningReason'), run: guarded(t('dock.turnRunningReason'), () => {}) },
+      cancelTurn: { key: 'cancelTurn', label: t('dock.cancelTurn'), icon: X, group: t('dock.group.game'), run: handlers.cancelTurn },
+      // „Spiel starten“ (#1070, 25-pick-und-ban § HostDock): the waiting picks to start one, locked like the set (a running turn, the places being drawn).
+      startGame: { key: 'startGame', label: t('pickBan.startGame'), icon: Play, group: t('dock.group.game'), disabledReason: setReason, run: guarded(setReason, handlers.startGame) },
+      // The game that decides a Tie (#1070): the spin again after a put-back, refused with the spin's reason while the game is drawn or played.
+      spinLastGame: { key: 'spinLastGame', label: t('pickBan.lastGame.spin'), icon: FerrisWheel, group: t('dock.group.game'), disabledReason: spinReason, run: guarded(spinReason, handlers.spin) },
+      drawing: { key: 'drawing', label: t('dock.drawing'), icon: FerrisWheel, group: t('dock.group.game'), disabledReason: t('dock.drawingReason'), run: guarded(t('dock.drawingReason'), () => {}) },
       // One toss at a time: the action is disabled with the reason while the coin flies (#235), and otherwise tosses at once.
       coin: {
         key: 'coin',

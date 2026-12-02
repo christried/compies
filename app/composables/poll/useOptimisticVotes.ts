@@ -17,6 +17,8 @@ export function useOptimisticVotes(
   const { t } = useI18n()
   const { toast } = useToast()
   const { send } = useEventMutation(slug, refresh)
+  // The Votes keep their own loop, but leave the page the one way every write does (#624): a request, or the demo's sink.
+  const write = useEventWrite(slug)
 
   /** Votes that are being saved, by Slot. They are drawn at once and dropped when the server has answered. */
   const pending = ref<Partial<Record<string, VoteValue>>>({})
@@ -24,6 +26,8 @@ export function useOptimisticVotes(
   const pendingNotes = ref<Partial<Record<string, string | null>>>({})
   /** Whether the „Gespeichert.“ notice shows: set by each saved Vote, cleared when the User closes it. */
   const savedNote = ref(false)
+  /** Whether a Vote of this User was saved on this page: the Event page's question about push follows it (#1089). Unlike the notice it is never cleared. */
+  const voted = ref(false)
 
   const viewerId = computed(() => data.value?.viewerId ?? '')
 
@@ -81,8 +85,9 @@ export function useOptimisticVotes(
     try {
       let sent: VoteValue | undefined = value
       while (sent !== undefined) {
-        await $fetch(`/api/e/${slug.value}/slots/${slotId}/vote`, { method: 'PUT', body: { value: sent } })
+        await write({ method: 'PUT', path: `slots/${slotId}/vote`, body: { value: sent } })
         savedNote.value = true
+        voted.value = true
         const newest: VoteValue | undefined = pending.value[slotId]
         sent = newest === sent ? undefined : newest
       }
@@ -112,7 +117,7 @@ export function useOptimisticVotes(
     return taken
   }
 
-  return { shown, savedNote, countsFor, myVoteFor, myNoteFor, notesFor, vote, saveNote }
+  return { shown, savedNote, voted, countsFor, myVoteFor, myNoteFor, notesFor, vote, saveNote }
 }
 
 /** The Votes of one Event as the poll draws them, and how a press saves one (useOptimisticVotes). */

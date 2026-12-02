@@ -258,6 +258,37 @@ describe('the sentence of an entry', () => {
     })
   })
 
+  // Pick & Ban (#1068, spec #1066 § The Activity feed): a turn's ban and pick name the Party by the name the entry stored, never who chose, and a pick
+  // says when the draw did not take it; „Herausnehmen“ names the Host.
+  describe('the entries of a turn of Pick & Ban (#1068)', () => {
+    const teamNames = { 3: 'Wilde Gurken' }
+    const banned = { ...base, actor: null, games: { g1: 'Pixel Panik' }, type: 'turn_game_banned', params: { turnId: 't', gameId: 'g1', team: 3, teamNames } } as ActivityEntry
+    const picked = { ...base, actor: null, games: { g1: 'Laser-Lama' }, type: 'turn_game_picked', params: { turnId: 't', gameId: 'g1', team: 3, taken: true, teamNames } } as ActivityEntry
+    const notDrawn = { ...picked, params: { ...picked.params, taken: false } } as ActivityEntry
+    const takenOut = { ...base, games: { g1: 'Kartoffelkart' }, type: 'pick_taken_out', params: { gameId: 'g1' } } as ActivityEntry
+
+    it('says what a Party banned and picked, and when the draw left a pick open', () => {
+      expect(text(banned)).toBe('Wilde Gurken hat Pixel Panik gebannt')
+      expect(text(picked)).toBe('Wilde Gurken hat Laser-Lama gepickt')
+      expect(text(notDrawn)).toBe('Wilde Gurken hat Laser-Lama gepickt, aber das Glücksrad hat es nicht gezogen: Es bleibt offen')
+    })
+
+    it('says who took a waiting pick out', () => {
+      expect(text(takenOut)).toBe('Sanne hat Kartoffelkart herausgenommen')
+    })
+
+    it('names the Player in free-for-all, and no sentence without the game\'s name', () => {
+      expect(text({ ...banned, people: { k: 'Kiki' }, params: { turnId: 't', gameId: 'g1', team: 1, teamNames: { 1: null }, partyPlayers: { 1: 'k' } } } as ActivityEntry)).toBe('Kiki hat Pixel Panik gebannt')
+      for (const entry of [banned, picked, notDrawn, takenOut]) expect(text({ ...entry, games: {} } as ActivityEntry)).toBeNull()
+    })
+
+    it('draws the ban with the Glut disc, the pick with the primary one and „Herausnehmen“ quietly', () => {
+      expect(activityIcon(banned).tone).toBe('hot')
+      expect(activityIcon(picked).tone).toBe('primary')
+      expect(activityIcon(takenOut).tone).toBe('surface')
+    })
+  })
+
   // Loser's Pick (#1064, spec #1060 stories 28, 33, 36 and 37, decision 2): the turn and the pick name the Party, never a Player; the wheel's turn names nobody.
   describe('the pick entries (#1064)', () => {
     const teamNames = { 3: 'Wilde Gurken' }

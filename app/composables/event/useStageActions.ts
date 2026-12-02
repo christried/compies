@@ -3,7 +3,9 @@ import type { ReasonScreen } from '~/utils/common/api-error'
 import type { CountdownCommand } from '~~/shared/countdown'
 import type { EventNotesChange, EventNotesSaved, LastGameAdded, WheelUncovered } from '~~/shared/event'
 import type { FinishRequest } from '~~/shared/finish'
+import type { PickBanKind } from '~~/shared/pick-ban'
 import type { ResultPlace } from '~~/shared/results'
+import type { PickTakenOut, RoundSet, TurnCancelled, TurnChoice, TurnStarted } from '~~/shared/stage'
 
 // The stage's changes (#257, Q6 of review 0.7): the Host's Session, round and Countdown actions and the Players' Veto and clip
 // actions, each one `send` to its path. The page holds no request string; a refused change shows the shared error copy, and the
@@ -47,6 +49,21 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
    */
   const pick = (gameId: string) => send('POST', 'picks', { body: { gameId }, screen: screen() })
 
+  /** The Host starts a Ban turn or a Pick turn of Pick & Ban (#1069, route of #1068); the start button learns whether the server took it. */
+  const startTurn = (kind: PickBanKind) => send<TurnStarted>('POST', 'turns', { body: { kind } })
+  /**
+   * A Player bans or picks a game for their Party in the running turn (#1069); the hold learns whether the server took it. A teammate who was faster
+   * makes the server answer `choice_already_made`, toasted in the Format's words without a name; a turn that ended meanwhile `turn_over`.
+   */
+  const chooseInTurn = (turnId: string, gameId: string) => send<TurnChoice>('POST', `turns/${turnId}/choice`, { body: { gameId }, screen: screen() })
+  /** The Host cancels the running turn after the confirm (#1069); a turn that ended meanwhile answers `turn_over`, „Der Zug ist schon vorbei.“ */
+  const cancelTurn = (turnId: string) => send<TurnCancelled>('DELETE', `turns/${turnId}`)
+
+  /** The Host plays a waiting pick of Pick & Ban (#1070): the set, with no Veto to allow in this mode; the card's button learns whether the server took it. */
+  const playPick = (gameId: string) => send<RoundSet>('POST', 'rounds', { body: { gameId, vetoAllowed: false }, screen: screen() })
+  /** „Herausnehmen“ (#1070): the Host takes a waiting pick out of the Event after the confirm; the dialog learns whether the server took it. */
+  const takeOutPick = (gameId: string) => send<PickTakenOut>('DELETE', `waiting-picks/${gameId}`)
+
   /** Tosses the coin for the Session (#235). */
   const toss = () => send('POST', 'coin')
   /** Starts the Award ceremony of the finished Event (#309). Not quiet: a refused double start shows „Die Siegerehrung läuft noch.“ */
@@ -81,5 +98,5 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   /** Removes a Session, whose Slot goes back to the poll (#55). */
   const removeSession = (sessionId: string) => send('DELETE', `sessions/${sessionId}`)
 
-  return { castVeto, skipClip, putBackRound, enterResult, saveEventNotes, spin, ban, passBan, pick, toss, startCeremony, countdown, endSession, finish, lastGame, uncover, reopenSession, removeSession }
+  return { castVeto, skipClip, putBackRound, enterResult, saveEventNotes, spin, ban, passBan, pick, startTurn, chooseInTurn, cancelTurn, playPick, takeOutPick, toss, startCeremony, countdown, endSession, finish, lastGame, uncover, reopenSession, removeSession }
 }

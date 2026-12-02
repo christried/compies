@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Play, Share2 } from '@lucide/vue'
 
-// The row of buttons at the top of the finished stage (#313 „Bild teilen“, #314 „Siegerehrung ansehen“). The Host's dock keeps the page's one
+// The row of buttons at the top of the finished stage (#313 „Bild teilen“, #314 „Siegerehrung ansehen“, #1076 „Replay ansehen“). The Host's dock keeps the page's one
 // primary („Siegerehrung starten“), so these are secondaries. The page owns the dialogs and the layer; a button only asks.
 defineProps<{
   /** The Host has started the Award ceremony at least once: there is a show to watch again. */
@@ -12,6 +12,8 @@ const emit = defineEmits<{
   share: []
   /** Plays the Award ceremony again, for this viewer only (#314). */
   replay: []
+  /** Opens the Battle replay, for this viewer only (#1076). */
+  battleReplay: []
 }>()
 
 const { t } = useI18n()
@@ -39,6 +41,16 @@ const { t } = useI18n()
         :size="18"
       />
       {{ t('ceremony.watch') }}
+    </AppButton>
+    <AppButton
+      variant="secondary"
+      @click="emit('battleReplay')"
+    >
+      <AppIcon
+        :icon="Play"
+        :size="18"
+      />
+      {{ t('replay.watch') }}
     </AppButton>
   </div>
 </template>

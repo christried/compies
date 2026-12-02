@@ -1,5 +1,5 @@
 import type { AdminEvent, AdminUser } from '../../shared/admin'
-import { profilePicture, SIGN_IN_PROVIDERS, type SignInProvider } from '../../shared/auth'
+import { profilePicture, providersOf } from '../../shared/auth'
 import type { Phase } from '../../shared/event'
 import { eventPath } from '../../shared/links'
 
@@ -19,30 +19,27 @@ export interface AdminUserRow {
 /**
  * The Users of the Admin page's list, newest first (a tie by id, so the order is the same on every read). `accounts` are the linked provider accounts of
  * all Users and `openEvents` the number of live Events each Host has (`liveEventOf`): both are looked up by User, and a User with none has no entry.
- * An unknown provider id is left out of `providers`, which come in the order of `SIGN_IN_PROVIDERS` with no repeat.
+ * `providers` follow `providersOf`.
  */
 export function adminUsers({ rows, accounts, openEvents }: {
   rows: readonly AdminUserRow[]
   accounts: readonly { userId: string, providerId: string }[]
   openEvents: ReadonlyMap<string, number>
 }): AdminUser[] {
-  const providersOf = Map.groupBy(accounts, account => account.userId)
+  const accountsOf = Map.groupBy(accounts, account => account.userId)
   return [...rows]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? -1 : 1))
-    .map((row) => {
-      const linked = new Set((providersOf.get(row.id) ?? []).map(account => account.providerId))
-      return {
-        id: row.id,
-        displayName: row.displayName,
-        image: profilePicture(row),
-        hasOwnImage: row.profileImageKey !== null,
-        providers: SIGN_IN_PROVIDERS.filter((provider: SignInProvider) => linked.has(provider)),
-        firstSignInAt: row.createdAt.toISOString(),
-        canHost: row.canHost,
-        isAdmin: row.isAdmin,
-        openEvents: openEvents.get(row.id) ?? 0,
-      }
-    })
+    .map(row => ({
+      id: row.id,
+      displayName: row.displayName,
+      image: profilePicture(row),
+      hasOwnImage: row.profileImageKey !== null,
+      providers: providersOf((accountsOf.get(row.id) ?? []).map(account => account.providerId)),
+      firstSignInAt: row.createdAt.toISOString(),
+      canHost: row.canHost,
+      isAdmin: row.isAdmin,
+      openEvents: openEvents.get(row.id) ?? 0,
+    }))
 }
 
 /** What the list needs of an Event's row (#876): `id` and `slug` stay on this side, they never reach an entry. */

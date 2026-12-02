@@ -3,7 +3,7 @@ import { defineEventHandler } from 'h3'
 import { events } from '../../db/schema'
 import { apiError } from '../../utils/errors'
 import { changeEvent } from '../../utils/event-access'
-import { eventSessions } from '../../utils/sessions'
+import { eventSessions } from '../../utils/session-rows'
 import { runningOf } from '../../../shared/session-state'
 import type { EventDeleted } from '../../../shared/event'
 

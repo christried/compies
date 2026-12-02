@@ -73,8 +73,10 @@ const refused = () => Promise.resolve(false)
         :ban="ban ?? refused"
         :pass="pass ?? refused"
       />
+      <!-- `data-tour` (#1097): the demo's chapter points at the wheel while the Host spins, and at the Veto window when it is revealed. -->
       <LuckyWheel
         v-if="wheelShown"
+        data-tour="wheel"
         class="min-[980px]:col-start-1 min-[980px]:row-start-1"
         :wheel="wheel!"
         :hidden="viewWheelHidden(view)"
@@ -86,6 +88,7 @@ const refused = () => Promise.resolve(false)
     </div>
     <VetoWindow
       v-if="vetoes?.draw"
+      data-tour="veto-window"
       :vetoes="vetoes"
       :teams="view.teams"
       :server-now="serverNow"

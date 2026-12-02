@@ -7,7 +7,7 @@ import { CUE_LENGTHS } from '../../app/utils/sound/cue-lengths'
 import { groupInput } from './group-input'
 import { pinCrossings } from '../../app/utils/rounds/wheel-pins'
 import {
-  ARRIVAL_LATE_MS, CUE_GROUPS, CUE_IDS, CUE_VOLUME, EMOTE_CUE, OTHERS_EMOTE_VOLUME, STAMP_GAP_MS, TICK_MIN_GAP_MS, countdownCuePlan, cueFilesOf, emoteCue, reachableGroups, revealedOnArrival, thinTicks, vetoArrivalCues, vetoCuePlan, wheelCuePlan,
+  ARRIVAL_LATE_MS, CUE_GROUPS, CUE_IDS, CUE_VOLUME, EMOTE_CUE, OTHERS_EMOTE_VOLUME, STAMP_GAP_MS, TICK_MIN_GAP_MS, countdownCuePlan, cueFilesOf, cuesUntil, pickBanCuePlan, emoteCue, reachableGroups, revealedOnArrival, thinTicks, vetoArrivalCues, vetoCuePlan, wheelCuePlan,
   type ArrivalCue, type CountdownCueInput, type Cue, type CueGroup, type CueId, type GroupInput, type VetoArrivalState, type VetoCueInput, type WheelCueInput,
 } from '../../app/utils/sound/sound-cues'
 
@@ -662,7 +662,7 @@ describe('the cue ids and their volumes', () => {
 // plan and files (#829).
 describe('reachableGroups', () => {
   /** A group's place in the order of the `CueGroup` union, which `reachableGroups` returns ascending. A new group is a compile error until it has one. */
-  const PLACE: Record<CueGroup, number> = { wheel: 0, veto: 1, coin: 2, standings: 3, board: 4, ceremony: 5, tour: 6, emote: 7, countdown: 8 }
+  const PLACE: Record<CueGroup, number> = { wheel: 0, veto: 1, coin: 2, standings: 3, board: 4, ceremony: 5, tour: 6, emote: 7, countdown: 8, pickBan: 9 }
 
   /** Each case is a read with its flags and the groups it reaches: every group has one row where only its own flag is on. */
   const ROWS: [name: string, over: Partial<GroupInput>, reached: CueGroup[]][] = [
@@ -682,6 +682,7 @@ describe('reachableGroups', () => {
     ['the Tour\'s flag', { tour: true }, ['tour']],
     ['the Emote\'s flag', { emote: true }, ['emote']],
     ['a Countdown in the read', { countdown: true }, ['countdown']],
+    ['Pick & Ban in the read', { pickBan: true }, ['pickBan']],
   ]
 
   it.each(ROWS)('reaches exactly the right groups with %s', (_name, over, reached) => {
@@ -698,7 +699,7 @@ describe('reachableGroups', () => {
   })
 
   it('returns every group, in the order of the union, once, with every flag on', () => {
-    const all = reachableGroups(groupInput({ wheel: true, vetoes: true, vetoAllowance: 2, vetoWindow: true, sessionRunning: true, toss: true, standings: true, board: true, emote: true, finished: true, tour: true, countdown: true }))
+    const all = reachableGroups(groupInput({ wheel: true, vetoes: true, vetoAllowance: 2, vetoWindow: true, sessionRunning: true, toss: true, standings: true, board: true, emote: true, finished: true, tour: true, countdown: true, pickBan: true }))
 
     expect(all).toEqual(Object.keys(PLACE).sort((a, b) => PLACE[a as CueGroup] - PLACE[b as CueGroup]))
   })
@@ -718,7 +719,7 @@ describe('the input of the group rule (Secrecy)', () => {
    * which of the two it is, and a field that is neither (a game, a label, a side, an instant) has no row it could take.
    */
   const KIND = {
-    wheel: 'flag', vetoes: 'flag', vetoAllowance: 'count', vetoWindow: 'flag', sessionRunning: 'flag', toss: 'flag', standings: 'flag', board: 'flag', emote: 'flag', finished: 'flag', tour: 'flag', countdown: 'flag',
+    wheel: 'flag', vetoes: 'flag', vetoAllowance: 'count', vetoWindow: 'flag', sessionRunning: 'flag', toss: 'flag', standings: 'flag', board: 'flag', emote: 'flag', finished: 'flag', tour: 'flag', countdown: 'flag', pickBan: 'flag',
   } satisfies Record<keyof GroupInput, 'flag' | 'count'>
 
   it('holds only flags and one count, and every field of the type has a row', () => {
@@ -761,10 +762,67 @@ describe('cueFilesOf', () => {
 
   it('is the Veto window\'s end cues for the Countdown\'s group, with no new file (#958)', () => {
     expect(cueFilesOf(['countdown'])).toEqual(['veto-clock', 'veto-drumroll', 'veto-reveal'])
-    for (const id of cueFilesOf(['countdown'])) expect(CUE_GROUPS[id]).toEqual(['veto', 'countdown'])
+    for (const id of cueFilesOf(['countdown'])) expect(CUE_GROUPS[id].slice(0, 2)).toEqual(['veto', 'countdown'])
+  })
+
+  it('gives Pick & Ban the Veto window\'s clock and drumroll and the wheel\'s tick, with no new file (#1069)', () => {
+    expect(cueFilesOf(['pickBan'])).toEqual(['wheel-tick', 'veto-clock', 'veto-drumroll'])
   })
 
   it('is empty for no group', () => {
     expect(cueFilesOf([])).toEqual([])
+  })
+})
+
+// Pick & Ban (#1069, 25-pick-und-ban § 04-motion addition, decision 8 on #1066): a turn's end sounds like a Veto window's, the clock and the drumroll,
+// with no hit at the reveal (`pb-ban` and `pb-pick` do not exist); each spin of the place draw ticks at its slices' edges. The draw's order is public
+// from the reveal on, and a turn's plan reads its end alone, never a choice.
+describe('pickBanCuePlan', () => {
+  const turnEnding = (endMs: number) => ({ startedAt: iso(START), endsAt: iso(START + endMs) })
+
+  it('gives a running turn the Veto window’s fifteen ticks and its drumroll before its end, and nothing at the end', () => {
+    const cues = pickBanCuePlan({ turn: turnEnding(60_000), draw: null, reducedMotion: false })
+
+    expect(offsets(cues, 'veto-clock')).toEqual([50_000, 51_000, 52_000, 53_000, 54_000, 55_000, 55_500, 56_000, 56_500, 57_000, 57_500, 58_000, 58_500, 59_000, 59_500])
+    expect(offsets(cues, 'veto-drumroll')).toEqual([58_800])
+    expect(ids(cues)).not.toContain('veto-reveal')
+  })
+
+  it('leaves out the drumroll under reduced motion, and plans nothing without a turn or a draw', () => {
+    expect(ids(pickBanCuePlan({ turn: turnEnding(60_000), draw: null, reducedMotion: true }))).not.toContain('veto-drumroll')
+    expect(pickBanCuePlan({ turn: null, draw: null, reducedMotion: false })).toEqual([])
+  })
+
+  it('ticks through every spin of a draw, ending at its stop, and not under reduced motion', () => {
+    const draw = { at: iso(START), draw: { places: 2, games: ['g1', 'g2', 'g3', 'g4'], order: ['g3', 'g1'] } }
+    const cues = pickBanCuePlan({ turn: null, draw, reducedMotion: false })
+    const ticks = offsets(cues, 'wheel-tick')
+
+    expect(ticks.length).toBeGreaterThan(4)
+    expect(ticks).toEqual([...ticks].sort((a, b) => a - b))
+    expect(pickBanCuePlan({ turn: null, draw, reducedMotion: true })).toEqual([])
+  })
+
+  it('ticks through the spin of „Letztes Spiel“ (#1070) as through a place, and not under reduced motion', () => {
+    const tieSpin = { drawId: 'd1', startAt: iso(START + 1500), stopAt: iso(START + 9500), slices: ['g1', 'g2', 'g3', 'g4'], resultIndex: 1 }
+    const ticks = offsets(pickBanCuePlan({ turn: null, draw: null, tieSpin, reducedMotion: false }), 'wheel-tick')
+
+    expect(ticks.length).toBeGreaterThan(4)
+    expect(Math.min(...ticks)).toBeGreaterThanOrEqual(1500)
+    expect(Math.max(...ticks)).toBeLessThanOrEqual(9500)
+    expect(pickBanCuePlan({ turn: null, draw: null, tieSpin, reducedMotion: true })).toEqual([])
+  })
+})
+
+// A clock that holds (the Tour's demo Event, #624): a plan reaches no further than the instant it holds at, so a held Veto window never drums its end.
+describe('cuesUntil', () => {
+  const plan: Cue[] = [{ id: 'veto-open', at: 1000 }, { id: 'veto-drumroll', at: 5000 }, { id: 'veto-reveal', at: 6000 }]
+
+  it('keeps the cues up to the instant the clock holds at, that instant included', () => {
+    expect(cuesUntil(plan, 5000)).toEqual([{ id: 'veto-open', at: 1000 }, { id: 'veto-drumroll', at: 5000 }])
+  })
+
+  it('keeps the whole plan for a clock that does not hold', () => {
+    expect(cuesUntil(plan, undefined)).toEqual(plan)
   })
 })

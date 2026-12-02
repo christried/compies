@@ -1,11 +1,23 @@
 import { SIGN_IN_PATH } from '~/utils/profile/auth-guard'
 import { ARCHIVE_KEY } from '~/utils/event/event-data'
+import { forgetPushDevice } from '~/utils/common/push-device'
 import { APPEARANCE_COOKIE } from '~~/shared/appearance'
 import type { AuthUser } from '~~/shared/auth'
 
 /** The signed-in User, null when signed out. The auth middleware loads it once per page load. */
 export function useAuthUser() {
   return useState<AuthUser | null>('auth-user', () => null)
+}
+
+/**
+ * Shows the signed-in User's Profile picture the server answered at once, with no reload: after an upload (#678), a removal (#911) and „Trennen“ (#1082).
+ * Only these fields are taken: a snapshot of the whole User can carry an older Appearance (#404).
+ */
+export function useShowPicture() {
+  const user = useAuthUser()
+  return (picture: Pick<AuthUser, 'image'> & Partial<Pick<AuthUser, 'hasOwnImage'>>) => {
+    if (user.value) user.value = { ...user.value, ...picture }
+  }
 }
 
 /**
@@ -24,10 +36,11 @@ export function useAfterSignOut() {
   }
 }
 
-/** Ends the login session and goes to sign-in. */
+/** Ends the login session and goes to sign-in; this device's registration for Push messages goes first, while the session lasts (#672). */
 export function useSignOut() {
   const afterSignOut = useAfterSignOut()
   return async () => {
+    await forgetPushDevice()
     await $fetch('/api/auth/sign-out', { method: 'POST', body: {} })
     await afterSignOut()
   }

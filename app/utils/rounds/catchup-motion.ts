@@ -57,3 +57,17 @@ export function pickFlip(element: Element, from: Box, to: Box): void {
     { duration: motionMs('--cp-dur-slow', '360ms'), easing: motionToken('--cp-ease-out', OUT) },
   )
 }
+
+/**
+ * A result row of a Pick & Ban reveal (#1069, 25-pick-und-ban § 04-motion addition „Reveal“): it rises 8 px and fades in over `dur-base` on `ease-out`,
+ * `index` staggers (`--cp-stagger`, at most `--cp-stagger-max`) after the first. Reduced motion: the rows fade in 0.2 s together, as the tiles do.
+ */
+export function resultRowIn(element: Element, index: number): void {
+  if (typeof element.animate !== 'function') return
+  if (reducedMotion()) {
+    element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 0, easing: motionToken('--cp-ease-out', OUT), fill: 'backwards' })
+    return
+  }
+  const delay = Math.min(index * motionMs('--cp-stagger', '40ms'), motionMs('--cp-stagger-max', '400ms'))
+  element.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: motionMs('--cp-dur-base', '220ms'), easing: motionToken('--cp-ease-out', OUT), delay, fill: 'backwards' })
+}

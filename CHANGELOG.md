@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.36.0] - 2026-12-01 – Rundgang 2
+
+### Neu
+
+- Proberunde: Sobald ein Termin steht, bietet dir die Event-Seite eine kurze Proberunde mit erfundenen Leuten an. Sie zeigt dir eine Runde, und du setzt dich selbst ins Team und legst ein Veto ein. Unter „Profil“ startest du sie jederzeit wieder ([#1098](https://github.com/christried/compies/issues/1098))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, dass wir uns für die Proberunde eine eigene Version merken, die du gesehen hast, und was sie als gesehen zählt ([#1098](https://github.com/christried/compies/issues/1098))
+
+## [0.35.0] - 2026-12-01 – Host-Einstieg
+
+### Neu
+
+- Rundgang für Hosts: Auf deinem ersten eigenen Event zeigt dir ein kurzer Rundgang, wo deine Host-Steuerung ist, wo du einlädst, wo die Sessions und die Terminumfrage stehen und wo du die Einstellungen findest. Du musst dabei nichts tun ([#462](https://github.com/christried/compies/issues/462))
+- Du darfst jetzt hosten: Bekommst du die Host-Berechtigung, sagt dir Compies das beim nächsten Öffnen in einem Hinweis, mit dem du gleich dein erstes Event erstellen kannst ([#461](https://github.com/christried/compies/issues/461))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, dass wir uns für den Rundgang für Hosts eine eigene Version merken, die du zuletzt gesehen oder übersprungen hast ([#462](https://github.com/christried/compies/issues/462))
+- Die Datenschutzerklärung sagt jetzt, dass wir uns merken, ob der Hinweis auf deine neue Host-Berechtigung für dich bereitliegt ([#461](https://github.com/christried/compies/issues/461))
+
+## [0.34.0] - 2026-12-01 – Push
+
+### Neu
+
+- Push: Compies sagt deinem Gerät Bescheid, wenn der Termin steht, sich verschiebt oder neu gesucht wird, eine Stunde vor der Session und wenn sie losgeht. Nach deiner ersten Stimme fragt dich die Event-Seite einmal, und unter „Profil“ schaltest du Push für jedes Gerät an und aus. Auf iPhone und iPad geht Push nur mit installierter App ([#1089](https://github.com/christried/compies/issues/1089))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, was wir für Push speichern, wenn du es für ein Gerät einschaltest, wann wir es löschen, dass die Push-Dienste von Google, Apple, Mozilla und Microsoft die Nachrichten weiterreichen und was eine Nachricht enthält, und nennt den neuen Eintrag im Speicher deines Browsers ([#1090](https://github.com/christried/compies/issues/1090))
+
+## [0.33.0] - 2026-12-01 – Verbundene Konten
+
+### Neu
+
+- Verbundene Konten: Auf „Profil“ siehst du, ob du mit Discord und mit Twitch verbunden bist, und verbindest mit „Verbinden“ den anderen Dienst. Danach meldest du dich mit jedem der beiden an und findest dasselbe Profil und dieselben Events vor. Klappt es nicht, sagt dir „Profil“, woran es liegt ([#1080](https://github.com/christried/compies/issues/1080))
+- Dienst trennen: Bist du mit Discord und Twitch verbunden, trennst du unter „Profil“ bei „Verbundene Konten“ einen der beiden wieder. Einer bleibt immer verbunden, damit du dich anmelden kannst ([#1082](https://github.com/christried/compies/issues/1082))
+- Verbinden mit anderer E-Mail-Adresse: Discord und Twitch verbindest du jetzt auch, wenn sie verschiedene E-Mail-Adressen melden. Dabei bitten wir den Dienst, dir zu zeigen, welches Konto du verbindest ([#1081](https://github.com/christried/compies/issues/1081))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, dass du auf „Profil“ den zweiten Dienst, Discord oder Twitch, verbinden und wieder trennen kannst, was wir für jeden verbundenen Dienst speichern und was „Trennen“ entfernt und was bleibt ([#1083](https://github.com/christried/compies/issues/1083))
+
+## [0.32.0] - 2026-12-01 – Nach dem Finish
+
+### Neu
+
+- Ergebnis-Bild in Dunkel: Beim Teilen wählst du unter „Darstellung“ zwischen Hell und Dunkel, im Querformat wie im Quadrat. Die Wahl startet bei dem, was dein Gerät gerade zeigt, und das dunkle Bild zeigt genau das, was das helle zeigt ([#686](https://github.com/christried/compies/issues/686))
+- Replay: Nach dem Event siehst du mit „Replay ansehen“, wie sich die Tabelle Spiel für Spiel bis zum Endstand bewegt hat, jederzeit und auch aus dem Archiv. Das Replay läuft nur bei dir und beginnt jedes Mal von vorn ([#1076](https://github.com/christried/compies/issues/1076))
+
+## [0.31.0] - 2026-11-30 – Pick & Ban
+
+### Neu
+
+- Pick & Ban: Beim Auswahlmodus „Pick & Ban“ bannen und picken alle Parteien die Spiele des Abends gleichzeitig, in Zügen, die du als Host startest. Jede Partei wählt in jedem Zug geheim ein offenes Spiel, unter „Zeit pro Zug“ legst du beim Erstellen und in den Einstellungen fest, wie lange ein Zug höchstens dauert, und ist der Spielepool kleiner als die Anzahl Spiele, sagt es dir der Schritt „Spielepool“ ([#1071](https://github.com/christried/compies/issues/1071))
+- Pick & Ban auf der Bühne: Als Host startest du während einer Session einen Bann-Zug oder einen Pick-Zug, wann es passt, und brichst einen laufenden Zug nach einer Rückfrage ab. Alle sehen, dass ein Zug läuft und wie viel Zeit bleibt; jede Partei hält ihr Spiel gedrückt, und bis zum Aufdecken sieht nur, wer gewählt hat, die eigene Wahl. Am Ende wird alles auf einmal aufgedeckt: Gebannte Spiele sind für immer raus, gepickte warten aufs Spielen, und gibt es mehr Picks als freie Plätze, zieht ein kleines Glücksrad, welche bleiben ([#1069](https://github.com/christried/compies/issues/1069))
+- Wartende Picks: Du entscheidest, welches gepickte Spiel als Nächstes läuft. Mit „Spielen“ startet es mit seinem Clip, ohne Veto-Fenster, und mit „Herausnehmen“ fliegt es aus dem Pool und sein Platz ist wieder frei. Bei einem Gleichstand dreht „Letztes Spiel“ das Glücksrad über alle offenen und wartenden Spiele, damit keine Partei das entscheidende Spiel wählt ([#1070](https://github.com/christried/compies/issues/1070))
+- Veto-Zeit: Beim Glücksrad, bei Host-Wahl und bei Loser’s Pick legst du beim Erstellen und in den Einstellungen fest, wie lange das Veto-Fenster nach dem Clip offen bleibt, 15 bis 180 Sekunden. Eine Änderung gilt ab dem nächsten Veto-Fenster, und ohne Änderung bleibt es bei 30 Sekunden ([#1123](https://github.com/christried/compies/issues/1123))
+
+### Geändert
+
+- Die Datenschutzerklärung sagt jetzt, was wir bei Pick & Ban speichern: wann ein Bann- oder Pick-Zug gestartet wurde, welches Team welches Spiel gebannt oder gepickt hat und welche Picks bei einer Auslosung leer ausgingen. Wer aus dem Team gewählt hat, speichern wir nur, bis der Zug aufgedeckt oder abgebrochen ist ([#1068](https://github.com/christried/compies/issues/1068))
+
 ## [0.30.0] - 2026-11-30 – Aufholjagd
 
 ### Neu

@@ -52,6 +52,7 @@ watch(seal, (element) => {
     <HoldToConfirmButton
       v-else
       data-testid="veto-hold"
+      data-tour-anchor="veto-hold"
       variant="hot"
       size="lg"
       block

@@ -8,6 +8,10 @@ COMPIES organises game nights for groups of friends: finding a date, forming tea
 Anyone who has signed in with Discord or Twitch.
 _Avoid_: Account (UI copy says „Konto“ only where a User deletes theirs), profile (a profile is what a User edits, not the User)
 
+**Provider account**:
+A User's account at Discord or Twitch that they sign in with; a User has one or two (UI: „Verbundene Konten“).
+_Avoid_: Account alone (ambiguous with the User), linked account, identity, login
+
 **Platform admin**:
 The operator, who grants and revokes the Host permission, removes another User's uploaded Profile picture and deletes another User; nobody gains or loses this role in the app, and a Platform admin always has the Host permission. They see a row for every Event, Deleted Events included, but open only the Events they are a Member of, and have no rights over another User's Game library or inside an Event (UI: Admin).
 _Avoid_: Admin (ambiguous with the session admin role a Host has)
@@ -179,15 +183,48 @@ _Avoid_: Admin pick, Admin-Wahl (Admin means the Platform admin)
 **Loser's Pick**:
 The Selection mode in which the Trailing Party picks every next game from the Game pool, which every Member sees; the Lucky Wheel decides while there is no Trailing Party or several (UI: Loser's Pick).
 
+**Pick & Ban**:
+The Selection mode in which the Parties ban and pick the Event's games in turns the Host starts, all Parties choosing at once; there are no Vetoes (UI: Pick & Ban).
+
+**Turn time**:
+The most seconds a Ban turn or Pick turn runs, set by the Host (UI: Zeit pro Zug).
+
+**Ban turn**:
+A timed turn in which every Party bans one open game at once, unseen until the reveal (UI: Bann-Zug).
+_Avoid_: Ban round, Runde
+
+**Pick turn**:
+A timed turn in which every Party picks one open game at once, unseen until the reveal (UI: Pick-Zug).
+_Avoid_: Pick round, Runde
+
+**Pick**:
+A Party's choice of an open game in a Pick turn; a game taken by it waits to be played and cannot be picked or banned again.
+_Avoid_: Draft, selection, Host pick (that is a Selection mode)
+
+**Waiting pick**:
+A picked game that has not been played; the Host chooses which is played next.
+_Avoid_: Play order, queue, playlist
+
+**Open game**:
+A game of the Game pool in a Pick & Ban Event that is neither banned, waiting nor played.
+
+**Choice**:
+A Party's ban or pick in a Ban turn or Pick turn: one open game, final once made and unseen until the reveal; who in the Party chose is kept only until then (UI: Wahl).
+_Avoid_: Vote (that is the Date poll's), selection
+
+**Free place**:
+A place under the Game count in a Pick & Ban Event that a Waiting pick can still take: the Game count minus the Rounds started (a put-back one does not count) minus the waiting picks, never below 0, counted at the reveal. A Pick turn needs one (UI: „Platz frei“, „freie Plätze“).
+_Avoid_: Place (a Party's position in a Result), slot
+
 **Hidden wheel**:
-A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage or Loser's Pick (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
+A Lucky Wheel option under which only the Host knows which games are on the wheel; everyone else learns how many there are only once the wheel is on screen and sees placeholder names until a game is drawn. The Host can uncover the wheel once every Round up to the Game count has its Result while the Session still runs, or at any time after the Finish; from then on it is a visible wheel, and the finished Event keeps showing it with the games that were on it at the Finish. It cannot be combined with Loser's Advantage, Loser's Pick or Pick & Ban (UI: „Pseudo-Games“ for the option; „verdeckt“; „Rad aufdecken“).
 _Avoid_: Blind wheel, secret wheel
 
 **Loser's Advantage**:
 A Lucky Wheel option under which, before a Round is drawn, each Trailing Party may ban one game from the wheel; it cannot be combined with a Hidden wheel (UI: Loser's Advantage).
 
 **Pool preview**:
-Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, under a Hidden wheel it is always off and under Loser's Pick always on (UI: „Pool vorher zeigen“).
+Whether Members other than the Host see an Event's Game pool, and how many games it has, before the games come up; the Host chooses it, under a Hidden wheel it is always off and under Loser's Pick and Pick & Ban always on (UI: „Pool vorher zeigen“).
 _Avoid_: Pool visibility, open pool
 
 **Veto**:
@@ -195,23 +232,27 @@ A Party's rejection, within the Veto window, of a game the wheel has just drawn,
 _Avoid_: Ban (a ban removes a game before it is drawn), skip, reject
 
 **Ban**:
-A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn.
+A Party's removal of a game from the Game pool before it is drawn; the game leaves the pool for good, and a ban cannot be withdrawn. In Pick & Ban a Party bans one game in a Ban turn.
 _Avoid_: Veto (a Veto rejects a game that was drawn), block, skip
 
 **Draw**:
-One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a game the Trailing Party picks. It stays open while its Veto window runs and then settles as set or vetoed.
+One try at a Round's game: a spin of the Lucky Wheel, a game the Host sets or a game the Trailing Party picks. In Pick & Ban a Waiting pick the Host plays is a Draw too, a game the Host sets, and so is the spin of the Lucky Wheel for the last game after a Tie. It stays open while its Veto window runs and then settles as set or vetoed.
 _Avoid_: Spin (a spin is only one kind of Draw), roll
 
 **Veto window**:
-The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until 30 seconds after its Clip ends, or 30 seconds for a game without a Clip, ending sooner when the Host skips the Clip; it never gets longer. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
+The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until the Veto time after its Clip ends, or for the Veto time alone for a game without a Clip, ending sooner when the Host skips the Clip (the Veto time after the skip); it never gets longer, and keeps the Veto time it opened with when the Host changes the setting. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
 _Avoid_: Veto round, voting time, grace period
 
 **Clip**:
-The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most 30 seconds. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
+The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most its Veto window's Veto time, or 30 seconds when no window opens. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
 _Avoid_: Trailer, preview, video
 
+**Veto time**:
+The seconds a Veto window stays open after its Clip ends, and the whole window of a game without a Clip, set by the Host, 30 by default (UI: Veto-Zeit).
+_Avoid_: Veto duration, thinking time
+
 **Veto allowance**:
-The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers.
+The number of Vetoes a Party has for the whole Event, set by the Host: the same for every Party, or one number per Party under a Handicap; Bonus Vetoes come on top. Until the first Session starts only the Host knows the numbers. Pick & Ban has none.
 _Avoid_: Vetoes per player, veto budget
 
 **Handicap**:
@@ -258,6 +299,10 @@ _Avoid_: History, log, timeline
 The show of a finished Event's Winners, started by the Host and seen by every Member with the Event open at the same moment. Until the Host first starts it, the finished Event shows that it is pending instead of its Standings and Winners (UI: Siegerehrung).
 _Avoid_: Ceremony screen, finale, results screen, podium
 
+**Battle replay**:
+A playback of a finished Event in which each Party's lane moves on game by game to the final Standings; every Member starts it on their own device (UI: Replay).
+_Avoid_: Recap, highlights, rewind, summary
+
 ## Chat and emotes
 
 **Chat**:
@@ -298,7 +343,7 @@ _Avoid_: Outcome (a Draw settles with an outcome), score, placement
 
 **Place**:
 A Party's position in one Result, from 1 up. Every Party gets one in every Round (UI: Platz).
-_Avoid_: Rank (the Standings have ranks), position
+_Avoid_: Rank (the Standings have ranks), position, Free place (a place under the Game count in Pick & Ban)
 
 **Shared place**:
 Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf).
@@ -345,7 +390,7 @@ A User's list of the finished Events they are a Member of, played or on the Stan
 _Avoid_: History, past Events, „Meine Sessions“ (its rows are Events), archived Event
 
 **Share image**:
-The picture of a finished Event's Winners, Standings and played games that a Member downloads or shares from their own device; only Members can get it, and there is no public link, which would show the Team words to anyone (UI: Ergebnis-Bild).
+The picture of a finished Event's Winners, Standings and played games, in a light or a dark version, that a Member downloads or shares from their own device; only Members can get it, and there is no public link, which would show the Team words to anyone (UI: Ergebnis-Bild).
 _Avoid_: Poster, OG image, screenshot, share link
 
 ## App
@@ -370,9 +415,17 @@ _Avoid_: Loudness, level (alone), mute
 Whether a device shows the calm variants of the app's large animations. It belongs to the device, and a device that asks for less motion itself always gets them (UI: Weniger Bewegung).
 _Avoid_: Animations off, motion setting
 
+**Push message**:
+A short message the app sends to the devices of a Member that allow it, when a Date is set, changed or near and when a Session starts; it names the Event and the time and no person. Whether a device gets them belongs to the device, not to the User (UI: Push).
+_Avoid_: Notification alone, alert, reminder (a reminder is one kind of Push message)
+
 **Tour**:
-A short guided look at an Event page for a User who first opens an Event they do not host: Compibert points at one thing after another, and the User never has to act (ADR 0017). Every User gets it once and can ask for it again; a reworked Tour is shown once more to everyone (UI: Rundgang).
+A short guided look at an Event page for a User who first opens an Event they do not host: Compibert points at one thing after another, and on a real Event the User never has to act (ADR 0017). A second chapter, offered once a Session has a Date, shows a Running Session on a demo with made-up data, where the User takes a Seat and casts a Veto to try them. Every User gets the first chapter once and can ask for it again; a reworked Tour is shown once more to everyone (UI: Rundgang). A Host gets a second one on an Event they host, the Host tour.
 _Avoid_: Onboarding, tutorial, walkthrough, guide
+
+**Host tour**:
+The Tour for a Host on the first Event they host, after its setup: Compibert points at the Host's controls, and the Host never has to act. Every Host gets it once and can ask for it again (UI: Rundgang).
+_Avoid_: Host onboarding, admin tour, tutorial
 
 **Game library**:
 A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included, except the games its owner offers in a Game share (ADR 0018; UI: Bibliothek).

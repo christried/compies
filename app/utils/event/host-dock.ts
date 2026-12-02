@@ -1,9 +1,11 @@
-import { eventHasWheel, isLosersPick } from '~~/shared/settings'
+import { eventHasWheel, isLosersPick, isPickBan } from '~~/shared/settings'
+import { drawRunning } from '~/utils/rounds/pick-ban-stage'
+import type { PickBanKind, TurnStartRejection } from '~~/shared/pick-ban'
 import { coinRejection, type CoinRejection } from '~~/shared/coin'
 import { ceremonyRejection, type CeremonyRejection } from '~~/shared/ceremony'
 import type { HostSpinRejection } from '~~/shared/catchup'
 import type { SetRejection } from '~~/shared/rounds'
-import type { LastGameRejection } from '~~/shared/finish'
+import type { LastGameRefusal } from '~~/shared/stage'
 import type { StartRejection } from '~~/shared/session-state'
 import type { EventView } from '~~/shared/event'
 import { pageFacts, type PageFacts } from './event-page'
@@ -16,15 +18,19 @@ import { pageFacts, type PageFacts } from './event-page'
 // primary of Host pick; in the Lucky Wheel „Rad drehen“ is (#229), disabled with its reason, and „Nächstes Spiel setzen“ waits in „Mehr“.
 // Under Loser's Pick (#1064) the set never leaves the pill: it is the primary while a Party picks and sits beside the spin otherwise. Under Loser's
 // Advantage (#1063) it sits beside the spin once every Trailing Party has banned or passed.
+// Under Pick & Ban (#1069) „Picken starten“ is the primary and „Bannen starten“ sits beside it; a running turn takes the primary, disabled, with „Zug abbrechen“
+// beside it, and while the places are drawn the dock waits. While picks wait (#1070) „Spiel starten“ is the primary and „Picken starten“ sits beside it; while
+// the game that decides a Tie is still to be played the primary is „„Letztes Spiel“ drehen“, with the set beside it.
 // The end is decided once, as `closing` (#285): the kinds that play take its primary over their own, and dockLayout lays it out on top of their layout.
 
-export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & Partial<Pick<EventView, 'bans'>> & { event: Pick<EventView['event'], 'phase'> }
+/** `now` is the server time (epoch ms), for what the page decides by the clock alone: whether the places of a Pick turn are being drawn (#1069). */
+export type DockInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'start' | 'setGame' | 'end' | 'uncover'> & Partial<Pick<EventView, 'bans' | 'pickBan'>> & { event: Pick<EventView['event'], 'phase'>, now?: number }
 
 export interface HostDockState {
   /** The page's `kind`: `setup`, `poll`, `teams`, `running`, `between`, `done` or `finished`. */
   kind: PageFacts['kind']
   /** The one primary action, or null when there is none (`done` while the Event cannot be finished). A closing state's primary is its `closing`. */
-  primary: 'setup' | 'setDate' | 'start' | 'setGame' | 'spin' | 'finish' | 'finishTie' | 'ceremony' | null
+  primary: 'setup' | 'setDate' | 'start' | 'setGame' | 'spin' | 'startPick' | 'startGame' | 'spinLastGame' | 'turnRunning' | 'drawing' | 'finish' | 'finishTie' | 'ceremony' | null
   /** What closes the Event from here (#285): `finish` once the Game count is reached and first place is not shared, `finishTie` in a Tie, null otherwise. A finished Event's primary („Siegerehrung starten“, #309) is not one: it closes nothing. */
   closing: 'finish' | 'finishTie' | null
   /** The shown number of the Session to start or end; null for the only Session of an Event, or without one. */
@@ -48,8 +54,18 @@ export interface HostDockState {
    * under Loser's Advantage (#1063, row „Banned / passed“) once every Trailing Party of an open turn has banned or passed.
    */
   setBesideSpin: boolean
+  /** Pick & Ban (#1069): why a Ban turn and why a Pick turn cannot start, as the Host's read says (null when it can); both null in another mode. */
+  turnStart: { ban: TurnStartRejection | null, pick: TurnStartRejection | null }
+  /** Pick & Ban: the running turn's kind and end (ISO), for the disabled primary that counts down; null while none runs. */
+  turn: { kind: PickBanKind, endsAt: string } | null
+  /** Pick & Ban: the places of the latest Pick turn are being drawn now; the page locks the dock meanwhile (decision 3 on #1066). */
+  drawing: boolean
+  /** Pick & Ban (#1070): picks wait and are on offer, so „Spiel starten“ is there; none are offered while the game that decides a Tie is still to be played. */
+  waiting: boolean
+  /** Pick & Ban (#1070): the game that decides a Tie is still to be played (`PickBanView.tieGame`): the Host spins for it or sets it, and starts no turn. */
+  tieGame: boolean
   /** Why the last game cannot be added now (#278), or null when it can (or when no Tie stands: then nothing offers it). */
-  lastGameRejection: LastGameRejection | null
+  lastGameRejection: LastGameRefusal | null
   /**
    * The early Finish is open (#953, GLOSSARY: Finish): the Host's finish rule passes while the Game count is not reached (the Event is decided and no
    * Round waits for its Result), in a kind that plays. It is no closing: the primary stays the next game, and „Vorzeitig abschließen“ waits in Mehr.
@@ -79,17 +95,34 @@ export function hostDockState(input: DockInput): HostDockState {
   const state = { ...unclosed(input, page), earlyFinish: finishRulePasses && !complete && plays, uncover: input.uncover?.rejection === null }
   if (closing === null || !plays) return state
   // The kinds that play offer the closing primary instead of their own. A running Session keeps its number; the others have none to start.
-  return { ...state, closing, primary: closing, number: page.kind === 'running' ? page.running.number : null, startRejection: null, setRejection: null, spinRejection: null }
+  return { ...state, closing, primary: closing, number: page.kind === 'running' ? page.running.number : null, startRejection: null, setRejection: null, spinRejection: null, turn: null, drawing: false, waiting: false, tieGame: false }
 }
 
 /** The state of the page's kind as if nothing closed the Event: the Sessions and the Host's start rule decide it. */
 function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'earlyFinish' | 'uncover'> {
-  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, banWaiting: [], setBesideSpin: false, lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
+  const base = { kind: page.kind, number: null, pollNumber: page.pollNumber, startRejection: null, setRejection: null, spinRejection: null, banWaiting: [], setBesideSpin: false, turnStart: { ban: null, pick: null }, turn: null, drawing: false, waiting: false, tieGame: false, lastGameRejection: input.end?.lastGame?.rejection ?? null, closing: null }
   switch (page.kind) {
     case 'setup': return { ...base, primary: 'setup' }
     case 'poll': return { ...base, primary: 'setDate' }
     case 'finished': return { ...base, primary: 'ceremony' }
     case 'running': {
+      if (isPickBan(input.settings) && input.pickBan) {
+        const { turn, start, tieGame } = input.pickBan
+        const drawing = drawRunning(input.pickBan, input.now ?? 0)
+        const waiting = !tieGame && input.pickBan.waiting.length > 0
+        return {
+          ...base,
+          primary: turn ? 'turnRunning' : drawing ? 'drawing' : tieGame ? 'spinLastGame' : waiting ? 'startGame' : 'startPick',
+          number: page.running.number,
+          setRejection: input.setGame?.rejection ?? null,
+          spinRejection: tieGame ? input.setGame?.spinRejection ?? null : null,
+          turnStart: { ban: start?.ban ?? null, pick: start?.pick ?? null },
+          turn: turn ? { kind: turn.kind, endsAt: turn.endsAt } : null,
+          drawing,
+          waiting,
+          tieGame,
+        }
+      }
       const wheel = eventHasWheel(input.settings)
       const spinRejection = wheel ? input.setGame?.spinRejection ?? null : null
       // Loser's Pick (#1064): while the one Trailing Party picks, the Host's way on is the set, so it takes the primary from the refused spin.
@@ -118,7 +151,7 @@ function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'early
 }
 
 /** The actions the dock can hold, by key. */
-export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'spinNoBan' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
+export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'spinNoBan' | 'startPick' | 'startBan' | 'startGame' | 'spinLastGame' | 'turnRunning' | 'cancelTurn' | 'drawing' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
 
 /**
  * Which actions the dock holds per state, in named parts (review 1.4 A4, #228): the `primary` action(s), the `secondary` ones
@@ -161,6 +194,7 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
   const dates: DockKey[] = pollOpen ? ['setDate'] : []
   const slots: DockKey[] = pollOpen ? ['slots'] : []
   const bonus: DockKey[] = bonusVetoOpen ? ['bonusVeto'] : []
+  const waitingKeys: DockKey[] = state.waiting ? ['startGame'] : []
   if (state.kind === 'setup') return { primary: ['settings'], secondary: ['invite'], more: [...dates, ...slots] }
   // A finished Event is read-only for good: the Host can still rotate the link (#277), start the ceremony (#309) and uncover the Hidden wheel (#1028,
   // withUncover), and nothing else remains but „Event löschen“ in Mehr (#333). HostDock lists „Einladen“ in „Mehr“ too.
@@ -178,6 +212,14 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
         // Loser's Pick (#1064, C7), and every ban made or passed (#1063, „Banned / passed“): the set beside the spin, Einladen in Mehr, so the pill keeps three.
         if (state.setBesideSpin) return { primary: ['spin'], secondary: ['setGame', 'end'], more: ['invite', ...dates, ...slots, ...game, 'settings'] }
         return { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', ...dates, ...slots, ...game, 'settings'] }
+      // Pick & Ban (#1069, 25-pick-und-ban § HostDock): the Session's end stays in the pill (a hold never sits in Mehr), the set waits in Mehr first. While picks
+      // wait (#1070) „Spiel starten“ leads: the pill keeps „Picken starten“ beside it and „Bannen starten“ waits first in Mehr; while a turn runs or the places
+      // are drawn it waits in Mehr, locked with its reason. The game that decides a Tie (#1070): its spin with the set beside it, and no start of a turn.
+      case 'startPick': return { primary: ['startPick'], secondary: ['startBan', 'end'], more: ['setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
+      case 'startGame': return { primary: ['startGame'], secondary: ['startPick', 'end'], more: ['startBan', 'setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
+      case 'spinLastGame': return { primary: ['spinLastGame'], secondary: ['setGame', 'end'], more: ['invite', ...dates, ...slots, ...game, 'settings'] }
+      case 'turnRunning': return { primary: ['turnRunning'], secondary: ['cancelTurn', 'end'], more: [...waitingKeys, 'setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
+      case 'drawing': return { primary: ['drawing'], secondary: ['end'], more: [...waitingKeys, 'setGame', 'invite', ...dates, ...slots, ...game, 'settings'] }
       case 'setDate': return { primary: dates, secondary: ['invite'], more: [...slots, ...bonus, 'settings'] }
       default: return { primary: [], secondary: ['invite'], more: [...bonus, 'settings'] }
     }

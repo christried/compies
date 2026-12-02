@@ -18,7 +18,7 @@ export function apiFailure(failure: unknown): ApiFailure {
   return { status: error?.statusCode, code: error?.data?.statusMessage ?? error?.statusMessage, data: isRecord(data) ? data : undefined }
 }
 
-/** The shared words of every reason. `null` = no words on purpose: the caller's fallback shows (the eleven codes at the end). The Record is total, so a new ApiErrorCode fails typecheck until it is worded or set to null here. */
+/** The shared words of every reason. `null` = no words on purpose: the caller's fallback shows (the thirteen codes at the end). The Record is total, so a new ApiErrorCode fails typecheck until it is worded or set to null here. */
 const SHARED: Record<ApiErrorCode, string | null> = {
   in_past: 'error.slotPast',
   slot_past: 'error.slotPast',
@@ -45,8 +45,9 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_points: 'error.pointsInvalid',
   points_rising: 'error.pointsOrder',
   points_flat: 'error.pointsFlat',
-  mode_unavailable: 'error.modeUnavailable',
   veto_allowance_range: 'error.vetoAllowanceRange',
+  turn_time_range: 'error.turnTimeRange',
+  veto_time_range: 'error.vetoTimeRange',
   pool_preview_hidden_wheel: 'error.poolPreviewHiddenWheel',
   loser_advantage_hidden_wheel: 'error.loserAdvantageHiddenWheel',
   invalid_game_name: 'error.gameNameInvalid',
@@ -121,6 +122,20 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   party_picks: 'dock.setBlocked.party_picks',
   own_pick: 'error.ownPick',
   pool_preview_fixed: 'error.poolPreviewFixed',
+  // The turns of Pick & Ban (#1068). A start's reasons are the Host's disabled reasons; a choice's are reached by a race (a teammate was faster, the turn ended).
+  turn_running: 'dock.setBlocked.turn_running',
+  no_pick_ban: 'error.noPickBan',
+  tie_game_pending: 'error.tieGamePending',
+  no_party_playing: 'error.noPartyPlaying',
+  places_full: 'error.placesFull',
+  too_few_open_games: 'error.tooFewOpenGames',
+  no_open_game: 'error.noOpenGame',
+  turn_over: 'error.turnOver',
+  party_not_counted: 'error.partyNotCounted',
+  choice_already_made: 'error.choiceAlreadyMade',
+  game_not_open: 'error.gameNotOpen',
+  // „Herausnehmen“ (#1070): reached by a race only (the game was played or taken out meanwhile), since the page offers it for a waiting pick alone.
+  not_waiting: 'error.notWaiting',
   no_wheel: 'dock.setBlocked.no_wheel',
   pool_empty: 'dock.setBlocked.pool_empty',
   bonus_veto_limit: 'error.bonusVetoLimit',
@@ -136,9 +151,10 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   ceremony_pending: 'error.ceremonyPending',
   platform_admin_hosts: 'admin.hostLocked',
   platform_admin_not_deletable: 'admin.delete.adminKept',
+  last_provider_account: 'accounts.lastOne',
   round_not_open: 'error.roundNotOpen',
   invalid_result: 'error.resultInvalid',
-  // The eleven codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.
+  // The thirteen codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.
   invalid_name: null, // create parser; the setup wizard validates the name first
   invalid_mode: null, // create parser; the wizard validates the date mode first
   invalid_slots: null, // create parser; the wizard validates the slots first
@@ -146,7 +162,10 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   invalid_value: null, // fixed shapes from the client; a vote falls back to error.voteFailed by its own fallback
   invalid_settings: null, // the editor sends a complete draft
   wheel_options_without_wheel: null, // only a draft with wheel options in a mode without a wheel: a defensive refusal
-  no_vetoes: null, // a Selection mode without Vetoes (#816): both built modes know them, so no Event meets it
+  no_vetoes: null, // a Selection mode without Vetoes (#816): Pick & Ban (#664), whose page offers no Veto to allow and no Bonus Veto
+  veto_allowance_without_vetoes: null, // only a draft with Vetoes in Pick & Ban (#664): a defensive refusal, its setup sends none
+  turn_time_without_turns: null, // only a draft with a turn time in another mode than Pick & Ban (#664): a defensive refusal
+  veto_time_without_vetoes: null, // only a draft with a Veto time in Pick & Ban (#1123): a defensive refusal, its setup sends none
   invalid_cursor: null, // the Activity feed's cursor is the id the client was given
   no_live_connection: null, // never copy: useEventRoom takes it as no live connection and polls
   account_games_held: null, // rare (ADR 0018 rules it out): the Profil page's „Konto löschen“ sheet shows its own line, `accountDelete.failed` (#918)
@@ -180,6 +199,8 @@ const SCREENS = {
     teams_uneven: 'dock.startBlocked.teams_emptyFfa',
     veto_already_cast: 'error.vetoUsedFfa',
     ban_already_made: 'error.banAlreadyMadeFfa',
+    party_not_counted: 'error.partyNotCountedFfa',
+    choice_already_made: 'error.choiceAlreadyMadeFfa',
     not_picking: 'error.notPickingFfa',
     party_picks: 'dock.setBlocked.party_picksFfa',
     not_a_player: 'error.notAPlayerFfa',
@@ -201,7 +222,7 @@ function words(code: string, screen?: ReasonScreen): string | null | undefined {
   return own[code as ApiErrorCode] ?? SHARED[code as ApiErrorCode] // undefined for a code the contract does not know
 }
 
-/** The i18n key of a rule's reason on a screen. A code without words answers 'error.saveFailed' (the eleven nulls of SHARED). */
+/** The i18n key of a rule's reason on a screen. A code without words answers 'error.saveFailed' (the thirteen nulls of SHARED). */
 export function reasonKey(code: ApiErrorCode, screen?: ReasonScreen): string {
   return words(code, screen) ?? FALLBACK
 }

@@ -93,6 +93,11 @@ export default defineNuxtConfig({
       // The realtime Worker the Event page connects to (#156). Empty: no live connection, the page polls. Vercel sets
       // either REALTIME_URL (read here at build time) or NUXT_PUBLIC_REALTIME_URL (Nuxt reads it at runtime).
       realtimeUrl: process.env.REALTIME_URL ?? '',
+      // The public half of the app's key pair for Push messages (#672, VAPID, base64url), which the page subscribes with. Empty: the page treats push as
+      // unavailable and nothing fails (decision 1 of 0.34). Vercel sets VAPID_PUBLIC_KEY, read here at build time and by the server's sender from
+      // process.env; it is the one name (Nuxt's NUXT_PUBLIC_VAPID_PUBLIC_KEY would reach the page only, not the sender). The private half,
+      // VAPID_PRIVATE_KEY, is the server's alone.
+      vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',
     },
   },
   // The cue ids' leaf is imported explicitly and re-exported by sound-cues.ts, so the auto-import scan would see CUE_IDS twice (#828).
@@ -129,7 +134,7 @@ export default defineNuxtConfig({
     locales: [{ code: 'de', language: 'de-DE', file: 'de.json' }],
   },
 
-  // Installable shell + offline fallback only: no push, and the service worker never caches API responses.
+  // Installable shell, offline fallback and Push messages (public/sw-push.js, #672); the service worker never caches API responses.
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
@@ -159,6 +164,8 @@ export default defineNuxtConfig({
       // Keep URLs as they are: the module's default transform turns `offline.html` into `offline`
       // (meant for prerendered pages), which the server would answer with the SSR catch-all page.
       manifestTransforms: [async entries => ({ manifest: entries })],
+      // The push and click handlers of Push messages (#672): a plain script in public/, imported by the generated service worker.
+      importScripts: ['/sw-push.js'],
       runtimeCaching: [{
         // Navigations always go to the network; only a failed one gets the precached offline page.
         urlPattern: ({ request }) => request.mode === 'navigate',

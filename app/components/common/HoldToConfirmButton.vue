@@ -13,6 +13,8 @@ import { Check } from '@lucide/vue'
 // As a menu item (`menuitem`, #607) it is a flat row like the plain entries of the menu: no pill look, no shadow, no
 // dock size. Its icon and gap are the plain rows' (20 px, `gap-3`, #659). It keeps the fill and the badge; the variant's
 // fill and text colour and its size do not apply, whatever the variant.
+// `quiet` (25-pick-und-ban § HoldToConfirmButton `tone: calm`, #1069): many holds on one grid stay calm, the surface with an ink label, until one is
+// pressed; it then takes the variant's fill for the hold. With `hint="none"` the hint is in the accessible name (`ariaLabel`) alone.
 const props = withDefaults(defineProps<{
   label: string
   holdingLabel?: string
@@ -23,8 +25,12 @@ const props = withDefaults(defineProps<{
   variant?: 'hot' | 'primary' | 'secondary'
   /** card = 48 px, the buttons of a Session card (#55, #49: same text as its siblings); lg = 52 px; dock = 44 px, the HostDock pill's buttons; row = a 56 px row of the phone sheet (#164). */
   size?: 'card' | 'lg' | 'dock' | 'row'
-  /** Where the hint „1 Sekunde halten“ shows: a line `below` the button, or a `badge` inside it (#164). */
-  hint?: 'below' | 'badge'
+  /** Where the hint „1 Sekunde halten“ shows: a line `below` the button, a `badge` inside it (#164), or `none`: the `ariaLabel` says it (#1069). */
+  hint?: 'below' | 'badge' | 'none'
+  /** The accessible name, when the visible label is not enough („Nebelhafen bannen, 1 Sekunde halten“, #1069). */
+  ariaLabel?: string
+  /** The surface with an ink label until pressed, then the variant's fill (#1069). */
+  quiet?: boolean
   /** Full width, label and icon left-aligned (the badge goes to the end). */
   block?: boolean
   disabled?: boolean
@@ -48,6 +54,8 @@ const props = withDefaults(defineProps<{
   icon: undefined,
   action: undefined,
   menuitem: false,
+  ariaLabel: undefined,
+  quiet: false,
 })
 
 const emit = defineEmits<{ confirm: [] }>()
@@ -113,6 +121,9 @@ function onKeyup(event: KeyboardEvent) {
   cancel()
 }
 
+/** The quiet button shows its variant's fill only while it is held, runs or is done. */
+const filled = computed(() => !props.quiet || holding.value || running.value || done.value)
+
 /** A menu row's icon is the plain rows' 20 px (MoveToMenuList, #659); the pill's is 18 px. */
 const iconSize = computed(() => (props.menuitem ? 20 : 18))
 
@@ -137,9 +148,9 @@ const visibleLabel = computed(() => {
           ? 'min-h-11 rounded-md px-3 py-1.5 text-left text-[15px] font-semibold text-ink hover:bg-surface-2'
           : 'outline-memphis rounded-pill border-(length:--cp-bw) border-line shadow-btn hover:-translate-y-0.5 hover:shadow-card reduced:hover:translate-y-0 reduced:hover:shadow-btn reduced:hover:tint motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-btn motion-reduce:hover:tint active:scale-[0.97] reduced:active:scale-100 motion-reduce:active:scale-100',
         {
-          'bg-hot text-on-hot': variant === 'hot' && !menuitem,
-          'bg-primary text-on-primary': variant === 'primary' && !menuitem,
-          'bg-surface text-ink': variant === 'secondary' && !menuitem,
+          'bg-hot text-on-hot': variant === 'hot' && !menuitem && filled,
+          'bg-primary text-on-primary': variant === 'primary' && !menuitem && filled,
+          'bg-surface text-ink': (variant === 'secondary' || !filled) && !menuitem,
           'h-12 px-5 text-body font-bold': size === 'card' && !menuitem,
           'h-control-lg px-5 font-extrabold': size === 'lg' && !menuitem,
           'h-11 px-4 text-[14px] font-bold': size === 'dock' && !menuitem,
@@ -147,6 +158,7 @@ const visibleLabel = computed(() => {
           'w-full justify-start': block,
         },
       ]"
+      :aria-label="ariaLabel"
       :aria-disabled="disabled ? 'true' : undefined"
       :aria-describedby="disabled && disabledReason ? reasonId : (!disabled && hint === 'badge' ? hintId : undefined)"
       @pointerdown="onPointerDown"

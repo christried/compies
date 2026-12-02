@@ -3,7 +3,7 @@ import { EyeOff, Lock, Pencil } from '@lucide/vue'
 import { GAME_GRID } from '~/utils/library/game-grid'
 import { summaryRows } from '~/utils/setup/settings-summary'
 import { isFullPoolGame, type HostGameFacts, type PoolGame, type PoolGameFace } from '~~/shared/game'
-import { hasWheel, lockedWhenRunning, type EventSettings } from '~~/shared/settings'
+import { hasWheel, isFfa, isPickBan, lockedWhenRunning, type EventSettings } from '~~/shared/settings'
 
 // „So wird gespielt“ on the Event page (#148, #166, 11-event-seite § HowWePlayCard): Format, Spiele, Auswahl (with the Vetos
 // of a Lucky Wheel) and Punkte of the Event's settings for every Member, and the Game pool below them. `pool` is what the server
@@ -16,6 +16,7 @@ import { hasWheel, lockedWhenRunning, type EventSettings } from '~~/shared/setti
 // of the settings that stay fixed (LOCKED_WHEN_RUNNING) carry a lock, for Members too. Until the first Session starts a Member's Vetos
 // row reads „Anzahl erst zum Start“: the server keeps the number from them and says so with `vetoHidden` (#453). Under a Handicap the row says
 // that the Parties have different numbers of Vetoes, without them (#1050); a Member reads it from the first start on, the Host always.
+// Pick & Ban (#1071, decision 5 of #1066): the Auswahl row names the turn time, and the numbered lines of the setup's „So wird gespielt“ follow the rows.
 const props = withDefaults(defineProps<{
   settings: EventSettings | null
   /** The Veto allowance is kept from this viewer until the first Session starts (#453): the Vetos row says so instead of a number. */
@@ -102,6 +103,11 @@ const rows = computed(() => (props.settings === null
           </dd>
         </div>
       </dl>
+
+      <PickBanHowList
+        v-if="isPickBan(settings)"
+        :ffa="isFfa(settings)"
+      />
 
       <template v-if="pool">
         <NoticeBanner

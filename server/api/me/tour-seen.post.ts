@@ -3,25 +3,28 @@ import { defineEventHandler, readBody } from 'h3'
 import { users } from '../../db/schema'
 import { asRecord } from '../../../shared/record'
 import type { SavedTourSeen } from '../../../shared/auth'
-import { parseTourVersion } from '../../../shared/tour'
+import { parseTourKind, parseTourVersion, TOUR_SEEN_FIELDS } from '../../../shared/tour'
 import { useDb } from '../../utils/db'
 import { apiError } from '../../utils/errors'
-import { requireUser, signInRequired } from '../../utils/user'
+import { requireUser, signInRequired, tourSeenColumns } from '../../utils/user'
 import { liveUser } from '../../utils/live-user'
 
-// The Tour was shown and finished or skipped (#646, GLOSSARY: Tour): the User has seen this version, on every device. The
-// number only ever goes up, in SQL, so two devices saving at once keep the larger without a lock. Not an Event change, so
-// no room message (ADR 0013).
+// A Tour was shown and finished or skipped (#646, GLOSSARY: Tour, Host tour): the User has seen this version, on every device. The body names
+// the Tour (`tour: 'host'` for the Host tour, #462; `tour: 'demo'` for the demo chapter, finished, left or its offer dismissed, #1098); without one it is the Members' Tour, which is what a client before the Host tour sends. The
+// number only ever goes up, in SQL, so two devices saving at once keep the larger without a lock. Not an Event change, so no room message (ADR 0013).
 export default defineEventHandler(async (event): Promise<SavedTourSeen> => {
   const { id } = await requireUser(event)
-  const version = parseTourVersion(asRecord(await readBody(event)).version)
-  if (version === null) throw apiError('invalid_value')
+  const body = asRecord(await readBody(event))
+  const kind = parseTourKind(body.tour)
+  const version = kind === null ? null : parseTourVersion(body.version, kind)
+  if (kind === null || version === null) throw apiError('invalid_value')
 
+  const field = TOUR_SEEN_FIELDS[kind]
   const [saved] = await useDb(event).update(users)
-    .set({ tourSeen: sql`greatest(${users.tourSeen}, ${version})` })
+    .set({ [field]: sql`greatest(${users[field]}, ${version})` })
     .where(liveUser(id))
-    .returning({ tourSeen: users.tourSeen })
+    .returning(tourSeenColumns)
   // A User deleted since `requireUser` read them changes no row (#991).
   if (!saved) throw signInRequired()
-  return { tourSeen: saved.tourSeen }
+  return saved
 })

@@ -11,7 +11,9 @@ const props = withDefaults(defineProps<{
   confirmLabel: string
   cancelLabel?: string
   loading?: boolean
-}>(), { icon: undefined, cancelLabel: undefined, loading: false })
+  /** `hot` for an action that throws something away (#1069: „Zug abbrechen“): the icon disc and the confirm take the hot fill. */
+  tone?: 'primary' | 'hot'
+}>(), { icon: undefined, cancelLabel: undefined, loading: false, tone: 'primary' })
 
 const emit = defineEmits<{ confirm: [], cancel: [] }>()
 
@@ -44,7 +46,8 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('cancel'
         <header class="flex items-center gap-3">
           <span
             v-if="icon"
-            class="grid size-12 flex-none place-items-center rounded-pill border-(length:--cp-bw) border-line bg-primary text-on-primary"
+            class="grid size-12 flex-none place-items-center rounded-pill border-(length:--cp-bw) border-line"
+            :class="tone === 'hot' ? 'bg-hot text-on-hot' : 'bg-primary text-on-primary'"
             aria-hidden="true"
           >
             <AppIcon
@@ -68,6 +71,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('cancel'
         <div class="flex flex-col gap-2 sm:flex-row">
           <AppButton
             size="lg"
+            :variant="tone"
             class="w-full"
             :aria-disabled="loading ? 'true' : undefined"
             @click="!loading && emit('confirm')"

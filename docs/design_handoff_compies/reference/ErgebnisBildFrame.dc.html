@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Lilita+One&amp;family=Bungee&amp;display=swap">
+</helmet>
+<div role="img" aria-label="{{ alt }}" style="flex:none;position:relative;overflow:hidden;width:{{ pw }}px;height:{{ ph }}px">
+<div style="position:absolute;left:0;top:0;transform-origin:0 0;transform:scale({{ k }})">
+
+<sc-if value="{{ isW }}" hint-placeholder-val="{{ true }}">
+<div style="width:1200px;height:630px;box-sizing:border-box;border:6px solid {{ K.line }};display:flex;flex-direction:column;background:{{ K.paper }};color:{{ K.ink }};font-family:'Bricolage Grotesque',sans-serif;overflow:hidden">
+  <div style="flex:none;height:92px;box-sizing:border-box;padding:0 32px;background:{{ K.head }};display:flex;align-items:center;gap:24px">
+    <div style="flex:none;display:flex;align-items:center;gap:10px"><dc-import name="CompibertRig" variant="head" size="{{ 40 }}" still="{{ true }}" hint-size="40px,40px"></dc-import><span style="font-family:'Lilita One',sans-serif;font-size:28px;line-height:1;color:{{ K.brand }}">COMPIES</span></div>
+    <div style="flex:none;width:3px;height:44px;background:{{ K.hdiv }}"></div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+      <span style="font-family:'Lilita One',sans-serif;font-size:{{ E.fw }}px;line-height:1.1;color:{{ K.hev }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ E.l1 }}</span>
+      <span style="font-weight:800;font-size:15px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:{{ K.hsec }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ dates }}</span>
+    </div>
+  </div>
+  <div style="flex:1;min-height:0;display:flex">
+    <sc-if value="{{ Win.single }}">
+    <div style="flex:none;width:600px;box-sizing:border-box;border-right:6px solid {{ K.line }};background:{{ Win.c }};color:{{ Win.ink }};padding:30px 36px;display:flex;flex-direction:column;position:relative;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="flex:none;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2.5px solid {{ K.mring }};background:{{ K.mbg }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="16" height="16" style="display:block"><path d="{{ Win.d }}" fill="{{ K.msym }}"></path></svg></div>
+        <span style="font-weight:800;font-size:18px;line-height:1;letter-spacing:.14em;text-transform:uppercase">{{ Win.label }}</span>
+      </div>
+      <div style="margin-top:18px;display:flex;flex-direction:column;font-family:'Lilita One',sans-serif;font-size:{{ Win.fw }}px;line-height:1.04">
+        <sc-for list="{{ Win.items }}" as="n" hint-placeholder-count="1"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.l1 }}</span><sc-if value="{{ n.has2 }}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.l2 }}</span></sc-if></sc-for>
+      </div>
+      <div style="flex:1;min-height:0"></div>
+      <div style="display:flex;align-items:baseline;white-space:nowrap;gap:12px"><span style="font-family:'Bungee',sans-serif;font-size:72px;line-height:1">{{ Win.p }}</span><span style="font-weight:800;font-size:22px;letter-spacing:.1em;text-transform:uppercase">Punkte</span></div>
+      <div style="position:absolute;right:20px;bottom:0;display:flex"><dc-import name="CompibertRig" variant="full" size="{{ 200 }}" state="dance" still="{{ true }}" hint-size="200px,170px"></dc-import></div>
+    </div>
+    </sc-if>
+    <sc-if value="{{ Win.bands }}">
+    <div style="flex:none;width:600px;box-sizing:border-box;border-right:6px solid {{ K.line }};display:flex;flex-direction:column">
+      <div style="flex:none;height:52px;box-sizing:border-box;padding:0 28px;background:{{ K.brand }};color:{{ K.onp }};display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:800;font-size:17px;line-height:1;letter-spacing:.12em;text-transform:uppercase">
+        <span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ Win.label }}</span>
+        <span style="flex:none;display:flex;align-items:baseline;white-space:nowrap;gap:7px"><span>je</span><span style="font-family:'Bungee',sans-serif;font-size:22px;letter-spacing:0">{{ Win.p }}</span><span>Punkte</span></span>
+      </div>
+      <sc-for list="{{ Win.items }}" as="n" hint-placeholder-count="2">
+        <div style="flex:1;min-height:0;box-sizing:border-box;border-top:3px solid {{ K.seam }};background:{{ n.c }};color:{{ n.ink }};padding:0 28px;display:flex;align-items:center;gap:16px">
+          <sc-if value="{{ n.mark }}"><div style="flex:none;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2.5px solid {{ K.mring }};background:{{ K.mbg }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" style="display:block"><path d="{{ n.d }}" fill="{{ K.msym }}"></path></svg></div></sc-if>
+          <span style="flex:1;min-width:0;font-family:'Lilita One',sans-serif;font-size:{{ Win.fw }}px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.l1 }}</span>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+    <div style="flex:1;min-width:0;box-sizing:border-box;padding:26px 30px;display:flex;flex-direction:column">
+      <sc-if value="{{ hasR }}">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:3px solid {{ K.line }};font-weight:800;font-size:15px;line-height:1;letter-spacing:.12em;text-transform:uppercase"><span>Endstand</span><span style="color:{{ K.ink2 }}">{{ np }}</span></div>
+        <sc-for list="{{ R }}" as="r" hint-placeholder-count="3">
+          <sc-if value="{{ r.isRow }}"><div style="display:flex;align-items:center;gap:12px;height:44px;box-sizing:border-box;border-bottom:2px solid {{ K.soft }}">
+            <span style="flex:none;width:30px;font-family:'Bungee',sans-serif;font-size:20px;line-height:1">{{ r.rank }}</span>
+            <div style="flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2.5px solid {{ K.line }};background:{{ r.c }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" style="display:block"><path d="{{ r.d }}" fill="{{ r.ink }}"></path></svg></div>
+            <span style="flex:1;min-width:0;font-weight:800;font-size:21px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+            <span style="flex:none;font-family:'Bungee',sans-serif;font-size:20px;line-height:1">{{ r.pts }}</span>
+          </div></sc-if>
+          <sc-if value="{{ r.isMore }}"><div style="display:flex;align-items:center;height:44px;box-sizing:border-box;border-bottom:2px solid {{ K.soft }};padding-left:42px;font-weight:800;font-size:17px;color:{{ K.ink2 }}">{{ r.txt }}</div></sc-if>
+        </sc-for>
+      </sc-if>
+      <div style="flex:1;min-height:20px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;white-space:nowrap;padding-bottom:8px;border-bottom:3px solid {{ K.line }};font-weight:800;font-size:15px;line-height:1;letter-spacing:.12em;text-transform:uppercase"><span>{{ gl }}</span><sc-if value="{{ tied }}"><span style="display:flex;align-items:center;gap:7px;color:{{ K.ink2 }};letter-spacing:0;text-transform:none;font-weight:700;font-size:15px"><span style="display:flex;flex-direction:column;width:10px;height:20px;box-sizing:border-box;border:2px solid {{ K.line }}"><sc-for list="{{ leg }}" as="s"><span style="flex:1;background:{{ s.c }};border-top:{{ s.bl }}"></span></sc-for></span>gleichauf</span></sc-if></div>
+      <div style="display:flex;flex-wrap:wrap;padding-top:6px">
+        <sc-for list="{{ G }}" as="g" hint-placeholder-count="6">
+          <div style="width:50%;height:36px;box-sizing:border-box;padding-right:16px;display:flex;align-items:center;gap:10px;min-width:0">
+            <sc-if value="{{ g.isGame }}"><div style="flex:none;display:flex;flex-direction:column;width:10px;height:24px;box-sizing:border-box;border:2px solid {{ K.line }}"><sc-for list="{{ g.segs }}" as="s"><div style="flex:1;background:{{ s.c }};border-top:{{ s.bl }}"></div></sc-for></div><span style="flex:1;min-width:0;font-weight:700;font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.label }}</span></sc-if>
+            <sc-if value="{{ g.isMore }}"><span style="padding-left:20px;font-weight:800;font-size:17px;color:{{ K.ink2 }};white-space:nowrap">{{ g.txt }}</span></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isS }}" hint-placeholder-val="{{ false }}">
+<div style="width:1080px;height:1080px;box-sizing:border-box;border:8px solid {{ K.line }};display:flex;flex-direction:column;background:{{ K.paper }};color:{{ K.ink }};font-family:'Bricolage Grotesque',sans-serif;overflow:hidden">
+  <div style="flex:none;height:196px;box-sizing:border-box;padding:0 44px;background:{{ K.head }};display:flex;flex-direction:column;justify-content:center">
+    <div style="display:flex;align-items:center;gap:14px">
+      <dc-import name="CompibertRig" variant="head" size="{{ 48 }}" still="{{ true }}" hint-size="48px,48px"></dc-import><span style="flex:none;font-family:'Lilita One',sans-serif;font-size:34px;line-height:1;color:{{ K.brand }}">COMPIES</span>
+      <span style="flex:1;min-width:0;text-align:right;font-weight:800;font-size:18px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:{{ K.hsec }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ dates }}</span>
+    </div>
+    <div style="margin-top:18px;display:flex;flex-direction:column;font-family:'Lilita One',sans-serif;font-size:{{ E.fw }}px;line-height:1.08;color:{{ K.hev }}">
+      <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ E.l1 }}</span>
+      <sc-if value="{{ E.has2 }}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ E.l2 }}</span></sc-if>
+    </div>
+  </div>
+  <sc-if value="{{ Win.single }}">
+  <div style="flex:none;height:420px;box-sizing:border-box;border-bottom:8px solid {{ K.line }};background:{{ Win.c }};color:{{ Win.ink }};padding:36px 44px;display:flex;flex-direction:column;position:relative;overflow:hidden">
+    <div style="position:absolute;right:24px;bottom:12px;width:340px;height:340px;display:flex">
+      <img src="assets/share/sunburst.svg" alt="" width="340" height="340" style="position:absolute;left:0;top:0;width:340px;height:340px;display:block">
+      <div style="position:absolute;left:40px;bottom:22px;display:flex"><dc-import name="CompibertRig" variant="full" size="{{ 260 }}" state="dance" still="{{ true }}" hint-size="260px,221px"></dc-import></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:3px solid {{ K.mring }};background:{{ K.mbg }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" style="display:block"><path d="{{ Win.d }}" fill="{{ K.msym }}"></path></svg></div>
+      <span style="font-weight:800;font-size:22px;line-height:1;letter-spacing:.14em;text-transform:uppercase">{{ Win.label }}</span>
+    </div>
+    <div style="margin-top:18px;width:640px;display:flex;flex-direction:column;font-family:'Lilita One',sans-serif;font-size:{{ Win.fw }}px;line-height:1.04">
+      <sc-for list="{{ Win.items }}" as="n" hint-placeholder-count="1"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.l1 }}</span><sc-if value="{{ n.has2 }}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.l2 }}</span></sc-if></sc-for>
+    </div>
+    <div style="flex:1;min-height:0"></div>
+    <div style="display:flex;align-items:baseline;white-space:nowrap;gap:14px"><span style="font-family:'Bungee',sans-serif;font-size:80px;line-height:1">{{ Win.p }}</span><span style="font-weight:800;font-size:26px;letter-spacing:.1em;text-transform:uppercase">Punkte</span></div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ Win.bands }}">
+  <div style="flex:none;height:420px;box-sizing:border-box;border-bottom:8px solid {{ K.line }};display:flex;flex-direction:column">
+    <div style="flex:none;height:64px;box-sizing:border-box;padding:0 44px;background:{{ K.brand }};color:{{ K.onp }};display:flex;align-items:center;justify-content:space-between;gap:20px;font-weight:800;font-size:22px;line-height:1;letter-spacing:.12em;text-transform:uppercase">
+      <span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ Win.label }}</span>
+      <span style="flex:none;display:flex;align-items:baseline;white-space:nowrap;gap:9px"><span>je</span><span style="font-family:'Bungee',sans-serif;font-size:28px;letter-spacing:0">{{ Win.p }}</span><span>Punkte</span></span>
+    </div>
+    <sc-for list="{{ Win.items }}" as="n" hint-placeholder-count="2">
+      <div style="flex:1;min-height:0;box-sizing:border-box;border-top:3.5px solid {{ K.seam }};background:{{ n.c }};color:{{ n.ink }};padding:0 44px;display:flex;align-items:center;gap:20px">
+        <sc-if value="{{ n.mark }}"><div style="flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:3px solid {{ K.mring }};background:{{ K.mbg }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block"><path d="{{ n.d }}" fill="{{ K.msym }}"></path></svg></div></sc-if>
+        <span style="flex:1;min-width:0;font-family:'Lilita One',sans-serif;font-size:{{ Win.fw }}px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.l1 }}</span>
+      </div>
+    </sc-for>
+  </div>
+  </sc-if>
+  <div style="flex:1;min-height:0;box-sizing:border-box;padding:32px 44px;display:flex;gap:44px;overflow:hidden">
+    <sc-if value="{{ hasR }}">
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:3px solid {{ K.line }};font-weight:800;font-size:18px;line-height:1;letter-spacing:.12em;text-transform:uppercase"><span>Endstand</span><span style="color:{{ K.ink2 }}">{{ np }}</span></div>
+      <sc-for list="{{ R }}" as="r" hint-placeholder-count="3">
+        <sc-if value="{{ r.isRow }}"><div style="display:flex;align-items:center;gap:14px;height:52px;box-sizing:border-box;border-bottom:2px solid {{ K.soft }}">
+          <span style="flex:none;width:38px;font-family:'Bungee',sans-serif;font-size:24px;line-height:1">{{ r.rank }}</span>
+          <div style="flex:none;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2.5px solid {{ K.line }};background:{{ r.c }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" style="display:block"><path d="{{ r.d }}" fill="{{ r.ink }}"></path></svg></div>
+          <span style="flex:1;min-width:0;font-weight:800;font-size:25px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+          <span style="flex:none;font-family:'Bungee',sans-serif;font-size:24px;line-height:1">{{ r.pts }}</span>
+        </div></sc-if>
+        <sc-if value="{{ r.isMore }}"><div style="display:flex;align-items:center;height:52px;box-sizing:border-box;border-bottom:2px solid {{ K.soft }};padding-left:52px;font-weight:800;font-size:20px;color:{{ K.ink2 }}">{{ r.txt }}</div></sc-if>
+      </sc-for>
+    </div>
+    </sc-if>
+    <div style="flex:none;width:380px;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:center;white-space:nowrap;padding-bottom:10px;border-bottom:3px solid {{ K.line }};font-weight:800;font-size:18px;line-height:1;letter-spacing:.12em;text-transform:uppercase"><span>{{ gl }}</span><sc-if value="{{ tied }}"><span style="display:flex;align-items:center;gap:8px;color:{{ K.ink2 }};letter-spacing:0;text-transform:none;font-weight:700;font-size:18px"><span style="display:flex;flex-direction:column;width:12px;height:24px;box-sizing:border-box;border:2px solid {{ K.line }}"><sc-for list="{{ leg }}" as="s"><span style="flex:1;background:{{ s.c }};border-top:{{ s.bl }}"></span></sc-for></span>gleichauf</span></sc-if></div>
+      <sc-for list="{{ G }}" as="g" hint-placeholder-count="6">
+        <div style="height:40px;display:flex;align-items:center;gap:12px;min-width:0">
+          <sc-if value="{{ g.isGame }}"><div style="flex:none;display:flex;flex-direction:column;width:12px;height:28px;box-sizing:border-box;border:2px solid {{ K.line }}"><sc-for list="{{ g.segs }}" as="s"><div style="flex:1;background:{{ s.c }};border-top:{{ s.bl }}"></div></sc-for></div><span style="flex:1;min-width:0;font-weight:700;font-size:22px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.label }}</span></sc-if>
+          <sc-if value="{{ g.isMore }}"><span style="padding-left:24px;font-weight:800;font-size:20px;color:{{ K.ink2 }};white-space:nowrap">{{ g.txt }}</span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:600,&quot;height&quot;:315},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;hell&quot;,&quot;dunkel&quot;],&quot;default&quot;:&quot;dunkel&quot;,&quot;tsType&quot;:&quot;'hell'|'dunkel'&quot;},&quot;fmt&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;wide&quot;,&quot;square&quot;],&quot;default&quot;:&quot;wide&quot;,&quot;tsType&quot;:&quot;'wide'|'square'&quot;},&quot;st&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;one&quot;,&quot;tie&quot;,&quot;eight&quot;,&quot;ffa&quot;,&quot;long&quot;],&quot;default&quot;:&quot;one&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;pw&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:600,&quot;tsType&quot;:&quot;number&quot;}}">
+const HEX = { 1: '#e4572e', 2: '#f0a202', 3: '#f3e04a', 4: '#56b4e9', 5: '#009e73', 6: '#0072b2', 7: '#cc79a7', 8: '#3d2d8f' };
+const TINK = t => (t === 6 || t === 8) ? '#fffdf8' : '#151515';
+const SYM = ['M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16Z', 'M12 3.5 21 19.5H3Z', 'M5 5h14v14H5Z', 'M12 2.5 21.5 12 12 21.5 2.5 12Z', 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z', 'M3 8.5h18v7H3Z', 'M3 17a9 9 0 0 1 18 0Z', 'M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z'];
+const PAL = {
+  hell:   { paper: '#fff3df', surface: '#fffdf8', ink: '#151515', ink2: '#5d5650', line: '#151515', seam: '#151515', head: '#151515', hev: '#fff3df', hsec: '#b9ad9f', hdiv: '#5d5650', soft: '#dacfbf', brand: '#ffd23f', onp: '#151515', mbg: '#fffdf8', msym: '#151515', mring: '#151515' },
+  dunkel: { paper: '#17121d', surface: '#221b2b', ink: '#f7efe1', ink2: '#b9ad9f', line: '#f7efe1', seam: '#0b0810', head: '#0b0810', hev: '#f7efe1', hsec: '#b9ad9f', hdiv: '#75697f', soft: '#3f3a40', brand: '#ffd23f', onp: '#17121d', mbg: '#221b2b', msym: '#f7efe1', mring: '#0b0810' }
+};
+const ST = {
+  one: { event: 'Freitags-Zocken', dates: ['Sa 25.10.2026'],
+    rows: [{ t: 1, name: 'Wilde Gurken', pts: 17 }, { t: 8, name: 'Nacht Eulen', pts: 15 }, { t: 2, name: 'Team Orange', pts: 9 }, { t: 4, name: 'Käse Turbo', pts: 5 }],
+    games: [{ name: 'Rocket League', w: 1 }, { name: 'Mario Kart 8', w: 8 }, { name: 'Counter-Strike 2', w: 8 }, { name: 'Overcooked 2', w: 1 }, { name: 'Codenames', w: 2 }, { name: 'Gang Beasts', w: 1 }] },
+  tie: { event: 'Spieleabend bei Jonas', dates: ['Fr 07.11.2026'],
+    rows: [{ t: 1, name: 'Wilde Gurken', pts: 15 }, { t: 8, name: 'Nacht Eulen', pts: 15 }, { t: 2, name: 'Team Orange', pts: 11 }, { t: 4, name: 'Käse Turbo', pts: 6 }],
+    games: [{ name: 'Rocket League', w: 1 }, { name: 'Mario Kart 8', w: 8 }, { name: 'Codenames', w: [1, 8] }, { name: 'Overcooked 2', w: 2 }, { name: 'Gang Beasts', w: 8 }, { name: 'Tetris 99', w: 1 }] },
+  eight: { event: 'Liga-Finale im Keller', dates: ['Sa 21.11.2026'],
+    rows: [{ t: 8, name: 'Nacht Eulen', pts: 24 }, { t: 4, name: 'Käse Turbo', pts: 21 }, { t: 1, name: 'Wilde Gurken', pts: 19 }, { t: 2, name: 'Team Orange', pts: 15 }, { t: 7, name: 'Pinke Panther', pts: 12 }, { t: 3, name: 'Gelbe Gefahr', pts: 10 }, { t: 5, name: 'Grüne Welle', pts: 7 }, { t: 6, name: 'Blaue Bohnen', pts: 3 }],
+    games: [{ name: 'Rocket League', w: 8 }, { name: 'Mario Kart 8', w: 4 }, { name: 'Codenames', w: [8, 1] }, { name: 'Overcooked 2', w: 8 }, { name: 'Gang Beasts', w: 6 }, { name: 'Tetris 99', w: 3 }, { name: 'Fall Guys', w: 8 }, { name: 'Jackbox Party Pack 9', w: 7 }] },
+  ffa: { ffa: true, event: 'Mario-Kart-Nacht', dates: ['Sa 14.11.2026'],
+    rows: [{ t: 3, name: 'Kitty', pts: 21 }, { t: 1, name: 'Sanne', pts: 18 }, { t: 6, name: 'Larsi', pts: 14 }, { t: 8, name: 'Mia', pts: 11 }, { t: 2, name: 'Jonas', pts: 9 }, { t: 4, name: 'Bea Okonkwo-Lindqvist', pts: 5 }],
+    games: [{ name: 'Mario Kart 8 · Pilz-Cup', w: 3 }, { name: 'Blumen-Cup', w: 1 }, { name: 'Stern-Cup', w: 3 }, { name: 'Spezial-Cup', w: [3, 6] }, { name: 'Panzer-Cup', w: 8 }, { name: 'Bananen-Cup', w: 3 }] },
+  long: { event: 'Großes Herbst-Turnier der Mittwochsrunde im Vereinsheim Nord', dates: ['Fr 24.10.', 'Sa 25.10.', 'So 26.10.2026'],
+    rows: [{ t: 5, name: 'Die unaufhaltsamen Gurken vom Dach', pts: 31 }, { t: 8, name: 'Nachteulen aus dem dritten Stock', pts: 27 }, { t: 2, name: 'Team Orange', pts: 24 }, { t: 4, name: 'Käse-Turbo Deluxe Edition', pts: 19 }],
+    games: [{ name: 'Rocket League', w: 5 }, { name: 'Mario Kart 8 Deluxe', w: 8 }, { name: 'Counter-Strike 2', w: 5 }, { name: 'Overcooked! All You Can Eat', w: 2 }, { name: 'Codenames', w: 5 }, { name: 'Gang Beasts', w: 4 }, { name: 'Super Smash Bros. Ultimate', w: 8 }, { name: 'Jackbox Party Pack 9', w: 5 }, { name: 'Fall Guys', w: 5 }, { name: 'Stardew Valley', w: 2 }, { name: 'Tetris 99', w: 2 }, { name: 'Brawlhalla', w: 5 }] }
+};
+const CFG = {
+  wide:   { ev: [[40, 30, 1], [99, 24, 1]], k1: [[10, 96, 1], [20, 80, 2], [99, 56, 2]], k1ffa: 50, k2: [72, 52, 38], k3: [56, 44, 34], many: [36, 32, 28], max: 6, S: 4, G: 6, Gt: 6 },
+  square: { ev: [[30, 46, 1], [44, 34, 1], [99, 34, 2]], k1: [[10, 112, 1], [20, 92, 2], [99, 64, 2]], k1ffa: 60, k2: [88, 68, 52], k3: [68, 56, 44], many: [40, 36, 32], max: 6, S: 6, G: 8, Gt: 8 }
+};
+const tier = (t, n) => t.find(x => n <= x[0]) || t[t.length - 1];
+const by3 = (a, n) => n <= 14 ? a[0] : n <= 22 ? a[1] : a[2];
+function split(s) { const m = s.length / 2; let b = -1; for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? [s, ''] : [s.slice(0, b), s.slice(b + 1)]; }
+function fmtDates(d) { if (!Array.isArray(d)) return d || ''; return d.length <= 3 ? d.join(' · ') : d[0] + ' – ' + d[d.length - 1] + ' · ' + d.length + ' Termine'; }
+const mk = r => ({ c: HEX[r.t], ink: TINK(r.t), d: SYM[(r.t || 1) - 1] });
+function build(D, fmt, K) {
+  const rows = D.rows.map(r => Object.assign({}, r)).sort((a, b) => b.pts - a.pts);
+  rows.forEach((r, i) => { r.rank = i && r.pts === rows[i - 1].pts ? rows[i - 1].rank : i + 1; });
+  const win = rows.filter(r => r.rank === 1), rest = rows.filter(r => r.rank > 1);
+  const games = D.games.map(g => ({ name: g.name, ws: (Array.isArray(g.w) ? g.w : [g.w]).slice().sort((a, b) => a - b) }));
+  const C = CFG[fmt], k = win.length, w0 = win[0], ev = D.event;
+  const et = tier(C.ev, ev.length), es = et[2] === 2 ? split(ev) : [ev, ''];
+  const longest = Math.max.apply(null, win.map(w => w.name.length));
+  const label = k === 1 ? 'Sieger' : rest.length ? 'Unentschieden · ' + k + ' Sieger' : k === 2 ? 'Unentschieden · beide gleichauf' : 'Unentschieden · alle ' + k + ' gleichauf';
+  const Win = { label, p: String(w0.pts), single: k === 1, bands: k > 1, c: HEX[w0.t], ink: TINK(w0.t), d: SYM[w0.t - 1] };
+  if (k === 1) {
+    const t = tier(C.k1, longest), s = t[2] === 2 ? split(w0.name) : [w0.name, ''];
+    Win.fw = D.ffa && t === C.k1[2] ? C.k1ffa : t[1];
+    Win.items = [{ l1: s[0], l2: s[1], has2: !!s[1] }];
+  } else {
+    Win.fw = by3(k >= 4 ? C.many : k === 2 ? C.k2 : C.k3, longest);
+    let items = win.map(w => Object.assign({ l1: w.name, mark: true }, mk(w)));
+    if (items.length > C.max) items = items.slice(0, C.max - 1).concat([{ l1: '+' + (items.length - C.max + 1) + ' weitere', mark: false, c: K.surface, ink: K.ink, d: '' }]);
+    Win.items = items;
+  }
+  const row = r => Object.assign({ isRow: true, isMore: false, rank: String(r.rank), name: r.name, pts: String(r.pts) }, mk(r));
+  const more = n => ({ isRow: false, isMore: true, txt: D.ffa ? '+' + n + ' weitere' : n === 1 ? '+1 weitere Partei' : '+' + n + ' weitere Parteien' });
+  const S = C.S;
+  const R = rest.length <= S ? rest.map(row) : rest.slice(0, S - 2).map(row).concat([more(rest.length - S + 1), row(rest[rest.length - 1])]);
+  const seg = ws => ws.slice(0, 4).map((t, i) => ({ c: HEX[t], bl: i ? '2px solid ' + K.seam : 'none' }));
+  const tiedG = games.find(g => g.ws.length > 1), GS = tiedG ? C.Gt : C.G;
+  const gi = g => ({ isGame: true, isMore: false, label: g.name + (g.ws.length >= 5 ? ' · ' + g.ws.length + ' gleichauf' : ''), segs: seg(g.ws) });
+  const G = games.length <= GS ? games.map(gi) : games.slice(0, GS - 1).map(gi).concat([{ isGame: false, isMore: true, txt: '+' + (games.length - GS + 1) + ' weitere' }]);
+  const alt = k === 1 ? w0.name + ' gewinnt ' + ev + ' mit ' + w0.pts + ' Punkten.' + (rest[0] ? ' Platz 2: ' + rest[0].name + '.' : '') : 'Unentschieden bei ' + ev + ': ' + win.map(w => w.name).join(', ') + ' gewinnen mit je ' + w0.pts + ' Punkten.';
+  return { E: { fw: et[1], l1: es[0], l2: es[1], has2: !!es[1] }, dates: fmtDates(D.dates), Win, R, hasR: rest.length > 0, G,
+    gl: games.length + (games.length === 1 ? ' Spiel' : ' Spiele'), np: rows.length + (D.ffa ? ' Leute' : ' Parteien'), tied: !!tiedG, leg: tiedG ? seg(tiedG.ws.slice(0, 2)) : [], alt };
+}
+class Component extends DCLogic {
+  renderVals() {
+    let q = new URLSearchParams(''); try { q = new URLSearchParams(location.search); } catch (e) {}
+    const p = Object.assign({}, this.props);
+    if (q.get('st')) { p.st = q.get('st'); p.fmt = q.get('fmt'); p.theme = q.get('bild'); }
+    const th = p.theme === 'dunkel' ? 'dunkel' : 'hell', fmt = p.fmt === 'square' ? 'square' : 'wide';
+    const K = PAL[th], W0 = fmt === 'wide' ? 1200 : 1080, H0 = fmt === 'wide' ? 630 : 1080, pw = +(p.pw ?? 600);
+    return Object.assign(build(ST[p.st] || ST.one, fmt, K), { K, isW: fmt === 'wide', isS: fmt === 'square', pw, ph: Math.round(pw * H0 / W0), k: pw / W0 });
+  }
+}
+</script>
+</body>
+</html>

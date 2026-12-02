@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, toValue, type MaybeRefOrGetter } from 'vue'
-import { installHint, laterEntry, parseEntry, platformOf, PWA_STORAGE_KEY, type Platform, type PwaEntry } from '~/utils/hub/install-hint'
+import { readDevice, type Platform } from '~/utils/common/platform'
+import { installHint, laterEntry, parseEntry, PWA_STORAGE_KEY, type PwaEntry } from '~/utils/hub/install-hint'
 
 /** What the browser tells about the device, read once the page is mounted. */
 interface Device {
@@ -9,9 +10,6 @@ interface Device {
   /** The device's own clock: this is a hint on a device, not a Session rule (ADR 0013 does not apply). */
   now: Date
 }
-
-/** Safari's own flag for a page opened from the Home screen; not in the DOM typings. */
-type StandaloneNavigator = Navigator & { standalone?: boolean }
 
 /** The stored entry; blocked or broken storage reads as no entry (the banner shows). */
 function readEntry(): PwaEntry {
@@ -38,11 +36,8 @@ export function useInstallHint(hasPlayed: MaybeRefOrGetter<boolean>) {
   const installPrompt = useInstallPrompt()
 
   onMounted(() => {
-    const standaloneFlag = (navigator as StandaloneNavigator).standalone === true
-    const query = (text: string) => typeof window.matchMedia === 'function' && window.matchMedia(text).matches
     device.value = {
-      platform: platformOf({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, coarsePointer: query('(pointer: coarse)') }),
-      installed: query('(display-mode: standalone)') || standaloneFlag,
+      ...readDevice(),
       entry: readEntry(),
       now: new Date(),
     }

@@ -1,16 +1,19 @@
 import { and, eq } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 import { draws, games, rounds, vetoes } from '../db/schema'
 import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
+import type { RoomMessage } from '../../shared/realtime'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
-import { clipLengthOf, drawInstants, settleAt } from '../../shared/draw-timeline'
+import { clipLengthOf, drawInstants, settleAt, stopsAtCommit, type NewDraw } from '../../shared/draw-timeline'
 import { gameTaken, opensWindow, roundState, waitsForRespin } from '../../shared/rounds'
-import { knowsVetoes } from '../../shared/settings'
+import { isPickBan, knowsVetoes, vetoSecondsOf, type EventSettings } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
-import { writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
+import { afterCommit, writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
 import { dueDraws } from './draw-timeline'
-import { gamesLeftOf, partyOf, readEventState, roundRowsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
+import { gamesLeftOf, partyOf, readEventState, type EventState, roundRowsOf, setPartsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
+import { turnToSettle } from './pick-ban'
 import { bannedIn, notArchived, ownedBy } from './library'
 import { settleDue } from './settle'
 
@@ -24,10 +27,17 @@ export type DrawRow = typeof draws.$inferSelect
 /**
  * The Event read's share (#229): when a draw is due, settle it in a locked transaction before reading. The check is one cheap
  * select, so a read with nothing due stays lock-free; the settle re-checks under the lock, so two readers settle it once.
+ * In a Pick & Ban Event a turn that has ended is revealed the same way (#1068, `turnToSettle`: one more select, a second while a turn runs). What
+ * the settle queues for the room goes out after the commit, without `event.changed` of its own: the entries of a reveal, and the `event.changed` an
+ * early end queues itself.
  */
-export async function settleBeforeRead(db: Db, eventRow: Pick<EventRow, 'id'>, now: Date): Promise<void> {
-  if ((await dueDraws(db, eventRow.id, now).limit(1)).length === 0) return
-  await writeBeforeRead(db, eventRow.id, tx => settleDue(tx, eventRow, now))
+export async function settleBeforeRead(event: H3Event, db: Db, eventRow: EventRow, now: Date): Promise<void> {
+  const drawDue = (await dueDraws(db, eventRow.id, now).limit(1)).length > 0
+  if (!drawDue && !(isPickBan(eventRow) && await turnToSettle(db, eventRow.id, now))) return
+  const messages: RoomMessage[] = []
+  // The whole row, under its lock: the settle reads the settings it stands with.
+  await writeBeforeRead(db, eventRow.id, (tx, locked) => settleDue(tx, locked, now, (...queued) => void messages.push(...queued)))
+  if (messages.length > 0) afterCommit(event, eventRow, messages, [], false)
 }
 
 /**
@@ -51,6 +61,18 @@ export async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omi
 }
 
 /**
+ * A new Draw's timing columns (drawInstants), with the Event's Veto time at the commit (#1123, `vetoSecondsOf`): a window's end and its Veto time when
+ * one opens; a set or a pick without one (`stopsAtCommit`) settled as set at its commit; a spin without one settles at its stop (settleDue).
+ */
+export function drawTiming(settings: EventSettings, draw: DistributiveOmit<NewDraw, 'vetoSeconds'>) {
+  const instants = drawInstants({ ...draw, vetoSeconds: vetoSecondsOf(settings) })
+  if (draw.windowOpens || !stopsAtCommit(draw.kind)) return instants
+  return { ...instants, outcome: 'set' as const, settledAt: settleAt(instants) }
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+
+/**
  * The Host sets the next game (#228): a Round with one `set` draw. A game that is in the Game pool and still left comes from the
  * pool and leaves it; any other library game comes from the library and never joins a pool. The Round is set at once, unless the
  * Host allowed a Veto (#232, „Veto erlauben“) and some Party has one left (opensWindow): then the draw carries a Veto window from
@@ -58,9 +80,10 @@ export async function insertDraw(tx: Db, roundId: string, now: Date, fields: Omi
  * take „Veto erlauben“ (#816); a Veto allowed in a Selection mode that knows no Vetoes is `no_vetoes`. A Round that waits for a respin takes
  * the game itself (#231). Refused with the reason of setReason, `no_vetoes`, or `unknown_game`; an Archived game answers as an absent one (#725).
  * A game a Party banned in this Event is gone for the whole Event (#666, GLOSSARY: Ban): `game_banned`, read with the game's own row.
+ * While a turn of Pick & Ban runs no game is set (#1068, `turn_running`): an Event of the mode reads its turns for the rule (setPartsOf).
  */
 export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCore, gameId: string, vetoAllowed: boolean): Promise<{ roundId: string }> {
-  const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
+  const state = await readEventState(tx, eventRow, now, setPartsOf(eventRow))
   const rejection = setReason(state, eventRow.hostId === user.id)
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings.
@@ -77,10 +100,7 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
   const source = gamesLeftOf(state).includes(game.id) ? 'pool' : 'library'
   // With a window the Round takes its game when the draw settles, so it stays without one (and without `setAt`) until then.
   const roundId = await roundForDraw(tx, eventRow.id, roundRows, state.draws, now, windowOpens ? {} : { gameId: game.id, setAt: now })
-  const instants = drawInstants({ kind: 'set', commitAt: now, windowOpens, clipLength: clipLengthOf(game) })
-  const timing = windowOpens
-    ? { stopAt: instants.stopAt, vetoEndsAt: instants.vetoEndsAt }
-    : { stopAt: instants.stopAt, outcome: 'set' as const, settledAt: settleAt(instants) }
+  const timing = drawTiming(state.settings!, { kind: 'set', commitAt: now, windowOpens, clipLength: clipLengthOf(game) })
   await insertDraw(tx, roundId, now, { gameId: game.id, source, kind: 'set', ...timing })
   await recordActivity(tx, publish, eventRow.id, { type: 'game_set', actorId: user.id, params: { roundId, gameId: game.id }, now })
   return { roundId }
@@ -91,20 +111,27 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
  * being drawn (no game yet) and its `spin` draw is stored with everything a reload replays. Its instants come from the Draw
  * timeline (drawInstants): the spin starts a lead after the commit, so every client has the message and starts together, and
  * stops after its length, 6 to 10 s, drawn with the result (#520). When some Party has a Veto left
- * at the commit (opensWindow), the draw gets a Veto window that ends the drawn game's clip length plus 30 s after the stop (#231, #505), and settles at its
+ * at the commit (opensWindow), the draw gets a Veto window that ends the drawn game's clip length plus the Event's Veto time after the Clip's start (#231, #505,
+ * #1123), keeps that time, and settles at its
  * end; otherwise it settles at the stop (settleDue). A Round that waits for a respin takes the draw itself; otherwise a Round
  * starts. The feed's entry waits for the stop (`at`, not published). The room hears `event.changed` only; the clients refetch the
  * Event read, which shows the wheel per viewer (#258). Refused with the reason of spinReason: under Loser's Pick that is also `party_picks`,
- * while the one Trailing Party's turn to pick is open (#665).
+ * while the one Trailing Party's turn to pick is open (#665). Under Pick & Ban it spins only for the game that decides a Tie (#1070, decision 4 on
+ * #1066), over the open and the waiting games, and the drawn game starts with its Clip and no Veto window.
  */
-export async function spinWheel({ tx, eventRow, user, publish, now }: ChangeCore, randomInt: (n: number) => number): Promise<RoundSpun> {
-  const state = await readEventState(tx, eventRow, now, ['sessions', 'members', 'rounds', 'pool'])
+export async function spinWheel(change: ChangeCore, randomInt: (n: number) => number): Promise<RoundSpun> {
+  return await spinOn(change, await readEventState(change.tx, change.eventRow, change.now, setPartsOf(change.eventRow)), randomInt)
+}
+
+/** The spin on a state the caller has read (`spinWheel`), with the parts the rule needs (setPartsOf); „Letztes Spiel“ hands in its own after the raise (#1070). */
+export async function spinOn({ tx, eventRow, user, publish, now }: ChangeCore, state: EventState<'sessions' | 'members' | 'rounds' | 'pool'> & Partial<EventState<'turns'>>, randomInt: (n: number) => number): Promise<RoundSpun> {
   const rejection = spinReason(state, eventRow.hostId === user.id)
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings. The Vetoes are read after them: a refused spin reads no more. An uncovered wheel spins
-  // without placeholders, as a visible one (#957).
+  // without placeholders, as a visible one (#957). A Selection mode without Vetoes (Pick & Ban's game that decides a Tie, #1070) opens no window and
+  // reads none: a Bonus Veto granted before a change of mode counts for nothing there.
   const hidden = wheelHiddenOf(state)
-  const vetoesLeft = vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus']))
+  const vetoesLeft = knowsVetoes(state.settings!.selectionMode) ? vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus'])) : []
 
   const left = gamesLeftOf(state)
   const spin = drawSpin(left, hidden ? WHEEL_PLACEHOLDERS : null, randomInt)
@@ -112,7 +139,7 @@ export async function spinWheel({ tx, eventRow, user, publish, now }: ChangeCore
   // The window's end depends on the drawn game's clip (#505): read only when a window opens, the budget under the lock (#416) lets no route read more than it needs.
   const windowOpens = opensWindow(vetoesLeft)
   const [drawn] = windowOpens ? await tx.select({ youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(eq(games.id, gameId)) : []
-  const instants = drawInstants({ kind: 'spin', commitAt: now, windowOpens, clipLength: drawn ? clipLengthOf(drawn) : null, spinLengthMs: spin.spinLengthMs })
+  const instants = drawTiming(state.settings!, { kind: 'spin', commitAt: now, windowOpens, clipLength: drawn ? clipLengthOf(drawn) : null, spinLengthMs: spin.spinLengthMs })
   const roundId = await roundForDraw(tx, eventRow.id, roundRowsOf(state), state.draws, now, {})
   const drawId = await insertDraw(tx, roundId, now, {
     gameId,

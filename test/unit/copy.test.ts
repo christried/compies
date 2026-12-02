@@ -92,10 +92,11 @@ describe('copy rules', () => {
   })
 
   // The board says less (#800): the lines under the Tribüne's title, next to the poll's title and under the Team word's field are gone.
-  // Push is #672 and not built, so the iPhone and iPad sheet (#929) drops the note that said push needs the installed app.
-  it('has no pwa.iosNote key left and no text that says push needs the installed app (#929)', () => {
-    expect('iosNote' in de.pwa).toBe(false)
-    expect(entries.some(e => e.value.includes('Push nur mit installierter App'))).toBe(false)
+  // 0.23 (#929) dropped the iPhone and iPad sheet's note while push was not built; with push (#1089, decision 11 of 0.34) it is back, since push needs the
+  // installed app there, and it is the one text that says so.
+  it('says once, in pwa.iosNote, that push on iPhone and iPad needs the installed app (#1089)', () => {
+    expect(de.pwa.iosNote).toBe('Auf iPhone und iPad geht Push nur mit installierter App.')
+    expect(entries.filter(e => e.value.includes('Push nur mit installierter App'))).toHaveLength(1)
   })
 
   it('has no board or Team word key left for the lines #800 removed', () => {
@@ -142,6 +143,10 @@ const NEVER_ONE: Record<string, string> = {
   'share.image.datesMany': 'shown from 4 Termine on (#510)',
   'share.image.people': 'n counts the Players of a free-for-all Event, at least TEAM_COUNT_MIN (2) (#1058)',
   'library.shownOf': 'the status line shows only above one page of 40 cards (#369), so total is at least 41',
+  'setup.info.admin.how': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
+  'setup.info.wheel.how': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
+  'setup.info.wheel.howFfa': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
+  'setup.info.loserPick.how': 's is the Veto time, at least VETO_SECONDS_MIN (15) (#1123)',
 }
 
 describe('counted copy', () => {

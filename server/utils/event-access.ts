@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { getRouterParam, readBody, type H3Event } from 'h3'
 import { events } from '../db/schema'
 import { eventAccessRejection } from '../domain/access'
+import type { PushMoment } from '../domain/push'
 import type { AuthUser } from '../../shared/auth'
 import { beforeFinish } from '../../shared/event'
 import { envelope, type RoomMessage } from '../../shared/realtime'
@@ -9,6 +10,7 @@ import { useClock } from './clock'
 import { apiError, eventDeleted, eventNotFound } from './errors'
 import { isMember, writerMembership } from './invite'
 import { useDb, type Db } from './db'
+import { preparePush, sendPushAfterResponse, type PushDelivery } from './push-sender'
 import { closeAfterResponse, publishAfterResponse } from './room-notifier'
 import { settleDue } from './settle'
 import { requireUser, signInRequired } from './user'
@@ -51,6 +53,11 @@ export interface EventChange {
    * User the change made no Member of the Event any more. A change that throws drops them too.
    */
   publishLast: (userIds: readonly string[], ...messages: RoomMessage[]) => void
+  /**
+   * Queues a Push message for the moment (#1087): reads in the transaction which devices of the Event's Members get it, the User of the change
+   * left out, and sends after the response. A change that throws sends none.
+   */
+  push: (moment: Omit<PushMoment, 'causedBy'>) => Promise<void>
 }
 
 /** What a rule function of a change reads: the transaction, the locked Event, the User, the queue and the request's clock (#288). */
@@ -72,8 +79,8 @@ interface ClosingMessages {
  * The one way to change an Event (#183). Order matters and the tests pin it: 401 first, then the body is read (before
  * the lock), then one transaction in which `loadEvent` answers 404, 410 or 403 before the change runs any rule, the request's
  * clock is read once (`EventChange.now`) and, for a `lock: 'update'` change, due draws are settled (#259).
- * After the transaction commits, `afterCommit` runs with the messages the change queued; a change that throws never
- * reaches it. Joining through the Invite link loads the Event by its token instead and calls `afterCommit` itself.
+ * After the transaction commits, `afterCommit` runs with the messages the change queued, and the Push messages it queued are sent (#1087); a
+ * change that throws never reaches either. Joining through the Invite link loads the Event by its token instead and calls `afterCommit` itself.
  * The publish runs after the response (#202), so the change answers without waiting for the Worker.
  */
 export async function changeEvent<T>(
@@ -88,6 +95,7 @@ export async function changeEvent<T>(
   const messages: RoomMessage[] = []
   const named: NamedMessages[] = []
   const closing: ClosingMessages[] = []
+  const pushes: PushDelivery[] = []
   const { result, eventRow } = await useDb(event).transaction(async (tx) => {
     const eventRow = await loadEvent(tx, slug, user.id, { ...load, live: true })
     // The one rule of a finished Event (#277): after the 404, 410 and 403 of loadEvent and before any rule of the change, every write refuses.
@@ -96,14 +104,16 @@ export async function changeEvent<T>(
     const now = useClock(event).now()
     // A draw whose last instant has passed is settled first, whatever the change reads (#229, #259): a writer cannot forget it, and the
     // lock on „Pseudo-Games“ is free again at the end of a draw (#231). A `share` lock (Votes) never settles: the settle writes.
-    if (load.lock === 'update') await settleDue(tx, eventRow, now)
     const publish = (...queued: RoomMessage[]) => void messages.push(...queued)
+    if (load.lock === 'update') await settleDue(tx, eventRow, now, publish)
     const publishTo = (to: readonly string[], ...queued: RoomMessage[]) => void named.push({ to, messages: queued })
     const publishLast = (users: readonly string[], ...queued: RoomMessage[]) => void closing.push({ users, messages: queued })
-    const result = await change({ tx, eventRow, user, body, now, publish, publishTo, publishLast })
+    const push = async (moment: Omit<PushMoment, 'causedBy'>) => void pushes.push(...await preparePush(tx, eventRow, { ...moment, causedBy: user.id }))
+    const result = await change({ tx, eventRow, user, body, now, publish, publishTo, publishLast, push })
     return { result, eventRow }
   })
   afterCommit(event, eventRow, messages, named, broadcast, closing)
+  sendPushAfterResponse(event, pushes)
   return result
 }
 

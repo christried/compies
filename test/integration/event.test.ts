@@ -92,7 +92,7 @@ describe('events', () => {
         hostId: host!.id,
         deletedAt: null,
       })
-      expect(await sessionRows(event!.id)).toEqual([{ id: expect.any(String), eventId: event!.id, startsAt: null, previousStartsAt: null, slotId: null, icsSequence: 0, removedAt: null, startedAt: null, endedAt: null }])
+      expect(await sessionRows(event!.id)).toEqual([{ id: expect.any(String), eventId: event!.id, startsAt: null, previousStartsAt: null, slotId: null, icsSequence: 0, removedAt: null, startedAt: null, endedAt: null, remindedFor: null }])
       expect(inviteUrl.endsWith(`${slug}-${event!.inviteToken}`)).toBe(true)
       expect(event!.inviteToken).toMatch(/^[A-Za-z0-9]{12}$/)
 
@@ -236,6 +236,18 @@ describe('events', () => {
       expect((await eventRows())[0]).toMatchObject({ selectionMode: 'lucky_wheel', vetoAllowance: 0 })
     })
 
+    it('stores Pick & Ban with its turn time and no Vetoes, and no turn time for another mode (#664)', async () => {
+      const cookie = await signInAsHost()
+
+      await create(cookie, poll({ settings: { ...TEST_SETTINGS, selectionMode: 'pick_ban', turnSeconds: 90 } }))
+      await create(cookie, poll({ settings: TEST_SETTINGS }))
+
+      expect(await eventRows()).toMatchObject([
+        { selectionMode: 'pick_ban', turnSeconds: 90, vetoAllowance: null, handicap: null, poolPreview: true },
+        { selectionMode: 'admin_pick', turnSeconds: null },
+      ])
+    })
+
     it('refuses a Veto allowance outside 0 to 9, and a Hidden wheel with Host pick, and writes nothing (#145, #816)', async () => {
       const cookie = await signInAsHost()
       const cases: [Record<string, unknown>, string][] = [
@@ -243,7 +255,7 @@ describe('events', () => {
         [{ selectionMode: 'lucky_wheel', vetoAllowance: -1 }, 'veto_allowance_range'],
         [{ selectionMode: 'admin_pick', hiddenWheel: true }, 'wheel_options_without_wheel'],
         [{ selectionMode: 'admin_pick', vetoAllowance: 10 }, 'veto_allowance_range'],
-        [{ selectionMode: 'pick_ban' }, 'mode_unavailable'],
+        [{ selectionMode: 'pick_ban', vetoAllowance: 2 }, 'veto_allowance_without_vetoes'],
       ]
 
       for (const [changes, code] of cases) {
@@ -286,7 +298,7 @@ describe('events', () => {
         [{ pointsTable: { preset: 'custom', values: [1] } }, 'invalid_points'],
         [{ format: 'ffa' }, 'invalid_settings'], // free-for-all with the Team size of 3 the payload carries (#663)
         [{ format: 'bogus' }, 'invalid_settings'],
-        [{ selectionMode: 'pick_ban' }, 'mode_unavailable'],
+        [{ selectionMode: 'pick_ban', turnSeconds: 20 }, 'turn_time_range'],
         [{ hiddenWheel: true }, 'wheel_options_without_wheel'],
         [{ selectionMode: 'lucky_wheel', vetoAllowance: 10 }, 'veto_allowance_range'],
       ]

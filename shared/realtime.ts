@@ -35,6 +35,12 @@ export type RoomMessage
    * send, #227), the Host only when the Host plays in it; never broadcast, so no other Party learns that someone vetoed.
    */
     | { type: 'veto.cast', drawId: string, team: number }
+  /**
+   * A Player of `team` chose a game in the turn `turnId` of Pick & Ban (#1068, spec #1066 § Secrecy). Sent to the Users of that Party only (the named
+   * send, #227), the Host only when the Host plays in it; never broadcast, so no other Party learns that it chose. It names no game and no Player: the
+   * chooser's own read carries the game, a teammate's only that the Party has chosen.
+   */
+    | { type: 'turn.chosen', turnId: string, team: number }
   /** A Member's Emote (#767), passed on by the room to every socket, the sender's included. `userId` is the token's, `sound`: the room's mark that it may play a cue (at most three a second). */
     | { type: 'emote.sent', userId: string, emote: EmoteId, sound: boolean }
   /** A new Message of the Chat (#758, spec #719 § A): the stored Message, to every socket of the Event, the writer's included; the page shows each Message once, by id. No `event.changed` goes with it, since nothing in the Event read changes (the write sets `broadcast: false`). */
@@ -97,6 +103,12 @@ export const ROOM_PARTY = 'event-room'
 export function roomPath(eventId: string): string {
   return `/parties/${ROOM_PARTY}/${encodeURIComponent(eventId)}`
 }
+
+/**
+ * The one call the other way (#1088, ADR 0013): every five minutes the Worker's timer posts to this route of the app, signed like a call to a room
+ * (`signRoomCall` with PUSH_REMINDER_SECRET) over an empty body, and Nuxt decides which Sessions get their reminder.
+ */
+export const PUSH_REMINDERS_PATH = '/api/push/reminders'
 
 /**
  * What the room token endpoint answers: the Worker to connect to, the room's name (the Event id, which the Event read

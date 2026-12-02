@@ -6,11 +6,12 @@ import { bansToCome, comingGameNumber, comingRound } from '../../shared/catchup'
 import { isOpen, poolWarning, roundsStarted, waitsForRespin, type PoolWarning } from '../../shared/rounds'
 import { runningOf } from '../../shared/session-state'
 import type { EventView } from '../../shared/event'
-import type { BanView, BonusVetoView, FinishedWheelView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
+import type { BanView, BonusVetoView, FinishedWheelView, PickBanLastView, PickBanTieSpinView, PickBanTurnView, PickBanView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
+import { drawCandidates, pickBanPoolWarning } from '../../shared/pick-ban'
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
 import { pointsForPlace } from '../../shared/results'
-import { eventHasWheel, eventKnowsVetoes, isLosersPick } from '../../shared/settings'
+import { eventHasWheel, eventKnowsVetoes, isLosersPick, isPickBan } from '../../shared/settings'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
 import {
@@ -23,6 +24,7 @@ import {
   hasParts,
   lastGameReason,
   partyOf,
+  pickBanOf,
   pickReason,
   pickTurnOf,
   roundBeingDrawnOf,
@@ -30,6 +32,7 @@ import {
   setReason,
   spinReason,
   trailingOf,
+  turnStartReason,
   uncoverReason,
   vetoReason,
   vetoesLeftCounting,
@@ -37,8 +40,11 @@ import {
   wheelDrawnOf,
   wheelHiddenOf,
   wheelUncoveredOf,
+  type ChoiceRow,
   type EventState,
+  type PickBanFacts,
   type StatePart,
+  type TurnRow,
 } from './event-state'
 import type { Viewer } from './event-read'
 import { roundGameView } from './library'
@@ -73,7 +79,7 @@ export type StageSection = (ctx: StageContext) => Promise<Partial<EventView>>
  * The stage's sections, run together by the Event read. A new piece is one entry here. A tuple, not a `StageSection[]`,
  * so `StageFields` below can be derived from what each section returns (review 0.8 Q7).
  */
-export const stageSections = [roundsSection, bansSection, picksSection, resultsSection, clipSection, countdownSection, coinSection, ceremonySection, uncoverSection, finishedWheelSection] as const satisfies readonly StageSection[]
+export const stageSections = [roundsSection, bansSection, picksSection, pickBanSection, resultsSection, clipSection, countdownSection, coinSection, ceremonySection, uncoverSection, finishedWheelSection] as const satisfies readonly StageSection[]
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void ? I : never
 
@@ -91,13 +97,21 @@ export type StageFields = UnionToIntersection<Awaited<ReturnType<(typeof stageSe
  * (finishedWheelSection, #1031). The bans come with them in an Event that plays with Loser's Advantage (#666): the ban turn every Member reads in a
  * running Session, and the Host's pool warning. The Host reads them in every Event: a banned game stays gone after the option is switched off
  * (decision 11), so the picker of the next game must not offer it (`setGame.banned`). Loser's Pick (#665) needs nothing more: it knows Vetoes, so
- * its Members read the Game pool, which its turn runs on.
+ * its Members read the Game pool, which its turn runs on. Pick & Ban (#1068) knows no Vetoes, so its Members would read nothing: every Member of a
+ * running Event of the mode reads the Game pool and the turns (pickBanSection), and its Host the turns from the setup on (the set rule asks them).
  */
 export function stageParts(state: ReadState, viewer: Viewer): StatePart[] {
   const { knows, onStage } = vetoStageOf(state)
-  if (!viewer.isHost && !onStage) return finishedWheelShown(state) ? ['pool'] : []
+  const turns: StatePart[] = pickBanShown(state) ? ['pool', 'turns'] : []
+  if (!viewer.isHost && !onStage) return finishedWheelShown(state) ? ['pool'] : turns
   const parts: StatePart[] = knows ? ['vetoes', 'bonus', 'pool'] : ['vetoes', 'pool']
-  return state.settings?.loserAdvantage || viewer.isHost ? [...parts, 'bans'] : parts
+  const own: StatePart[] = state.settings?.loserAdvantage || viewer.isHost ? [...parts, 'bans'] : parts
+  return isPickBan(state.settings) ? [...own, 'turns'] : own
+}
+
+/** Whether the Event read carries Pick & Ban (#1068): an Event of the mode that has started and not finished, in a Session and between two. */
+function pickBanShown(state: Pick<ReadState, 'settings' | 'eventRow'>): boolean {
+  return isPickBan(state.settings) && state.eventRow.phase === 'running'
 }
 
 /** Whether the Event's Selection mode knows Vetoes (#816), and whether they are on the stage: it knows them and a Session runs. */
@@ -198,10 +212,98 @@ export async function picksSection({ state, viewer }: StageContext): Promise<Pic
   return { picks }
 }
 
-/** The games banned in the Event (#1063, decisions 11 and 26), with Loser's Advantage on or switched off since: the Host reads the bans in every Event (stageParts). */
+/**
+ * Pick & Ban on the stage (#1068, spec #1066 § Turns and § Secrecy): for every Member of a running Event of the mode, the Stands and the Host
+ * included; null otherwise. The facts are the state's (pickBanOf), the ones the routes enforce, and the Host's `start` the rule of the start route
+ * (turnStartReason). What a viewer may know of the running turn is cut here: the state holds every choice and who made it, the view only the
+ * viewer's own Party's (`ownTurnOf`), so another Party, the Stands and a Host outside the Parties read the same turn whoever has chosen. Nothing
+ * else in the view depends on a choice of a running turn: the open games, the places and the reasons count revealed turns only. The names are
+ * selected for the banned games and the latest reveal's alone, which may have left the pool's lists; a game's picture is the pool's.
+ */
+export async function pickBanSection({ db, state, viewer }: StageContext): Promise<Pick<EventView, 'pickBan'>> {
+  if (!pickBanShown(state)) return { pickBan: null }
+  if (!hasParts(state, ['pool', 'turns'])) return lacking('the Game pool and the turns')
+  const facts = pickBanOf(state)
+  const banned = turnBansOf(state)
+  const last = [...state.turns].filter(turn => turn.outcome !== null).sort((a, b) => b.settledAt!.getTime() - a.settledAt!.getTime() || (a.id < b.id ? 1 : -1))[0]
+  const lastChoices = last ? state.choices.filter(choice => choice.turnId === last.id) : []
+  const ids = [...new Set([...banned, ...lastChoices.map(choice => choice.gameId)])]
+  const found = ids.length === 0 ? [] : await db.select({ id: games.id, name: games.name }).from(games).where(inArray(games.id, ids))
+  const nameOf = new Map(found.map(game => [game.id, game.name]))
+  const game = (id: string) => ({ id, name: nameOf.get(id) ?? '' })
+  const pickBan: PickBanView = {
+    open: facts.open,
+    banned: banned.map(game),
+    waiting: facts.waiting.map(pick => ({ gameId: pick.gameId, by: pick.by, at: new Date(pick.at).toISOString() })),
+    places: facts.places,
+    started: facts.started,
+    parties: facts.seated,
+    tieGame: facts.tieGame,
+    turn: facts.running ? turnViewOf(state, viewer, facts, facts.running) : null,
+    last: last ? lastViewOf(last, lastChoices, game) : null,
+    start: viewer.isHost ? { ban: turnStartReason(state, true, 'ban', facts), pick: turnStartReason(state, true, 'pick', facts) } : null,
+    tieSpin: facts.tieGame ? tieSpinOf(state) : null,
+  }
+  return { pickBan }
+}
+
+/**
+ * The spin of „Letztes Spiel“ (#1070): the Event's latest spin, while its Round stands and when it came at or after the Host's latest „Letztes Spiel“.
+ * Pick & Ban spins for nothing else (lastGameSpinRejection), so that is the spin of the game that decides the Tie (the caller asks `tieGame`).
+ */
+function tieSpinOf(state: ReadState): PickBanTieSpinView | null {
+  const standing = new Set(state.rounds.filter(({ round }) => round.putBackAt === null).map(({ round }) => round.id))
+  const spin = latestFirstOf(state.draws).find(draw => draw.kind === 'spin')
+  const since = state.eventRow.lastGameAt?.getTime() ?? Number.POSITIVE_INFINITY
+  if (!spin || !standing.has(spin.roundId) || spin.committedAt.getTime() < since || spin.spinStartAt === null || spin.sliceGameIds === null || spin.resultIndex === null) return null
+  return { drawId: spin.id, startAt: spin.spinStartAt.toISOString(), stopAt: spin.stopAt.toISOString(), slices: spin.sliceGameIds, resultIndex: spin.resultIndex }
+}
+
+/** The running turn for one viewer: its kind and instants, the Parties still taking part, and the viewer's own Party's part alone (the seal). */
+function turnViewOf(state: ReadState & EventState<'turns'>, viewer: Viewer, facts: PickBanFacts, turn: TurnRow): PickBanTurnView {
+  const team = partyOf(state, viewer.id)
+  // The viewer's own Party only: `state.choices` holds every Party's choice while the turn runs.
+  const choice = team === null ? undefined : state.choices.find(row => row.turnId === turn.id && row.team === team)
+  const own = team === null
+    ? null
+    : !turn.parties.includes(team)
+        ? { team, state: 'not_counted' as const, gameId: null }
+        : !choice
+            ? { team, state: 'open' as const, gameId: null }
+            // The game goes to the person who chose it; a teammate learns that the Party has chosen. A Player who chose and then changed Party reads their new Party's part.
+            : choice.userId === viewer.id ? { team, state: 'chosen' as const, gameId: choice.gameId } : { team, state: 'party_chose' as const, gameId: null }
+  return { id: turn.id, kind: turn.kind, startedAt: turn.startedAt.toISOString(), endsAt: turn.endsAt.toISOString(), parties: turn.parties.filter(party => facts.seated.includes(party)), own }
+}
+
+/** The latest ended turn: a reveal with every counted Party's line and its draw; a cancelled or discarded one with nothing. */
+function lastViewOf(turn: TurnRow, choices: readonly ChoiceRow[], game: (id: string) => { id: string, name: string }): PickBanLastView {
+  const base = { id: turn.id, kind: turn.kind, outcome: turn.outcome!, at: turn.settledAt!.toISOString() }
+  if (turn.outcome !== 'revealed') return { ...base, choices: [], draw: null }
+  const counted = choices.filter(choice => choice.result !== null && choice.result !== 'void')
+  return {
+    ...base,
+    choices: [...turn.parties].sort((a, b) => a - b).map((team) => {
+      const choice = counted.find(row => row.team === team)
+      return choice ? { team, game: game(choice.gameId), result: choice.result as Exclude<ChoiceRow['result'], 'void' | null> } : { team, game: null, result: null }
+    }),
+    draw: turn.drawn === null ? null : { places: turn.places ?? 0, games: drawCandidates(counted), order: turn.drawn },
+  }
+}
+
+/** The games the Ban turns of Pick & Ban took out of the Event, each once, in the order of their bans (the turns' order, then the Party's). */
+function turnBansOf(state: EventState<'turns'>): string[] {
+  const order = new Map(state.turns.map((turn, index) => [turn.id, index]))
+  const banned = state.choices.filter(choice => choice.result === 'banned').sort((a, b) => (order.get(a.turnId) ?? 0) - (order.get(b.turnId) ?? 0) || a.team - b.team)
+  return [...new Set(banned.map(choice => choice.gameId))]
+}
+
+/**
+ * The games banned in the Event (#1063, decisions 11 and 26), with Loser's Advantage on or switched off since: the Host reads the bans in every Event
+ * (stageParts). In Pick & Ban they are the games a Ban turn's reveal banned (#1068), which the Host of such an Event reads with its turns.
+ */
 function bannedOf(state: ReadState): string[] {
-  if (!hasParts(state, ['bans'])) return []
-  return state.bans.flatMap(ban => (ban.gameId === null ? [] : [ban.gameId]))
+  const byLoser = hasParts(state, ['bans']) ? state.bans.flatMap(ban => (ban.gameId === null ? [] : [ban.gameId])) : []
+  return hasParts(state, ['turns']) ? [...new Set([...byLoser, ...turnBansOf(state)])] : byLoser
 }
 
 /** The Event's draws, latest commit first (ties by id): the first is the Event's latest draw, the one a Veto window belongs to (#232). */
@@ -232,7 +334,7 @@ async function stageVetoView(db: Db, state: ReadState & EventState<'vetoes' | 'b
  * the count take every Round with a Result, also one the gate leaves out: points are not secret. `end` says whether the Host may finish (#277)
  * and add the last game (#278): the Host's rejections only (finishReason, lastGameReason, the rules the routes enforce); a Member gets `finish: null` and `lastGame: null`.
  */
-export async function resultsSection({ state, viewer, now }: { state: EventState<'rounds'>, viewer: Viewer, now: Date }): Promise<Pick<EventView, 'results' | 'standings' | 'end'>> {
+export async function resultsSection({ state, viewer, now }: { state: EventState<'rounds'> & Partial<EventState<'sessions' | 'members' | 'pool' | 'turns'>>, viewer: Viewer, now: Date }): Promise<Pick<EventView, 'results' | 'standings' | 'end'>> {
   const { settings, standing } = state
   if (settings === null || standing === null) return { results: [], standings: null, end: null }
   const results: ResultView[] = []
@@ -268,7 +370,7 @@ export async function resultsSection({ state, viewer, now }: { state: EventState
  * (wheelView picks it): a later draw without one takes the panel away. `game` is its card, already cut to what the viewer may know.
  * `left` is counted from the casts the viewer may know. `own.rejection` is the state's vetoReason: it depends on the viewer's own Party only (its cast
  * on the draw, its Vetoes left), which the seal never changes. `windowGameKnown` is `drawGameKnown` for the window's draw: the end of
- * the window (the clip length of the drawn game plus 30 s) is sent only to a viewer who may know the game (#505).
+ * the window (the clip length of the drawn game plus the Veto time, #1123) is sent only to a viewer who may know the game (#505).
  */
 function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Viewer, now: Date, windowDraw: DrawRow | undefined, windowGameKnown: boolean, game: RoundGame | null, left: number[]): VetoView {
   const viewerTeam = partyOf(state, viewer.id)
@@ -282,7 +384,7 @@ function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Vie
         rejection: vetoReason(state, viewer.id, windowDraw ?? null),
       }
   const revealed = windowDraw && windowEnded(windowDraw, now) ? castOnDraw.map(({ team }) => ({ team })).sort((a, b) => a.team - b.team) : null
-  // The window's end is the drawn game's clip length plus 30 s (#505), a fact of the game: it goes out with the game, from the stop on (`drawGameKnown`, via `windowGameKnown`).
+  // The window's end is the drawn game's clip length plus the Veto time (#505, #1123), a fact of the game: it goes out with the game, from the stop on (`drawGameKnown`, via `windowGameKnown`).
   const draw = windowDraw ? { drawId: windowDraw.id, kind: windowDraw.kind, team: windowDraw.team, stopAt: windowDraw.stopAt.toISOString(), vetoEndsAt: windowGameKnown ? windowDraw.vetoEndsAt!.toISOString() : null, game } : null
   return { left, own, revealed, draw }
 }
@@ -292,11 +394,17 @@ function vetoView(state: ReadState & EventState<'vetoes' | 'bonus'>, viewer: Vie
  * as the Host may know them (`vetoesLeft`, counted from knownVetoRows): a Veto cast on a draw whose window still runs counts only when the Host plays in that
  * Party, so the warning does not flip when someone casts a sealed Veto. They count under Host pick too (#816). Only the Host reads it,
  * and only while the Event runs (the setup hint covers the rest). Under Loser's Advantage it adds the bans that can still come for the Parties
- * that trail now (#666, `bansToCome`): a ban is public, so nothing here is sealed.
+ * that trail now (#666, `bansToCome`): a ban is public, so nothing here is sealed. Under Pick & Ban (#1070, spec #1066 story 33) it is the open games
+ * against the free places (pickBanPoolWarning): the facts every route of the mode counts by (pickBanOf).
  */
 function poolWarningOf(state: ReadState, viewer: Viewer, vetoesLeft: readonly number[], left: readonly string[]): PoolWarning | null {
   const { settings, draws } = state
   if (!viewer.isHost || state.eventRow.phase !== 'running' || settings === null) return null
+  if (isPickBan(settings)) {
+    if (!hasParts(state, ['pool', 'turns'])) return lacking('the Game pool and the turns')
+    const facts = pickBanOf(state)
+    return pickBanPoolWarning({ open: facts.open.length, places: facts.places })
+  }
   const roundRows = roundRowsOf(state)
   const started = roundsStarted(roundRows)
   return poolWarning({

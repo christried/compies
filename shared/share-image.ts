@@ -8,12 +8,17 @@ import type { EventView } from './event'
 import { leadersOf } from './finish'
 import { joinNames } from './list'
 import { berlinDay } from './time'
-import { SURFACE, teamColor } from './team-colors'
+import { SHARE_PALETTES } from './share-palette'
+import { teamColor } from './team-colors'
 import { teamDisplayName } from './team-name'
 import { characterCount, graphemesOf } from './text'
 
 export const SHARE_FORMATS = ['wide', 'square'] as const
 export type ShareFormat = (typeof SHARE_FORMATS)[number]
+
+/** The picture's version (#686): the light one every picture before 0.32 was, or the dark one; their colours are shared/share-palette.ts. */
+export const SHARE_LOOKS = ['light', 'dark'] as const
+export type ShareLook = (typeof SHARE_LOOKS)[number]
 
 /** The picture's size in pixels: the OG-friendly 1200 x 630 and the 1080 square. */
 export const SHARE_SIZE: Record<ShareFormat, { width: number, height: number }> = {
@@ -24,6 +29,12 @@ export const SHARE_SIZE: Record<ShareFormat, { width: number, height: number }> 
 /** `unknown` until checked (the query): 'wide' or 'square', else null. An array (?format=a&format=b), '' and everything else give null. */
 export function parseShareFormat(raw: unknown): ShareFormat | null {
   return SHARE_FORMATS.find(format => format === raw) ?? null
+}
+
+/** `unknown` until checked (the query): absent is the light version, as every address before #686 asked; 'light' or 'dark', else null. */
+export function parseShareLook(raw: unknown): ShareLook | null {
+  if (raw === undefined) return 'light'
+  return SHARE_LOOKS.find(look => look === raw) ?? null
 }
 
 /**
@@ -99,7 +110,7 @@ export interface ShareWinnerPanel {
   /** „Sieger“. */
   label: string
   team: number
-  /** Hex of the panel's background; the TeamMark on it is `#fffdf8` with a `#151515` symbol. */
+  /** Hex of the panel's background; the TeamMark on it takes the palette's `markDisc` and `markSymbol`. */
   fill: string
   /** Hex of the text on the panel. */
   ink: string
@@ -139,7 +150,7 @@ export interface ShareStandings {
   rows: ShareStandingsRow[]
 }
 
-/** A game row: `stripe` is one hex per Party on place 1, ascending team, at most 4; `[SURFACE]` when nobody. */
+/** A game row: `stripe` is one hex per Party on place 1, ascending team, at most 4; the palette's `surface` alone when nobody. */
 export type ShareGameRow
   = | { kind: 'game', name: string, stripe: string[] }
     | { kind: 'more', text: string }
@@ -157,6 +168,8 @@ export interface ShareGames {
 
 export interface ShareImageModel {
   format: ShareFormat
+  /** The version: which of the two palettes the renderer draws with. Both carry the same content. */
+  look: ShareLook
   width: number
   height: number
   header: ShareHeader
@@ -273,8 +286,6 @@ const GAME_TIED_SUFFIX_MIN = 5
 /** A Tie shows this many bands of Winners; 7 or 8 Winners fold the rest into „+n weitere“. */
 const TIE_BANDS_MAX = 6
 const TIE_BANDS_SHOWN_WHEN_FOLDED = 5
-/** The ink on the „+n weitere“ band (the note: #151515 on #fffdf8). */
-const MORE_BAND_INK = '#151515'
 
 /** The tier of a Tie's band font by the characters of the longest Winner name: <= 14 the first, <= 22 the second, longer the third. */
 const TIE_NAME_TIER_1_MAX = 14
@@ -297,13 +308,14 @@ function tieBandSize(winners: number, longestName: number, format: ShareFormat):
  * Everything the picture says, or null without Standings or without a Party on rank 1. One Party on rank 1 is a Winner panel; several are
  * a tie panel (#315, ADR 0014: every Party on rank 1 wins, no tiebreaker).
  */
-export function shareImageModel(source: ShareImageSource, format: ShareFormat, copy: ShareImageCopy): ShareImageModel | null {
+export function shareImageModel(source: ShareImageSource, format: ShareFormat, copy: ShareImageCopy, look: ShareLook = 'light'): ShareImageModel | null {
   const standings = source.standings
   if (!standings || standings.length === 0) return null
   const leaders = leadersOf(standings)
   const first = leaders[0]
   if (first === undefined) return null
   const text = copy.share.image
+  const palette = SHARE_PALETTES[look]
 
   // The name a team is shown with, the rule of shared/team-name.ts (as `teamName` in app/utils/board/board.ts) with the copy this model carries;
   // the parity test in share-image.test.ts holds the two equal. Drawn names lose what the renderer cannot draw first (`drawable`).
@@ -327,7 +339,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
   const tieBands = (winners: number[]): ShareTieBand[] => {
     const party = (team: number): ShareTieBand => ({ kind: 'party', team, name: nameOf(team, false), ...teamColor(team) })
     if (winners.length <= TIE_BANDS_MAX) return winners.map(party)
-    return [...winners.slice(0, TIE_BANDS_SHOWN_WHEN_FOLDED).map(party), { kind: 'more', text: fillCopy(text.more, { n: winners.length - TIE_BANDS_SHOWN_WHEN_FOLDED }), fill: SURFACE, ink: MORE_BAND_INK }]
+    return [...winners.slice(0, TIE_BANDS_SHOWN_WHEN_FOLDED).map(party), { kind: 'more', text: fillCopy(text.more, { n: winners.length - TIE_BANDS_SHOWN_WHEN_FOLDED }), fill: palette.surface, ink: palette.ink }]
   }
 
   const panel: ShareImageModel['panel'] = leaders.length === 1
@@ -361,7 +373,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
     return {
       kind: 'game',
       name: teams.length >= GAME_TIED_SUFFIX_MIN ? `${name} ${fillCopy(text.gameTied, { n: teams.length })}` : name,
-      stripe: teams.length === 0 ? [SURFACE] : teams.slice(0, STRIPE_MAX).map(team => teamColor(team).fill),
+      stripe: teams.length === 0 ? [palette.surface] : teams.slice(0, STRIPE_MAX).map(team => teamColor(team).fill),
     }
   })
   const gameSlots = GAME_SLOTS[format]
@@ -385,6 +397,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
 
   return {
     format,
+    look,
     ...SHARE_SIZE[format],
     header: { brand: text.brand, event: eventName(drawable(source.event.name), format), dates: dateText(source.sessions, text) },
     panel,

@@ -11,6 +11,7 @@ import { apiError } from '../../utils/errors'
 import { addMember } from '../../utils/invite'
 import { inviteUrl } from '../../utils/links'
 import { assertNoOldPools, assertPoolGames } from '../../utils/pools'
+import { remindedAtOnce } from '../../utils/push-reminders'
 import { assertLiveUser, requireUser } from '../../utils/user'
 import type { CreatedEvent } from '../../../shared/event'
 import { asRecord } from '../../../shared/record'
@@ -27,7 +28,8 @@ export default defineEventHandler(async (event): Promise<CreatedEvent> => {
   if (!user.canHost) throw apiError('no_host_permission')
 
   const body = await readBody(event)
-  const parsed = parseNewEvent(body, useClock(event).now())
+  const now = useClock(event).now()
+  const parsed = parseNewEvent(body, now)
   if (!parsed.ok) throw apiError(parsed.error)
   const input = parsed.event
   const record = asRecord(body)
@@ -60,7 +62,8 @@ export default defineEventHandler(async (event): Promise<CreatedEvent> => {
       .insert(events)
       .values({ slug, inviteToken, hostId: user.id, name: input.name, phase, ...settings })
       .returning({ id: events.id })
-    await tx.insert(sessions).values(startsAt.map(date => ({ eventId: row!.id, startsAt: date })))
+    // A Date less than an hour ahead gets no reminder (story 19, #1088), as when the Host sets one later.
+    await tx.insert(sessions).values(startsAt.map(date => ({ eventId: row!.id, startsAt: date, ...remindedAtOnce(date, now) })))
     const poolRows = pool.map(gameId => ({ eventId: row!.id, gameId }))
     if (poolRows.length > 0) await tx.insert(eventPoolGames).values(poolRows)
     await addMember(tx, row!.id, user.id)

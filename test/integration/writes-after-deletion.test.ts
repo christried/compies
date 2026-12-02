@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as schema from '../../server/db/schema'
-import { authSessions, eventMembers, events, gameShares, games, messages, pollVotes, users } from '../../server/db/schema'
+import { authSessions, eventMembers, events, gameShares, games, messages, pollVotes, pushRegistrations, users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import type { Db } from '../../server/utils/db'
 import { deleteUser } from '../../server/utils/delete-user'
@@ -177,6 +177,37 @@ describe('writes after the deletion of an account (#991)', () => {
       expect((await send('POST', '/api/me/tour-reset', players.doomed.cookie)).status).toBe(401)
     })
 
+    // The Host tour's number (#462): the same two routes with `tour: 'host'`.
+    it('POST /api/me/tour-seen for the Host tour', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('POST', '/api/me/tour-seen', players.doomed.cookie, { version: 1, tour: 'host' })).status).toBe(401)
+      const [row] = await counted.select({ hostTourSeen: users.hostTourSeen }).from(users).where(eq(users.id, players.doomed.id))
+      expect(row!.hostTourSeen).toBe(0)
+    })
+
+    it('POST /api/me/tour-reset for the Host tour', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('POST', '/api/me/tour-reset', players.doomed.cookie, { tour: 'host' })).status).toBe(401)
+    })
+
+    // The demo chapter's number (#1098): the save with `tour: 'demo'` (it has no reset).
+    it('POST /api/me/tour-seen for the demo', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('POST', '/api/me/tour-seen', players.doomed.cookie, { version: 1, tour: 'demo' })).status).toBe(401)
+      const [row] = await counted.select({ demoSeen: users.demoSeen }).from(users).where(eq(users.id, players.doomed.id))
+      expect(row!.demoSeen).toBe(0)
+    })
+
+    // Closing the notice „Du darfst jetzt hosten“ (#461).
+    it('POST /api/me/host-notice', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('POST', '/api/me/host-notice', players.doomed.cookie)).status).toBe(401)
+    })
+
     it('POST /api/profile/setup', async () => {
       const { players } = await world()
       stale.user = await deleted(players.doomed)
@@ -189,6 +220,26 @@ describe('writes after the deletion of an account (#991)', () => {
       const { players } = await world()
       stale.user = await deleted(players.doomed)
       expect((await send('DELETE', '/api/me/image', players.doomed.cookie)).status).toBe(401)
+    })
+
+    it('POST /api/me/push (#672)', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/doomed', keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'A'.repeat(22) } }
+      expect((await send('POST', '/api/me/push', players.doomed.cookie, subscription)).status).toBe(401)
+      expect(await counted.select().from(pushRegistrations)).toEqual([])
+    })
+
+    it('DELETE /api/me/push (#672)', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('DELETE', '/api/me/push', players.doomed.cookie, { endpoint: 'https://fcm.googleapis.com/fcm/send/doomed' })).status).toBe(401)
+    })
+
+    it('DELETE /api/me/accounts/:provider (#1082)', async () => {
+      const { players } = await world()
+      stale.user = await deleted(players.doomed)
+      expect((await send('DELETE', '/api/me/accounts/discord', players.doomed.cookie)).status).toBe(401)
     })
 
     it('PUT /api/me/image', async () => {

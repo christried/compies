@@ -17,5 +17,6 @@ const bootDue = useBootSplash()
   />
   <ToastStack />
   <WhatsNewDialog />
+  <HostNoticeDialog />
   <StagingBadge />
 </template>

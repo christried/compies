@@ -1,4 +1,4 @@
-import { hasWheel, isFfa, knowsVetoes, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
+import { hasWheel, isFfa, isPickBan, knowsVetoes, turnSecondsOf, vetoSecondsOf, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
 // (verdeckt), 6 Spiele.“) and the key/value list under it (Format, Spiele, Auswahl, Vetos, Punkte, Pool, Termin).
@@ -27,11 +27,13 @@ export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'
 
 /**
  * „Glücksrad (verdeckt)“, „Glücksrad · Loser’s Advantage“, „Glücksrad, Spiele erst am Rad“, „Host-Wahl, Spiele erst beim Setzen“, „Host-Wahl“ (#225).
- * A Hidden wheel is told apart from a Pool preview that is off: the pool is always unseen under it.
+ * A Hidden wheel is told apart from a Pool preview that is off: the pool is always unseen under it. Pick & Ban names its turn time: „Pick & Ban · 60 s pro Zug“ (#1071).
  */
-export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hiddenWheel' | 'poolPreview'> & Partial<Pick<EventSettings, 'loserAdvantage'>>, t: Translate): string {
+export function modeText(settings: Pick<EventSettings, 'selectionMode' | 'hiddenWheel' | 'poolPreview'> & Partial<Pick<EventSettings, 'loserAdvantage' | 'turnSeconds'>>, t: Translate): string {
   // Loser's Advantage (#1063) is named with the wheel: „Glücksrad · Loser’s Advantage“. It never comes with a Hidden wheel.
   const name = t(MODE_NAME[settings.selectionMode])
+  // Its Pool preview is always on (poolAlwaysShown), so nothing else is said of it.
+  if (isPickBan(settings)) return t('stepper.summary.turnTime', { mode: name, s: turnSecondsOf(settings) })
   const mode = settings.loserAdvantage === true ? t('stepper.summary.withAdvantage', { mode: name }) : name
   if (hasWheel(settings.selectionMode) && settings.hiddenWheel) return t('stepper.summary.hidden', { mode })
   if (settings.poolPreview) return mode
@@ -61,8 +63,8 @@ export function settingsSentence(settings: EventSettings, t: Translate): string 
 export interface SummaryRow { key: string, label: string, value: string, settings: readonly (keyof EventSettings)[] }
 
 /**
- * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos
- * in a Selection mode that knows them (#1049), Punkte, then Pool and Termin when the caller has them (Fertig only).
+ * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos and Veto-Zeit
+ * in a Selection mode that knows them (#1049, #1123), Punkte, then Pool and Termin when the caller has them (Fertig only).
  */
 export function summaryRows(
   settings: EventSettings,
@@ -81,6 +83,8 @@ export function summaryRows(
       ? t('stepper.summary.vetoHidden')
       : settings.handicap !== null ? t('stepper.summary.vetoHandicap') : vetoText(settings.vetoAllowance ?? 0, t)
     rows.push({ key: 'vetoes', label: t('stepper.summary.vetoes'), value, settings: ['vetoAllowance'] })
+    // The Veto time (#1123) is a setting of the mode, not a secret: every Member reads it, at a Veto allowance of 0 too (a Bonus Veto opens a window).
+    rows.push({ key: 'vetoTime', label: t('stepper.summary.vetoTime'), value: t('stepper.summary.vetoTimeValue', { s: vetoSecondsOf(settings) }), settings: ['vetoSeconds'] })
   }
   rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })
   if (extra.pool !== undefined) rows.push({ key: 'pool', label: t('stepper.summary.pool'), value: t('stepper.summary.poolValue', { n: extra.pool }, extra.pool), settings: [] })

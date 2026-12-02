@@ -13,6 +13,8 @@ export default defineConfig({
           ROOM_INTERNAL_SECRET: 'test-internal-secret',
           ROOM_TOKEN_SECRET_PREVIOUS: 'old-token-secret',
           ROOM_INTERNAL_SECRET_PREVIOUS: 'old-internal-secret',
+          APP_URL: 'https://app.test',
+          PUSH_REMINDER_SECRET: 'test-reminder-secret',
         },
       },
     }),
