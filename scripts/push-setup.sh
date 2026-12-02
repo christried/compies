@@ -230,6 +230,7 @@ WR_ARGV=()           # the command that runs wrangler, set by ensure_wrangler
 CLIP_USED=0          # set once a value was copied, so the clipboard is cleared at the end
 BYPASS_VALUE=""      # staging's Protection Bypass secret, kept in memory for the checks only
 REPORT=()            # one line per environment and step, for the comment on #1086 (no values)
+PAGE_BODY=""         # the HTML of /datenschutz, set by runs_push_release (only when it answered 200)
 
 # The origins are the ones in realtime/wrangler.jsonc (ALLOWED_ORIGINS), public in the repo.
 app_url() { case "$1" in staging) echo "https://staging.compies.christried.me" ;; *) echo "https://compies.christried.me" ;; esac; }
@@ -325,6 +326,22 @@ curl_env() {
   else
     curl "$@"
   fi
+}
+
+# runs_push_release ENV tells by the page whether the environment runs 0.34. /datenschutz is public (no sign-in; the
+# home page answers 302 to /anmelden). Nuxt serializes runtimeConfig.public into every page, and from 0.34 on that holds
+# vapidPublicKey, even with an empty value; realtimeUrl is a public key every version has. Sets PAGE_BODY.
+# Returns 0: runs 0.34. 1: does not run it yet. 2: cannot tell (not HTTP 200, fetch failed, neither marker).
+# Call it as  rc=0; runs_push_release "$env" || rc=$?  (the script runs under set -e).
+runs_push_release() {
+  local env="$1" out
+  PAGE_BODY=""
+  out=$(curl_env "$env" -sS --max-time 25 -w $'\n%{http_code}' "$(app_url "$env")/datenschutz" 2>/dev/null) || return 2
+  [[ "${out##*$'\n'}" == 200 ]] || return 2
+  PAGE_BODY="${out%$'\n'*}"
+  [[ "$PAGE_BODY" == *vapidPublicKey* ]] && return 0
+  [[ "$PAGE_BODY" == *realtimeUrl* ]] && return 1
+  return 2
 }
 
 # ── Stages ────────────────────────────────────────────────────────────────
@@ -479,27 +496,39 @@ stage_bypass() {
 }
 
 stage_checks() {
-  local env="$1" url pub pubvar code page tail_limit
+  local env="$1" url pub pubvar code page tail_limit rc=0
   url=$(app_url "$env")
   stage "$env: the checks"
   say "$url"
   say "These need 0.34 on $env: the route POST /api/push/reminders arrives with #1088, the key on the page with #672."
-  if ! confirm "Is 0.34 deployed on $env, with the variables set before that deploy?"; then
-    warn "Skipped. Once 0.34 is on $env, run:  scripts/push-setup.sh --checks $env"
-    SKIPPED+=("checks on $env: run  scripts/push-setup.sh --checks $env  once 0.34 is deployed there")
-    REPORT+=("$env: checks still to run (0.34 not deployed yet)")
-    return 0
-  fi
-  pubvar="PUBLIC_KEY_$env"; pub="${!pubvar:-}"
-  if [[ -z "$pub" ]]; then ask pub "Public key of $env (public; Enter to skip that check):" || pub=""; fi
+  # Staging answers 401 without the bypass secret, so nothing can be learned from the page without it.
   if [[ "$env" == staging && -z "$BYPASS_VALUE" ]]; then
     ask_secret BYPASS_VALUE "Staging's Protection Bypass secret (hidden; Enter to skip, then the HTTP checks mean nothing):" || true
   fi
+  runs_push_release "$env" || rc=$?
+  case "$rc" in
+    0) printf '  %s✓%s the page of %s names vapidPublicKey: it runs 0.34\n' "$GREEN" "$RESET" "$env" ;;
+    1) warn "$env does not run 0.34 yet: its page ($url/datenschutz) has no vapidPublicKey."
+       [[ "$env" == production ]] && warn "0.34 reaches production, the app and the Worker's timer alike, only with the Release PR from staging into main."
+       warn "Skipped. Once 0.34 is on $env, run:  scripts/push-setup.sh --checks $env"
+       SKIPPED+=("checks on $env: run  scripts/push-setup.sh --checks $env  once 0.34 is deployed there")
+       REPORT+=("$env: checks still to run (not on 0.34 yet)")
+       return 0 ;;
+    *) note "Could not tell by the page ($url/datenschutz) whether $env runs 0.34."
+       if ! confirm "Is 0.34 deployed on $env, with the variables set before that deploy?"; then
+         warn "Skipped. Once 0.34 is on $env, run:  scripts/push-setup.sh --checks $env"
+         SKIPPED+=("checks on $env: run  scripts/push-setup.sh --checks $env  once 0.34 is deployed there")
+         REPORT+=("$env: checks still to run (not on 0.34 yet)")
+         return 0
+       fi ;;
+  esac
+  pubvar="PUBLIC_KEY_$env"; pub="${!pubvar:-}"
+  if [[ -z "$pub" ]]; then ask pub "Public key of $env (public; Enter to skip that check):" || pub=""; fi
   printf '\n'
 
-  # 1. The page carries the public key.
+  # 1. The page carries the public key (the /datenschutz page fetched above; public, unlike the home page).
   step "1. The page carries the public key"
-  page=$(curl_env "$env" -sS --max-time 25 "$url/" 2>/dev/null || true)
+  page="$PAGE_BODY"
   if [[ -n "$pub" && "$page" == *"$pub"* ]]; then
     printf '     %s✓%s the page source holds this environment'"'"'s public key\n' "$GREEN" "$RESET"
     REPORT+=("$env: check 1 (page carries the public key): ok")
@@ -507,7 +536,7 @@ stage_checks() {
     warn "   the page names vapidPublicKey but not this key: redeploy after setting the variable"
     REPORT+=("$env: check 1 (page carries the public key): FAILED, key differs or empty")
   else
-    warn "   not found in the HTML (behind a login? no key?). By hand: view-source of $url, search vapidPublicKey"
+    warn "   not found in the HTML (behind a login? no key?). By hand: view-source of $url/datenschutz, search vapidPublicKey"
     REPORT+=("$env: check 1 (page carries the public key): not confirmed")
   fi
 
