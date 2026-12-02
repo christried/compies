@@ -16,9 +16,6 @@
         // Registered by the inline module in nuxt.config.ts through addServerHandler with a path string; dev server and
         // staging build only (#178, #247).
         "server/dev/sign-in.ts!",
-        // The Battle replay's prototype page, added by the inline module in nuxt.config.ts through extendPages with a path
-        // string; dev server and staging build only (#1075).
-        "app/dev/replay-prototype.vue!",
         // The push and click handlers of Push messages, imported by the generated service worker through `pwa.workbox.importScripts`
         // in nuxt.config.ts with a path string (#672).
         "public/sw-push.js!",
