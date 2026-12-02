@@ -182,7 +182,8 @@ What a feature keeps from some Users (a sealed Veto, a Hidden wheel before its s
 
 - Test data has the shape production data has. A Member that a test renders (avatar, Game board, lists of people) comes with a picture, as every Discord and Twitch account does. Tests that draw a Member build it with `memberView()` in `test/nuxt/event-page.ts`.
 - A list, a wheel or a count is tested at its edges: 0, 1 and 2 items, and the longest name allowed (`GAME_NAME_MAX`; the wheel cuts at its `LABEL_MAX`).
-- A read section that grows over time (`setGame`, the Event read's sections) is asserted with `toMatchObject` or a fixture builder, not `toEqual` on the whole object.
+- A read section or a request body that grows over time (`setGame`, the Event read's sections, the body the Event setup posts) is asserted with `toMatchObject` or a fixture builder, not `toEqual` on the whole object.
+- Every change runs `pnpm test:guards` beside its own tests: the whole `unit` project and the files that sweep every route (`*-secrecy`, `hidden-wheel-draw`, `finished-readonly`, `test-app`). They scan the code tree, so a new route, a new import in `shared/` or a changed text fails there, far from the changed files. A new file that scans the tree goes into the script.
 
 ## Copy
 
@@ -191,4 +192,5 @@ What a feature keeps from some Users (a sealed Veto, a Hidden wheel before its s
 - A text says only what the screen does not already show: no kicker that repeats the page's title or place, no help line that restates its field, no pill for a state the screen already shows, no line that tells a Host what everyone will see anyway. A wink is welcome in empty states, errors, placeholders and Construction pages.
 - Words for people are gender-neutral: a participle („Spielende“, „Teilnehmende“) or a neutral word („Leute“, „alle“), and the colon form („Freund:innen“) only where neither fits. A word that names a Party, not a person („Sieger“), stays.
 - A form message (a validation) is red and shows only once its field was touched or a submit was tried; until then a disabled submit button says enough. Inputs that form one group (from and to, start, end and length, amount and source) share one message line under the group, as wide as the group.
-- A new third party the browser or the server talks to goes into the Datenschutzerklärung; `test/unit/privacy-hosts.test.ts` names the host, and the user approves the text.
+- A new third party the browser or the server talks to goes into the Datenschutzerklärung; `test/unit/privacy-hosts.test.ts` names the host.
+- The Datenschutzerklärung says what the app does today, in as few words as the law allows. A change that makes it untrue or incomplete updates it in the same PR, without waiting for an approval: Chris reads it on production and says when something is wrong.
