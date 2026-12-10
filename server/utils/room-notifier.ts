@@ -24,8 +24,8 @@ declare module 'h3' {
   }
 }
 
-/** How long a publish waits for the Worker before it gives up on the message (#202: after the response). */
-export const ROOM_PUBLISH_TIMEOUT_MS = 2000
+/** How long a call of Nuxt to the Worker (a publish, a close, a wake of the reminders' timer) waits before it gives up (#202: after the response). */
+export const WORKER_CALL_TIMEOUT_MS = 2000
 
 /** One call of the notifier: the messages, and the named Users they went to (null: every socket of the Event). */
 export interface RoomSend {
@@ -67,7 +67,8 @@ export function memoryRoomNotifier(): RoomNotifier & { messages(eventId: string)
   }
 }
 
-export interface HttpRoomNotifierOptions {
+/** Where and how Nuxt calls the Worker. */
+export interface WorkerCallOptions {
   /** The Worker, e.g. `https://compies-rt.example.workers.dev`. */
   url: string
   /** ROOM_INTERNAL_SECRET. The Worker also knows the previous key; this side only ever signs with the current one. */
@@ -77,29 +78,34 @@ export interface HttpRoomNotifierOptions {
   now?: () => number
 }
 
-/** Signs the messages and posts them to the Event's room on the Worker. */
-export function httpRoomNotifier({ url, secret, timeoutMs = ROOM_PUBLISH_TIMEOUT_MS, fetch: send = fetch, now = Date.now }: HttpRoomNotifierOptions): RoomNotifier {
-  /** Signs a body and posts it to the Event's room; logs a refusal or a failure and never throws. */
-  async function post(eventId: string, body: RoomPublishBody, what: string) {
-    try {
-      const text = JSON.stringify(body)
-      const call = await signRoomCall(text, secret, now())
-      const response = await send(new URL(roomPath(eventId), url), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [ROOM_CALL_TIMESTAMP_HEADER]: call.timestamp,
-          [ROOM_CALL_SIGNATURE_HEADER]: call.signature,
-        },
-        body: text,
-        signal: AbortSignal.timeout(timeoutMs),
-      })
-      if (!response.ok) console.error(`Room ${what} for Event ${eventId} was refused: ${response.status}`)
-    }
-    catch (error) {
-      console.error(`Room ${what} for Event ${eventId} failed`, error)
-    }
+/**
+ * One call of Nuxt to the Worker: signs the JSON body with the internal secret and posts it to `path`. Logs a refusal or a failure under `what` and
+ * never throws. Every call of Nuxt to the Worker goes through here: a publish, a close, a wake of the reminders' timer.
+ */
+export async function postToWorker({ url, secret, timeoutMs = WORKER_CALL_TIMEOUT_MS, fetch: send = fetch, now = Date.now }: WorkerCallOptions, path: string, body: unknown, what: string): Promise<void> {
+  try {
+    const text = JSON.stringify(body)
+    const call = await signRoomCall(text, secret, now())
+    const response = await send(new URL(path, url), {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [ROOM_CALL_TIMESTAMP_HEADER]: call.timestamp,
+        [ROOM_CALL_SIGNATURE_HEADER]: call.signature,
+      },
+      body: text,
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!response.ok) console.error(`${what} was refused: ${response.status}`)
   }
+  catch (error) {
+    console.error(`${what} failed`, error)
+  }
+}
+
+/** Signs the messages and posts them to the Event's room on the Worker. */
+export function httpRoomNotifier(options: WorkerCallOptions): RoomNotifier {
+  const post = (eventId: string, body: RoomPublishBody, what: string) => postToWorker(options, roomPath(eventId), body, `Room ${what} for Event ${eventId}`)
   return {
     async publish(eventId, messages, to) {
       if (messages.length === 0 || to?.length === 0) return
@@ -118,7 +124,7 @@ export function realtimeUrl(): string | null {
 }
 
 /**
- * Publishes after the response (#202): the request doesn't wait up to ROOM_PUBLISH_TIMEOUT_MS for the Worker. On
+ * Publishes after the response (#202): the request doesn't wait up to WORKER_CALL_TIMEOUT_MS for the Worker. On
  * Vercel, `waitUntil` keeps the function alive until the publish is done (Nitro's Vercel preset doesn't hand
  * `event.waitUntil` to the platform); elsewhere the promise simply runs. A publish never fails the request.
  */

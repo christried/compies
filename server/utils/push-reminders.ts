@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, lte, min, sql } from 'drizzle-orm'
 import { events, sessions } from '../db/schema'
 import { inReminderWindow, REMINDER_LEAD_MS, type PushEventFacts } from '../domain/push'
 import type { Db } from './db'
@@ -11,18 +11,22 @@ export interface ClaimedReminder {
   event: PushEventFacts & { id: string }
 }
 
-/**
- * A Session whose reminder is due at `now`: a Date later than now and at most an hour ahead, not started, not removed, not yet reminded for this Date.
- * The window is `inReminderWindow`'s in SQL; both read REMINDER_LEAD_MS. `pushRecipients` checks the live rule again for every moment, this one too.
- */
-function dueAt(now: Date) {
+/** A Session that waits for its reminder at `now`: a Date later than now, not started, not removed, not yet reminded for this Date. */
+function waitingAt(now: Date) {
   return and(
     isNull(sessions.removedAt),
     isNull(sessions.startedAt),
     gt(sessions.startsAt, now),
-    lte(sessions.startsAt, new Date(now.getTime() + REMINDER_LEAD_MS)),
     sql`${sessions.remindedFor} IS DISTINCT FROM ${sessions.startsAt}`,
   )
+}
+
+/**
+ * A Session whose reminder is due at `now`: one that waits for it (`waitingAt`) with a Date at most an hour ahead.
+ * The window is `inReminderWindow`'s in SQL; both read REMINDER_LEAD_MS. `pushRecipients` checks the live rule again for every moment, this one too.
+ */
+function dueAt(now: Date) {
+  return and(waitingAt(now), lte(sessions.startsAt, new Date(now.getTime() + REMINDER_LEAD_MS)))
 }
 
 /**
@@ -54,6 +58,16 @@ export async function claimDueReminders(tx: Db, now: Date): Promise<ClaimedRemin
       deletedAt: events.deletedAt,
     })
   return rows.map(({ sessionId, startsAt, eventId, ...event }) => ({ sessionId, startsAt: startsAt!, event: { id: eventId, ...event } }))
+}
+
+/**
+ * When the next reminder is due after a call at `now` claimed the due ones: an hour before the earliest Date of a live Event that still waits for its
+ * reminder, null when none does. The Worker's timer calls again then (ADR 0013, amendment of 2026-12-10). A Session that is still due (one that became due
+ * in another Event while the call held its locks) makes it `now` or earlier: the timer calls again soon.
+ */
+export async function nextReminderAt(tx: Db, now: Date): Promise<Date | null> {
+  const [row] = await tx.select({ startsAt: min(sessions.startsAt) }).from(sessions).innerJoin(events, eq(events.id, sessions.eventId)).where(and(waitingAt(now), liveEvent))
+  return row?.startsAt ? new Date(row.startsAt.getTime() - REMINDER_LEAD_MS) : null
 }
 
 /**

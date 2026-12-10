@@ -67,6 +67,15 @@ export function inReminderWindow(startsAt: Date, now: Date): boolean {
   return startsAt > now && startsAt.getTime() - now.getTime() <= REMINDER_LEAD_MS
 }
 
+/**
+ * The instant the earliest reminder of these Dates is due, which a write that set them hands to the Worker's timer (ADR 0013, amendment of 2026-12-10): an
+ * hour before the Date. A Date in the window has none, since the write marked it as reminded at once (`inReminderWindow`); null when no Date has one.
+ */
+export function reminderDueAt(dates: readonly (Date | null)[], now: Date): Date | null {
+  const due = dates.filter((date): date is Date => date !== null && date.getTime() - now.getTime() > REMINDER_LEAD_MS).map(date => date.getTime() - REMINDER_LEAD_MS)
+  return due.length > 0 ? new Date(Math.min(...due)) : null
+}
+
 /** The message of a moment: the Event's name as its title, the kind's text with the Date in Berlin as its body. */
 export function pushMessageOf(moment: PushMoment, event: Pick<PushEventFacts, 'name' | 'slug'>): PushMessage {
   const when: Record<string, string> = moment.startsAt ? { day: berlinDay(moment.startsAt, false), time: splitBerlinLocal(utcToBerlin(moment.startsAt)).time } : {}

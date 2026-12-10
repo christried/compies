@@ -4,31 +4,32 @@
 //
 // Secrets, never in this file: ROOM_TOKEN_SECRET and ROOM_INTERNAL_SECRET (`wrangler secret put`, per Worker), and
 // while a key rotates ROOM_TOKEN_SECRET_PREVIOUS and ROOM_INTERNAL_SECRET_PREVIOUS. Locally: realtime/.dev.vars.
-// The timer (#1088): every five minutes it calls the app at APP_URL (a var below) signed with the secret PUSH_REMINDER_SECRET, the same value as
-// the app's; without it the timer does nothing. The staging Worker also has the secret VERCEL_PROTECTION_BYPASS, since staging sits behind
-// Vercel Authentication. The dev Worker has no trigger: `wrangler dev --test-scheduled` runs it by hand.
+// The timer of the reminders (#1088, ADR 0013, amendment of 2026-12-10): the ReminderTimer Durable Object calls the app at APP_URL (a var below)
+// when the next reminder is due, signed with the secret PUSH_REMINDER_SECRET, the same value as the app's; without it the timer calls nothing.
+// The staging Worker also has the secret VERCEL_PROTECTION_BYPASS, since staging sits behind Vercel Authentication. The hourly trigger makes the
+// timer ring when it has not for a day, which makes up a lost wake and starts it after its first deploy. The dev Worker has no trigger: `wrangler dev --test-scheduled` runs it by hand.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "compies-rt-dev",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-22",
   "vars": { "ALLOWED_ORIGINS": "http://localhost:3000", "APP_URL": "http://localhost:3000" },
-  "durable_objects": { "bindings": [{ "name": "EventRoom", "class_name": "EventRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EventRoom"] }],
+  "durable_objects": { "bindings": [{ "name": "EventRoom", "class_name": "EventRoom" }, { "name": "ReminderTimer", "class_name": "ReminderTimer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EventRoom"] }, { "tag": "v2", "new_sqlite_classes": ["ReminderTimer"] }],
   "env": {
     "staging": {
       "name": "compies-rt-staging",
       "vars": { "ALLOWED_ORIGINS": "https://staging.compies.christried.me", "JURISDICTION": "eu", "APP_URL": "https://staging.compies.christried.me" },
-      "triggers": { "crons": ["*/5 * * * *"] },
-      "durable_objects": { "bindings": [{ "name": "EventRoom", "class_name": "EventRoom" }] },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EventRoom"] }]
+      "triggers": { "crons": ["0 * * * *"] },
+      "durable_objects": { "bindings": [{ "name": "EventRoom", "class_name": "EventRoom" }, { "name": "ReminderTimer", "class_name": "ReminderTimer" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EventRoom"] }, { "tag": "v2", "new_sqlite_classes": ["ReminderTimer"] }]
     },
     "production": {
       "name": "compies-rt",
       "vars": { "ALLOWED_ORIGINS": "https://compies.christried.me", "JURISDICTION": "eu", "APP_URL": "https://compies.christried.me" },
-      "triggers": { "crons": ["*/5 * * * *"] },
-      "durable_objects": { "bindings": [{ "name": "EventRoom", "class_name": "EventRoom" }] },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EventRoom"] }]
+      "triggers": { "crons": ["0 * * * *"] },
+      "durable_objects": { "bindings": [{ "name": "EventRoom", "class_name": "EventRoom" }, { "name": "ReminderTimer", "class_name": "ReminderTimer" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EventRoom"] }, { "tag": "v2", "new_sqlite_classes": ["ReminderTimer"] }]
     }
   }
 }

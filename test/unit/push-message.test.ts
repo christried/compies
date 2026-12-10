@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inReminderWindow, pushMessageOf, pushRecipients, type PushMoment, type PushRegistrationRow } from '../../server/domain/push'
+import { inReminderWindow, pushMessageOf, reminderDueAt, pushRecipients, type PushMoment, type PushRegistrationRow } from '../../server/domain/push'
 
 // What a Push message says and who gets it (#1087, spec #1085 § Sending, stories 10 to 12, 14 to 18, 20 to 22).
 
@@ -110,5 +110,25 @@ describe('the reminder\'s window (#1088)', () => {
     expect(inReminderWindow(startsAt, before(61))).toBe(false)
     expect(inReminderWindow(startsAt, before(0))).toBe(false)
     expect(inReminderWindow(startsAt, before(-5))).toBe(false)
+  })
+})
+
+describe('when the reminder of new Dates is due, which the Worker\'s timer waits for', () => {
+  const now = new Date('2026-10-24T12:00:00Z')
+  const hoursAhead = (hours: number) => new Date(now.getTime() + hours * 60 * 60_000)
+
+  it('is an hour before the earliest Date', () => {
+    expect(reminderDueAt([hoursAhead(5), hoursAhead(3), null], now)).toEqual(hoursAhead(2))
+  })
+
+  it('is never for a Date in the window, which a write marks as reminded at once, nor for none', () => {
+    expect(reminderDueAt([hoursAhead(0.5)], now)).toBeNull()
+    expect(reminderDueAt([hoursAhead(1)], now)).toBeNull()
+    expect(reminderDueAt([null], now)).toBeNull()
+    expect(reminderDueAt([], now)).toBeNull()
+  })
+
+  it('leaves a Date in the window out and takes the next', () => {
+    expect(reminderDueAt([hoursAhead(0.5), hoursAhead(4)], now)).toEqual(hoursAhead(3))
   })
 })
