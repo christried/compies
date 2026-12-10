@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.36.1] - 2026-12-10 – Ruhepause
+
+### Behoben
+
+- Erinnerungen an Sessions kommen pünktlich, ohne dass Compies dafür ständig im Hintergrund läuft
+
 ## [0.36.0] - 2026-12-01 – Rundgang 2
 
 ### Neu
