@@ -35,6 +35,8 @@
     "realtime": {
       // vitest.config.ts imports @cloudflare/vitest-plugin, which is not installed when knip runs, and knip would fail loading it.
       "vitest": false,
+      // `cloudflare:workers` (the timer of the reminders extends its DurableObject) is a module of the Workers runtime, not a package.
+      "ignoreDependencies": ["cloudflare"],
       // The Worker's own tests and their config are not shipped.
       "ignore": ["test/**", "vitest.config.ts"]
     }
