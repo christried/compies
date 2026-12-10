@@ -1,6 +1,6 @@
 {
   "name": "compies",
-  "version": "0.36.0",
+  "version": "0.36.1",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "knip": "knip --production",
     "test": "vitest run",
-    "test:build": "nuxt build && vitest run -c vitest.build.config.ts",
+    "test:guards": "vitest run test/unit/ secrecy hidden-wheel-draw finished-readonly test-app",
+    "test:build":"nuxt build && vitest run -c vitest.build.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },

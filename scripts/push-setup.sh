@@ -559,30 +559,45 @@ stage_checks() {
     esac
   fi
 
-  # 3. The Worker's 5-minute call succeeds.
-  step "3. wrangler tail shows the Worker's 5-minute call succeed"
-  say "   Tails $(worker_name "$env") for up to 6 minutes. The scheduled event shows every 5 minutes; the Worker logs only a failure, so a working"
-  say "   call shows no status code. It works when no 'The reminder call was answered with HTTP' or 'The reminder call failed' line follows."
-  if confirm "Start the tail now?" && require_wrangler_login; then
+  # 3. The Worker's timer calls the app (ADR 0013, amendment of 2026-12-10: it calls only when a reminder is due, so the check wakes it).
+  step "3. A wake makes the Worker's timer call the app, and wrangler tail shows the call go through"
+  say "   Sends $(worker_name "$env") a wake for now, signed with its ROOM_INTERNAL_SECRET (the same value as in Vercel), and tails it for up to"
+  say "   2 minutes. It works when 'The reminder call went through' shows; 'The reminder call was answered with HTTP' or 'The reminder call failed' means not."
+  local worker_url="" internal="" ts body sig
+  if confirm "Wake the timer and start the tail now?" && require_wrangler_login \
+    && ask worker_url "The Worker's address on $env (REALTIME_URL in Vercel, https://….workers.dev):" && [[ -n "$worker_url" ]] \
+    && ask_secret internal "ROOM_INTERNAL_SECRET of $env (hidden):" && [[ -n "$internal" ]]; then
     tail_limit=$(command -v timeout || command -v gtimeout || true)
     trap ':' INT   # Ctrl-C ends the tail, not the script
     if [[ -n "$tail_limit" ]]; then
-      ( cd "$REPO_ROOT/realtime" && "$tail_limit" 360 "${WR_ARGV[@]}" tail --env "$env" ) || true
+      ( cd "$REPO_ROOT/realtime" && "$tail_limit" 120 "${WR_ARGV[@]}" tail --env "$env" ) &
     else
-      wrangler tail --env "$env" || true
+      ( cd "$REPO_ROOT/realtime" && "${WR_ARGV[@]}" tail --env "$env" ) &
     fi
+    sleep 8   # the tail connects before the wake goes out
+    ts=$(( $(date +%s) * 1000 )); body="{\"at\":$ts}"
+    # The secret goes to node over stdin, never as an argument. The signature is signRoomCall's (shared/room-auth.ts): HMAC-SHA256, hex, of "timestamp.body".
+    sig=$(printf '%s\n%s' "$internal" "$ts.$body" | node -e '
+      const [secret, ...rest] = require("node:fs").readFileSync(0, "utf8").split("\n")
+      process.stdout.write(require("node:crypto").createHmac("sha256", secret).update(rest.join("\n")).digest("hex"))')
+    internal=""
+    code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 -X POST "${worker_url%/}/reminders" \
+      -H "x-room-timestamp: $ts" -H "x-room-signature: $sig" -H 'content-type: application/json' --data "$body" 2>/dev/null || true)
+    if [[ "$code" == 204 ]]; then note "The Worker took the wake (HTTP 204); its call shows in the tail."
+    else warn "The Worker answered the wake with HTTP ${code:-none}: 401 is a wrong secret, 404 a Worker without the timer (deploy it first)."; fi
+    wait || true
     trap - INT
     printf '\n'
-    if confirm "Did the 5-minute event show up with no failure line after it?"; then
-      REPORT+=("$env: check 3 (Worker's 5-minute call succeeds): ok")
+    if confirm "Did 'The reminder call went through' show up?"; then
+      REPORT+=("$env: check 3 (the Worker's timer calls the app): ok")
     else
-      warn "Not confirmed. Typical causes: the Worker is not deployed with 0.34's trigger, PUSH_REMINDER_SECRET differs between Vercel and the Worker, staging's bypass secret is missing."
-      SKIPPED+=("$env: check 3, the Worker's 5-minute call, did not show a success")
-      REPORT+=("$env: check 3 (Worker's 5-minute call succeeds): NOT confirmed")
+      warn "Not confirmed. Typical causes: the Worker is not deployed with its timer, PUSH_REMINDER_SECRET differs between Vercel and the Worker, staging's bypass secret is missing."
+      SKIPPED+=("$env: check 3, the Worker's timer, did not show a call that went through")
+      REPORT+=("$env: check 3 (the Worker's timer calls the app): NOT confirmed")
     fi
   else
-    SKIPPED+=("$env: check 3, from realtime/: wrangler tail --env $env (look for the 5-minute call)")
-    REPORT+=("$env: check 3 (Worker's 5-minute call succeeds): not run")
+    SKIPPED+=("$env: check 3, from the repo: scripts/push-setup.sh --checks $env (wakes the Worker's timer and tails it)")
+    REPORT+=("$env: check 3 (the Worker's timer calls the app): not run")
   fi
   pause "Press Enter to continue"
 }

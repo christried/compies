@@ -12,6 +12,7 @@ import { addMember } from '../../utils/invite'
 import { inviteUrl } from '../../utils/links'
 import { assertNoOldPools, assertPoolGames } from '../../utils/pools'
 import { remindedAtOnce } from '../../utils/push-reminders'
+import { wakeRemindersAfterResponse } from '../../utils/reminder-timer'
 import { assertLiveUser, requireUser } from '../../utils/user'
 import type { CreatedEvent } from '../../../shared/event'
 import { asRecord } from '../../../shared/record'
@@ -71,6 +72,8 @@ export default defineEventHandler(async (event): Promise<CreatedEvent> => {
       await tx.insert(pollSlots).values(input.slots.map(startsAt => ({ eventId: row!.id, startsAt })))
     }
   })
+  // Committed: the Worker's timer of the reminders learns of the Dates (ADR 0013, amendment of 2026-12-10).
+  wakeRemindersAfterResponse(event, startsAt, now)
 
   return { slug, inviteUrl: inviteUrl(event, slug, inviteToken) }
 })

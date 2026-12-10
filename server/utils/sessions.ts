@@ -20,21 +20,29 @@ import type { Db } from './db'
  * One Host change to an Event's Sessions (#69), through changeEvent. `before` and `after` are read from the database
  * under the Event lock, so the calendar sequence and the Phase never come from a hand-built copy of what was written.
  * The Session read is `eventSessions` (session-rows.ts), which leaves removed Sessions out (#65). Each handler reads the field of
- * `body` it needs; `body` is a record, empty when the request sent none.
+ * `body` it needs; `body` is a record, empty when the request sent none. It queues the Dates the change set for the Worker's timer of the reminders
+ * (`EventChange.remind`, ADR 0013, amendment of 2026-12-10), so a Date set by any Session endpoint gets its reminder.
  */
 export function changeSessions<T extends object>(
   event: H3Event,
   change: (ctx: Pick<EventChange, 'tx' | 'eventRow' | 'user' | 'now' | 'publish' | 'push'> & { sessions: SessionRow[], body: Record<string, unknown> }) => Promise<T>,
 ): Promise<T & { phase: Phase }> {
-  return changeEvent(event, { hostOnly: true, lock: 'update' }, async ({ tx, eventRow, user, now, publish, push, body }) => {
+  return changeEvent(event, { hostOnly: true, lock: 'update' }, async ({ tx, eventRow, user, now, publish, push, remind, body }) => {
     const before = await eventSessions(tx, eventRow.id)
     const result = await change({ tx, eventRow, user, now, publish, push, sessions: before, body: asRecord(body) })
     const after = await eventSessions(tx, eventRow.id)
     await raiseSequences(tx, sequenceRaises(before, after))
     const phase = phaseAfterChange(eventRow.phase, after.map(row => row.startsAt))
     await tx.update(events).set({ phase }).where(eq(events.id, eventRow.id))
+    remind(datesSet(before, after))
     return { ...result, phase }
   })
+}
+
+/** The Dates a change set: of each Session whose Date is new or another than before. */
+function datesSet(before: readonly SessionRow[], after: readonly SessionRow[]): Date[] {
+  const was = new Map(before.map(row => [row.id, row.startsAt?.getTime() ?? null]))
+  return after.flatMap(row => row.startsAt !== null && was.get(row.id) !== row.startsAt.getTime() ? [row.startsAt] : [])
 }
 
 /**

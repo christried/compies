@@ -11,6 +11,7 @@ import { apiError, eventDeleted, eventNotFound } from './errors'
 import { isMember, writerMembership } from './invite'
 import { useDb, type Db } from './db'
 import { preparePush, sendPushAfterResponse, type PushDelivery } from './push-sender'
+import { wakeRemindersAfterResponse } from './reminder-timer'
 import { closeAfterResponse, publishAfterResponse } from './room-notifier'
 import { settleDue } from './settle'
 import { requireUser, signInRequired } from './user'
@@ -58,6 +59,11 @@ export interface EventChange {
    * left out, and sends after the response. A change that throws sends none.
    */
   push: (moment: Omit<PushMoment, 'causedBy'>) => Promise<void>
+  /**
+   * Queues the Dates the change set for the Worker's timer of the reminders (ADR 0013, amendment of 2026-12-10): after the commit it is woken for the
+   * earliest reminder among them, so the timer's call finds them in Postgres. A change that throws wakes nothing.
+   */
+  remind: (dates: readonly (Date | null)[]) => void
 }
 
 /** What a rule function of a change reads: the transaction, the locked Event, the User, the queue and the request's clock (#288). */
@@ -79,8 +85,8 @@ interface ClosingMessages {
  * The one way to change an Event (#183). Order matters and the tests pin it: 401 first, then the body is read (before
  * the lock), then one transaction in which `loadEvent` answers 404, 410 or 403 before the change runs any rule, the request's
  * clock is read once (`EventChange.now`) and, for a `lock: 'update'` change, due draws are settled (#259).
- * After the transaction commits, `afterCommit` runs with the messages the change queued, and the Push messages it queued are sent (#1087); a
- * change that throws never reaches either. Joining through the Invite link loads the Event by its token instead and calls `afterCommit` itself.
+ * After the transaction commits, `afterCommit` runs with the messages the change queued, the Push messages it queued are sent (#1087) and the
+ * reminders' timer is woken for the Dates it queued; a change that throws never reaches any of them. Joining through the Invite link loads the Event by its token instead and calls `afterCommit` itself.
  * The publish runs after the response (#202), so the change answers without waiting for the Worker.
  */
 export async function changeEvent<T>(
@@ -96,7 +102,8 @@ export async function changeEvent<T>(
   const named: NamedMessages[] = []
   const closing: ClosingMessages[] = []
   const pushes: PushDelivery[] = []
-  const { result, eventRow } = await useDb(event).transaction(async (tx) => {
+  const reminded: (Date | null)[] = []
+  const { result, eventRow, now } = await useDb(event).transaction(async (tx) => {
     const eventRow = await loadEvent(tx, slug, user.id, { ...load, live: true })
     // The one rule of a finished Event (#277): after the 404, 410 and 403 of loadEvent and before any rule of the change, every write refuses.
     if (!allowFinished && !beforeFinish(eventRow.phase)) throw apiError('wrong_phase')
@@ -109,11 +116,13 @@ export async function changeEvent<T>(
     const publishTo = (to: readonly string[], ...queued: RoomMessage[]) => void named.push({ to, messages: queued })
     const publishLast = (users: readonly string[], ...queued: RoomMessage[]) => void closing.push({ users, messages: queued })
     const push = async (moment: Omit<PushMoment, 'causedBy'>) => void pushes.push(...await preparePush(tx, eventRow, { ...moment, causedBy: user.id }))
-    const result = await change({ tx, eventRow, user, body, now, publish, publishTo, publishLast, push })
-    return { result, eventRow }
+    const remind = (dates: readonly (Date | null)[]) => void reminded.push(...dates)
+    const result = await change({ tx, eventRow, user, body, now, publish, publishTo, publishLast, push, remind })
+    return { result, eventRow, now }
   })
   afterCommit(event, eventRow, messages, named, broadcast, closing)
   sendPushAfterResponse(event, pushes)
+  wakeRemindersAfterResponse(event, reminded, now)
   return result
 }
 

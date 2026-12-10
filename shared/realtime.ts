@@ -8,6 +8,7 @@ import type { ActivityEntry } from './activity'
 import type { Place } from './board'
 import type { LiveMessage, MessageDeleter } from './chat'
 import type { EmoteId } from './emote'
+import { asRecord } from './record'
 
 export const ROOM_PROTOCOL_VERSION = 1
 
@@ -105,10 +106,28 @@ export function roomPath(eventId: string): string {
 }
 
 /**
- * The one call the other way (#1088, ADR 0013): every five minutes the Worker's timer posts to this route of the app, signed like a call to a room
- * (`signRoomCall` with PUSH_REMINDER_SECRET) over an empty body, and Nuxt decides which Sessions get their reminder.
+ * The one call the other way (#1088, ADR 0013): when the next reminder is due, the Worker's timer posts to this route of the app, signed like a call to a
+ * room (`signRoomCall` with PUSH_REMINDER_SECRET) over an empty body. Nuxt decides which Sessions get their reminder, and its answer (`PushRemindersSent`)
+ * says when the next one is due, which is when the timer calls again.
  */
 export const PUSH_REMINDERS_PATH = '/api/push/reminders'
+
+/**
+ * The Worker's timer of the reminders (ADR 0013, amendment of 2026-12-10): Nuxt posts a `ReminderWake` here, signed like a call to a room (with
+ * ROOM_INTERNAL_SECRET), after a write that set a Date whose reminder is due before the timer would call.
+ */
+export const REMINDER_TIMER_PATH = '/reminders'
+
+/** What a write tells the timer: call the reminder route at `at` (ms since the epoch) at the latest. */
+export interface ReminderWake {
+  at: number
+}
+
+/** A `ReminderWake` read from a body, or null when the body is no such thing. */
+export function reminderWakeOf(value: unknown): ReminderWake | null {
+  const { at } = asRecord(value)
+  return typeof at === 'number' && Number.isSafeInteger(at) && at > 0 ? { at } : null
+}
 
 /**
  * What the room token endpoint answers: the Worker to connect to, the room's name (the Event id, which the Event read
