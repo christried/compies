@@ -75,4 +75,19 @@ describe('createRateLimiter', () => {
     expect(limiter.take('user-b', start)).toBe(true)
     expect(limiter.take('user-a', start)).toBe(false)
   })
+  // An IP address is a key (#1145, spec #1143 § Limits): held in memory only while it has a hit in the window.
+  it('forgets a key once none of its hits is in the window, or its last hit is given back', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 60_000 })
+    limiter.take('198.51.100.1', start)
+    limiter.take('198.51.100.2', new Date(start.getTime() + 30_000))
+    expect(limiter.size).toBe(2)
+
+    limiter.take('198.51.100.3', new Date(start.getTime() + 60_000))
+    expect(limiter.size).toBe(2)
+
+    limiter.giveBack('198.51.100.3', new Date(start.getTime() + 60_000))
+    expect(limiter.size).toBe(1)
+    limiter.wait('198.51.100.2', new Date(start.getTime() + 90_000))
+    expect(limiter.size).toBe(0)
+  })
 })

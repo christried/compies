@@ -234,4 +234,43 @@ describe('the Feedback dialog', () => {
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect(textArea().value).toBe('Später weiter')
   })
+  // The honeypot (#1145, spec #1143 story 32): a field a person never sees, hears or reaches; a bot that fills it is sent on as one.
+  describe('the honeypot', () => {
+    const honeypot = () => dialog()!.querySelector<HTMLInputElement>('input[name="website"]')!
+
+    it('is hidden from people and assistive technology and never focusable', async () => {
+      await openDialog()
+      const input = honeypot()
+
+      const hidden = input.closest('[aria-hidden="true"]')!
+      expect(hidden).not.toBeNull()
+      expect(hidden.hasAttribute('inert')).toBe(true)
+      expect(input.getAttribute('tabindex')).toBe('-1')
+      expect(input.getAttribute('autocomplete')).toBe('off')
+      expect(input.labels?.length ?? 0).toBe(0)
+      const reachable = [...dialog()!.querySelectorAll<HTMLElement>('input, textarea, button')].filter(element => !element.closest('[inert]'))
+      expect(reachable).not.toContain(input)
+    })
+
+    it('sends nothing of an empty honeypot, as a person leaves it', async () => {
+      await openDialog()
+      await type(textArea(), 'Ganz normal')
+
+      await click(sendButton())
+
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(served.posts).toEqual([{ kind: 'message', text: 'Ganz normal', page: '/' }])
+    })
+
+    it('sends what a bot filled in, for the server to recognise it', async () => {
+      await openDialog()
+      await type(textArea(), 'Billige Uhren')
+      await type(honeypot(), 'https://spam.example.net')
+
+      await click(sendButton())
+
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(served.posts).toEqual([{ kind: 'message', text: 'Billige Uhren', page: '/', website: 'https://spam.example.net' }])
+    })
+  })
 })

@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import IndexPage from '~/pages/index.vue'
 import SignInPage from '~/pages/anmelden.vue'
 import ImpressumPage from '~/pages/impressum.vue'
+import DatenschutzPage from '~/pages/datenschutz.vue'
+import EventPage from '~/pages/e/[slug]/index.vue'
 import NeuigkeitenPage from '~/pages/neuigkeiten.vue'
 import FeedbackDialog from '~/components/shell/FeedbackDialog.vue'
 import { useHostDock } from '~/composables/event/useHostDock'
@@ -97,8 +99,8 @@ describe('page footer', () => {
     expect(plain.get('footer').find('span.h-40').exists()).toBe(false)
   })
 
-  // Feedback (#1144, spec #1143 stories 1, 3, 4): the fourth entry, after the version, opens the dialog over the page instead of a page.
-  // Signed out it is not there yet (0.36.2-2 brings it).
+  // Feedback (#1144, spec #1143 stories 1 to 4): the fourth entry, after the version, opens the dialog over the page instead of a page, signed in
+  // and, since #1145, signed out.
   it('ends with „Feedback“ for a signed-in User, a button that opens the Feedback dialog over the page', async () => {
     signInAs({ ...kitty, newsSeen: VERSION })
     registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
@@ -117,12 +119,31 @@ describe('page footer', () => {
     expect(useRoute().path).toBe('/')
   })
 
-  it('has no „Feedback“ signed out, for now', async () => {
+  it('ends with „Feedback“ signed out too, on every page a visitor reaches, and opens the dialog there', async () => {
     signInAs(null)
-    const page = await mountSuspended(SignInPage, { route: '/anmelden' })
+    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
+    const invite = 'freitags-zocken-k7q2-Fb7kQ2mW9xY4'
+    registerEndpoint(`/api/invite/${invite}`, { method: 'GET', handler: () => ({ eventName: 'Freitags-Zocken', host: { name: 'Sanne', image: null } }) })
+    const pages = [
+      [SignInPage, '/anmelden'],
+      [EventPage, `/e/${invite}`],
+      [ImpressumPage, '/impressum'],
+      [DatenschutzPage, '/datenschutz'],
+      [NeuigkeitenPage, '/neuigkeiten'],
+    ] as const
 
-    expect(page.get('footer').find('button').exists()).toBe(false)
-    expect(page.get('footer').text()).not.toContain('Feedback')
+    for (const [component, route] of pages) {
+      const page = await mountSuspended(component, { route })
+      const footer = page.get('footer')
+      expect(footer.get('nav button').text(), route).toBe('Feedback')
+      expect(footer.get('nav').text(), route).toMatch(/Feedback$/)
+      page.unmount()
+    }
+
+    const page = await mountSuspended(SignInPage, { route: '/anmelden' })
+    await mountSuspended(FeedbackDialog, { route: '/anmelden' })
+    await page.get('footer nav button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Feedback'))
   })
 
   it('scrolls to the top when the version link is clicked on Neuigkeiten', async () => {

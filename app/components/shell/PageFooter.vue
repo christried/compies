@@ -4,7 +4,7 @@ import { reducedMotion } from '~/utils/common/motion'
 
 // The footer on every page (10-footer-und-anmerkungen § PageFooter): „Impressum ◆ Datenschutz ● Version x.y.z ■ Feedback“,
 // the version being the newest Release (Neuigkeiten). The NEU chip shows for a signed-in User until this device
-// has seen that Release. „Feedback“ (#1144) opens the Feedback dialog. `menu` is the same row inside UserMenu, below md (the menu closes on a click).
+// has seen that Release. „Feedback“ (#1144) opens the Feedback dialog, signed in and signed out (#1145). `menu` is the same row inside UserMenu, below md (the menu closes on a click).
 const props = withDefaults(defineProps<{ variant?: 'page' | 'menu' }>(), { variant: 'page' })
 
 const { t } = useI18n()
@@ -91,12 +91,9 @@ function toTop() {
           </template>
         </NuxtLink>
       </span>
-      <!-- Feedback (#1144): the fourth entry, after its own separator, opens the dialog over the page (`useFeedback`) instead of a page. Signed in
-           only, for now (0.36.2-2, #1145, opens it signed out). -->
-      <span
-        v-if="user"
-        class="inline-flex items-center gap-2 whitespace-nowrap"
-      >
+      <!-- Feedback (#1144): the fourth entry, after its own separator, opens the dialog over the page (`useFeedback`) instead of a page. Signed out
+           too (#1145), so a visitor can say that the sign-in doesn't work. -->
+      <span class="inline-flex items-center gap-2 whitespace-nowrap">
         <span
           aria-hidden="true"
           class="size-[9px] flex-none rounded-[2px] border-2 border-line bg-pop"

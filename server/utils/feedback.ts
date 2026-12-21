@@ -1,8 +1,8 @@
-import type { H3Event } from 'h3'
+import { getRequestHeader, getRequestIP, type H3Event } from 'h3'
 import type { FeedbackRequest } from '../../shared/feedback'
 import { apiError } from './errors'
-import { createRateLimiter } from './rate-limit'
-import { getUser, signInRequired } from './user'
+import { createRateLimiter, type RateLimiter } from './rate-limit'
+import { getUser } from './user'
 
 // The server side of Feedback (#1144, spec #1143 § COMPIES' Feedback route): the sender's limit and the call to christried-feedback with
 // COMPIES' Caller's key (FEEDBACK_KEY), which never reaches a browser (christried-feedback docs/integrating.md, its ADR 0001).
@@ -50,20 +50,57 @@ export async function forwardFeedback(service: { url: string, key: string }, bod
   }
 }
 
-/** 5 Feedback an hour per User (spec #1143 § Limits), in memory per server instance like the app's other limiters. */
-const userLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60_000 })
+/**
+ * Whether the request comes from a page of COMPIES itself (#1145, spec #1143 § COMPIES' Feedback route): its `Origin` is COMPIES' own, the origin of
+ * BETTER_AUTH_URL, which Better Auth trusts for the same reason. A missing or foreign one is refused. It stops other sites' forms, not scripts.
+ */
+export function fromOwnOrigin(event: H3Event): boolean {
+  const origin = getRequestHeader(event, 'origin')
+  const own = process.env.BETTER_AUTH_URL
+  if (!origin || !own) return false
+  try {
+    return new URL(own).origin === origin
+  }
+  catch {
+    return false
+  }
+}
+
+const HOUR_MS = 60 * 60_000
+
+// The limits (spec #1143 § Limits), in memory per server instance like the app's other limiters. Signed in: 5 an hour per User. Signed out: 3 an
+// hour per IP address and 20 an hour for all signed-out senders together. A signed-in User never takes from the signed-out counts.
+const userLimiter = createRateLimiter({ limit: 5, windowMs: HOUR_MS })
+const addressLimiter = createRateLimiter({ limit: 3, windowMs: HOUR_MS })
+const signedOutLimiter = createRateLimiter({ limit: 20, windowMs: HOUR_MS })
+
+/** The one key of the shared count of everyone signed out. */
+const ALL_SIGNED_OUT = 'signed-out'
 
 /**
- * Counts this Feedback against its sender's limit at `now`, or refuses it: 429 with the seconds until the next may go in `data.retryAfter`, and
+ * The client's IP address as Vercel passes it: Vercel sets `x-forwarded-for` to the client's address itself, so a client can't choose it there
+ * (vercel.com/docs/headers/request-headers). Only the key of the limiter in memory, which forgets it once its hour is over: never logged, stored
+ * or sent on. A request without one (locally) counts as one address of its own.
+ */
+function clientAddress(event: H3Event): string {
+  return getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+}
+
+/**
+ * Counts this Feedback against its sender's limits at `now`, or refuses it: 429 with the seconds until the next may go in `data.retryAfter`, and
  * nothing counted. Answers the give-back, which a Feedback that did not arrive calls, so that only what arrived counts (trying again during an
- * outage never runs into the limit). Signed in: the User's own count.
+ * outage never runs into the limit). Signed in: the User's own count. Signed out: the IP address's count and the shared one, both taken, and refused
+ * when either is used up.
  */
 export async function countFeedback(event: H3Event, now: Date): Promise<() => void> {
   const user = await getUser(event)
-  // Signed out the route refuses for now; 0.36.2-2 (#1145) counts per IP address and for all signed-out senders together here.
-  if (!user) throw signInRequired()
-  const wait = userLimiter.wait(user.id, now)
+  const counts: [RateLimiter, string][] = user
+    ? [[userLimiter, user.id]]
+    : [[addressLimiter, clientAddress(event)], [signedOutLimiter, ALL_SIGNED_OUT]]
+  const wait = Math.max(...counts.map(([limiter, key]) => limiter.wait(key, now)))
   if (wait > 0) throw apiError('rate_limited', { retryAfter: Math.ceil(wait / 1000) })
-  userLimiter.take(user.id, now)
-  return () => userLimiter.giveBack(user.id, now)
+  for (const [limiter, key] of counts) limiter.take(key, now)
+  return () => {
+    for (const [limiter, key] of counts) limiter.giveBack(key, now)
+  }
 }

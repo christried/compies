@@ -18,8 +18,14 @@ const FEEDBACK_VERSION_MAX = 50
 /** The most bytes the service takes as a body: the JSON in UTF-8. */
 const FEEDBACK_BODY_MAX_BYTES = 16384
 
+/**
+ * The honeypot (#1145, spec #1143 § The dialog and the footer): a field of the dialog that people and assistive technology never see or reach. A
+ * bot that fills it hears that its Feedback arrived; the route forwards nothing and counts nothing. Its name is one a bot likes to fill.
+ */
+export const FEEDBACK_HONEYPOT = 'website'
+
 /** The fields a request may carry; any other is refused by its name, so a typo shows up in the tests. */
-const FEEDBACK_FIELDS: readonly string[] = ['kind', 'text', 'replyAddress', 'page']
+const FEEDBACK_FIELDS: readonly string[] = ['kind', 'text', 'replyAddress', 'page', FEEDBACK_HONEYPOT]
 
 /** What the dialog sends to `POST /api/feedback`, once checked. An absent optional field is left out, never sent empty. */
 export interface FeedbackRequest {
@@ -45,8 +51,11 @@ export interface FeedbackSent {
 /** What is wrong with a refused field: a text that is empty or too long, or any other broken field. */
 export type FeedbackProblem = 'empty' | 'long' | 'invalid'
 
-/** A request that passes the rules, or the field it breaks: `field` is the name the form shows the refusal at. */
-export type FeedbackCheck = { ok: true, feedback: FeedbackRequest } | { ok: false, field: string, problem: FeedbackProblem }
+/**
+ * A request that passes the rules, or the field it breaks: `field` is the name the form shows the refusal at. `trapped`: the honeypot is filled, so
+ * the request is a bot's; `feedback` never carries the honeypot.
+ */
+export type FeedbackCheck = { ok: true, feedback: FeedbackRequest, trapped: boolean } | { ok: false, field: string, problem: FeedbackProblem }
 
 const refuse = (field: string, problem: FeedbackProblem = 'invalid'): FeedbackCheck => ({ ok: false, field, problem })
 
@@ -62,6 +71,8 @@ export function checkFeedback(input: unknown): FeedbackCheck {
   if (length === 0) return refuse('text', 'empty')
   if (length > FEEDBACK_TEXT_MAX) return refuse('text', 'long')
   const feedback: FeedbackRequest = { kind, text }
+  const honeypot = input[FEEDBACK_HONEYPOT]
+  if (honeypot !== undefined && typeof honeypot !== 'string') return refuse(FEEDBACK_HONEYPOT)
 
   if (input.replyAddress !== undefined) {
     if (typeof input.replyAddress !== 'string') return refuse('replyAddress')
@@ -74,7 +85,7 @@ export function checkFeedback(input: unknown): FeedbackCheck {
     if (input.page) feedback.page = input.page
   }
   if (bodyBytes(feedback) > FEEDBACK_BODY_MAX_BYTES) return refuse('text', 'long')
-  return { ok: true, feedback }
+  return { ok: true, feedback, trapped: !!honeypot }
 }
 
 const encoder = new TextEncoder()

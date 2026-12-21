@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { checkFeedback, FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, type FeedbackKind, type FeedbackProblem, type FeedbackSent, type FeedbackStatus } from '~~/shared/feedback'
+import { checkFeedback, FEEDBACK_HONEYPOT, FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, type FeedbackKind, type FeedbackProblem, type FeedbackSent, type FeedbackStatus } from '~~/shared/feedback'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
 import { feedbackPage } from '~/utils/shell/feedback-page'
 
@@ -9,7 +9,8 @@ import { feedbackPage } from '~/utils/shell/feedback-page'
 // shared/feedback.ts before it sends, with the pattern of the page it opened over; the server checks them again, and a field it refuses shows at that
 // field. Two outcomes only: it arrived (a thank-you toast, the dialog closes and empties) or it did not (a line says to try again, or when, and what
 // was typed stays). Without COMPIES' key the form shows, its send button off with a note why. A sheet (AppSheet), so it opens and closes in the
-// calm variant under Reduced motion.
+// calm variant under Reduced motion. Its honeypot (#1145) is a field that people and assistive technology never see or reach: what a bot fills in
+// there goes along, and the server answers „arrived“ without forwarding it.
 const { t } = useI18n()
 const route = useRoute()
 const { open } = useFeedback()
@@ -22,6 +23,8 @@ const kinds = computed(() => FEEDBACK_KINDS.map(value => ({ value, label: t(`fee
 const kind = ref<FeedbackKind>('message')
 const text = ref('')
 const replyAddress = ref('')
+/** The honeypot: stays empty unless a bot fills it. */
+const honeypot = ref('')
 /** The field the server refused, shown there until it changes. */
 const refused = ref<'text' | 'replyAddress' | null>(null)
 /** The line under the form after a send that did not arrive. */
@@ -94,10 +97,12 @@ async function send() {
   }
   sending.value = true
   try {
-    await $fetch<FeedbackSent>('/api/feedback', { method: 'POST', body: check.feedback })
+    const body = honeypot.value ? { ...check.feedback, [FEEDBACK_HONEYPOT]: honeypot.value } : check.feedback
+    await $fetch<FeedbackSent>('/api/feedback', { method: 'POST', body })
     kind.value = 'message'
     text.value = ''
     replyAddress.value = ''
+    honeypot.value = ''
     open.value = false
     toast({ tone: 'success', text: t('feedback.thanks') })
   }
@@ -152,6 +157,20 @@ async function send() {
         autocomplete="off"
         :error="addressError"
       />
+      <!-- The honeypot: off the screen, inert (never focusable, not even by a click) and hidden from assistive technology. -->
+      <div
+        class="absolute top-0 -left-[10000px] size-px overflow-hidden"
+        aria-hidden="true"
+        inert
+      >
+        <input
+          v-model="honeypot"
+          :name="FEEDBACK_HONEYPOT"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        >
+      </div>
       <NoticeBanner
         v-if="canSend === false"
         :id="offId"

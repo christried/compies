@@ -6,21 +6,25 @@ import { createTestApp, errorOf, type TestRequest } from './app'
 import { createTestDb, resetDatabase } from './harness'
 import { signIn, stubAuthEnv } from './sign-in'
 
-// Feedback from a signed-in User (#1144, spec #1143 § COMPIES' Feedback route): `POST /api/feedback` forwards it to christried-feedback with
-// COMPIES' Caller's key, and `GET /api/feedback` says only whether there is a key. The service is faked where a request leaves COMPIES: a stubbed
-// `fetch` for FEEDBACK_URL that records what was sent and answers as its contract does (christried-feedback docs/integrating.md). The limit runs on
-// a test clock. Prior art: push-reminders.test.ts. Made-up text and addresses only (agent-home docs/personal-data.md).
+// Feedback, signed in (#1144) and signed out (#1145), spec #1143 § COMPIES' Feedback route: `POST /api/feedback` forwards it to christried-feedback
+// with COMPIES' Caller's key, and `GET /api/feedback` says only whether there is a key. The service is faked where a request leaves COMPIES: a stubbed
+// `fetch` for FEEDBACK_URL that records what was sent and answers as its contract does (christried-feedback docs/integrating.md). The limits run on
+// a test clock. Prior art: push-reminders.test.ts. Made-up text, addresses and IP addresses (documentation ranges) only (agent-home
+// docs/personal-data.md).
 
 const SERVICE = 'https://feedback.example.test'
 const KEY = 'test-caller-key-0123456789abcdef0123456789abcdef'
 const START = '2090-10-01T10:00:00Z'
+/** COMPIES' own origin in the tests: BETTER_AUTH_URL as stubAuthEnv sets it. */
+const ORIGIN = 'http://localhost'
+const HOUR = 60 * 60_000
 
 /** What the fake service answers: a status of its contract, or a call that never answers (until it is aborted), or a network error. */
 type Answer = 200 | 400 | 401 | 413 | 502 | 'silent' | 'network'
 
 const lea = { provider: 'discord', id: '11', name: 'Lea', email: 'lea@example.com', image: undefined } as const
 
-describe('Feedback from a signed-in User', () => {
+describe('Feedback', () => {
   let testDb: Awaited<ReturnType<typeof createTestDb>>
   let request: TestRequest
   const clock = testClock(START)
@@ -28,6 +32,8 @@ describe('Feedback from a signed-in User', () => {
   /** What reached the fake service, one entry per call. */
   let calls: { url: string, headers: Headers, body: unknown }[]
   let answer: Answer
+  /** The limiters live in memory for the whole file, so each test starts three hours after the last one began: no count of an earlier test is in its hour. */
+  let tests = 0
 
   /** Stubs `fetch` for the service's address only: any other address the route would call fails the test. Called after sign-in, which stubs it too. */
   function fakeService() {
@@ -58,7 +64,7 @@ describe('Feedback from a signed-in User', () => {
     stubAuthEnv()
     vi.stubEnv('FEEDBACK_URL', SERVICE)
     vi.stubEnv('FEEDBACK_KEY', KEY)
-    clock.set(START)
+    clock.set(new Date(new Date(START).getTime() + 3 * HOUR * tests++))
     calls = []
     answer = 200
     await resetDatabase(testDb.db)
@@ -76,12 +82,18 @@ describe('Feedback from a signed-in User', () => {
     return cookie
   }
 
-  function send(cookie: string | undefined, body: unknown): Promise<Response> {
+  /** Sends as the dialog does, from COMPIES' own page. */
+  function send(cookie: string | undefined, body: unknown, headers: Record<string, string> = {}): Promise<Response> {
     return request('/api/feedback', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      headers: { 'content-type': 'application/json', 'origin': ORIGIN, ...(cookie ? { cookie } : {}), ...headers },
       body: JSON.stringify(body),
     })
+  }
+
+  /** Sends signed out from the given IP address, as Vercel passes it in `x-forwarded-for`. */
+  function sendFrom(ip: string, body: unknown): Promise<Response> {
+    return send(undefined, body, { 'x-forwarded-for': ip })
   }
 
   it('forwards a Bug report with COMPIES\' key, the page and the version, nothing about the sender, and answers that it arrived', async () => {
@@ -115,7 +127,7 @@ describe('Feedback from a signed-in User', () => {
 
     await request('/api/feedback', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', cookie, 'user-agent': 'Testbrowser/1.0', 'x-forwarded-for': '203.0.113.7' },
+      headers: { 'content-type': 'application/json', 'origin': ORIGIN, cookie, 'user-agent': 'Testbrowser/1.0', 'x-forwarded-for': '203.0.113.7' },
       body: JSON.stringify({ kind: 'idea', text: 'Ein Emote für Jubel', page: '/profil' }),
     })
 
@@ -219,19 +231,10 @@ describe('Feedback from a signed-in User', () => {
   it('refuses a body that is no JSON at the body', async () => {
     const cookie = await signedIn()
 
-    const response = await request('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: '{"kind":' })
+    const response = await request('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json', 'origin': ORIGIN, cookie }, body: '{"kind":' })
 
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ statusMessage: 'invalid_feedback', data: { field: 'body' } })
-    expect(calls).toEqual([])
-  })
-
-  it('refuses a sender who is not signed in, for now (0.36.2-2 opens it), and calls nothing', async () => {
-    await signedIn()
-
-    const response = await send(undefined, { kind: 'bug-report', text: 'Die Anmeldung klappt nicht' })
-
-    expect(response.status).toBe(401)
     expect(calls).toEqual([])
   })
 
@@ -279,11 +282,191 @@ describe('Feedback from a signed-in User', () => {
       expect(calls).toHaveLength(11)
     })
 
+    it('never takes from the counts of those signed out', async () => {
+      const cookie = await signedIn()
+      for (let sent = 0; sent < 5; sent++) expect((await send(cookie, { kind: 'idea', text: 'Angemeldet' }, { 'x-forwarded-for': '203.0.113.30' })).status).toBe(200)
+
+      for (let sent = 0; sent < 3; sent++) expect((await sendFrom('203.0.113.30', { kind: 'idea', text: 'Abgemeldet' })).status).toBe(200)
+    })
+
     it('counts nothing for a refused field', async () => {
       const cookie = await signedIn()
       for (let tried = 0; tried < 6; tried++) expect((await send(cookie, { kind: 'idea', text: '' })).status).toBe(400)
 
       for (let sent = 0; sent < 5; sent++) expect((await send(cookie, { kind: 'idea', text: 'Jetzt richtig' })).status).toBe(200)
+    })
+  })
+
+  describe('signed out', () => {
+    beforeEach(() => {
+      fakeService()
+    })
+
+    it('forwards a Bug report of a visitor who is not signed in, with nothing about them, and answers that it arrived', async () => {
+      const response = await request('/api/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'origin': ORIGIN, 'user-agent': 'Testbrowser/1.0', 'x-forwarded-for': '198.51.100.4, 10.0.0.1' },
+        body: JSON.stringify({ kind: 'bug-report', text: 'Die Anmeldung klappt nicht', page: '/anmelden' }),
+      })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ status: 'arrived' })
+      expect(calls.map(call => call.body)).toEqual([{ kind: 'bug-report', text: 'Die Anmeldung klappt nicht', page: '/anmelden', appVersion: CURRENT_RELEASE }])
+      for (const trace of ['198.51.100.4', 'Testbrowser']) expect(JSON.stringify(calls[0]!.body), trace).not.toContain(trace)
+      expect([...calls[0]!.headers.keys()].sort()).toEqual(['authorization', 'content-type'])
+    })
+
+    it('logs no IP address when the Feedback did not arrive', async () => {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const logs = vi.spyOn(console, 'log').mockImplementation(() => {})
+      answer = 502
+
+      expect((await sendFrom('198.51.100.5', { kind: 'idea', text: 'Ausfall' })).status).toBe(502)
+      answer = 'network'
+      expect((await sendFrom('198.51.100.5', { kind: 'idea', text: 'Ausfall' })).status).toBe(502)
+
+      expect(errors).toHaveBeenCalled()
+      expect(JSON.stringify([...errors.mock.calls, ...warnings.mock.calls, ...logs.mock.calls])).not.toContain('198.51.100.5')
+    })
+
+    describe('the Origin check', () => {
+      it.each([
+        ['a foreign Origin', { origin: 'https://evil.example.net' }],
+        ['a lookalike Origin', { origin: 'http://localhost.example.net' }],
+        ['another port', { origin: 'http://localhost:8080' }],
+        ['no Origin', {}],
+      ] as const)('refuses %s, signed in and signed out, and calls nothing', async (_what, origin) => {
+        const cookie = await signedIn()
+
+        for (const who of [cookie, undefined]) {
+          const response = await request('/api/feedback', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', ...origin, ...(who ? { cookie: who } : {}) },
+            body: JSON.stringify({ kind: 'idea', text: 'Von woanders' }),
+          })
+          expect(await errorOf(response)).toEqual({ status: 403, code: 'foreign_origin' })
+        }
+        expect(calls).toEqual([])
+      })
+    })
+
+    describe('the honeypot', () => {
+      it('answers that a Feedback with the honeypot filled arrived, forwards nothing and counts nothing', async () => {
+        for (let trapped = 0; trapped < 25; trapped++) {
+          const response = await sendFrom('198.51.100.6', { kind: 'idea', text: 'Billige Uhren', website: 'https://spam.example.net' })
+          expect(response.status).toBe(200)
+          expect(await response.json()).toEqual({ status: 'arrived' })
+        }
+        expect(calls).toEqual([])
+
+        for (let sent = 0; sent < 3; sent++) expect((await sendFrom('198.51.100.6', { kind: 'idea', text: 'Echt' })).status).toBe(200)
+      })
+
+      it('takes an empty honeypot as a person\'s Feedback and never forwards the field', async () => {
+        expect((await sendFrom('198.51.100.7', { kind: 'idea', text: 'Ganz normal', website: '' })).status).toBe(200)
+
+        expect(calls.map(call => call.body)).toEqual([{ kind: 'idea', text: 'Ganz normal', appVersion: CURRENT_RELEASE }])
+      })
+
+      it('also traps a signed-in sender, without counting', async () => {
+        const cookie = await signedIn()
+        for (let trapped = 0; trapped < 6; trapped++) expect((await send(cookie, { kind: 'idea', text: 'Spam', website: 'x' })).status).toBe(200)
+        expect(calls).toEqual([])
+
+        for (let sent = 0; sent < 5; sent++) expect((await send(cookie, { kind: 'idea', text: 'Echt' })).status).toBe(200)
+      })
+    })
+
+    describe('the limits of 3 an hour per IP address and 20 an hour for all signed out', () => {
+      const MINUTE = 60_000
+
+      it('takes three an hour from one IP address, refuses the fourth with the seconds until the next try without calling the service, and lets another address send', async () => {
+        for (let sent = 0; sent < 3; sent++) {
+          expect((await sendFrom('198.51.100.8', { kind: 'idea', text: `Idee ${sent + 1}` })).status).toBe(200)
+          clock.advance(20 * MINUTE)
+        }
+        // 60 minutes after the first: it has just left the hour. The second leaves it in 20.
+        expect((await sendFrom('198.51.100.8', { kind: 'idea', text: 'Idee 4' })).status).toBe(200)
+
+        const refused = await sendFrom('198.51.100.8', { kind: 'idea', text: 'Idee 5' })
+
+        expect(refused.status).toBe(429)
+        expect(await refused.json()).toMatchObject({ statusMessage: 'rate_limited', data: { retryAfter: 1200 } })
+        expect(calls).toHaveLength(4)
+        expect((await sendFrom('198.51.100.9', { kind: 'idea', text: 'Andere Adresse' })).status).toBe(200)
+      })
+
+      it('gives an IP address\'s count back when its Feedback did not arrive', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        answer = 502
+        for (let tried = 0; tried < 4; tried++) expect((await sendFrom('198.51.100.10', { kind: 'bug-report', text: 'Ausfall' })).status).toBe(502)
+
+        answer = 200
+        for (let sent = 0; sent < 3; sent++) expect((await sendFrom('198.51.100.10', { kind: 'bug-report', text: 'Ausfall' })).status).toBe(200)
+        expect((await sendFrom('198.51.100.10', { kind: 'bug-report', text: 'Ausfall' })).status).toBe(429)
+      })
+
+      it('takes twenty an hour from all signed-out senders together, then refuses every address until the oldest leaves the hour', async () => {
+        for (let sent = 0; sent < 20; sent++) {
+          expect((await sendFrom(`198.51.100.${100 + sent}`, { kind: 'idea', text: 'Viele' })).status).toBe(200)
+          clock.advance(MINUTE)
+        }
+
+        const refused = await sendFrom('198.51.100.200', { kind: 'idea', text: 'Eine zu viel' })
+
+        expect(refused.status).toBe(429)
+        expect(await refused.json()).toMatchObject({ statusMessage: 'rate_limited', data: { retryAfter: 40 * 60 } })
+        expect(calls).toHaveLength(20)
+
+        clock.advance(40 * MINUTE)
+        expect((await sendFrom('198.51.100.200', { kind: 'idea', text: 'Jetzt wieder' })).status).toBe(200)
+      })
+
+      it('gives the shared count back when a Feedback did not arrive', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        answer = 502
+        for (let tried = 0; tried < 21; tried++) expect((await sendFrom(`198.51.100.${10 + tried}`, { kind: 'idea', text: 'Ausfall' })).status).toBe(502)
+
+        answer = 200
+        for (let sent = 0; sent < 20; sent++) expect((await sendFrom(`198.51.100.${50 + sent}`, { kind: 'idea', text: 'Wieder da' })).status).toBe(200)
+        expect((await sendFrom('198.51.100.99', { kind: 'idea', text: 'Eine zu viel' })).status).toBe(429)
+      })
+
+      it('lets a signed-in User send while the limits of those signed out are used up', async () => {
+        for (let sent = 0; sent < 20; sent++) await sendFrom(`198.51.100.${100 + sent}`, { kind: 'idea', text: 'Viele' })
+        expect((await sendFrom('198.51.100.100', { kind: 'idea', text: 'Zu viel' })).status).toBe(429)
+        const cookie = await signedIn()
+
+        const response = await send(cookie, { kind: 'idea', text: 'Ich bin angemeldet' }, { 'x-forwarded-for': '198.51.100.100' })
+
+        expect(response.status).toBe(200)
+      })
+
+      it('counts a request without an IP address as one address of its own', async () => {
+        for (let sent = 0; sent < 3; sent++) expect((await send(undefined, { kind: 'idea', text: 'Ohne Adresse' })).status).toBe(200)
+
+        expect((await send(undefined, { kind: 'idea', text: 'Ohne Adresse' })).status).toBe(429)
+      })
+    })
+
+    it('refuses in the spec\'s order: Origin, key, rules, honeypot, limits', async () => {
+      for (let sent = 0; sent < 3; sent++) await sendFrom('198.51.100.11', { kind: 'idea', text: 'Voll' })
+      const broken = { kind: 'idea', text: '   ', website: 'x' }
+
+      // A foreign Origin before the missing key.
+      vi.stubEnv('FEEDBACK_KEY', '')
+      expect(await errorOf(await send(undefined, broken, { 'origin': 'https://evil.example.net', 'x-forwarded-for': '198.51.100.11' }))).toEqual({ status: 403, code: 'foreign_origin' })
+      // The missing key before the rules.
+      expect(await errorOf(await sendFrom('198.51.100.11', broken))).toEqual({ status: 503, code: 'feedback_unavailable' })
+      vi.stubEnv('FEEDBACK_KEY', KEY)
+      // The rules before the honeypot.
+      expect(await errorOf(await sendFrom('198.51.100.11', broken))).toEqual({ status: 400, code: 'invalid_feedback' })
+      // The honeypot before the limits: the address is used up, yet the bot hears it arrived.
+      expect((await sendFrom('198.51.100.11', { kind: 'idea', text: 'Spam', website: 'x' })).status).toBe(200)
+      // The limits before forwarding.
+      expect(await errorOf(await sendFrom('198.51.100.11', { kind: 'idea', text: 'Echt' }))).toEqual({ status: 429, code: 'rate_limited' })
+      expect(calls).toHaveLength(3)
     })
   })
 })
