@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.36.2] - 2026-12-21 – Briefkasten
+
+### Neu
+
+- Feedback: Schick uns aus der App eine Nachricht, einen Fehler oder eine Idee, auch ohne Anmeldung ([#1144](https://github.com/christried/compies/issues/1144))
+
+### Geändert
+
+- Die Datenschutzerklärung erklärt jetzt, was beim Senden von Feedback passiert ([#1146](https://github.com/christried/compies/issues/1146))
+
 ## [0.36.1] - 2026-12-10 – Ruhepause
 
 ### Behoben

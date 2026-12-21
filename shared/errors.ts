@@ -278,7 +278,14 @@ export const API_ERROR_STATUS = {
   platform_admin_not_deletable: 409,
   /** „Trennen“ of the User's last Provider account (#1082): one service has to stay, or the User could never sign in again. */
   last_provider_account: 409,
+  /** Too many requests in the window. A Feedback's refusal says in `data.retryAfter` the seconds until the next one may go (#1144). */
   rate_limited: 429,
+  /** A Feedback from another site's page, or without an `Origin` (#1145): only COMPIES' own pages send one. */
+  foreign_origin: 403,
+  /** A Feedback breaks a rule of shared/feedback.ts; `data.field` names the field, for the dialog to show it there (#1144). */
+  invalid_feedback: 400,
+  /** The Feedback did not arrive: christried-feedback answered anything but its 200, timed out or was not reached, or this deployment has no key for it (FEEDBACK_KEY) and called nothing (#1144). */
+  feedback_not_arrived: 502,
   /** This deployment has no realtime Worker (no REALTIME_URL): the client takes it as "no live connection" and polls (#156). */
   no_live_connection: 503,
 } as const

@@ -20,6 +20,8 @@ const PROVIDERS: Record<string, string> = {
   'apple.com': 'Apple',
   'mozilla.com': 'Mozilla',
   'windows.com': 'Microsoft',
+  // The Feedback service the server forwards a Feedback to (#1144, FEEDBACK_URL): the operator's own, named in § 22 „Feedback“.
+  'christried.me': 'Feedback-Dienst',
 }
 
 const root = resolve(import.meta.dirname, '../..')
@@ -41,15 +43,22 @@ function hostsIn(text: string): string[] {
   ].map(match => match[1]!.toLowerCase())
 }
 
+/** The hosts of the addresses the server reads from its environment (`FEEDBACK_URL`), as `.env.example` sets them; its comments don't count. */
+function environmentHosts(): string[] {
+  const values = readFileSync(join(root, '.env.example'), 'utf8').split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
+  return hostsIn(values)
+}
+
 const siteOf = (host: string) => host.split('.').slice(-2).join('.')
 const privacyText = JSON.stringify(de.legal.datenschutz)
-const sites = [...new Set(sourceFiles().flatMap(file => hostsIn(readFileSync(file, 'utf8')).map(siteOf)))].sort()
+const sites = [...new Set([...sourceFiles().flatMap(file => hostsIn(readFileSync(file, 'utf8'))), ...environmentHosts()].map(siteOf))].sort()
 
 describe('third parties in the privacy page', () => {
   it('finds the hosts it checks', () => {
     expect(sites).toContain('youtube-nocookie.com')
     expect(sites).toContain('cloudflarestorage.com')
     expect(sites).toEqual(expect.arrayContaining(['googleapis.com', 'apple.com', 'mozilla.com', 'windows.com']))
+    expect(sites).toContain('christried.me')
   })
 
   it('knows the provider of every host the app contacts', () => {

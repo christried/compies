@@ -443,6 +443,26 @@ _Avoid_: Deploy, update, build
 The public list of Releases, newest first, saying in plain words what changed for Users (UI: Neuigkeiten).
 _Avoid_: Release notes, news, patch notes
 
+**Feedback**:
+A text anyone, signed in or not, sends to the developer of COMPIES from within the app: a Feedback message, a Bug report or an Idea. It never says who sent it, unless the sender gives a Reply address; the sender learns only whether it arrived (UI: Feedback).
+_Avoid_: Contact, support request, ticket
+
+**Feedback message**:
+Feedback that the developer may answer, when its sender gives a Reply address (UI: Nachricht).
+_Avoid_: Message alone (a Message belongs to the Chat), mail
+
+**Bug report**:
+Feedback about something in COMPIES that doesn't work as it should (UI: Fehler).
+_Avoid_: Bug alone, issue, error report
+
+**Idea**:
+Feedback that suggests something COMPIES could do or do differently (UI: Idee).
+_Avoid_: Feature request, wish, suggestion
+
+**Reply address**:
+An email address the sender of a Feedback message types in themselves so the developer can answer; optional, and never part of a Bug report or an Idea (UI: Antwortadresse).
+_Avoid_: Contact email, the User's email (it is never filled in from the sign-in)
+
 **Compibert**:
 The app's mascot; it appears on screen but is never named in UI copy. Its voice is wordless sounds, and a hat is an accessory, never one of its states.
 _Avoid_: CompiBeard, Compi, mascot
