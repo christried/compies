@@ -2,9 +2,9 @@
 import { RELEASES } from '~/utils/hub/changelog'
 import { reducedMotion } from '~/utils/common/motion'
 
-// The footer on every page (10-footer-und-anmerkungen § PageFooter): „Impressum ◆ Datenschutz ● Version x.y.z“,
+// The footer on every page (10-footer-und-anmerkungen § PageFooter): „Impressum ◆ Datenschutz ● Version x.y.z ■ Feedback“,
 // the version being the newest Release (Neuigkeiten). The NEU chip shows for a signed-in User until this device
-// has seen that Release. `menu` is the same row inside UserMenu, below md (the menu closes on a click).
+// has seen that Release. „Feedback“ (#1144) opens the Feedback dialog. `menu` is the same row inside UserMenu, below md (the menu closes on a click).
 const props = withDefaults(defineProps<{ variant?: 'page' | 'menu' }>(), { variant: 'page' })
 
 const { t } = useI18n()
@@ -13,6 +13,7 @@ const user = useAuthUser()
 const { seen } = useNewsSeen()
 const { docked } = useHostDock()
 const { shown: pilled } = useStepperPill()
+const { show: showFeedback } = useFeedback()
 
 const version = RELEASES[0]?.version
 const page = computed(() => props.variant === 'page')
@@ -89,6 +90,25 @@ function toTop() {
             {{ item.text }}
           </template>
         </NuxtLink>
+      </span>
+      <!-- Feedback (#1144): the fourth entry, after its own separator, opens the dialog over the page (`useFeedback`) instead of a page. Signed in
+           only, for now (0.36.2-2, #1145, opens it signed out). -->
+      <span
+        v-if="user"
+        class="inline-flex items-center gap-2 whitespace-nowrap"
+      >
+        <span
+          aria-hidden="true"
+          class="size-[9px] flex-none rounded-[2px] border-2 border-line bg-pop"
+        />
+        <button
+          type="button"
+          :role="page ? undefined : 'menuitem'"
+          :class="[LINK, page ? 'text-[14px]' : 'text-[13px]']"
+          @click="showFeedback"
+        >
+          {{ t('feedback.title') }}
+        </button>
       </span>
     </component>
     <!-- Room for the dock and for the reason bubble above its disabled primary (#166), or for the stepper's pill (16 px

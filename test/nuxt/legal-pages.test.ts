@@ -3,6 +3,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UserMenu from '~/components/shell/UserMenu.vue'
+import FeedbackDialog from '~/components/shell/FeedbackDialog.vue'
 import ImpressumPage from '~/pages/impressum.vue'
 import DatenschutzPage from '~/pages/datenschutz.vue'
 import { kitty, signInAs } from './auth'
@@ -408,18 +409,34 @@ describe('legal pages', () => {
     expect(controller.get('p').element.textContent).toContain('Gilges\nAugust-Thyssen-Str. 16\n52249 Eschweiler')
   })
 
-  it('puts Profil above Abmelden, then Impressum, Datenschutz and the version in the avatar menu, not a version pill', async () => {
+  it('puts Profil above Abmelden, then Impressum, Datenschutz, the version and Feedback in the avatar menu, not a version pill', async () => {
     signInAs(kitty)
     const menu = await mountSuspended(UserMenu)
 
     await menu.get('button[aria-haspopup="menu"]').trigger('click')
 
     const items = menu.findAll('[role="menuitem"]')
-    expect(items.map(item => item.text())).toEqual(['Profil', 'Abmelden', 'Impressum', 'Datenschutz', expect.stringMatching(/^Version \d+\.\d+\.\d+/)])
+    expect(items.map(item => item.text())).toEqual(['Profil', 'Abmelden', 'Impressum', 'Datenschutz', expect.stringMatching(/^Version \d+\.\d+\.\d+/), 'Feedback'])
     expect(items[0]!.attributes('href')).toBe('/profil')
-    expect(items.slice(2).map(item => item.attributes('href'))).toEqual(['/impressum', '/datenschutz', '/neuigkeiten'])
+    expect(items.slice(2, 5).map(item => item.attributes('href'))).toEqual(['/impressum', '/datenschutz', '/neuigkeiten'])
+    expect(items[5]!.element.tagName).toBe('BUTTON')
     expect(menu.get('[role="none"]').text()).toContain('Kitty')
     expect(menu.findAll('*').filter(el => /^v\d+\.\d+\.\d+$/.test(el.text().trim()))).toHaveLength(0)
+  })
+
+  // Feedback from the row below md (#1144, spec #1143 story 3): the dialog lives outside the menu, so closing the menu leaves it open.
+  it('closes the menu on a click on Feedback and opens the Feedback dialog over the page', async () => {
+    signInAs(kitty)
+    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
+    const menu = await mountSuspended(UserMenu, { attachTo: document.body })
+    await mountSuspended(FeedbackDialog)
+    await menu.get('button[aria-haspopup="menu"]').trigger('click')
+
+    await menu.findAll('[role="menuitem"]').find(item => item.text() === 'Feedback')!.trigger('click')
+
+    expect(menu.find('[role="menu"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Feedback'))
+    menu.unmount()
   })
 
   describe('the row „Darstellung“ in the avatar menu (#617)', () => {

@@ -4,6 +4,7 @@ import IndexPage from '~/pages/index.vue'
 import SignInPage from '~/pages/anmelden.vue'
 import ImpressumPage from '~/pages/impressum.vue'
 import NeuigkeitenPage from '~/pages/neuigkeiten.vue'
+import FeedbackDialog from '~/components/shell/FeedbackDialog.vue'
 import { useHostDock } from '~/composables/event/useHostDock'
 import { useStepperPill } from '~/composables/setup/useStepperPill'
 import { RELEASES } from '~/utils/hub/changelog'
@@ -94,6 +95,34 @@ describe('page footer', () => {
 
     const plain = await mountSuspended(SignInPage, { route: '/anmelden' })
     expect(plain.get('footer').find('span.h-40').exists()).toBe(false)
+  })
+
+  // Feedback (#1144, spec #1143 stories 1, 3, 4): the fourth entry, after the version, opens the dialog over the page instead of a page.
+  // Signed out it is not there yet (0.36.2-2 brings it).
+  it('ends with „Feedback“ for a signed-in User, a button that opens the Feedback dialog over the page', async () => {
+    signInAs({ ...kitty, newsSeen: VERSION })
+    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
+    const page = await mountSuspended(IndexPage, { route: '/' })
+    await mountSuspended(FeedbackDialog, { route: '/' })
+    const footer = page.get('footer')
+    const entry = footer.get('nav button')
+
+    expect(entry.text()).toBe('Feedback')
+    expect(footer.get('nav').text()).toMatch(new RegExp(`Version ${VERSION.replaceAll('.', '\\.')}\\s*Feedback$`))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+    await entry.trigger('click')
+
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Feedback'))
+    expect(useRoute().path).toBe('/')
+  })
+
+  it('has no „Feedback“ signed out, for now', async () => {
+    signInAs(null)
+    const page = await mountSuspended(SignInPage, { route: '/anmelden' })
+
+    expect(page.get('footer').find('button').exists()).toBe(false)
+    expect(page.get('footer').text()).not.toContain('Feedback')
   })
 
   it('scrolls to the top when the version link is clicked on Neuigkeiten', async () => {
