@@ -21,6 +21,53 @@ describe('createRateLimiter', () => {
     expect(limiter.take('user-a', new Date(start.getTime() + 60_000))).toBe(true)
   })
 
+  it('says how long the key waits for its next hit: none under the limit, then until the oldest counted hit leaves the window', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 60_000 })
+    expect(limiter.wait('user-a', start)).toBe(0)
+    limiter.take('user-a', start)
+    limiter.take('user-a', new Date(start.getTime() + 20_000))
+
+    expect(limiter.wait('user-a', new Date(start.getTime() + 25_000))).toBe(35_000)
+    expect(limiter.wait('user-a', new Date(start.getTime() + 60_000))).toBe(0)
+    expect(limiter.wait('user-b', new Date(start.getTime() + 25_000))).toBe(0)
+  })
+
+  it('takes nothing when it only says the wait', () => {
+    const limiter = createRateLimiter({ limit: 1, windowMs: 60_000 })
+    limiter.wait('user-a', start)
+    limiter.wait('user-a', start)
+
+    expect(limiter.take('user-a', start)).toBe(true)
+  })
+
+  it('gives a hit back, so the key may hit again (#1144: a Feedback that did not arrive does not count)', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 60_000 })
+    const later = new Date(start.getTime() + 10_000)
+    limiter.take('user-a', start)
+    limiter.take('user-a', later)
+    expect(limiter.wait('user-a', later)).toBe(50_000)
+
+    limiter.giveBack('user-a', later)
+
+    expect(limiter.wait('user-a', later)).toBe(0)
+    expect(limiter.take('user-a', later)).toBe(true)
+    expect(limiter.take('user-a', later)).toBe(false)
+  })
+
+  it('gives back one hit of that moment only, and nothing for a hit it never took', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 60_000 })
+    limiter.take('user-a', start)
+    limiter.take('user-a', start)
+
+    limiter.giveBack('user-a', new Date(start.getTime() + 1))
+    limiter.giveBack('user-b', start)
+    expect(limiter.take('user-a', start)).toBe(false)
+
+    limiter.giveBack('user-a', start)
+    expect(limiter.take('user-a', start)).toBe(true)
+    expect(limiter.take('user-a', start)).toBe(false)
+  })
+
   it('counts each key separately', () => {
     const limiter = createRateLimiter({ limit: 1, windowMs: 60_000 })
 
