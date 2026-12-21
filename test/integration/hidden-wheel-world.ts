@@ -128,6 +128,8 @@ export const EXPECTED_STATUS: Readonly<Record<string, Readonly<Record<string, nu
   '/api/games/:id': answers(404, 404, 200),
   '/api/games/:id/events': answers(404, 404, 200),
   '/api/games/tags': answers(404, 404, 200),
+  // Whether COMPIES has its key for christried-feedback (#1144): no viewer, and never a word of an Event.
+  '/api/feedback': answers(200, 200, 200),
   // Reads `events`, no viewer.
   '/api/health': answers(200, 200, 200),
   // `canSeeImage`: the game's owner always (the Host owns every swept game); a Member only for a game a Round set or a draw stopped on (`seen`, below).
