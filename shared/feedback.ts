@@ -32,6 +32,16 @@ export interface FeedbackRequest {
   page?: string
 }
 
+/** What `GET /api/feedback` answers: whether COMPIES has a key for the service, so the dialog can send. Never the key. */
+export interface FeedbackStatus {
+  open: boolean
+}
+
+/** What `POST /api/feedback` answers when the service took the Feedback. Any other answer means it did not arrive. */
+export interface FeedbackSent {
+  status: 'arrived'
+}
+
 /** What is wrong with a refused field: a text that is empty or too long, or any other broken field. */
 export type FeedbackProblem = 'empty' | 'long' | 'invalid'
 
@@ -75,8 +85,8 @@ const LONGEST_PAGE = `/${'x'.repeat(FEEDBACK_PAGE_MAX - 1)}`
 const LONGEST_VERSION = 'x'.repeat(FEEDBACK_VERSION_MAX)
 
 /**
- * The bytes of the body the route sends for this request, with `page` and `appVersion` at their longest: so the dialog, which knows neither as the
- * route will send them, counts what the route counts, and a text that passes the form never comes back too long. A page longer in bytes than the
+ * The bytes of the body the route sends for this request (16384 at most, the service's limit), with `page` and `appVersion` at their longest: the
+ * dialog's count and the route's never hang on either, so a text that passes the form never comes back too long. A page longer in bytes than the
  * longest ASCII one (only a request the dialog did not make) counts as itself.
  */
 function bodyBytes(feedback: FeedbackRequest): number {

@@ -278,7 +278,14 @@ export const API_ERROR_STATUS = {
   platform_admin_not_deletable: 409,
   /** „Trennen“ of the User's last Provider account (#1082): one service has to stay, or the User could never sign in again. */
   last_provider_account: 409,
+  /** Too many requests in the window. A Feedback's refusal says in `data.retryAfter` the seconds until the next one may go (#1144). */
   rate_limited: 429,
+  /** A Feedback breaks a rule of shared/feedback.ts; `data.field` names the field, for the dialog to show it there (#1144). */
+  invalid_feedback: 400,
+  /** This deployment has no key for christried-feedback (FEEDBACK_KEY): nothing is sent, and the sender learns it did not arrive (#1144). */
+  feedback_unavailable: 503,
+  /** christried-feedback did not take the Feedback: any answer but its 200, a timeout or a network error (#1144). */
+  feedback_not_arrived: 502,
   /** This deployment has no realtime Worker (no REALTIME_URL): the client takes it as "no live connection" and polls (#156). */
   no_live_connection: 503,
 } as const

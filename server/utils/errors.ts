@@ -3,8 +3,8 @@ import { API_ERROR_STATUS, type ApiErrorCode } from '../../shared/errors'
 
 // The answers a refused Event request gets (shared/errors.ts, #1 § URLs and API).
 
-/** A refusal with its code as the statusMessage, which the UI maps to copy. `data` adds facts the UI names (a lost race's winner). */
-export function apiError(code: ApiErrorCode, data?: Record<string, string>) {
+/** A refusal with its code as the statusMessage, which the UI maps to copy. `data` adds facts the UI names (a lost race's winner, a Feedback's wait). */
+export function apiError(code: ApiErrorCode, data?: Record<string, string | number>) {
   return createError({ statusCode: API_ERROR_STATUS[code], statusMessage: code, data })
 }
 

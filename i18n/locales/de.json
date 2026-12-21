@@ -1857,6 +1857,33 @@
     "title": "Was ist neu",
     "all": "Alle Neuigkeiten"
   },
+  "feedback": {
+    "_scope": "Feedback (#1144): der Eintrag im Footer und der Dialog, mit dem alle eine Nachricht, einen Fehler oder eine Idee an uns schicken.",
+    "title": "Feedback",
+    "kind": "Worum geht’s?",
+    "kinds": {
+      "message": "Nachricht",
+      "bugReport": "Fehler",
+      "idea": "Idee"
+    },
+    "answerNote": "Antworten können wir nur auf eine Nachricht mit Antwortadresse.",
+    "textLabel": {
+      "message": "Deine Nachricht",
+      "bugReport": "Was funktioniert nicht?",
+      "idea": "Was könnte Compies besser machen?"
+    },
+    "replyAddress": "Antwortadresse",
+    "optional": "optional",
+    "send": "Abschicken",
+    "sending": "Wird gesendet …",
+    "off": "Senden ist hier aus: Compies hat keinen Schlüssel für den Feedback-Dienst.",
+    "thanks": "Danke! Dein Feedback ist angekommen.",
+    "notArrived": "Dein Feedback ist nicht angekommen. Versuch es noch mal.",
+    "tooMany": "Das war gerade viel Feedback. Versuch es in {n} Minute noch mal. | Das war gerade viel Feedback. Versuch es in {n} Minuten noch mal.",
+    "textEmpty": "Schreib erst etwas.",
+    "textLong": "Zu lang zum Senden. Kürz den Text ein wenig.",
+    "addressInvalid": "Das ist keine E-Mail-Adresse."
+  },
   "hostNotice": {
     "title": "Du darfst jetzt hosten",
     "text": "Du kannst jetzt eigene Events erstellen und hast eine Bibliothek für deine Spiele.",

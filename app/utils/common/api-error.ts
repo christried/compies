@@ -154,6 +154,11 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   last_provider_account: 'accounts.lastOne',
   round_not_open: 'error.roundNotOpen',
   invalid_result: 'error.resultInvalid',
+  // Feedback (#1144): the dialog shows a refused text or Reply address at its field; any other refusal is a bug of the dialog or a missing key, and the
+  // sender learns only that it did not arrive.
+  invalid_feedback: 'feedback.notArrived',
+  feedback_unavailable: 'feedback.notArrived',
+  feedback_not_arrived: 'feedback.notArrived',
   // The thirteen codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.
   invalid_name: null, // create parser; the setup wizard validates the name first
   invalid_mode: null, // create parser; the wizard validates the date mode first
@@ -185,6 +190,8 @@ const SCREENS = {
   eventSettings: { wrong_phase: 'eventSettings.wrongPhase' },
   /** The refusal above the cards of a Game share's page (#1044): a malformed list is the receiver's pick, not a game of their library. */
   gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
+  /** The Feedback dialog's line (#1144): the limit says when to try again, in minutes the caller fills in as `n`. */
+  feedback: { rate_limited: 'feedback.tooMany' },
   /**
    * Words that differ in free-for-all (#1056, spec #1053 story 28): a Party is one Player on a Seat, so the refusals speak of Slots, not teams.
    * Passed as the screen wherever the page knows the Format: the Game board's reasons, the dock's start reason and the Veto's toast (#1057). With one Seat per Party an
