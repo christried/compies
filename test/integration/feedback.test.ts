@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { users } from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import { CURRENT_RELEASE } from '../../server/utils/release'
+import { FEEDBACK_HONEYPOT } from '../../shared/feedback'
 import { createTestApp, errorOf, type TestRequest } from './app'
 import { createTestDb, resetDatabase } from './harness'
 import { signIn, stubAuthEnv } from './sign-in'
@@ -188,7 +189,7 @@ describe('Feedback', () => {
     const cookie = await signedIn()
     vi.stubEnv('FEEDBACK_KEY', '')
 
-    expect(await errorOf(await send(cookie, { kind: 'idea', text: 'Mehr Emotes' }))).toEqual({ status: 503, code: 'feedback_unavailable' })
+    expect(await errorOf(await send(cookie, { kind: 'idea', text: 'Mehr Emotes' }))).toEqual({ status: 502, code: 'feedback_not_arrived' })
     expect(calls).toEqual([])
   })
 
@@ -199,14 +200,14 @@ describe('Feedback', () => {
       const response = await request('/api/feedback', { headers: who ? { cookie: who } : {} })
       expect(response.status).toBe(200)
       const text = await response.text()
-      expect(JSON.parse(text)).toEqual({ open: true })
+      expect(JSON.parse(text)).toEqual({ canSend: true })
       expect(text).not.toContain(KEY)
     }
     vi.stubEnv('FEEDBACK_KEY', '')
-    expect(await (await request('/api/feedback')).json()).toEqual({ open: false })
+    expect(await (await request('/api/feedback')).json()).toEqual({ canSend: false })
     vi.stubEnv('FEEDBACK_KEY', KEY)
     vi.stubEnv('FEEDBACK_URL', '')
-    expect(await (await request('/api/feedback')).json()).toEqual({ open: false })
+    expect(await (await request('/api/feedback')).json()).toEqual({ canSend: false })
   })
 
   it.each([
@@ -354,7 +355,7 @@ describe('Feedback', () => {
     describe('the honeypot', () => {
       it('answers that a Feedback with the honeypot filled arrived, forwards nothing and counts nothing', async () => {
         for (let trapped = 0; trapped < 25; trapped++) {
-          const response = await sendFrom('198.51.100.6', { kind: 'idea', text: 'Billige Uhren', website: 'https://spam.example.net' })
+          const response = await sendFrom('198.51.100.6', { kind: 'idea', text: 'Billige Uhren', [FEEDBACK_HONEYPOT]: 'https://spam.example.net' })
           expect(response.status).toBe(200)
           expect(await response.json()).toEqual({ status: 'arrived' })
         }
@@ -364,14 +365,14 @@ describe('Feedback', () => {
       })
 
       it('takes an empty honeypot as a person\'s Feedback and never forwards the field', async () => {
-        expect((await sendFrom('198.51.100.7', { kind: 'idea', text: 'Ganz normal', website: '' })).status).toBe(200)
+        expect((await sendFrom('198.51.100.7', { kind: 'idea', text: 'Ganz normal', [FEEDBACK_HONEYPOT]: '' })).status).toBe(200)
 
         expect(calls.map(call => call.body)).toEqual([{ kind: 'idea', text: 'Ganz normal', appVersion: CURRENT_RELEASE }])
       })
 
       it('also traps a signed-in sender, without counting', async () => {
         const cookie = await signedIn()
-        for (let trapped = 0; trapped < 6; trapped++) expect((await send(cookie, { kind: 'idea', text: 'Spam', website: 'x' })).status).toBe(200)
+        for (let trapped = 0; trapped < 6; trapped++) expect((await send(cookie, { kind: 'idea', text: 'Spam', [FEEDBACK_HONEYPOT]: 'x' })).status).toBe(200)
         expect(calls).toEqual([])
 
         for (let sent = 0; sent < 5; sent++) expect((await send(cookie, { kind: 'idea', text: 'Echt' })).status).toBe(200)
@@ -452,18 +453,18 @@ describe('Feedback', () => {
 
     it('refuses in the spec\'s order: Origin, key, rules, honeypot, limits', async () => {
       for (let sent = 0; sent < 3; sent++) await sendFrom('198.51.100.11', { kind: 'idea', text: 'Voll' })
-      const broken = { kind: 'idea', text: '   ', website: 'x' }
+      const broken = { kind: 'idea', text: '   ', [FEEDBACK_HONEYPOT]: 'x' }
 
       // A foreign Origin before the missing key.
       vi.stubEnv('FEEDBACK_KEY', '')
       expect(await errorOf(await send(undefined, broken, { 'origin': 'https://evil.example.net', 'x-forwarded-for': '198.51.100.11' }))).toEqual({ status: 403, code: 'foreign_origin' })
       // The missing key before the rules.
-      expect(await errorOf(await sendFrom('198.51.100.11', broken))).toEqual({ status: 503, code: 'feedback_unavailable' })
+      expect(await errorOf(await sendFrom('198.51.100.11', broken))).toEqual({ status: 502, code: 'feedback_not_arrived' })
       vi.stubEnv('FEEDBACK_KEY', KEY)
       // The rules before the honeypot.
       expect(await errorOf(await sendFrom('198.51.100.11', broken))).toEqual({ status: 400, code: 'invalid_feedback' })
       // The honeypot before the limits: the address is used up, yet the bot hears it arrived.
-      expect((await sendFrom('198.51.100.11', { kind: 'idea', text: 'Spam', website: 'x' })).status).toBe(200)
+      expect((await sendFrom('198.51.100.11', { kind: 'idea', text: 'Spam', [FEEDBACK_HONEYPOT]: 'x' })).status).toBe(200)
       // The limits before forwarding.
       expect(await errorOf(await sendFrom('198.51.100.11', { kind: 'idea', text: 'Echt' }))).toEqual({ status: 429, code: 'rate_limited' })
       expect(calls).toHaveLength(3)

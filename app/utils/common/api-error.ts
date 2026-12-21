@@ -154,11 +154,10 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   last_provider_account: 'accounts.lastOne',
   round_not_open: 'error.roundNotOpen',
   invalid_result: 'error.resultInvalid',
-  // Feedback (#1144): the dialog shows a refused text or Reply address at its field; any other refusal is a bug of the dialog or a missing key, and the
+  // Feedback (#1144): the dialog shows a refused text or Reply address at its field; any other refusal is a bug of the dialog (a missing key answers feedback_not_arrived), and the
   // sender learns only that it did not arrive.
   invalid_feedback: 'feedback.notArrived',
   foreign_origin: 'feedback.notArrived',
-  feedback_unavailable: 'feedback.notArrived',
   feedback_not_arrived: 'feedback.notArrived',
   // The thirteen codes without words, each an intended fallback to the caller's line (#417): none is reached by a normal click.
   invalid_name: null, // create parser; the setup wizard validates the name first

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFeedback } from '~~/shared/feedback'
+import { checkFeedback, FEEDBACK_HONEYPOT } from '~~/shared/feedback'
 
 // The rules of a Feedback (#1144, spec #1143 § The rules), shared by the dialog before it sends and by the route again, so that what the dialog lets
 // through christried-feedback takes (its docs/integrating.md). Made-up text and addresses only (agent-home docs/personal-data.md).
@@ -81,15 +81,20 @@ describe('the rules of a Feedback', () => {
     expect(checkFeedback([])).toEqual({ ok: false, field: 'body', problem: 'invalid' })
   })
   // The honeypot (#1145): a filled one marks a bot's request, which passes the rules but never travels on.
+  it('names the honeypot so that no browser or password manager fills it in for a person', () => {
+    // The words autofill heuristics match a field's name against (the HTML autocomplete tokens and the usual names of a contact form).
+    expect(FEEDBACK_HONEYPOT).not.toMatch(/web|site|url|homepage|link|name|mail|phone|tel|address|street|city|zip|postal|company|organi[sz]ation|country|user|login|pass|card|birth|age|sex|gender|title|subject|message|comment/i)
+  })
+
   it('marks a request with the honeypot filled as trapped and never carries the honeypot in the Feedback', () => {
-    expect(checkFeedback({ kind: 'idea', text: 'Billige Uhren', website: 'https://spam.example.net' }))
+    expect(checkFeedback({ kind: 'idea', text: 'Billige Uhren', [FEEDBACK_HONEYPOT]: 'https://spam.example.net' }))
       .toEqual({ ok: true, feedback: { kind: 'idea', text: 'Billige Uhren' }, trapped: true })
-    expect(checkFeedback({ kind: 'idea', text: 'Ganz normal', website: '' }))
+    expect(checkFeedback({ kind: 'idea', text: 'Ganz normal', [FEEDBACK_HONEYPOT]: '' }))
       .toEqual({ ok: true, feedback: { kind: 'idea', text: 'Ganz normal' }, trapped: false })
   })
 
   it('checks the rules before the honeypot, and refuses a honeypot that is no text', () => {
-    expect(checkFeedback({ kind: 'idea', text: '', website: 'x' })).toEqual({ ok: false, field: 'text', problem: 'empty' })
-    expect(checkFeedback({ kind: 'idea', text: 'Neu', website: 7 })).toEqual({ ok: false, field: 'website', problem: 'invalid' })
+    expect(checkFeedback({ kind: 'idea', text: '', [FEEDBACK_HONEYPOT]: 'x' })).toEqual({ ok: false, field: 'text', problem: 'empty' })
+    expect(checkFeedback({ kind: 'idea', text: 'Neu', [FEEDBACK_HONEYPOT]: 7 })).toEqual({ ok: false, field: FEEDBACK_HONEYPOT, problem: 'invalid' })
   })
 })

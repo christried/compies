@@ -20,9 +20,10 @@ const FEEDBACK_BODY_MAX_BYTES = 16384
 
 /**
  * The honeypot (#1145, spec #1143 § The dialog and the footer): a field of the dialog that people and assistive technology never see or reach. A
- * bot that fills it hears that its Feedback arrived; the route forwards nothing and counts nothing. Its name is one a bot likes to fill.
+ * bot that fills it hears that its Feedback arrived; the route forwards nothing and counts nothing. Its name means nothing on purpose: a browser or
+ * a password manager would fill in a field named like `website` or `email` for a person, and their Feedback would be dropped as a bot's.
  */
-export const FEEDBACK_HONEYPOT = 'website'
+export const FEEDBACK_HONEYPOT = 'fbk_q7'
 
 /** The fields a request may carry; any other is refused by its name, so a typo shows up in the tests. */
 const FEEDBACK_FIELDS: readonly string[] = ['kind', 'text', 'replyAddress', 'page', FEEDBACK_HONEYPOT]
@@ -40,7 +41,7 @@ export interface FeedbackRequest {
 
 /** What `GET /api/feedback` answers: whether COMPIES has a key for the service, so the dialog can send. Never the key. */
 export interface FeedbackStatus {
-  open: boolean
+  canSend: boolean
 }
 
 /** What `POST /api/feedback` answers when the service took the Feedback. Any other answer means it did not arrive. */
@@ -50,6 +51,15 @@ export interface FeedbackSent {
 
 /** What is wrong with a refused field: a text that is empty or too long, or any other broken field. */
 export type FeedbackProblem = 'empty' | 'long' | 'invalid'
+
+/** The fields the dialog shows a refusal at: the text and the Reply address. A refusal of any other field is a bug of the dialog. */
+const FEEDBACK_FORM_FIELDS = ['text', 'replyAddress'] as const
+export type FeedbackFormField = typeof FEEDBACK_FORM_FIELDS[number]
+
+/** Whether a refused field's name, the rules' or the route's `data.field`, is one the dialog shows the refusal at. */
+export function isFeedbackFormField(field: unknown): field is FeedbackFormField {
+  return FEEDBACK_FORM_FIELDS.some(known => known === field)
+}
 
 /**
  * A request that passes the rules, or the field it breaks: `field` is the name the form shows the refusal at. `trapped`: the honeypot is filled, so

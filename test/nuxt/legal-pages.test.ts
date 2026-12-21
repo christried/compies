@@ -446,7 +446,7 @@ describe('legal pages', () => {
   // Feedback from the row below md (#1144, spec #1143 story 3): the dialog lives outside the menu, so closing the menu leaves it open.
   it('closes the menu on a click on Feedback and opens the Feedback dialog over the page', async () => {
     signInAs(kitty)
-    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
+    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ canSend: true }) })
     const menu = await mountSuspended(UserMenu, { attachTo: document.body })
     await mountSuspended(FeedbackDialog)
     await menu.get('button[aria-haspopup="menu"]').trigger('click')

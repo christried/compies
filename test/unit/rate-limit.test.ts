@@ -90,4 +90,18 @@ describe('createRateLimiter', () => {
     limiter.wait('198.51.100.2', new Date(start.getTime() + 90_000))
     expect(limiter.size).toBe(0)
   })
+
+  it('forgets a key nobody touches again within a tenth of its window after its last hit left it, while other keys are used', () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 60_000 })
+    const at = (ms: number) => new Date(start.getTime() + ms)
+    limiter.take('198.51.100.1', start)
+    for (let ms = 1_000; ms < 60_000; ms += 1_000) limiter.wait('198.51.100.2', at(ms))
+    expect(limiter.size).toBe(1)
+
+    // Its hit left the window at 60 s; others keep hitting, and by 66 s it is gone.
+    for (let ms = 60_000; ms <= 66_000; ms += 500) limiter.take('198.51.100.2', at(ms))
+
+    expect(limiter.size).toBe(1)
+    expect(limiter.take('198.51.100.1', at(66_000))).toBe(true)
+  })
 })

@@ -103,7 +103,7 @@ describe('page footer', () => {
   // and, since #1145, signed out.
   it('ends with „Feedback“ for a signed-in User, a button that opens the Feedback dialog over the page', async () => {
     signInAs({ ...kitty, newsSeen: VERSION })
-    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
+    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ canSend: true }) })
     const page = await mountSuspended(IndexPage, { route: '/' })
     await mountSuspended(FeedbackDialog, { route: '/' })
     const footer = page.get('footer')
@@ -121,7 +121,7 @@ describe('page footer', () => {
 
   it('ends with „Feedback“ signed out too, on every page a visitor reaches, and opens the dialog there', async () => {
     signInAs(null)
-    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: true }) })
+    registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ canSend: true }) })
     const invite = 'freitags-zocken-k7q2-Fb7kQ2mW9xY4'
     registerEndpoint(`/api/invite/${invite}`, { method: 'GET', handler: () => ({ eventName: 'Freitags-Zocken', host: { name: 'Sanne', image: null } }) })
     const pages = [

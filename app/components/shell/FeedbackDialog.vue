@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { checkFeedback, FEEDBACK_HONEYPOT, FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, type FeedbackKind, type FeedbackProblem, type FeedbackSent, type FeedbackStatus } from '~~/shared/feedback'
+import { checkFeedback, FEEDBACK_HONEYPOT, FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, isFeedbackFormField, type FeedbackFormField, type FeedbackKind, type FeedbackProblem, type FeedbackSent, type FeedbackStatus } from '~~/shared/feedback'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
 import { feedbackPage } from '~/utils/shell/feedback-page'
 
@@ -26,7 +26,7 @@ const replyAddress = ref('')
 /** The honeypot: stays empty unless a bot fills it. */
 const honeypot = ref('')
 /** The field the server refused, shown there until it changes. */
-const refused = ref<'text' | 'replyAddress' | null>(null)
+const refused = ref<FeedbackFormField | null>(null)
 /** The line under the form after a send that did not arrive. */
 const sendError = ref<string | null>(null)
 const sending = ref(false)
@@ -56,7 +56,7 @@ watch(open, async (isOpen) => {
   refused.value = null
   reset()
   if (canSend.value !== null) return
-  canSend.value = await $fetch<FeedbackStatus>('/api/feedback').then(status => status.open, () => null)
+  canSend.value = await $fetch<FeedbackStatus>('/api/feedback').then(status => status.canSend, () => null)
 }, { immediate: true })
 
 /** The request as the route will get it. */
@@ -68,7 +68,7 @@ const checked = computed(() => checkFeedback({
 }))
 
 /** What is wrong at a field: the form's own check first, then what the server refused there. */
-function problemAt(field: 'text' | 'replyAddress'): FeedbackProblem | null {
+function problemAt(field: FeedbackFormField): FeedbackProblem | null {
   const check = checked.value
   if (!check.ok && check.field === field) return check.problem
   return refused.value === field ? (field === 'text' ? 'long' : 'invalid') : null
@@ -80,7 +80,7 @@ const textError = computed(() => {
 })
 const addressError = computed(() => (problemAt('replyAddress') ? t('feedback.addressInvalid') : undefined))
 
-function focusAt(field: string) {
+function focusAt(field: FeedbackFormField) {
   if (field === 'replyAddress') addressField.value?.focus()
   else textField.value?.focus()
 }
@@ -92,7 +92,8 @@ async function send() {
   sendError.value = null
   const check = checked.value
   if (!check.ok) {
-    focusAt(check.field)
+    // The form sends no other field it could break: `kind` comes from its control, `page` from the route.
+    if (isFeedbackFormField(check.field)) focusAt(check.field)
     return
   }
   sending.value = true
@@ -108,7 +109,7 @@ async function send() {
   }
   catch (failure) {
     const { code, data } = apiFailure(failure)
-    if (code === 'invalid_feedback' && (data?.field === 'text' || data?.field === 'replyAddress')) {
+    if (code === 'invalid_feedback' && isFeedbackFormField(data?.field)) {
       refused.value = data.field
       focusAt(data.field)
     }
@@ -157,7 +158,8 @@ async function send() {
         autocomplete="off"
         :error="addressError"
       />
-      <!-- The honeypot: off the screen, inert (never focusable, not even by a click) and hidden from assistive technology. -->
+      <!-- The honeypot: off the screen, inert (never focusable, not even by a click) and hidden from assistive technology. Autofill and the
+           password managers (1Password, LastPass, Bitwarden, Dashlane) keep out of it, so a person's Feedback never goes as a bot's. -->
       <div
         class="absolute top-0 -left-[10000px] size-px overflow-hidden"
         aria-hidden="true"
@@ -169,6 +171,10 @@ async function send() {
           type="text"
           tabindex="-1"
           autocomplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          data-form-type="other"
         >
       </div>
       <NoticeBanner

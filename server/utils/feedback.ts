@@ -10,8 +10,14 @@ import { getUser } from './user'
 /** The body of the service's `POST /v1/feedback`: the checked request and COMPIES' version, nothing else about the sender. */
 export type FeedbackBody = FeedbackRequest & { appVersion: string }
 
+/** christried-feedback's address and COMPIES' Caller's key for it. */
+interface FeedbackService {
+  url: string
+  key: string
+}
+
 /** The service's address and COMPIES' key for it, or null while either is missing: then nothing is sent (locally, and before the key exists). */
-export function feedbackService(): { url: string, key: string } | null {
+export function feedbackService(): FeedbackService | null {
   const url = process.env.FEEDBACK_URL
   const key = process.env.FEEDBACK_KEY
   return url && key ? { url, key } : null
@@ -25,7 +31,7 @@ const FEEDBACK_TIMEOUT_MS = 12_000
  * network error is false. The log names only the status and the field the service refused, never the text, the Reply address or the page.
  * The timeout runs on `setTimeout`, so a test moves it with a fake clock.
  */
-export async function forwardFeedback(service: { url: string, key: string }, body: FeedbackBody): Promise<boolean> {
+export async function forwardFeedback(service: FeedbackService, body: FeedbackBody): Promise<boolean> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(new DOMException('christried-feedback did not answer in time', 'TimeoutError')), FEEDBACK_TIMEOUT_MS)
   try {

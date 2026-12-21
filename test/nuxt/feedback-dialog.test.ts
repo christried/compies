@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import FeedbackDialog from '~/components/shell/FeedbackDialog.vue'
+import { FEEDBACK_HONEYPOT } from '~~/shared/feedback'
 import { useFeedback } from '~/composables/shell/useFeedback'
 import { kitty, signInAs } from './auth'
 import { shownToasts } from './event-page'
@@ -12,7 +13,7 @@ import { shownToasts } from './event-page'
 // sheet teleported to the body, so the tests query the document. Made-up text and addresses only (agent-home docs/personal-data.md).
 
 const served = {
-  open: true,
+  canSend: true,
   posts: [] as unknown[],
   /** How the POST answers: arrived, a refusal of a field, the limit with its seconds, or not arrived. */
   answer: 'arrived' as 'arrived' | { field: string } | { retryAfter: number } | 'not-arrived',
@@ -20,7 +21,7 @@ const served = {
   hold: null as Promise<void> | null,
 }
 
-registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ open: served.open }) })
+registerEndpoint('/api/feedback', { method: 'GET', handler: () => ({ canSend: served.canSend }) })
 registerEndpoint('/api/feedback', {
   method: 'POST',
   handler: async (event) => {
@@ -69,7 +70,7 @@ beforeEach(() => {
   useFeedback().open.value = false
   useState('toasts').value = []
   signInAs(kitty)
-  served.open = true
+  served.canSend = true
   served.posts = []
   served.answer = 'arrived'
   served.hold = null
@@ -151,6 +152,19 @@ describe('the Feedback dialog', () => {
     expect(dialog()!.textContent).toContain('Zu lang zum Senden. Kürz den Text ein wenig.')
   })
 
+  it('lets the browser cut no text the rules take: 5000 characters as a person sees them, with spaces around them', async () => {
+    await openDialog()
+    // „é“ written as e and the combining accent: two code units, one character. 10004 code units in all.
+    const text = `  ${'e\u0301'.repeat(5000)}  `
+    expect(textArea().hasAttribute('maxlength')).toBe(false)
+
+    await type(textArea(), text)
+    await click(sendButton())
+
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(served.posts).toEqual([{ kind: 'message', text, page: '/' }])
+  })
+
   it('shows a field the server refused at that field', async () => {
     await openDialog()
     served.answer = { field: 'replyAddress' }
@@ -209,7 +223,7 @@ describe('the Feedback dialog', () => {
   })
 
   it('without COMPIES\' key shows the form with its send button disabled and a short note why', async () => {
-    served.open = false
+    served.canSend = false
     await openDialog()
     await type(textArea(), 'Hallo')
 
@@ -236,7 +250,7 @@ describe('the Feedback dialog', () => {
   })
   // The honeypot (#1145, spec #1143 story 32): a field a person never sees, hears or reaches; a bot that fills it is sent on as one.
   describe('the honeypot', () => {
-    const honeypot = () => dialog()!.querySelector<HTMLInputElement>('input[name="website"]')!
+    const honeypot = () => dialog()!.querySelector<HTMLInputElement>(`input[name="${FEEDBACK_HONEYPOT}"]`)!
 
     it('is hidden from people and assistive technology and never focusable', async () => {
       await openDialog()
@@ -247,6 +261,11 @@ describe('the Feedback dialog', () => {
       expect(hidden.hasAttribute('inert')).toBe(true)
       expect(input.getAttribute('tabindex')).toBe('-1')
       expect(input.getAttribute('autocomplete')).toBe('off')
+      // Password managers keep out of it: 1Password, LastPass, Bitwarden and Dashlane each by their own attribute.
+      expect(input.hasAttribute('data-1p-ignore')).toBe(true)
+      expect(input.getAttribute('data-lpignore')).toBe('true')
+      expect(input.hasAttribute('data-bwignore')).toBe(true)
+      expect(input.getAttribute('data-form-type')).toBe('other')
       expect(input.labels?.length ?? 0).toBe(0)
       const reachable = [...dialog()!.querySelectorAll<HTMLElement>('input, textarea, button')].filter(element => !element.closest('[inert]'))
       expect(reachable).not.toContain(input)
@@ -270,7 +289,7 @@ describe('the Feedback dialog', () => {
       await click(sendButton())
 
       await vi.waitFor(() => expect(dialog()).toBeNull())
-      expect(served.posts).toEqual([{ kind: 'message', text: 'Billige Uhren', page: '/', website: 'https://spam.example.net' }])
+      expect(served.posts).toEqual([{ kind: 'message', text: 'Billige Uhren', page: '/', [FEEDBACK_HONEYPOT]: 'https://spam.example.net' }])
     })
   })
 })

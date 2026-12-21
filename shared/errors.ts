@@ -284,9 +284,7 @@ export const API_ERROR_STATUS = {
   foreign_origin: 403,
   /** A Feedback breaks a rule of shared/feedback.ts; `data.field` names the field, for the dialog to show it there (#1144). */
   invalid_feedback: 400,
-  /** This deployment has no key for christried-feedback (FEEDBACK_KEY): nothing is sent, and the sender learns it did not arrive (#1144). */
-  feedback_unavailable: 503,
-  /** christried-feedback did not take the Feedback: any answer but its 200, a timeout or a network error (#1144). */
+  /** The Feedback did not arrive: christried-feedback answered anything but its 200, timed out or was not reached, or this deployment has no key for it (FEEDBACK_KEY) and called nothing (#1144). */
   feedback_not_arrived: 502,
   /** This deployment has no realtime Worker (no REALTIME_URL): the client takes it as "no live connection" and polls (#156). */
   no_live_connection: 503,

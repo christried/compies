@@ -1,5 +1,5 @@
 // The sliding-window rule behind the vote limit (#1: about 30 votes per User per minute), and the Feedback's (#1144). Pure: the
-// limiter in server/utils/rate-limit.ts keeps the hits and asks this rule.
+// limiter in server/utils/rate-limit.ts keeps the hits and asks this rule, also which of them it still has to keep.
 
 export interface RateLimitOptions {
   /** Hits allowed inside one window. */
@@ -27,7 +27,8 @@ export function windowWait(hits: number[], now: Date, { limit, windowMs }: RateL
   return recent[recent.length - limit]! + windowMs - now.getTime()
 }
 
-function hitsInWindow(hits: number[], now: Date, windowMs: number): number[] {
+/** The hits still inside the window at `now`: a hit at `t` counts until `t + windowMs`. None left means the key may be forgotten. */
+export function hitsInWindow(hits: number[], now: Date, windowMs: number): number[] {
   const cutoff = now.getTime() - windowMs
   return hits.filter(time => time > cutoff)
 }
