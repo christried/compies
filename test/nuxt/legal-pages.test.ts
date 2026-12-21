@@ -288,8 +288,8 @@ describe('legal pages', () => {
     expect(text.indexOf('Sitzungs-Cookies (Better Auth)')).toBeLessThan(text.indexOf(cookie))
     expect(text.indexOf(cookie)).toBeLessThan(text.indexOf('Lokaler Speicher (compies-sound)'))
     expect(section!.findAll('p')).toHaveLength(16)
-    // The one place the date is pinned: the day of the last change, 1 December 2026 (0.34, §§ 4, 9, 14, 15 and 16 for Push, #1090; 0.33, §§ 6, 7, 16 and 18 for connecting and disconnecting a second service, #1083; on 29 November 2026 0.27, §§ 4, 5, 7, 11, 14 and 16 for the Game share and the Store link, #1046; on 28 November 2026 0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
-    expect(page.get('main').text()).toContain('Stand: 1. Dezember 2026.')
+    // The one place the date is pinned: the day of the last change, 21 December 2026 (0.36.2, §§ 14, 15 and 22 for Feedback, #1146; on 1 December 2026 0.34, §§ 4, 9, 14, 15 and 16 for Push, #1090; 0.33, §§ 6, 7, 16 and 18 for connecting and disconnecting a second service, #1083; on 29 November 2026 0.27, §§ 4, 5, 7, 11, 14 and 16 for the Game share and the Store link, #1046; on 28 November 2026 0.25, § 9 for the Volume's three entries, #1035; § 11 for the Countdown title, #1035; 0.24, §§ 6, 7, 11 and 16 for the Admin page, #942;0.23, § 9 for the splash's cookie, #674, and for the install hint's entry, #676; on 25 November 2026 0.22, §§ 11 and 16 for the removal of a Member, #899; 0.21, §§ 6, 16 and 18 for the account deletion, #920; §§ 5, 6 and 7 for the own Profilbild, #912; before that 0.19, § 9 for the cookie of Reduced motion, #680, and for the Round card's memory, #838; before that 0.18, §4, §10, §11, §16 and §21 for the Chat and the Emotes, #775).
+    expect(page.get('main').text()).toContain('Stand: 21. Dezember 2026.')
   })
 
   it('name the three Volume entries in section 9 right after compies-sound, and the Countdown title in section 11 (#1035, spec #1029)', async () => {
@@ -345,11 +345,30 @@ describe('legal pages', () => {
     expect(storage[pwa + 2]).toBe('Service Worker: hält eine Offline-Seite und das App-Symbol auf deinem Gerät vor, damit sich Compies wie eine installierte App verhält; Inhalte deiner Events werden dort nicht zwischengespeichert. Er nimmt außerdem Push-Nachrichten (Abschnitt 14) entgegen und zeigt sie an, wenn du Push eingeschaltet hast. Die Erlaubnis dafür und die Anmeldung beim Push-Dienst verwaltet dein Browser.')
 
     const recipients = paragraphsOf('14. Empfänger')
-    expect(recipients).toHaveLength(2)
+    expect(recipients).toHaveLength(3)
     expect(recipients[1]).toBe('Schaltest du Push-Nachrichten ein, gehen sie über den Push-Dienst des Herstellers deines Browsers: Google (Chrome, Android), Apple (Safari, installierte App auf iPhone und iPad), Mozilla (Firefox) oder Microsoft (Edge). Dieser Dienst ist Empfänger der Nachricht: Er erfährt die Adresse deines Geräts und den Zeitpunkt, den Inhalt erhält er nur verschlüsselt, und nur dein Gerät kann ihn lesen. Eine Push-Nachricht nennt den Namen des Events, so wie der Host ihn eingegeben hat, die Adresse der Event-Seite, die sich beim Antippen öffnet, und eine technische Kennung der Session, mit der eine neuere Nachricht zur selben Session eine ältere ersetzt. Die Nachrichten zu einem festgelegten oder verschobenen Termin und die Erinnerung nennen außerdem den Tag und die Uhrzeit des Termins (Europe/Berlin). Den Namen eines Mitglieds oder des Hosts fügt Compies nie ein. Wir schicken sie, wenn der Host den Termin einer Session festlegt, verschiebt oder neu suchen lässt, wenn der Host eine Session startet und etwa eine Stunde vor ihrem Start. Die Person, die den Anlass auslöst, bekommt dazu keine Nachricht, die Erinnerung ausgenommen. Für Mitglieder, die der Host entfernt hat, und für gelöschte oder abgeschlossene Events gibt es keine. Wir signieren die Nachrichten mit einem eigenen Schlüsselpaar; die Kontaktadresse in der Signatur ist die aus Abschnitt 1.')
 
-    expect(paragraphsOf('15. Übermittlung in Drittländer')[0]).toContain('ebenso Google (YouTube sowie der Push-Dienst), Apple, Mozilla und Microsoft (jeweils mit ihrem Push-Dienst, Abschnitt 14). Soweit')
+    expect(paragraphsOf('15. Übermittlung in Drittländer')[0]).toContain('ebenso Google (YouTube sowie der Push-Dienst), Apple, Mozilla und Microsoft (jeweils mit ihrem Push-Dienst, Abschnitt 14) sowie Resend und GitHub (für Feedback, Abschnitt 22). Soweit')
     expect(paragraphsOf('16. Speicherdauer')[0]).toContain('Anmeldesitzungen werden mit ihrem Ablauf bzw. beim Abmelden gelöscht. Die Registrierung eines Geräts für Push-Nachrichten (Abschnitt 4) wird gelöscht, wenn du Push dort auf der Seite „Profil“ ausschaltest, wenn du dich auf dem Gerät abmeldest, wenn du dein Nutzerkonto löschst (dann alle deine Registrierungen) und wenn der Push-Dienst meldet, dass die Registrierung nicht mehr gilt. Für ein Nutzerkonto bleiben höchstens zehn Geräte registriert: Registrierst du ein elftes, wird die älteste deiner Registrierungen gelöscht. Registriert ein anderes Nutzerkonto dasselbe Gerät, geht die Registrierung auf dieses über. Missbrauchszähler')
+  })
+
+  it('name Feedback in section 22, with Resend and GitHub as recipients in section 14 and in the third countries of section 15, and move the Stand (#1146, spec #1143)', async () => {
+    const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
+    const paragraphsOf = (heading: string) => page.findAll('section').find(s => s.get('h2').text() === heading)!.findAll('p').map(p => p.text())
+
+    const feedback = paragraphsOf('22. Feedback')
+    expect(feedback).toHaveLength(4)
+    expect(feedback[0]).toBe('Über „Feedback“ in der Fußzeile kannst du dem Betreiber von Compies schreiben, angemeldet oder nicht: eine Nachricht, einen Fehler oder eine Idee. Dabei schickt Compies: die Art (Nachricht, Fehler oder Idee), deinen Text, bei einer Nachricht deine Antwortadresse, wenn du sie freiwillig einträgst, die Art der Seite, auf der du warst (etwa „/e/:slug“ für die Seite eines Events, nie ihre echte Adresse mit Einladungs-Token oder Event-Kennung), und die Version von Compies. Nie geschickt werden dein Name, dein Konto, die E-Mail-Adresse deiner Anmeldung, deine IP-Adresse und Angaben zu deinem Gerät oder Browser. Das Feld für die Antwortadresse füllt Compies nie von selbst aus, auch nicht aus deiner Anmeldung; bei einem Fehler oder einer Idee gibt es dieses Feld nicht.')
+    expect(feedback[1]).toBe('Compies schickt das Feedback von seinem Server aus an den eigenen Feedback-Dienst des Betreibers, der wie Compies bei Vercel gehostet wird (Abschnitt 3); dein Browser verbindet sich nie selbst mit diesem Dienst. Von dort kommt es beim Betreiber als E-Mail über Resend (Resend, Inc., USA) an. Ein Fehler oder eine Idee kommt stattdessen als Issue bei GitHub (GitHub, Inc., USA) an, solange das Code-Repository von Compies privat ist; ist es öffentlich, kommt auch sie als E-Mail an. Zu Empfängern und Übermittlung in die USA siehe Abschnitt 14 und 15.')
+    expect(feedback[2]).toBe('Bist du nicht angemeldet, begrenzt Compies das Senden von Feedback, indem es deine IP-Adresse höchstens eine Stunde lang im Arbeitsspeicher hält und zählt, wie oft von ihr Feedback kam. Compies speichert sie nie, protokolliert sie nie und gibt sie nicht an den Feedback-Dienst weiter; als Teil des Hostings sieht Vercel sie wie bei jedem Aufruf (Abschnitt 3). Bist du angemeldet, zählt Compies ebenso im Arbeitsspeicher, wie oft dein Konto Feedback gesendet hat, nicht nach deiner IP-Adresse. Ein Feedback, das nicht ankam, zählt nicht mit.')
+    expect(feedback[3]).toBe('Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, Rückmeldungen zu Compies zu erhalten und das Senden vor Missbrauch zu schützen), für die Antwortadresse, die du freiwillig angibst, Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung, die du jederzeit mit Wirkung für die Zukunft widerrufen kannst). Ein Feedback wird so lange aufbewahrt, wie es zu seiner Bearbeitung nötig ist. Eine Antwort bekommst du nur auf eine Nachricht mit Antwortadresse.')
+
+    const recipients = paragraphsOf('14. Empfänger')
+    expect(recipients).toHaveLength(3)
+    expect(recipients[2]).toBe('Schickst du Feedback (Abschnitt 22), ist der Feedback-Dienst des Betreibers, der bei Vercel läuft (Abschnitt 3), Empfänger und über ihn Resend, Inc. (USA), die es als E-Mail zustellt, sowie, für einen Fehler oder eine Idee, solange das Code-Repository von Compies privat ist, die GitHub, Inc. (USA), bei der es als Issue angelegt wird. Eine Antwortadresse, die du bei einer Nachricht angibst, geht mit ihr an diese Empfänger.')
+
+    expect(paragraphsOf('15. Übermittlung in Drittländer')[0]).toContain('sowie Resend und GitHub (für Feedback, Abschnitt 22). Soweit')
+    expect(page.findAll('section h2').at(-1)!.text()).toBe('23. Änderungen und Stand')
   })
 
   it('name the compies-motion cookie in section 9, right after compies-appearance, word for word (#680, spec #856)', async () => {
@@ -374,12 +393,12 @@ describe('legal pages', () => {
     expect(paragraphs[motion + 1]).toBe(entry)
   })
 
-  it('keep the Datenschutzerklärung\'s sections in order: the unnumbered intro, then 1 to 22 (#405)', async () => {
+  it('keep the Datenschutzerklärung\'s sections in order: the unnumbered intro, then 1 to 23 (#405)', async () => {
     const page = await mountSuspended(DatenschutzPage, { route: '/datenschutz' })
     const [intro, ...numbered] = page.findAll('section h2').map(h => h.text())
 
     expect(intro).toBe('Worum es geht')
-    expect(numbered).toHaveLength(22)
+    expect(numbered).toHaveLength(23)
     numbered.forEach((heading, index) => expect(heading.startsWith(`${index + 1}. `)).toBe(true))
   })
 
