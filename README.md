@@ -30,10 +30,14 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`; the server's sender reads the same name, so set no other). Empty: push is unavailable, nothing fails |
    | `VAPID_PRIVATE_KEY` | Private half of that pair (base64url `d`, 43 characters); the server signs and encrypts Push messages with it. Empty: nothing is sent |
    | `PUSH_REMINDER_SECRET` | Random string that signs the realtime Worker's call to the reminder route, made when the next reminder is due (#1088); the Worker holds the same value. Empty: the route refuses every call, no reminder is sent |
+   | `FEEDBACK_URL` | christried-feedback, the shared service the server forwards a Feedback to (#1144): `https://feedback.christried.me` in every environment |
+   | `FEEDBACK_KEY` | This environment's Caller's key for christried-feedback, sent by the server only; the same value as the service's `CALLER_KEY_COMPIES_PRODUCTION` or `CALLER_KEY_COMPIES_STAGING` (christried-feedback `docs/integrating.md`). Empty: the Feedback dialog shows with its send button off and the route sends nothing |
 
    The admin list applies at each sign-in, so a change takes effect at that User's next sign-in.
 
    The two VAPID variables and `PUSH_REMINDER_SECRET` are set in Vercel, each environment with its own values (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
+
+   `FEEDBACK_URL` and `FEEDBACK_KEY` are set in Vercel, each environment with its own key (Production, and Preview limited to the git branch `staging`). Leave the key empty locally; tests fake the service, so CI needs neither.
 
    The R2 variables are set in Vercel, not in your `.env` (#139): for the Production environment with `R2_BUCKET=compies-production`, and for the Preview environment limited to the git branch `staging` with `R2_BUCKET=compies-staging`. The API token needs Object Read & Write on both buckets, which stay private. Image upload needs them; tests use an in-memory store, so leave them empty locally.
 
