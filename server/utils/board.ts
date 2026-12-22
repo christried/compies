@@ -1,10 +1,14 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
 import { bans, bonusVetoes, catchupTurns, draws, eventMembers, events, pickbanChoices, pickbanTurns, roundPlaces, rounds, vetoes } from '../db/schema'
 import { activityTeams } from '../../shared/activity'
-import type { Place } from '../../shared/board'
+import { seatsChanged, type Place } from '../../shared/board'
+import { isFfa, settingsFromRow } from '../../shared/settings'
+import { parseSeenSeats } from '../domain/seen-seats'
 import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
+import { apiError } from './errors'
 import type { EventChange } from './event-access'
+import { readEventState } from './event-state'
 
 // The seats of the Game board (#160, GLOSSARY: Game board). One home: every change of a seat goes through seatMember,
 // so a rule that follows a seat change (#161: a seat change clears the Team word; #163: removed teams send their Players
@@ -60,6 +64,19 @@ export async function swapMembers(tx: Db, publish: EventChange['publish'], now: 
   await seatMember(tx, eventRow.id, userId, to)
   await recordActivity(tx, publish, eventRow.id, { type: 'member_moved', actorId, params: { ...params, ...parties }, now })
   publish({ type: 'member.moved', userId, from, to, by: actorId, swapped: { userId: other, to: from } })
+}
+
+/**
+ * Refuses a Host's change that names Parties by position when other Players sit there by now than the body says the Host saw (`seen`, #1120): a Result, a
+ * Bonus Veto or a Handicap decided on a board that is gone would reach somebody else. Only free-for-all asks: in Teams a Party is its team, whoever is in
+ * it. A body without `seen` passes and reads nothing.
+ */
+export async function assertSeatsSeen({ tx, eventRow, now, body }: Pick<EventChange, 'tx' | 'eventRow' | 'now' | 'body'>): Promise<void> {
+  const seen = parseSeenSeats(body)
+  if (seen === 'invalid') throw apiError('invalid_value')
+  if (seen === null || !isFfa(settingsFromRow(eventRow))) return
+  const { members } = await readEventState(tx, eventRow, now, ['members'])
+  if (seatsChanged(seen, members)) throw apiError('seat_changed')
 }
 
 /** Added to a Party's position while two Parties change places: far above the most Parties an Event has. */

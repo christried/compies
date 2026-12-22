@@ -1,4 +1,5 @@
 import { beforeFinish, type EventView } from '~~/shared/event'
+import type { SeenSeat } from '~~/shared/board'
 import type { ResultPlace } from '~~/shared/results'
 import type { PointsTable } from '~~/shared/settings'
 
@@ -11,7 +12,7 @@ export interface HistoryCorrections {
   /** The Game count of the Event. The sheet of a Correction shows no kicker line „Spiel 2 von 6“ since #803 (its title says „Spiel 2 korrigieren“), so the history passes none. */
   total: number
   /** Sends the corrected Places of a Round; resolves to whether the server took them (the sheet closes then). The page passes `actions.enterResult`: it is the same PUT. */
-  save: (roundId: string, places: ResultPlace[]) => Promise<boolean>
+  save: (roundId: string, places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean>
 }
 
 /**

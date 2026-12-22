@@ -353,4 +353,81 @@ describe('swapping two Players of a free-for-all Event (#1120)', () => {
       expect(await errorOf(await send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, body))).toEqual({ status: 400, code: 'invalid_value' })
     })
   })
+
+  // A sheet of the Host's that stays open names its Parties by position, while a swap from another tab puts other Players there: the Host sends along
+  // whom they saw, and a write that would reach somebody else is refused.
+  describe('a Host action that names a position', () => {
+    const PLACES = [{ team: 1, place: 1, score: '21' }, { team: 2, place: 2 }, { team: 3, place: 3 }]
+    /** Whom the Host saw on Seats 1, 2, …; null is a free Seat. */
+    const saw = (ev: Ev, ...who: (Key | null)[]) => who.map((key, index) => ({ team: index + 1, userId: key && ev.players[key].id }))
+    const enter = (ev: Ev, roundId: string, seen?: unknown, places: unknown = PLACES) => send('PUT', `/api/e/${ev.slug}/rounds/${roundId}/result`, ev.host.cookie, { places, seen })
+    const grant = (ev: Ev, team: number, seen?: unknown) => send('POST', `/api/e/${ev.slug}/bonus-vetoes`, ev.host.cookie, { team, seen })
+    const save = (ev: Ev, settings: Record<string, unknown>, seen?: unknown) => send('PATCH', `/api/e/${ev.slug}/settings`, ev.host.cookie, { settings, seen })
+    const changed = { status: 409, code: 'seat_changed' }
+
+    it('enters no Result for Players who changed Seats meanwhile, and takes it once the Host has seen the board of now', async () => {
+      const ev = await running()
+      const roundId = await hostSets(rig, ev, ev.games.Alpha.id)
+      await swapped(ev, 'one', seat(1), seat(3), 'three')
+
+      expect(await errorOf(await enter(ev, roundId, saw(ev, 'one', 'two', 'three')))).toEqual(changed)
+      expect((await read(ev)).results).toEqual([])
+
+      expect((await enter(ev, roundId, saw(ev, 'three', 'two', 'one'))).status).toBe(200)
+      expect(pointsOf(await read(ev))).toEqual({ Drei: 2, Zwei: 1, Eins: 0 })
+    })
+
+    it('corrects no Result for a Player who took over a Seat meanwhile, or whose Seat is free by now', async () => {
+      const ev = await running()
+      const roundId = await hostSets(rig, ev, ev.games.Alpha.id)
+      expect((await enter(ev, roundId, saw(ev, 'one', 'two', 'three'))).status).toBe(200)
+      const other = [{ team: 2, place: 1 }, { team: 1, place: 2 }, { team: 3, place: 3 }]
+
+      await swapped(ev, 'four', STANDS, seat(2), 'two')
+      expect(await errorOf(await enter(ev, roundId, saw(ev, 'one', 'two', 'three'), other))).toEqual(changed)
+      expect((await move(ev, 'four', STANDS)).status).toBe(200)
+      expect(await errorOf(await enter(ev, roundId, saw(ev, 'one', 'four', 'three'), other))).toEqual(changed)
+      expect(pointsOf(await read(ev))).toEqual({ Eins: 2, Drei: 0 })
+
+      expect((await enter(ev, roundId, saw(ev, 'one', null, 'three'), other)).status).toBe(200)
+      expect(pointsOf(await read(ev))).toEqual({ Eins: 1, Drei: 0 })
+    })
+
+    it('grants no Bonus Veto to somebody else than the Host saw; who sits on the other Seats does not matter', async () => {
+      const ev = await running()
+      await swapped(ev, 'one', seat(1), seat(3), 'three')
+
+      expect(await errorOf(await grant(ev, 1, [{ team: 1, userId: ev.players.one.id }]))).toEqual(changed)
+      expect((await read(ev)).bonusVetoes!.granted).toEqual([0, 0, 0])
+      expect((await grant(ev, 2, [{ team: 2, userId: ev.players.two.id }])).status).toBe(200)
+      expect((await read(ev)).bonusVetoes!.granted).toEqual([0, 1, 0])
+    })
+
+    it('saves no Handicap for Players who changed Seats meanwhile', async () => {
+      const ev = await waiting({ handicap: [0, 1, 3] })
+      await swapped(ev, 'one', seat(1), seat(3), 'three')
+
+      expect(await errorOf(await save(ev, { handicap: [0, 1, 4] }, saw(ev, 'one', 'two', 'three')))).toEqual(changed)
+      expect((await read(ev)).settings!.handicap).toEqual([3, 1, 0])
+      expect((await save(ev, { handicap: [4, 1, 0] }, saw(ev, 'three', 'two', 'one'))).status).toBe(200)
+    })
+
+    it('takes a request that says nothing about whom the Host saw, and refuses one that says it wrongly', async () => {
+      const ev = await running()
+      const roundId = await hostSets(rig, ev, ev.games.Alpha.id)
+      for (const seen of ['one', [{ team: 1 }], [{ team: 'x', userId: null }], [null]]) {
+        expect(await errorOf(await enter(ev, roundId, seen))).toEqual({ status: 400, code: 'invalid_value' })
+        expect(await errorOf(await grant(ev, 1, seen))).toEqual({ status: 400, code: 'invalid_value' })
+      }
+
+      expect((await enter(ev, roundId)).status).toBe(200)
+      expect((await grant(ev, 1)).status).toBe(200)
+    })
+
+    it('asks nothing in Teams, where a Party is the team and not its Players', async () => {
+      const ev = await startRunningEvent(rig, { host, players, seats: [['one', 1], ['two', 2]], settings: { teamCount: 2, teamSize: 1 }, sessions: 1, games: GAMES, quiet: 'room-and-feed' })
+
+      expect((await grant(ev, 1, [{ team: 1, userId: ev.players.two.id }])).status).toBe(200)
+    })
+  })
 })

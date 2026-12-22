@@ -11,6 +11,7 @@ import { isFullPoolGame } from '~~/shared/game'
 import { hasStarted } from '~~/shared/session-state'
 import { opensWindow } from '~~/shared/rounds'
 import { eventHasWheel, eventKnowsVetoes } from '~~/shared/settings'
+import type { SeenSeat } from '~~/shared/board'
 import type { DatedSessionView, EventView } from '~~/shared/event'
 import { WheelIcon, PadlockIcon, PlayIcon } from '~/utils/common/memphis-icons'
 
@@ -177,8 +178,8 @@ function setCountdown(seconds: number, title: string | null) {
 }
 
 // The Bonus Veto (#233): the sheet grants one per hold and stays open; the refetch shows the new count. The hold learns whether it was taken.
-function grantBonusVeto(team: number) {
-  return send('POST', 'bonus-vetoes', { body: { team } })
+function grantBonusVeto(team: number, seen?: SeenSeat[]) {
+  return send('POST', 'bonus-vetoes', { body: { team, seen } })
 }
 
 // „Event löschen“ (#333): the sheet's hold deletes. Once the server took it the page reads nothing more (its read answers 410 from now on):

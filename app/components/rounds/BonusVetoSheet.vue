@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import { BONUS_VETO_MAX } from '~~/shared/rounds'
 
@@ -13,14 +14,16 @@ const props = defineProps<{
   teams: BoardTeam[]
   /** The Bonus Vetoes each Party has, index 0 = team 1. */
   granted: number[]
-  /** Grants the Party one Bonus Veto; resolves to whether the server took it. */
-  grant: (team: number) => Promise<boolean>
+  /** Grants the Party one Bonus Veto, in free-for-all with whom the Host saw there (#1120); resolves to whether the server took it. */
+  grant: (team: number, seen?: SeenSeat[]) => Promise<boolean>
 }>()
 
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
-const { ffa, faceOf } = useParties(() => props.teams)
+const { parties, ffa, faceOf } = useParties(() => props.teams)
+const { seen, look } = useSeenSeats(() => parties.value)
+watch(() => props.open, open => open && look())
 
 const countOf = (team: BoardTeam) => props.granted[team.position - 1] ?? 0
 
@@ -33,7 +36,10 @@ const DONE_MS = 1500
 const resets = ref<Record<number, number>>({})
 const timers = new Set<ReturnType<typeof setTimeout>>()
 async function grantTo(team: BoardTeam): Promise<boolean> {
-  const worked = await props.grant(team.position)
+  const worked = await props.grant(team.position, seen()?.filter(seat => seat.team === team.position))
+  // After a refusal the rows show the board of now, which the next hold is about.
+  await nextTick()
+  look()
   if (worked) {
     const timer = setTimeout(() => {
       timers.delete(timer)
