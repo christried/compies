@@ -7,7 +7,9 @@ import type { Place } from '~~/shared/board'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import { DISPLAY_NAME_MAX } from '~~/shared/auth'
 import { defaultSettings, type EventSettings } from '~~/shared/settings'
+import { pairingPlanKey } from '~/composables/pairings/usePairings'
 import { kitty } from './auth'
+import { bracketRead } from './bracket-view'
 import { LARSI, memberView, SANNE, shownToasts } from './event-page'
 
 // The Game board in free-for-all (#1056, spec #1053 stories 14 to 21, hand-off 23 § A): the Seats as one zone beside the Stands, a free Seat
@@ -37,6 +39,8 @@ interface Options {
   viewerId?: string
   isHost?: boolean
   answer?: (body: { userId: string, to: Place }) => unknown
+  /** The Pairing plan the page hands down (#693). */
+  plan?: ReturnType<typeof bracketRead>['pairingPlan']
   /** In the document, where an element can have the focus. */
   attach?: boolean
 }
@@ -56,6 +60,7 @@ async function mountBoard(options: Options = {}) {
   const n = options.players ?? 3
   const page = await mountSuspended(GameBoard, {
     ...(options.attach && { attachTo: document.body }),
+    ...(options.plan && { global: { provide: { [pairingPlanKey as symbol]: () => options.plan } } }),
     props: {
       slug,
       members: options.members ?? [kittyAt(), larsiAt(seat(2)), sanneAt()],
@@ -308,6 +313,17 @@ describe('GameBoard in free-for-all', () => {
       expect(page.text()).not.toContain('ungleich')
     })
 
+    it('leaves out the Seat of a Party that is out of a Tournament bracket, between two Sessions (#693)', async () => {
+      // Pairing 1 (2 against 3) is decided for Slot 2: Slot 3 is out, and the final is 1 against 2.
+      const plan = bracketRead({ names: [null, null, null], rounds: [[1, 2]] }).pairingPlan
+      const asHost = { isHost: true, viewerId: SANNE, pageKind: 'between', teamChoiceOpen: false, plan } as const
+      const ready = await mountBoard({ ...asHost, members: [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()] })
+      expect(ready.page.text()).not.toContain('frei. Die Session')
+      expect(ready.page.text()).not.toContain('Slot ist frei')
+      const missing = await mountBoard({ ...asHost, members: [kittyAt(seat(1)), larsiAt(), sanneAt()] })
+      expect(missing.page.text()).toContain('1 Slot ist frei')
+    })
+
     it('tells a Member which Seat is free while the Slotwahl is open', async () => {
       const { page } = await mountBoard({ members: [kittyAt(), larsiAt(seat(1)), member('m-3', 'Mo', seat(2))] })
 
@@ -389,6 +405,23 @@ describe('GameBoard in free-for-all', () => {
       expect(seatAt(swap.page, 2).text()).toContain('beide behalten ihre Punkte')
       expect(status(swap.page)).toBe('Slot Orange: Tauscht mit Larsi, beide behalten ihre Punkte')
       letGo()
+    })
+
+    it('speaks of games won in a Tournament bracket, which has no points (#693)', async () => {
+      const plan = bracketRead({ names: [null, null, null] }).pairingPlan
+      const swap = await asHost({ started: true, plan })
+      await swap.page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf Slot Orange').textContent).toContain('Tauscht mit Larsi, beide behalten ihre Siege')
+      menuItem('Auf Slot Orange').click()
+      await vi.waitFor(() => expect(status(swap.page)).toBe('Kitty sitzt jetzt auf Slot Orange, Larsi auf Slot Rot. Beide behalten ihre Siege.'))
+      swap.page.unmount()
+
+      const takeover = await asHost({ started: true, plan, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+      await holdOverOrange(takeover.page)
+      expect(seatAt(takeover.page, 2).text()).toContain('übernimmt den Platz')
+      expect(status(takeover.page)).toBe('Slot Orange: Schickt Larsi auf die Tribüne und übernimmt den Platz im Turnierbaum')
+      letGo()
+      await vi.waitFor(() => expect(status(takeover.page)).toBe('Kitty sitzt jetzt auf Slot Orange und übernimmt den Platz im Turnierbaum. Larsi ist auf der Tribüne.'))
     })
 
     it('says nothing of points before the start', async () => {

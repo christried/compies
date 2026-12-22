@@ -1,4 +1,4 @@
-import { Armchair, Ban, Check, CircleCheck, Hand, Pencil, RotateCcw, ShieldX, SlidersHorizontal, Undo2, UserMinus } from '@lucide/vue'
+import { Armchair, Ban, Check, ChevronsRight, CircleCheck, Hand, Pencil, RotateCcw, ShieldX, SlidersHorizontal, Swords, Undo2, UserMinus, X } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -118,6 +118,11 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'turn_game_banned': return { icon: Ban, tone: 'hot' }
     case 'turn_game_picked': return { icon: CircleCheck, tone: 'primary' }
     case 'pick_taken_out': return { icon: TakeOutIcon, tone: 'surface' }
+    // The 0.39 kinds (#693): the draw of the Pairings is the highlight, a Walkover and its end are quiet.
+    case 'pairings_drawn': return { icon: Swords, tone: 'primary' }
+    case 'walkover_given': return { icon: ChevronsRight, tone: 'surface' }
+    case 'walkover_revoked': return { icon: Undo2, tone: 'surface' }
+    case 'turn_dropped': return { icon: X, tone: 'surface' }
   }
 }
 
@@ -243,6 +248,15 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       const game = entry.games[entry.params.gameId]
       return game === undefined ? null : t('activity.pickTakenOut', { name, game })
     }
+    // The Pairing plan (#693): the seeding has no actor; a Walkover names the Host and the Party that goes on, by the name the entry stored.
+    case 'pairings_drawn':
+      return t('activity.pairingsDrawn')
+    case 'walkover_given':
+      return t('activity.walkoverGiven', { name, team: team(entry.params.team) })
+    case 'walkover_revoked':
+      return t('activity.walkoverRevoked', { name })
+    case 'turn_dropped':
+      return t('activity.turnDropped', { turn: t(entry.params.kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick') })
   }
 }
 

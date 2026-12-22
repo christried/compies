@@ -46,6 +46,10 @@ export const ACTIVITY_TYPES = [
   'turn_game_banned',
   'turn_game_picked',
   'pick_taken_out',
+  'pairings_drawn',
+  'walkover_given',
+  'walkover_revoked',
+  'turn_dropped',
 ] as const
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
@@ -78,7 +82,7 @@ export type PartyPlayers = Record<string, string | null>
  * these. `result_corrected` is not one: its params hold no team position and its sentence names none. A test keeps this list in
  * step with `ACTIVITY_NAMES`.
  */
-export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'turn_game_banned', 'turn_game_picked'] as const satisfies readonly ActivityType[]
+export const TEAM_NAMING_TYPES = ['member_moved', 'team_name_reset', 'bonus_veto_granted', 'vetoes_revealed', 'result_entered', 'event_finished', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'turn_game_banned', 'turn_game_picked', 'walkover_given'] as const satisfies readonly ActivityType[]
 export type TeamNamingType = (typeof TEAM_NAMING_TYPES)[number]
 
 /** An instant in the params: an ISO string, built from a `Date` by `isoInstant` (the stored rows already hold these). */
@@ -187,6 +191,14 @@ export type ActivityParams = CheckedParams<{
   turn_game_banned: { turnId: string, gameId: string } & OneParty
   turn_game_picked: { turnId: string, gameId: string, taken: boolean } & OneParty
   pick_taken_out: { gameId: string }
+  // 0.39 (#693, ADR 0022): the Pairing plan. `pairings_drawn`: the first Session start drew the seeding (no actor; the League's plan will use it too).
+  // `walkover_given`: the Host let `team` win the Pairing without a game; `walkover_revoked`: they took it back. `pairing` is the Pairing's number.
+  pairings_drawn: Record<string, never>
+  walkover_given: { pairing: number } & OneParty
+  walkover_revoked: { pairing: number }
+  // `turn_dropped`: a running turn of Pick & Ban ended because the Host's Walkover or Correction took its Pairing or one of its Parties away (no actor: the entry
+  // beside it names the Host).
+  turn_dropped: { turnId: string, kind: 'ban' | 'pick', pairing: number }
 }>
 
 /**
@@ -223,6 +235,7 @@ export const ACTIVITY_NAMES: { [T in ActivityType]?: { people?: (params: Activit
   turn_game_banned: { games: params => [params.gameId], teams: params => [params.team] },
   turn_game_picked: { games: params => [params.gameId], teams: params => [params.team] },
   pick_taken_out: { games: params => [params.gameId] },
+  walkover_given: { teams: params => [params.team] },
 }
 
 /**

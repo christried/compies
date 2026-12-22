@@ -60,8 +60,9 @@ const wheelColumns = {
   handicap: null,
   turnSeconds: null,
   vetoSeconds: null,
+  pairingPlan: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null, pairingPlan: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -72,6 +73,8 @@ function eventRow(fields: Partial<EventRow> = {}): EventRow {
     name: 'Abend',
     phase: 'running',
     ...wheelColumns,
+    seeding: null,
+    walkovers: null,
     lastGameAt: null,
     wheelUncoveredAt: null,
     finishedAt: null,
@@ -91,7 +94,7 @@ const member = (id: string, zone: MemberRow['zone'], team: number | null = null,
 /** Two teams of two, one Member in the Stands. */
 const seated = (): MemberRow[] => [member('host', 'stands'), member('a', 'team', 1), member('b', 'team', 1), member('c', 'team', 2), member('d', 'team', 2)]
 
-const round = (id: string, fields: Partial<RoundRow> = {}): RoundRow => ({ id, eventId: 'e1', gameId: `g-${id}`, startedAt: at(-20), setAt: at(-20), putBackAt: null, number: null, resultAt: null, correctedAt: null, ...fields })
+const round = (id: string, fields: Partial<RoundRow> = {}): RoundRow => ({ id, eventId: 'e1', gameId: `g-${id}`, startedAt: at(-20), setAt: at(-20), putBackAt: null, number: null, resultAt: null, correctedAt: null, pairing: null, ...fields })
 const drawn = (id: string, fields: Partial<RoundRow> = {}) => round(id, { gameId: null, setAt: null, ...fields })
 const draw = (id: string, roundId: string, fields: Partial<DrawRow> = {}): DrawRow => ({
   id,
@@ -342,7 +345,7 @@ describe('pickTurnOf, pickReason and the spin under Loser\'s Pick (#665)', () =>
 
 describe('pickBanOf, turnStartReason, choiceReason and the set under Pick & Ban (#1068)', () => {
   const pickBan = eventRow({ selectionMode: 'pick_ban', turnSeconds: 60, vetoAllowance: null })
-  const turnRow = (id: string, fields: Partial<TurnRow> = {}): TurnRow => ({ id, eventId: 'e1', sessionId: 's1', kind: 'pick', startedAt: at(-9), endsAt: at(-8), parties: [1, 2], outcome: 'revealed', settledAt: at(-8), places: null, drawn: null, ...fields })
+  const turnRow = (id: string, fields: Partial<TurnRow> = {}): TurnRow => ({ id, eventId: 'e1', sessionId: 's1', kind: 'pick', startedAt: at(-9), endsAt: at(-8), parties: [1, 2], outcome: 'revealed', settledAt: at(-8), places: null, drawn: null, pairing: null, ...fields })
   const choiceRow = (turnId: string, team: number, gameId: string, result: ChoiceRow['result'], userId: string | null = null): ChoiceRow => ({ turnId, team, gameId, userId, chosenAt: at(-9), result, leftPoolAt: null })
   const runningTurn = turnRow('t9', { startedAt: at(-1), endsAt: at(1), outcome: null, settledAt: null })
   /** The joined rows of a turn: one per choice, one for a turn without any. */

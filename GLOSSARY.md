@@ -51,7 +51,7 @@ The Session the Host has started and not yet ended; an Event has at most one. Th
 _Avoid_: Active session, live session, game night
 
 **Game count**:
-The number of Rounds an Event runs for, changeable by the Host until the Finish but never below the Rounds already started. The Event never finishes after a set time; if the last Session ends short of the count, the Event stays open until the Host adds a Session or lowers the count.
+The number of Rounds an Event runs for, changeable by the Host until the Finish but never below the Rounds already started. The Event never finishes after a set time; if the last Session ends short of the count, the Event stays open until the Host adds a Session or lowers the count. Under a Pairing plan it is the number of Pairings, and the Host cannot change it.
 _Avoid_: Games per Session, number of games
 
 **Phase**:
@@ -161,7 +161,7 @@ _Avoid_: Bench, Bank, waiting room, audience, Spectator (a Member on the Stands 
 ## Game selection
 
 **Format**:
-How an Event forms its Parties: Teams (2 to 8 teams of equal size) or free-for-all (every Player is their own Party).
+How an Event forms its Parties: Teams (2 to 8 teams of equal size) or free-for-all (every Player is their own Party). Who plays whom is the Pairing plan's; the setup shows both in one list.
 _Avoid_: Mode, game type
 
 **Game pool**:
@@ -190,11 +190,11 @@ The Selection mode in which the Parties ban and pick the Event's games in turns 
 The most seconds a Ban turn or Pick turn runs, set by the Host (UI: Zeit pro Zug).
 
 **Ban turn**:
-A timed turn in which every Party bans one open game at once, unseen until the reveal (UI: Bann-Zug).
+A timed turn in which every Party, under a Pairing plan the two of one Pairing, bans one open game at once, unseen until the reveal (UI: Bann-Zug).
 _Avoid_: Ban round, Runde
 
 **Pick turn**:
-A timed turn in which every Party picks one open game at once, unseen until the reveal (UI: Pick-Zug).
+A timed turn in which every Party, under a Pairing plan the two of one Pairing, picks one open game at once, unseen until the reveal (UI: Pick-Zug).
 _Avoid_: Pick round, Runde
 
 **Pick**:
@@ -202,7 +202,7 @@ A Party's choice of an open game in a Pick turn; a game taken by it waits to be 
 _Avoid_: Draft, selection, Host pick (that is a Selection mode)
 
 **Waiting pick**:
-A picked game that has not been played; the Host chooses which is played next.
+A picked game that has not been played; the Host chooses which is played next. Under a Pairing plan it is played by the Pairing its Pick turn was for.
 _Avoid_: Play order, queue, playlist
 
 **Open game**:
@@ -228,7 +228,7 @@ Whether Members other than the Host see an Event's Game pool, and how many games
 _Avoid_: Pool visibility, open pool
 
 **Veto**:
-A Party's rejection, within the Veto window, of a game the wheel has just drawn, another Party has picked, or the Host has set and allowed a Veto on; the game leaves the Game pool. Any Player of the Party can cast it, a Party casts at most one per drawn game, and a cast Veto cannot be withdrawn.
+A Party's rejection, within the Veto window, of a game the wheel has just drawn, another Party has picked, or the Host has set and allowed a Veto on; the game leaves the Game pool. Any Player of the Party can cast it, a Party casts at most one per drawn game, and a cast Veto cannot be withdrawn. Under a Pairing plan only the two Parties of the Pairing cast one.
 _Avoid_: Ban (a ban removes a game before it is drawn), skip, reject
 
 **Ban**:
@@ -311,6 +311,44 @@ _Avoid_: Ceremony screen, finale, results screen, podium
 A playback of a finished Event in which each Party's lane moves on game by game to the final Standings; every Member starts it on their own device (UI: Replay).
 _Avoid_: Recap, highlights, rewind, summary
 
+## Pairing plan
+
+**Pairing plan**:
+Who plays whom in an Event whose Rounds are for two Parties at a time: a Tournament bracket or a League. An Event without one has every Party in every Round (UI: Spielplan) (ADR 0022).
+_Avoid_: Schedule, fixtures, Format (that forms the Parties)
+
+**Pairing**:
+Two Parties that play each other, in one Round with one game; the others watch. It is numbered in the order of the plan, and the next Round always goes to the first one that can be played (UI: Begegnung).
+_Avoid_: Match, fixture, duel, Draw
+
+**Tournament bracket**:
+The Pairing plan in which the winner goes on and the loser is out, for 3 to 8 Parties, from the quarter-finals or the semi-finals to the final (UI: Turnierbaum).
+_Avoid_: Tournament (alone), knockout, tree
+
+**Knockout stage**:
+What a Pairing of a Tournament bracket is played for: quarter-final, semi-final, third place or final (UI: Viertelfinale, Halbfinale, Spiel um Platz 3, Finale).
+_Avoid_: Round, level, Phase (that is the Event's)
+
+**Seed**:
+A Party's number in the Pairing plan, drawn at random at the first Session start and never again (UI: Setzplatz).
+_Avoid_: Rank, position, Place
+
+**Bye**:
+A top Seed's free way into the semi-final of a Tournament bracket whose Parties do not fill the quarter-finals; it is no Pairing (UI: Freilos).
+_Avoid_: Walkover (a Party gets that when its opponent cannot play)
+
+**Walkover**:
+A Pairing the Host decides without a game because a Party cannot play; it can go to the other Party or be taken back until the next Pairing has begun (UI: kampflos).
+_Avoid_: Bye, forfeit, win by default
+
+**League**:
+The Pairing plan in which every Party meets every other once, within one Event (UI: Liga). Not built yet.
+_Avoid_: Season, round robin, group stage
+
+**Matchday**:
+The Pairings of a League in which every Party plays at most once (UI: Spieltag).
+_Avoid_: Round, Session, week
+
 ## Chat and emotes
 
 **Chat**:
@@ -346,19 +384,19 @@ _Avoid_: Note (a Note belongs to a Vote), label, reason, caption
 ## Results
 
 **Result**:
-The Places of every Party in one Round, with optional Scores, entered by the Host while the Event runs. A Round has at most one Result; the Host can correct it but never withdraw it (UI: Ergebnis).
+The Places of every Party in one Round (under a Pairing plan of its two Parties), with optional Scores, entered by the Host while the Event runs. A Round has at most one Result; the Host can correct it but never withdraw it (UI: Ergebnis).
 _Avoid_: Outcome (a Draw settles with an outcome), score, placement
 
 **Place**:
-A Party's position in one Result, from 1 up. Every Party gets one in every Round (UI: Platz).
+A Party's position in one Result, from 1 up. Every Party that plays a Round gets one in it (UI: Platz).
 _Avoid_: Rank (the Standings have ranks), position, Free place (a place under the Game count in Pick & Ban)
 
 **Shared place**:
-Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf).
+Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf). A Tournament bracket has none.
 _Avoid_: Tie, draw (a Draw is a try at a Round's game)
 
 **Points table**:
-The points each Place earns in an Event, from a preset or set by hand, fixed once the first Session starts (UI: Punktetabelle).
+The points each Place earns in an Event, from a preset or set by hand, fixed once the first Session starts (UI: Punktetabelle). A Pairing plan brings its own: in a Tournament bracket a win counts one point.
 _Avoid_: Scoring, point system
 
 **Score**:
@@ -366,27 +404,27 @@ What a Party reached in the game itself, such as 16 in 16:12; it never changes t
 _Avoid_: Points, result
 
 **Standings**:
-Every Party's points over all Results, highest first; Parties with equal points share a rank, and nothing else orders them (UI: Tabelle).
+Every Party's points over all Results, highest first; Parties with equal points share a rank, and nothing else orders them (UI: Tabelle). In a Tournament bracket the rank says how far a Party came, and every Party still in shares the first one until the final is decided.
 _Avoid_: Leaderboard, ranking, scoreboard
 
 **Leading Party**:
-A Party on the first rank of the Standings while the Event runs and at least one Result exists; in a finished Event the Winners lead (UI: führt).
+A Party on the first rank of the Standings while the Event runs and at least one Result exists; in a finished Event the Winners lead (UI: führt). Nobody leads in a Tournament bracket before its final is decided.
 _Avoid_: Leader, first place (a Place is inside one Result), favourite
 
 **Trailing Party**:
-A Party on the last rank of the Standings while the Event runs, at least one Result exists and not every Party shares one rank; several Parties can trail together (UI: „liegt hinten“).
+A Party on the last rank of the Standings while the Event runs, at least one Result exists and not every Party shares one rank; several Parties can trail together (UI: „liegt hinten“). Nobody trails in a Tournament bracket.
 _Avoid_: Loser (only in the names Loser's Pick and Loser's Advantage), last place (a Place is inside one Result), underdog
 
 **Correction**:
-The Host changing a Result after it was entered, possible until the Finish; the Round keeps its number and shows that it was corrected (UI: korrigiert).
+The Host changing a Result after it was entered, possible until the Finish; the Round keeps its number and shows that it was corrected (UI: korrigiert). In a Tournament bracket the winner stays once the next Pairing has begun.
 _Avoid_: Edit, fix, amendment
 
 **Tie**:
-Two or more Parties sharing the first rank once every Round up to the Game count has its Result. The Host finishes with all of them as winners (UI: „Unentschieden“) or adds one more Round (UI: „Letztes Spiel“) (ADR 0014). Ties on other ranks just stay shared (UI: Gleichstand).
+Two or more Parties sharing the first rank once every Round up to the Game count has its Result. The Host finishes with all of them as winners (UI: „Unentschieden“) or adds one more Round (UI: „Letztes Spiel“) (ADR 0014). Ties on other ranks just stay shared (UI: Gleichstand). A Tournament bracket has none.
 _Avoid_: Draw (a Draw is a try at a Round's game), Shared place (that is inside one Result), Tiebreaker
 
 **Finish**:
-The Host closing an Event once every Round up to its Game count has its Result, or earlier once a single Leading Party can no longer be caught and no Round waits for its Result. It ends the Running Session, removes the Sessions that have not started, and leaves the Event read-only for good (UI: „Event abschließen“).
+The Host closing an Event once every Round up to its Game count has its Result, or earlier once a single Leading Party can no longer be caught (in a Tournament bracket: once the final is decided) and no Round waits for its Result. It ends the Running Session, removes the Sessions that have not started, and leaves the Event read-only for good (UI: „Event abschließen“).
 _Avoid_: Close, end (a Session ends), archive
 
 **Winner**:

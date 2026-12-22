@@ -260,6 +260,34 @@ describe('the sentence of an entry', () => {
     })
   })
 
+  describe('the entries of a Pairing plan (#693)', () => {
+    const drawn = { ...base, actor: null, type: 'pairings_drawn', params: {} } as ActivityEntry
+    const given = { ...base, type: 'walkover_given', params: { pairing: 2, team: 3, teamNames: { 3: 'Wilde Gurken' } } } as ActivityEntry
+    const revoked = { ...base, type: 'walkover_revoked', params: { pairing: 2 } } as ActivityEntry
+
+    it('says that the Pairings are drawn, who got a Walkover and who took it back', () => {
+      expect(text(drawn)).toBe('Die Begegnungen sind ausgelost')
+      expect(text(given)).toBe('Sanne hat Wilde Gurken kampflos gewinnen lassen')
+      expect(text(revoked)).toBe('Sanne hat einen kampflosen Sieg zurückgenommen')
+    })
+
+    it('says why a running turn of Pick & Ban is over', () => {
+      const dropped = (kind: 'ban' | 'pick') => text({ ...base, actor: null, type: 'turn_dropped', params: { turnId: 't', kind, pairing: 3 } } as ActivityEntry)
+      expect(dropped('pick')).toBe('Der laufende Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert')
+      expect(dropped('ban')).toBe('Der laufende Bann-Zug ist abgebrochen: Seine Begegnung hat sich geändert')
+    })
+
+    it('names the Player in free-for-all', () => {
+      expect(text({ ...given, people: { k: 'Kiki' }, params: { pairing: 2, team: 1, teamNames: { 1: null }, partyPlayers: { 1: 'k' } } } as ActivityEntry)).toBe('Sanne hat Kiki kampflos gewinnen lassen')
+    })
+
+    it('draws the draw with the primary disc and the Walkover quietly', () => {
+      expect(activityIcon(drawn).tone).toBe('primary')
+      expect(activityIcon(given).tone).toBe('surface')
+      expect(activityIcon(revoked).tone).toBe('surface')
+    })
+  })
+
   // Pick & Ban (#1068, spec #1066 § The Activity feed): a turn's ban and pick name the Party by the name the entry stored, never who chose, and a pick
   // says when the draw did not take it; „Herausnehmen“ names the Host.
   describe('the entries of a turn of Pick & Ban (#1068)', () => {

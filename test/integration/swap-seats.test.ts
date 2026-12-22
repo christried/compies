@@ -272,11 +272,11 @@ describe('swapping two Players of a free-for-all Event (#1120)', () => {
     // A Party is a position, wherever it is stored: a table or a list that is not in `swapParties` would hand its rows to the other Player.
     it('knows every table that stores something under a Party\'s position', () => {
       const tables = Object.values(schema).flatMap((value: unknown) => is(value, PgTable) ? [value] : [])
-      const named = tables.flatMap(table => Object.keys(getTableColumns(table)).filter(column => ['team', 'parties', 'handicap', 'position'].includes(column)).map(column => `${getTableName(table)}.${column}`)).sort()
+      const named = tables.flatMap(table => Object.keys(getTableColumns(table)).filter(column => ['team', 'parties', 'handicap', 'position', 'seeding', 'walkovers'].includes(column)).map(column => `${getTableName(table)}.${column}`)).sort()
 
       // `event_members` is the Seat itself; `event_teams` holds Team names, which free-for-all has none of; a Tag's position is no Party's.
       expect(named).toEqual([
-        'bans.team', 'bonus_vetoes.team', 'catchup_turns.team', 'draws.team', 'event_members.team', 'event_teams.position', 'events.handicap',
+        'bans.team', 'bonus_vetoes.team', 'catchup_turns.team', 'draws.team', 'event_members.team', 'event_teams.position', 'events.handicap', 'events.seeding', 'events.walkovers',
         'game_tags.position', 'pickban_choices.team', 'pickban_turns.parties', 'round_places.team', 'vetoes.team',
       ])
     })

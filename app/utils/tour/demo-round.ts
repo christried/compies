@@ -81,6 +81,7 @@ const SETTINGS = {
   poolPreview: true,
   turnSeconds: null,
   vetoSeconds: 45,
+  pairingPlan: null,
 } as const satisfies EventSettings
 
 /** One spin of the demo's Round, with its instants in epoch ms as `drawInstants` writes them. */
@@ -287,6 +288,7 @@ export function demoView({ state, facts, viewer, timeline, now }: DemoMoment): E
     bans: null,
     picks: null,
     pickBan: null,
+    pairingPlan: null,
     wheelUncovered: false,
     finishedWheel: null,
     uncover: null,

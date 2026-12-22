@@ -31,7 +31,8 @@ const library = computed(() => props.locks?.library !== false)
 // The step is mounted fresh on every entry, so a changed team count reaches it through the draft; `following` holds until the Host
 // changes one of the three filters or clicks „Alle“. The search does not end it: it narrows the preset's list, and the line stays
 // for the way to a game the preset hides.
-const preset = computed(() => eventPreset(draft.value.settings))
+// Under a Pairing plan two Parties play at a time (#693), so the preset counts two.
+const preset = computed(() => eventPreset(draft.value.settings.pairingPlan ? { ...draft.value.settings, teamCount: 2 } : draft.value.settings))
 const presetSuitability = computed(() => suitabilityLabel(suitabilitiesOf(preset.value.suitability), t))
 const ENDS_PRESET = ['players', 'suitability', 'tag'] as const
 const own = ref<GameFilters>({ ...NO_FILTERS })
@@ -58,7 +59,7 @@ const onWheel = computed(() => wheelPoolSize(draft.value))
 const setupHint = computed(() => props.locks?.poolWarning === undefined)
 const pickBan = computed(() => isPickBan(draft.value.settings))
 const hint = computed(() => (setupHint.value && !pickBan.value ? poolHint(settingsOf(draft.value), onWheel.value) : null))
-const gameCount = computed(() => draft.value.settings.gameCount)
+const gameCount = computed(() => settingsOf(draft.value).gameCount)
 const pickBanShort = computed(() => setupHint.value && pickBan.value && onWheel.value < gameCount.value)
 const liveWarning = computed(() => props.locks?.poolWarning ?? null)
 // The sentence's keys (#146, #279): with Vetoes (the Lucky Wheel's sentence, under Host pick too since #1049) or without, for one game or more;

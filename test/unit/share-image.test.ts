@@ -691,6 +691,28 @@ describe('shareImageModel', () => {
     })
   })
 
+  describe('a Tournament bracket (#693)', () => {
+    /** Four Parties; the winner of the final won two games. */
+    const bracket = { ...source({ points: [2, 1, 0, 0] }), standings: [{ team: 1, rank: 1, points: 2 }, { team: 2, rank: 2, points: 1 }, { team: 3, rank: 3, points: 0 }, { team: 4, rank: 3, points: 0 }], pairingPlan: { kind: 'bracket' as const } }
+
+    it('counts the games won: „Siege“ in place of points, in the picture and in the alt text', () => {
+      const built = model(bracket)
+      expect(winnerOf(built).points).toEqual({ value: '2', label: 'Siege' })
+      expect(built.alt).toBe('Team Rot gewinnt Freitags-Zocken mit 2 Siegen. Platz 2: Team Orange.')
+      expect(built.standings!.rows.map(row => row.kind === 'party' && row.rank)).toEqual([2, 3, 3])
+    })
+
+    it('says „Sieg“ for one', () => {
+      const one = model({ ...bracket, standings: bracket.standings.map(row => ({ ...row, points: Math.min(row.points, 1) })) })
+      expect(winnerOf(one).points).toEqual({ value: '1', label: 'Sieg' })
+      expect(one.alt).toContain('mit 1 Sieg.')
+    })
+
+    it('leaves an Event without a plan at its points', () => {
+      expect(winnerOf(model({ ...source(), pairingPlan: null })).points.label).toBe('Punkte')
+    })
+  })
+
   describe('the worst case', () => {
     it('is built for both formats: 8 Parties of 77 characters, 12 games of 60', () => {
       for (const format of ['wide', 'square'] as const) {

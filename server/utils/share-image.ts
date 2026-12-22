@@ -5,7 +5,7 @@ import type { Db } from './db'
 import type { EventRow } from './event-access'
 import { boardSection, readPollRows, sessionSection, type Viewer } from './event-read'
 import { readEventState } from './event-state'
-import { resultsSection } from './stage-read'
+import { pairingsSection, resultsSection } from './stage-read'
 
 /**
  * What the Share image may know of a finished Event (#313): the fields of the Event read the picture is made from, composed from the same
@@ -16,7 +16,7 @@ import { resultsSection } from './stage-read'
  */
 export async function shareImageSource(db: Db, eventRow: EventRow, viewer: Viewer, now: Date): Promise<ShareImageSource> {
   const [state, polls] = await Promise.all([readEventState(db, eventRow, now, ['sessions', 'members', 'teams', 'rounds']), readPollRows(db, eventRow)])
-  const { results, standings } = await resultsSection({ state, viewer, now })
+  const [{ results, standings }, { pairingPlan }] = await Promise.all([resultsSection({ state, viewer, now }), pairingsSection({ state, viewer })])
   const players = isFfa(state.settings)
     ? sharePlayers(state.members.map(member => ({ zone: member.zone, team: member.team, ...readPerson(member) })), state.settings.teamCount)
     : undefined
@@ -26,6 +26,7 @@ export async function shareImageSource(db: Db, eventRow: EventRow, viewer: Viewe
     teams: boardSection(state).teams,
     results,
     standings,
+    pairingPlan,
     ...(players && { players }),
   }
 }

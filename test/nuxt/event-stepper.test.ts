@@ -187,27 +187,94 @@ describe('the stepper', () => {
       expect(page.text()).not.toContain('schon sichtbar')
     })
 
-    it('offers free-for-all and Teams, with bracket and league locked as „Bald verfügbar“ (#1055)', async () => {
+    it('offers free-for-all, Teams and the bracket (#693), with the league locked as „Bald verfügbar“ (#1055)', async () => {
       const page = await mountCreate()
       await stepTo(page, 1)
 
       expect(radios(page).map(radio => radio.get('b').text())).toEqual(['Alle gegen alle (FFA)', 'Teams', 'Turnierbaum', 'Liga'])
-      expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, 'true', 'true'])
+      expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, undefined, 'true'])
       expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
       expect(radios(page)[0]!.text()).not.toContain('Bald verfügbar')
-      expect(radios(page)[2]!.text()).toContain('Bald verfügbar')
+      expect(radios(page)[3]!.text()).toContain('Bald verfügbar')
     })
 
     it('cannot pick a locked Format by click, and the arrow keys skip them', async () => {
       const page = await mountCreate()
       await stepTo(page, 1)
 
-      await radios(page)[2]!.trigger('click')
       await radios(page)[3]!.trigger('click')
       expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
 
-      await radios(page)[1]!.trigger('keydown', { key: 'ArrowDown' })
-      expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
+      await radios(page)[0]!.trigger('keydown', { key: 'ArrowUp' })
+      expect(radios(page).slice(0, 4).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'false', 'true', 'false'])
+    })
+
+    // The Tournament bracket (#693): who plays, from three Parties on, the match for third place and the number of games.
+    describe('the bracket', () => {
+      const stepper = (page: Page, label: string) => page.get(`[role="spinbutton"][aria-label="${label}"]`)
+      const thirdPlace = (page: Page) => page.findAll('[role="switch"]').find(toggle => toggle.text().includes('Spiel um Platz 3'))!
+      async function mountBracket() {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[2]!.trigger('click')
+        return page
+      }
+
+      it('asks who plays, starts at three Teams and says how many games it takes', async () => {
+        const page = await mountBracket()
+
+        expect(page.get('[role="radiogroup"][aria-label="Wer spielt?"]').findAll('[role="radio"]').map(radio => [radio.get('b').text(), radio.attributes('aria-checked')])).toEqual([['Einzelne', 'false'], ['Teams', 'true']])
+        expect(stepper(page, 'Anzahl Teams').attributes('aria-valuenow')).toBe('3')
+        expect(page.text()).toContain('2 Spiele, los geht’s im Halbfinale.')
+        expect(page.text()).toContain('1 Partei hat ein Freilos und steigt erst im Finale ein.')
+        expect(page.get('aside').text()).toContain('Gezählt werden Siege')
+      })
+
+      it('counts Einzelne instead of Teams, and keeps the number', async () => {
+        const page = await mountBracket()
+        await radios(page)[4]!.trigger('click')
+
+        expect(stepper(page, 'Anzahl Spielende').attributes('aria-valuenow')).toBe('3')
+        expect(page.text()).not.toContain('Spielende pro Team')
+        expect(radios(page)[2]!.attributes('aria-checked')).toBe('true')
+      })
+
+      it('offers the match for third place from four Parties on, as one more game', async () => {
+        const page = await mountBracket()
+        expect(thirdPlace(page).attributes('aria-disabled')).toBe('true')
+
+        await click(page, 'Anzahl Teams: mehr', 2)
+        expect(page.text()).toContain('4 Spiele, los geht’s im Viertelfinale.')
+        expect(page.text()).toContain('3 Parteien haben ein Freilos und steigen erst im Halbfinale ein.')
+
+        await thirdPlace(page).trigger('click')
+        expect(page.text()).toContain('5 Spiele, los geht’s im Viertelfinale.')
+      })
+
+      it('skips the steps for the number of games and the points, and sends the bracket', async () => {
+        const saved = recordPost()
+        const page = await mountBracket()
+        expect(stepItems(page).map(item => item.text())).not.toContainEqual(expect.stringMatching(/Anzahl Spiele|Punkte/))
+
+        await next(page)
+        expect(page.get('h1').text()).toContain('Wie wird das nächste Spiel bestimmt?')
+        expect(radios(page).map(radio => radio.get('b').text())).toEqual(['Host-Wahl', 'Glücksrad', 'Pick & Ban'])
+
+        await next(page, 2)
+        await page.get('[role="group"]').findAll('input')[0]!.setValue('30.10.2090')
+        await page.get('[role="group"]').findAll('input')[1]!.setValue('2030')
+        await cta(page).trigger('click')
+        await vi.waitFor(() => expect(saved).toHaveBeenCalled())
+        expect(saved.mock.calls[0]![0]).toMatchObject({ settings: { format: 'teams', teamCount: 3, gameCount: 2, pairingPlan: { kind: 'bracket', thirdPlace: false } } })
+      })
+
+      it('gives the two Teams back when the Host goes back to Teams', async () => {
+        const page = await mountBracket()
+        await radios(page)[1]!.trigger('click')
+
+        expect(stepper(page, 'Anzahl Teams').attributes('aria-valuenow')).toBe('2')
+        expect(stepItems(page)).toHaveLength(7)
+      })
     })
 
     // Free-for-all (#1055, spec #1053 stories 1 and 2): the number of Players, 2 to 8, and no Team size.
@@ -638,6 +705,7 @@ describe('the stepper', () => {
           poolPreview: true,
           turnSeconds: null,
           vetoSeconds: 30,
+          pairingPlan: null,
         },
       })
       expect(page.text()).not.toContain('Geschafft')

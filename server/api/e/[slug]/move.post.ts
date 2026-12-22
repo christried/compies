@@ -25,7 +25,7 @@ export default defineEventHandler((event): Promise<MovedMember> => changeEvent(e
     if (!isUuid(swapWith) || !from || to.zone !== 'team') throw apiError('invalid_value')
     const refused = swapReason(state, { actorId: user.id, userId, to }, { from, swapWith })
     if (refused) throw apiError(refused)
-    await swapMembers(tx, publish, now, { id: eventRow.id, handicap: state.settings?.handicap ?? null }, user.id, { userId, from, to, other: swapWith })
+    await swapMembers(tx, publish, now, { id: eventRow.id, handicap: state.settings?.handicap ?? null, seeding: eventRow.seeding, walkovers: eventRow.walkovers }, user.id, { userId, from, to, other: swapWith })
     return { userId, to, swapped: { userId: swapWith, to: from } }
   }
   const rejection = moveReason(state, { actorId: user.id, userId, to })

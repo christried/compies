@@ -39,6 +39,9 @@ const props = withDefaults(defineProps<{
   hostGames?: Record<string, HostGameFacts> | null
 }>(), { hostGames: null })
 
+// Under a Pairing plan (#693) a Round is one Pairing's: its card names the two Parties, and its Result is entered in the sheet for two.
+const { pairingOf } = usePairingPlan()
+
 // The Host's Event notes by game id are the Event page's context's (#821): each Round's Notizen disclosure reads its entry, the tiles read theirs in the dialog.
 const { notesOf, save } = useEventNotes()
 const { t } = useI18n()
@@ -63,6 +66,7 @@ function editNotes(roundId: string) {
 /** The Round whose result sheet is open. */
 const resultFor = ref<string | null>(null)
 const resultRound = computed(() => props.rounds.find(round => round.id === resultFor.value) ?? null)
+const resultPairing = computed(() => (resultRound.value ? pairingOf(resultRound.value.id) : null))
 watch(resultRound, (round) => {
   if (round === null) resultFor.value = null
 })
@@ -119,6 +123,11 @@ watch(resultFor, async (id, was) => {
         :key="round.id"
         class="flex min-w-0 flex-col gap-2"
       >
+        <PairingMatchup
+          v-if="pairingOf(round.id)"
+          :pairing="pairingOf(round.id)!"
+          :teams="teams"
+        />
         <!-- The Round's game as a tile in the pool's grid, one column wide (#435); the „wird gespielt“ badge is gone. -->
         <div :class="GAME_GRID">
           <GameTile
@@ -176,9 +185,19 @@ watch(resultFor, async (id, was) => {
     </TransitionGroup>
   </section>
   <!-- Outside the section: the sheet's lifetime must not depend on the list its own save empties (#274). -->
+  <PairingResultSheet
+    v-if="isHost && resultPairing"
+    open
+    :pairing="resultPairing"
+    :game="resultRound?.game ?? null"
+    :kicker="end ? { number: end.played + 1, total: end.gameCount } : null"
+    :teams="teams"
+    :save="(places, seen) => enterResult(resultFor!, places, seen)"
+    @close="resultFor = null"
+  />
   <ResultEntry
     v-if="isHost && pointsTable"
-    :open="resultRound !== null"
+    :open="resultRound !== null && resultPairing === null"
     :game="resultRound?.game ?? null"
     :kicker="end ? { number: end.played + 1, total: end.gameCount } : null"
     :teams="teams"

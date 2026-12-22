@@ -142,11 +142,13 @@ export function pagePill(state: Pick<EventPageState, 'kind' | 'next'>): { phase:
  * Whether Compibert's header wears the party hat for this viewer (#38): seated in a team that is a Leading Party (leadingTeams, from the
  * Standings and the Results the page holds). The Host is a Member here, and a Member on the Stands never wears it.
  */
-export function wearsPartyhat(view: Pick<EventView, 'members' | 'viewerId' | 'standings' | 'results'> & { event: Pick<EventView['event'], 'phase'> }, waits = false): boolean {
+export function wearsPartyhat(view: Pick<EventView, 'members' | 'viewerId' | 'standings' | 'results'> & Partial<Pick<EventView, 'pairingPlan' | 'end'>> & { event: Pick<EventView['event'], 'phase'> }, waits = false): boolean {
   // The hat is part of the result, which the finished page holds back until the Award ceremony (#445).
   if (waits) return false
   const me = view.members.find(member => member.id === view.viewerId)
   if (!me || me.zone !== 'team' || me.team === null) return false
+  // In a Tournament bracket nobody leads before the final is decided (#693): until then all who are still in share the first rank.
+  if (view.pairingPlan && !view.end?.decided) return false
   return leadingTeams(view.standings ?? [], view.event.phase, view.results.length > 0).includes(me.team)
 }
 

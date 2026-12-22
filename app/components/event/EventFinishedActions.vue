@@ -7,6 +7,8 @@ import { PlayIcon } from '~/utils/common/memphis-icons'
 defineProps<{
   /** The Host has started the Award ceremony at least once: there is a show to watch again. */
   ceremonyStarted: boolean
+  /** There is a Battle replay: every Event but one with a Pairing plan (#693), whose Rounds never had all Parties on the field. */
+  battle: boolean
 }>()
 
 const emit = defineEmits<{
@@ -44,6 +46,7 @@ const { t } = useI18n()
       {{ t('ceremony.watch') }}
     </AppButton>
     <AppButton
+      v-if="battle"
       variant="secondary"
       @click="emit('battleReplay')"
     >

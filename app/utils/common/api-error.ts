@@ -43,6 +43,8 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   too_many_players: 'error.tooManyPlayers',
   game_count_range: 'error.gameCountRange',
   invalid_points: 'error.pointsInvalid',
+  bracket_too_small: 'error.bracketTooSmall',
+  nobody_trails: 'error.nobodyTrails',
   points_rising: 'error.pointsOrder',
   points_flat: 'error.pointsFlat',
   veto_allowance_range: 'error.vetoAllowanceRange',
@@ -99,6 +101,11 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   wheel_empty: 'error.wheelEmpty',
   game_count_reached: 'dock.setBlocked.game_count_reached',
   round_being_drawn: 'dock.setBlocked.round_being_drawn',
+  // The Pairing plan (#693): `pairing_waits` is the Host's disabled reason; the others are reached by a race or by a Veto of a Party that only watches.
+  pairing_waits: 'dock.setBlocked.pairing_waits',
+  pairing_not_found: 'error.pairingNotFound',
+  pairing_begun: 'error.pairingBegun',
+  not_in_pairing: 'error.notInPairing',
   not_a_player: 'error.notAPlayer',
   no_veto_window: 'error.noVetoWindow',
   veto_window_closed: 'error.vetoWindowClosed',
@@ -129,6 +136,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   tie_game_pending: 'error.tieGamePending',
   no_party_playing: 'error.noPartyPlaying',
   places_full: 'error.placesFull',
+  pick_waits: 'error.pickWaits',
   too_few_open_games: 'error.tooFewOpenGames',
   no_open_game: 'error.noOpenGame',
   turn_over: 'error.turnOver',
@@ -212,6 +220,7 @@ const SCREENS = {
     not_picking: 'error.notPickingFfa',
     party_picks: 'dock.setBlocked.party_picksFfa',
     not_a_player: 'error.notAPlayerFfa',
+    not_in_pairing: 'error.notInPairingFfa',
   },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>
 

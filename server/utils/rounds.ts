@@ -5,14 +5,14 @@ import { WHEEL_PLACEHOLDERS, drawSpin } from '../domain/wheel'
 import type { RoomMessage } from '../../shared/realtime'
 import type { RoundSpun, VetoCast } from '../../shared/stage'
 import { clipLengthOf, drawInstants, settleAt, stopsAtCommit, type NewDraw } from '../../shared/draw-timeline'
-import { gameTaken, opensWindow, roundState, waitsForRespin } from '../../shared/rounds'
+import { gameTaken, opensWindow, roundState } from '../../shared/rounds'
 import { isPickBan, knowsVetoes, vetoSecondsOf, type EventSettings } from '../../shared/settings'
 import { recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
 import { afterCommit, writeBeforeRead, type ChangeCore, type EventChange, type EventRow } from './event-access'
 import { dueDraws } from './draw-timeline'
-import { gamesLeftOf, partyOf, readEventState, type EventState, roundRowsOf, setPartsOf, setReason, spinReason, vetoReason, vetoesLeftOf, wheelHiddenOf, withParts } from './event-state'
+import { gamesLeftOf, nextPairingOf, partyOf, readEventState, type EventState, respinRoundOf, roundRowsOf, setPartsOf, setReason, spinReason, vetoReason, vetoesForNextDraw, wheelHiddenOf, withParts } from './event-state'
 import { turnToSettle } from './pick-ban'
 import { bannedIn, notArchived, ownedBy } from './library'
 import { settleDue } from './settle'
@@ -42,15 +42,17 @@ export async function settleBeforeRead(event: H3Event, db: Db, eventRow: EventRo
 
 /**
  * The Round a new draw belongs to (#231, #259): the one that waits for a respin (all its draws vetoed) takes the draw itself, else a new Round
- * starts at `now`. `patch` is what the Round takes at once (the set game); `{}` when the draw settles later.
+ * starts at `now`, under a Pairing plan for the next Pairing (#693, `nextPairingOf`: the caller's rule has passed, so there is one; the game of a
+ * Waiting pick goes to the pick's own). `patch` is what the Round takes at once (the set game); `{}` when the draw settles later.
  */
-export async function roundForDraw(tx: Db, eventId: string, roundRows: readonly RoundRow[], drawRows: readonly DrawRow[], now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
-  const waiting = roundRows.find(round => waitsForRespin(round, drawRows))
+export async function roundForDraw(tx: Db, state: EventState<'rounds'>, now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
+  const waiting = respinRoundOf(state)
   if (waiting) {
     if (Object.keys(patch).length > 0) await tx.update(rounds).set(patch).where(eq(rounds.id, waiting.id))
     return waiting.id
   }
-  const [round] = await tx.insert(rounds).values({ eventId, startedAt: now, ...patch }).returning({ id: rounds.id })
+  const next = nextPairingOf(state, patch.gameId)
+  const [round] = await tx.insert(rounds).values({ eventId: state.eventRow.id, startedAt: now, pairing: typeof next === 'object' ? next.number : null, ...patch }).returning({ id: rounds.id })
   return round!.id
 }
 
@@ -95,11 +97,11 @@ export async function setNextGame({ tx, eventRow, user, publish, now }: ChangeCo
   // A retried „Setzen“ would open a second Round of the same game, and a vetoed game stays vetoed, library or pool (review 0.7, F14).
   if (gameTaken(game.id, state.draws, roundRows)) throw apiError('game_already_drawn')
   // The Vetoes are read only for a set that may open a window: the budget under the lock (#416) lets no route read more than it needs.
-  const windowOpens = vetoAllowed && opensWindow(vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus'])))
+  const windowOpens = vetoAllowed && opensWindow(vetoesForNextDraw(await withParts(tx, state, ['vetoes', 'bonus'])))
 
   const source = gamesLeftOf(state).includes(game.id) ? 'pool' : 'library'
   // With a window the Round takes its game when the draw settles, so it stays without one (and without `setAt`) until then.
-  const roundId = await roundForDraw(tx, eventRow.id, roundRows, state.draws, now, windowOpens ? {} : { gameId: game.id, setAt: now })
+  const roundId = await roundForDraw(tx, state, now, windowOpens ? {} : { gameId: game.id, setAt: now })
   const timing = drawTiming(state.settings!, { kind: 'set', commitAt: now, windowOpens, clipLength: clipLengthOf(game) })
   await insertDraw(tx, roundId, now, { gameId: game.id, source, kind: 'set', ...timing })
   await recordActivity(tx, publish, eventRow.id, { type: 'game_set', actorId: user.id, params: { roundId, gameId: game.id }, now })
@@ -131,7 +133,7 @@ export async function spinOn({ tx, eventRow, user, publish, now }: ChangeCore, s
   // without placeholders, as a visible one (#957). A Selection mode without Vetoes (Pick & Ban's game that decides a Tie, #1070) opens no window and
   // reads none: a Bonus Veto granted before a change of mode counts for nothing there.
   const hidden = wheelHiddenOf(state)
-  const vetoesLeft = knowsVetoes(state.settings!.selectionMode) ? vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus'])) : []
+  const vetoesLeft = knowsVetoes(state.settings!.selectionMode) ? vetoesForNextDraw(await withParts(tx, state, ['vetoes', 'bonus'])) : []
 
   const left = gamesLeftOf(state)
   const spin = drawSpin(left, hidden ? WHEEL_PLACEHOLDERS : null, randomInt)
@@ -140,7 +142,7 @@ export async function spinOn({ tx, eventRow, user, publish, now }: ChangeCore, s
   const windowOpens = opensWindow(vetoesLeft)
   const [drawn] = windowOpens ? await tx.select({ youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(eq(games.id, gameId)) : []
   const instants = drawTiming(state.settings!, { kind: 'spin', commitAt: now, windowOpens, clipLength: drawn ? clipLengthOf(drawn) : null, spinLengthMs: spin.spinLengthMs })
-  const roundId = await roundForDraw(tx, eventRow.id, roundRowsOf(state), state.draws, now, {})
+  const roundId = await roundForDraw(tx, state, now, {})
   const drawId = await insertDraw(tx, roundId, now, {
     gameId,
     source: 'pool',

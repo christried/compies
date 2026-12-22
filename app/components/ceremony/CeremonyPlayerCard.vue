@@ -19,6 +19,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const countOf = useCeremonyCount()
 /** The Winner's face (`partyFace`): the Player, or the colour's mark for a Seat that was empty at the Finish. */
 const face = computed((): PartyFace => props.winner.face ?? { kind: 'free', position: props.winner.team, name: props.winner.name })
 /** The picture's hook for the run, by stage. */
@@ -69,7 +70,7 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
         <span
           class="font-num leading-none"
           :style="{ fontSize: `${card.pointsFontSize}px` }"
-        >{{ t('ceremony.pts', { n: winner.points }) }}</span>
+        >{{ countOf(winner.points) }}</span>
       </div>
       <YouTag
         v-if="isOwn(face)"

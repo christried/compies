@@ -10,6 +10,7 @@ import { teamsText } from '~/utils/setup/settings-summary'
 import { countSeats, movesBySwap, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
+import { partiesLeft } from '~~/shared/pairing-plan'
 import { isFfa, type EventSettings } from '~~/shared/settings'
 import { PadlockIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
@@ -130,8 +131,13 @@ function personEl(userId: string): HTMLElement | null {
 // moves because of somebody else's move or a refetch (the room's `member.moved`, the `members` prop, the layout watch below) asks for nothing.
 const playCue = useImmediateCue()
 
-/** The key of a swap's text: once the Event has started it says what becomes of the points. They go with two Players who swap and stay on the Seat for somebody from the Stands (ADR 0021). */
-const withPoints = (key: 'board.swapped' | 'board.replaced' | 'board.swapNote' | 'board.replaceNote') => (started.value ? `${key}Started` : key)
+const { plan, countsWins } = usePairingPlan()
+
+/**
+ * The key of a swap's text: once the Event has started it says what becomes of the points. They go with two Players who swap and stay on the Seat for somebody from the Stands (ADR 0021).
+ * In a Tournament bracket (#693) it is the games won and the place in the tree.
+ */
+const withPoints = (key: 'board.swapped' | 'board.replaced' | 'board.swapNote' | 'board.replaceNote') => (!started.value ? key : countsWins.value ? `${key}Bracket` : `${key}Started`)
 
 /** Moves somebody, from a drop or from the menu: drawn at once, announced and heard when the server took it, heard bouncing when it did not. */
 async function requestMove(userId: string, to: Place) {
@@ -360,10 +366,16 @@ const authorsIn = (team: number) => inPlace({ zone: 'team', team }).filter(perso
 // The notice about uneven teams: the smallest team against the biggest. The Host's says the next start waits for it, also
 // between two Sessions, where the next start is blocked again (#166); a Player's says the team looks for somebody, only
 // while Team choice is open (11-event-seite § NoticeBanner).
+/** The teams the next start asks: all of them, and once a Pairing plan (#693) is drawn those that still have a Pairing to play. */
+const asked = computed(() => {
+  if (!plan.value?.drawn) return props.teams
+  const left = partiesLeft(plan.value.pairings)
+  return props.teams.filter(team => left.includes(team.position))
+})
 const uneven = computed(() => {
-  if (!unevenNoticeIn(props.pageKind) || props.settings === null || props.teams.length < 2 || ffa.value) return null
+  if (!unevenNoticeIn(props.pageKind) || props.settings === null || asked.value.length < 2 || ffa.value) return null
   if (!props.isHost && phase.value !== 'open') return null
-  const counts = props.teams.map(team => ({ team: team.position, count: seats.value[team.position] ?? 0 }))
+  const counts = asked.value.map(team => ({ team: team.position, count: seats.value[team.position] ?? 0 }))
   const small = counts.reduce((least, next) => (next.count < least.count ? next : least))
   const big = Math.max(...counts.map(entry => entry.count))
   return small.count === big ? null : { team: nameOfTeam(small.team), small: small.count, big }
@@ -374,8 +386,8 @@ const uneven = computed(() => {
 const emptySeats = computed(() => {
   if (!ffa.value || !unevenNoticeIn(props.pageKind)) return null
   if (!props.isHost && phase.value !== 'open') return null
-  const free = props.teams.filter(team => playerOn(team.position) === null).map(team => team.position)
-  return free.length === 0 || free.length === props.teams.length ? null : { n: free.length, color: colourOf(free[0]!) }
+  const free = asked.value.filter(team => playerOn(team.position) === null).map(team => team.position)
+  return free.length === 0 || free.length === asked.value.length ? null : { n: free.length, color: colourOf(free[0]!) }
 })
 
 /** How many Seats are taken (free-for-all). */
@@ -416,7 +428,7 @@ const meta = computed(() => {
       :host-only="isHost"
     >
       <b v-if="isHost">{{ t('board.notice.unevenTitle') }}</b>
-      {{ t(isHost ? 'board.notice.uneven' : 'board.notice.unevenMember', uneven) }}
+      {{ t(isHost ? (plan?.drawn ? 'board.notice.unevenPlan' : 'board.notice.uneven') : 'board.notice.unevenMember', uneven) }}
     </NoticeBanner>
     <NoticeBanner
       v-if="emptySeats"
@@ -425,7 +437,7 @@ const meta = computed(() => {
       :host-only="isHost"
     >
       <b v-if="isHost">{{ t('board.notice.emptyTitleFfa', { n: emptySeats.n }) }}</b>
-      {{ t(isHost ? 'board.notice.emptyFfa' : 'board.notice.emptyMemberFfa', emptySeats) }}
+      {{ t(isHost ? (plan?.drawn ? 'board.notice.emptyPlanFfa' : 'board.notice.emptyFfa') : 'board.notice.emptyMemberFfa', emptySeats) }}
     </NoticeBanner>
 
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -486,6 +498,7 @@ const meta = computed(() => {
           :drop-target="drag.overZone.value === `team-${team.position}`"
           :replaces="drag.dragging.value !== null && currentPlace(drag.dragging.value.userId).zone === 'stands'"
           :started="started"
+          :counts-wins="countsWins"
           :mine="placeKey(currentPlace(viewerId)) === `team-${team.position}`"
           :origin="drag.dragging.value !== null && drag.dragging.value.userId === playerOn(team.position)?.id"
         >

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { viewWheelHidden } from '~/utils/event/event-page'
+import { pairingOfDraw, pairingOnStage } from '~/utils/pairings/pairing-view'
 import { pickStage } from '~/utils/rounds/pick-stage'
 import type { EventView } from '~~/shared/event'
 
@@ -38,11 +39,26 @@ const wheelStatus = computed(() => {
   if (!bans.value) return null
   return waiting.value > 0 ? { text: t('wheel.waitBan', waiting.value), waiting: true } : { text: t('wheel.readyBan'), waiting: false }
 })
+// Under a Pairing plan (#693) the wheel turns for one Pairing: it is named above it, unless the Veto window below names the same one, which it does from the stop on.
+const { open: windowOpen, ended: windowEnded } = useVetoClock(() => vetoes.value?.draw ?? null, props.serverNow)
+const windowNames = computed(() => (windowOpen.value || windowEnded.value ? windowPairing.value?.number : undefined))
+const windowPairing = computed(() => pairingOfDraw(props.view))
+const wheelPairing = computed(() => {
+  const pairing = pairingOnStage(props.view.pairingPlan, props.view.rounds)
+  return wheelShown.value && pairing?.number !== windowNames.value ? pairing : null
+})
 const refused = () => Promise.resolve(false)
 </script>
 
 <template>
   <div class="flex flex-col gap-[18px] md:gap-[22px]">
+    <PairingMatchup
+      v-if="wheelPairing"
+      class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4"
+      :pairing="wheelPairing"
+      :teams="view.teams"
+      :lead="wheelPairing.number === view.pairingPlan?.next ? t('pairing.next') : undefined"
+    />
     <div
       class="grid items-start gap-4 md:gap-[22px]"
       :class="beside ? 'min-[980px]:grid-cols-[440px_minmax(0,1fr)]' : ''"
@@ -93,6 +109,7 @@ const refused = () => Promise.resolve(false)
       :class="!wheelShown && (!pickState || pickState === 'chosen') && 'shadow-spot'"
       :vetoes="vetoes"
       :teams="view.teams"
+      :pairing="windowPairing"
       :server-now="serverNow"
     />
   </div>

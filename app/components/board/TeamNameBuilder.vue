@@ -166,26 +166,29 @@ async function reset() {
       <div
         v-if="showName"
         key="name"
-        class="flex min-w-0 flex-1 items-center gap-2 transition-opacity dur-fast ease-out motion-reduce:transition-none reduced:transition-none"
+        class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 transition-opacity dur-fast ease-out motion-reduce:transition-none reduced:transition-none"
       >
-        <p
-          ref="nameEl"
-          class="m-0 min-w-0 flex-1 break-words text-body font-extrabold text-ink"
-        >
-          {{ name }}
-        </p>
-        <IconButton
-          v-if="canWrite"
-          ref="pencil"
-          :icon="Pencil"
-          :label="t('team.word.change')"
-          :size="32"
-          @click="openField"
-        />
+        <!-- The name keeps room for a Team word of full length; where the reset does not fit beside it, the reset wraps below. -->
+        <div class="flex min-w-0 flex-[1_1_9rem] items-center gap-2">
+          <p
+            ref="nameEl"
+            class="m-0 min-w-0 flex-1 break-words text-body font-extrabold text-ink"
+          >
+            {{ name }}
+          </p>
+          <IconButton
+            v-if="canWrite"
+            ref="pencil"
+            :icon="Pencil"
+            :label="t('team.word.change')"
+            :size="32"
+            @click="openField"
+          />
+        </div>
         <button
           v-if="canReset"
           type="button"
-          class="hit-44 inline-flex items-center gap-1.5 rounded-md text-small font-bold underline-offset-4 hover:underline"
+          class="hit-44 inline-flex items-center gap-1.5 rounded-md text-left text-small font-bold underline-offset-4 hover:underline"
           @click="asking = true"
         >
           <AppIcon

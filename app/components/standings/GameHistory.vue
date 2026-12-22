@@ -30,11 +30,14 @@ const { t } = useI18n()
 const ownId = useId()
 const headingId = computed(() => props.jumpId ?? ownId)
 
-const { faceOf, nameOf } = useParties(() => props.teams)
+const { ffa, faceOf, nameOf } = useParties(() => props.teams)
+// Under a Pairing plan (#693) a Round is a Pairing's: the row names it, no line has points, and a Correction opens the sheet for two.
+const { plan, pairingOf, titleOf } = usePairingPlan()
 
 /** The Result whose sheet is open (#275): the button sets it, closing clears it. */
 const correctionFor = ref<string | null>(null)
 const chosen = computed(() => props.corrections ? props.results.find(result => result.roundId === correctionFor.value) ?? null : null)
+const chosenPairing = computed(() => (chosen.value ? pairingOf(chosen.value.roundId) : null))
 // The Event can finish while the sheet is open: the sheet goes, and `correctionFor` with it, so a later `corrections` cannot pop it open again.
 watch(() => props.corrections, (corrections) => {
   if (!corrections) correctionFor.value = null
@@ -62,7 +65,8 @@ function scoresOf(result: ResultView): string | null {
 // Each numbered row with what the template shows of it, computed once per change instead of per use (#288).
 const rows = computed(() => props.results.map((result) => {
   const winners = winnersOf(result.places)
-  return { result, winners, names: joinNames(winners.map(nameOf)), text: winnerText(winners), scores: scoresOf(result) }
+  const pairing = pairingOf(result.roundId)
+  return { result, pairing: pairing ? titleOf(pairing) : null, winners, names: joinNames(winners.map(nameOf)), text: winnerText(winners), scores: scoresOf(result) }
 }))
 </script>
 
@@ -92,7 +96,7 @@ const rows = computed(() => props.results.map((result) => {
       class="m-0 flex list-none flex-col gap-2 p-0"
     >
       <li
-        v-for="{ result, winners, names, text, scores } in rows"
+        v-for="{ result, pairing, winners, names, text, scores } in rows"
         :key="result.roundId"
         class="@container relative min-w-0"
       >
@@ -114,8 +118,14 @@ const rows = computed(() => props.results.map((result) => {
                 :class="result.corrected && '@max-[440px]:pr-16'"
               />
               <span
+                v-if="pairing"
+                data-pairing-title
+                class="text-caption font-bold text-ink-2"
+              >{{ pairing }}</span>
+              <span
                 data-winners
-                class="flex items-start gap-1.5 text-caption font-bold"
+                class="flex gap-1.5 text-caption font-bold"
+                :class="pairing ? ffa ? 'mt-1.5 items-center' : 'items-center' : 'items-start'"
               >
                 <span class="sr-only">{{ t('history.wonBy') }}</span>
                 <span class="flex flex-none -space-x-1.5 pt-px">
@@ -180,6 +190,7 @@ const rows = computed(() => props.results.map((result) => {
                 <YouTag v-if="isOwn(faceOf(line.team))" />
               </span>
               <span
+                v-if="!plan"
                 data-earns
                 class="flex-none font-num text-ink-2"
               >{{ t('result.earns', { n: line.points }, line.points) }}</span>
@@ -224,9 +235,19 @@ const rows = computed(() => props.results.map((result) => {
       </li>
     </ol>
 
+    <PairingResultSheet
+      v-if="corrections && chosenPairing"
+      open
+      :pairing="chosenPairing"
+      :game="chosen?.game ?? null"
+      :correction="chosen"
+      :teams="teams"
+      :save="(places, seen) => corrections!.save(chosen!.roundId, places, seen)"
+      @close="correctionFor = null"
+    />
     <ResultEntry
       v-if="corrections"
-      :open="chosen !== null"
+      :open="chosen !== null && chosenPairing === null"
       :game="chosen?.game ?? null"
       :correction="chosen"
       :teams="teams"

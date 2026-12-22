@@ -8,6 +8,7 @@ import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolGameFace } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
 import type { OwnTurnState, PickBanLastView, PickBanTurnView, PickBanView } from '~~/shared/stage'
+import { bracketRead } from './bracket-view'
 import { memberView, viewWithSessions } from './event-page'
 import { ffaParties, LONG_NAME, playerId, teamWording, withParties } from './ffa-parties'
 import { motion } from './motion'
@@ -517,5 +518,101 @@ describe('the status line of „Läuft aktuell“', () => {
   it('says who starts what next with nothing running, to the Host in the second person', async () => {
     expect(await line(pickBan())).toContain('Spiel 2 Sanne startet ein wartendes Spiel oder einen Zug.')
     expect(await line(pickBan({ waiting: [] }), { viewer: 'hostOut' })).toContain('Du startest den nächsten Zug.')
+  })
+})
+
+// Under a Pairing plan (#693, 31-turnierbaum-und-liga.md § A turn and its Pairing) a turn is for one Pairing. Five Teams on their own numbers as Seeds: Pairing 1 is 4 against 5,
+// Pairing 2 is 1 against its winner, Pairing 3 is 2 against 3.
+describe('in a Tournament bracket', () => {
+  const NAMES = ['Wilde Gurken', 'Nacht Eulen', 'Käse Turbo', 'Rote Socken', 'Blaue Bären']
+  type Played = NonNullable<Parameters<typeof bracketRead>[0]['rounds']>
+  /** The view of a Member of the Team `team`, or of the Host outside every Party. */
+  function mountBracket(pb: PickBanView, { rounds = [], walkovers, team, next }: { rounds?: Played, walkovers?: Record<number, number>, team?: number, next?: number } = {}) {
+    const read = bracketRead({ names: NAMES, rounds, walkovers, settings: { selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60 } })
+    const members = NAMES.map((name, index) => memberView({ id: index + 1 === team ? 'u-kiki' : `u-${index}`, name: `P${index}`, zone: 'team', team: index + 1 }))
+    const pairingPlan = next === undefined ? read.pairingPlan : { ...read.pairingPlan!, next }
+    return mount(pb, { viewer: team === undefined ? 'hostOut' : 'open', fields: { ...read, pairingPlan, members: [memberView({ id: 'u-sanne', name: 'Sanne', isHost: true }), ...members] } as Partial<EventView> })
+  }
+  const counted = (page: Page, key: string) => page.get(`[data-count="${key}"]`).findAll('dd, b, span').map(part => part.text()).filter((part, index, all) => all.indexOf(part) === index).join(' ')
+
+  it('says which pick waits, and that the next turn comes after it', async () => {
+    const waiting = [{ gameId: 'g6', by: [2], at: iso(T - 600_000) }]
+    const page = await mountBracket(pickBan({ places: 0, started: 1, waiting, parties: [2, 3], start: { ban: 'pick_waits', pick: 'pick_waits' } }), { rounds: [[1, null]] })
+
+    expect(title(page)).toBe('Ein Pick wartet')
+    expect(text(page)).toContain('Halbfinale 2: Turmbau Turbo wartet aufs Spielen. Der nächste Zug ist dann für die nächste Begegnung.')
+    expect(text(page)).not.toContain('Es gibt keinen Zug mehr')
+    expect(text(page)).not.toContain('Alle Plätze sind belegt')
+    expect(page.findAll('[data-start]').map(start => page.get(`#${start.attributes('aria-describedby')}`).text())).toEqual(Array(2).fill('Es wartet schon ein Pick. Spiel ihn zuerst oder nimm ihn heraus.'))
+    // Four games: one runs, one waits, two have no game yet.
+    expect(counted(page, 'places')).toBe('2 Plätze frei von 4 Spielen')
+  })
+
+  it('promises no further turn when the pick for the final waits', async () => {
+    const page = await mountBracket(pickBan({ places: 0, started: 3, parties: [1, 2] }), { rounds: [[1, 4], [2, 1], [3, 2]] })
+
+    expect(text(page)).toContain('Finale: Turmbau Turbo wartet aufs Spielen.')
+    expect(text(page)).not.toContain('Der nächste Zug')
+  })
+
+  it('says that a Result is missing while the Pairings left wait for one', async () => {
+    const page = await mountBracket(pickBan({ places: 0, started: 2, waiting: [], parties: [], start: { ban: 'pairing_waits', pick: 'pairing_waits' } }), { rounds: [[1, null], [3, null]] })
+
+    expect(title(page)).toBe('Erst fehlt ein Ergebnis')
+    expect(text(page)).toContain('Die nächste Begegnung steht fest, sobald es da ist. Dann geht es mit dem nächsten Zug weiter.')
+  })
+
+  it('says that no turn is left once every Pairing has its game', async () => {
+    const page = await mountBracket(pickBan({ places: 0, started: 4, waiting: [], parties: [] }), { rounds: [[1, 4], [2, 1], [3, 2], [4, null]] })
+
+    expect(title(page)).toBe('Alle Plätze sind belegt')
+    expect(counted(page, 'places')).toBe('0 Plätze frei von 4 Spielen')
+  })
+
+  it('says to the Host who bans and picks', async () => {
+    const page = await mountBracket(pickBan({ places: 1, started: 0, waiting: [], parties: [4, 5], start: { ban: null, pick: null } }))
+
+    expect(text(page)).toContain('Beide Parteien bannen ein offenes Spiel. 60 s pro Zug.')
+    expect(text(page)).toContain('Beide Parteien picken ein offenes Spiel, eins davon wird gespielt. 60 s pro Zug.')
+    expect(text(page)).not.toContain('Jede Partei')
+  })
+
+  const running = (kind: 'ban' | 'pick', team: number | null, fields: Partial<PickBanTurnView> = {}) =>
+    pickBan({ places: 1, waiting: [], parties: [2, 3], turn: turnOf(kind, team === null ? null : { team, state: 'not_counted', gameId: null }, { parties: [2, 3], ...fields }) })
+
+  it.each([
+    ['who plays another Pairing', 1, [[1, null]] as Played],
+    ['who is out', 4, [[1, 5]] as Played],
+  ])('tells a Party %s who plays, and promises it no next turn', async (_who, team, rounds) => {
+    const pick = await mountBracket(running('pick', team), { rounds, team, next: 3 })
+
+    expect(text(pick)).toContain('Nacht Eulen und Käse Turbo picken gleichzeitig, jede Partei ein Spiel.')
+    expect(text(pick)).toContain('In dieser Begegnung spielt ihr nicht mit. Ihr seht so viel wie die Tribüne.')
+    expect(text(pick)).not.toContain('Alle Parteien')
+    expect(text(pick)).not.toContain('ab dem nächsten Zug dabei')
+
+    const ban = await mountBracket(running('ban', team), { rounds, team, next: 3 })
+    expect(text(ban)).toContain('Nacht Eulen und Käse Turbo bannen gleichzeitig, jede Partei ein Spiel.')
+  })
+
+  it('names the one Party that chooses when the other has nobody', async () => {
+    const page = await mountBracket(running('pick', null, { parties: [3] }), { rounds: [[1, null]], next: 3 })
+
+    expect(text(page)).toContain('Käse Turbo pickt ein Spiel.')
+  })
+
+  it('still says „ab dem nächsten Zug“ to a Party of the Pairing that sat down too late', async () => {
+    const page = await mountBracket(running('pick', 2, { parties: [3] }), { rounds: [[1, null]], team: 2, next: 3 })
+
+    expect(text(page)).toContain('Ihr seid ab dem nächsten Zug dabei.')
+  })
+
+  it('counts the games left after a Walkover in the status line', async () => {
+    const read = bracketRead({ names: NAMES, walkovers: { 1: 4 }, settings: { selectionMode: 'pick_ban', vetoAllowance: null } })
+    const view = viewOf(pickBan({ started: 0, waiting: [] }), { fields: read as Partial<EventView> })
+    const line = await mountSuspended(PickBanRoundsLine, { props: { view, serverNow: () => T }, attachTo: document.body })
+    mounted.push(line)
+
+    expect(line.text()).toContain('Spiel 1 von 3')
   })
 })

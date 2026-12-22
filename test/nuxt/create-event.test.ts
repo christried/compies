@@ -27,6 +27,8 @@ const DEFAULT_SETTINGS = {
   turnSeconds: null,
   // Every mode with Vetoes sends its Veto time, 30 until the Host sets one (#1123).
   vetoSeconds: 30,
+  // No Pairing plan (#693): the bracket has no screen yet.
+  pairingPlan: null,
 }
 
 type Page = VueWrapper

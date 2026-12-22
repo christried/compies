@@ -24,6 +24,8 @@ const props = defineProps<{
   replaces?: boolean
   /** The first Session has started, so the drop also says what becomes of the points. */
   started?: boolean
+  /** A Tournament bracket (#693) counts games won, so it says that instead. */
+  countsWins?: boolean
   /** The viewer's own Seat. */
   mine: boolean
   /** Its Player is being dragged off it (hand-off 23 § A, „Herkunft“): dashed `ink-3` on `paper-2` until the drop. */
@@ -106,7 +108,7 @@ const LOOK = {
         <span
           v-if="started"
           :class="replaces ? '-mx-2 -mb-2 font-bold tracking-tight' : 'max-md:hidden'"
-        >{{ t(replaces ? 'board.dropReplacePoints' : 'board.dropSwapPoints') }}</span>
+        >{{ t(countsWins ? (replaces ? 'board.dropReplaceBracket' : 'board.dropSwapBracket') : replaces ? 'board.dropReplacePoints' : 'board.dropSwapPoints') }}</span>
       </span>
       <span
         v-else

@@ -31,6 +31,8 @@ export function shareImageCopy(t: Translate): ShareImageCopy {
         people: keep('share.image.people', 'n'),
         points: forms(t, 'share.image.points'),
         pointsLabel: forms(t, 'share.image.pointsLabel'),
+        wins: forms(t, 'share.image.wins'),
+        winsLabel: forms(t, 'share.image.winsLabel'),
         games: forms(t, 'share.image.games'),
         more: keep('share.image.more', 'n'),
         moreParties: keep('share.image.moreParties', 'n'),
