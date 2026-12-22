@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Armchair } from '@lucide/vue'
 import { activityIcon, activityParts, feedSessions, groupActivity, readEntry } from '../../app/utils/chat/activity'
-import { PawnsIcon } from '../../app/utils/common/memphis-icons'
+import { GameBoxIcon, PawnsIcon, TakeOutIcon } from '../../app/utils/common/memphis-icons'
 import { formatActivityTime } from '../../app/utils/common/berlin-time'
 import de from '../../i18n/locales/de.json'
 import { ACTIVITY_TYPES, type ActivityEntry } from '../../shared/activity'
@@ -287,6 +287,9 @@ describe('the sentence of an entry', () => {
       expect(activityIcon(banned).tone).toBe('hot')
       expect(activityIcon(picked).tone).toBe('primary')
       expect(activityIcon(takenOut).tone).toBe('surface')
+      // The Archiv's box stands for the Archiv alone.
+      expect(activityIcon(takenOut).icon).toBe(TakeOutIcon)
+      expect(TakeOutIcon).not.toBe(GameBoxIcon)
     })
   })
 

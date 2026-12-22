@@ -9,7 +9,7 @@ import { colourName, teamName, teamNameAt } from '../board/board'
 import { joinNames } from '../common/list'
 import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
-import { BonusShieldIcon, CalendarCheckIcon, CalendarClockIcon, CalendarMinusIcon, CalendarPlusIcon, CalendarXIcon, CoinIcon, DieIcon, FinishFlagIcon, GameBoxIcon, GamepadIcon, InviteIcon, MedalIcon, PawnsIcon, PlayIcon, ShieldIcon, TrophyIcon, WheelIcon } from '~/utils/common/memphis-icons'
+import { BonusShieldIcon, CalendarCheckIcon, CalendarClockIcon, CalendarMinusIcon, CalendarPlusIcon, CalendarXIcon, CoinIcon, DieIcon, FinishFlagIcon, GamepadIcon, InviteIcon, MedalIcon, PawnsIcon, PlayIcon, ShieldIcon, TakeOutIcon, TrophyIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Activity feed's pure parts (#159, GLOSSARY: Activity feed): what an entry says, which group it sits in, and
 // whether a message from the room is an entry at all.
@@ -117,7 +117,7 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     // The 0.31 kinds (#1068, 25-pick-und-ban § ActivityFeed): a turn's ban has the Glut disc, its pick the primary one, „Herausnehmen“ a quiet one.
     case 'turn_game_banned': return { icon: Ban, tone: 'hot' }
     case 'turn_game_picked': return { icon: CircleCheck, tone: 'primary' }
-    case 'pick_taken_out': return { icon: GameBoxIcon, tone: 'surface' }
+    case 'pick_taken_out': return { icon: TakeOutIcon, tone: 'surface' }
   }
 }
 

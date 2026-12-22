@@ -13,7 +13,7 @@ Release 0.37 (#1135). Decided and drawn in the app itself, not in Claude Design.
 | Form | straight edges and hard corners; a circle only for what is round (a head, a coin, a wheel, a ticket's notch) |
 | Fill | exactly one flat fill (`icon-fill`): the part that names the thing |
 | Mark | at most one drawing on the fill (`icon-mark`), 2.75, or 1.9 to 2.25 where three of them share the fill |
-| Tilt | only what is thrown on the table: the die 6°, the ticket 12° |
+| Tilt | only what is thrown on the table or in the hand: the die 6°, the ticket and the card taken out 12° |
 
 | Where | Line | Fill | Mark |
 |---|---|---|---|
@@ -32,6 +32,7 @@ In Dunkel the mark is ink although the line is cream: on a fill only ink shows, 
 |---|---|---|---|
 | `HouseIcon` | house with its door | Events, home | House |
 | `GameBoxIcon` | a board game's box | Archiv | Archive |
+| `TakeOutIcon` | a Game's card, pulled out of its tray | „Herausnehmen“: a Game out of the pool | Archive |
 | `GamepadIcon` | square-shouldered gamepad | Bibliothek, a Game | Gamepad2 |
 | `PawnIcon`, `PawnsIcon`, `InviteIcon` | one pawn, two, one more | Profil and a person, people and teams, Einladen | User, Users, Link and UserPlus |
 | `ShieldIcon` | halved coat of arms | Admin, Sicherheit, Vetoes | Shield |

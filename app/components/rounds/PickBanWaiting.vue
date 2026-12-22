@@ -6,7 +6,7 @@ import { leaveInPlace, CARD_REFLOW_CLASS, unwatched } from '~/utils/common/motio
 import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { drawEnd, pickIsNew, pickNewWindow, waitingLocked } from '~/utils/rounds/pick-ban-stage'
 import type { EventView } from '~~/shared/event'
-import { GameBoxIcon, GamepadIcon, PadlockIcon, PlayIcon } from '~/utils/common/memphis-icons'
+import { GamepadIcon, PadlockIcon, PlayIcon, TakeOutIcon } from '~/utils/common/memphis-icons'
 
 // „Warten aufs Spielen“ (#1070, spec #1066 stories 25 to 31, 25-pick-und-ban § WaitingPicks, frames A1 to D5): the lasting block under Pick & Ban's
 // block while a Session runs. Every waiting pick with the Parties that picked it („Pick von euch und Rote Socken“), „Neu“ for ten seconds after the
@@ -262,7 +262,7 @@ const played = computed(() => [
               @click="askTakeOut(item)"
             >
               <AppIcon
-                :icon="GameBoxIcon"
+                :icon="TakeOutIcon"
                 :size="15"
               />
               {{ t('pickBan.waiting.takeOut') }}
@@ -309,7 +309,7 @@ const played = computed(() => [
     <ConfirmModal
       :open="outGame !== null"
       :title="t('pickBan.waiting.takeOutDialog.title', { game: outGame?.name ?? '' })"
-      :icon="GameBoxIcon"
+      :icon="TakeOutIcon"
       tone="hot"
       :confirm-label="t('pickBan.waiting.takeOut')"
       :cancel-label="t('common.back')"

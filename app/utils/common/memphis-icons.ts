@@ -29,6 +29,12 @@ export const GameBoxIcon = /* @__PURE__ */ createLucideIcon('game-box', [
   ['path', { class: 'icon-fill', d: 'M2.5 4h19v5h-19z' }],
 ])
 
+/** „Herausnehmen“, a Game out of the pool: its card, pulled out of the tray. */
+export const TakeOutIcon = /* @__PURE__ */ createLucideIcon('take-out', [
+  ['path', { d: 'M3.5 13.5v7h17v-7' }],
+  ['path', { class: 'icon-fill', transform: 'rotate(12 12 8)', d: 'M7.5 2.5h9v11h-9z' }],
+])
+
 /** The Bibliothek and a Game: a square-shouldered gamepad. */
 export const GamepadIcon = /* @__PURE__ */ createLucideIcon('gamepad', [
   ['path', { class: 'icon-fill', d: 'M4.5 6h15l2 12.5H17l-2.5-3h-5l-2.5 3H2.5z' }],
