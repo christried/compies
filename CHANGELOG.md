@@ -4,7 +4,7 @@
 
 ### Neu
 
-- Bei Alle gegen alle kann der Host zwei Leute auf dem Spielbrett tauschen, auch mitten im Event. Alle behalten ihre Punkte ([#1120](https://github.com/christried/compies/issues/1120))
+- Bei Alle gegen alle kann der Host zwei Leute auf dem Spielbrett tauschen, auch mitten im Event. Beim Tausch behalten beide ihre Punkte. Wer von der Tribüne auf einen besetzten Slot kommt, übernimmt die Punkte von dort ([#1120](https://github.com/christried/compies/issues/1120))
 - Wer ein Event aus dem Archiv öffnet, sieht oben „Archiv › Event“ und kommt so zurück zur Liste ([#1106](https://github.com/christried/compies/issues/1106))
 
 ## [0.37.0] - 2026-12-22 – Frischer Anstrich
