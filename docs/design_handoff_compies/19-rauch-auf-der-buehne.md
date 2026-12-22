@@ -1,5 +1,7 @@
 # 19 Rauch auf der Bühne (smoke behind the stage)
 
+**Superseded by [29-memphis-formen.md](29-memphis-formen.md) (0.37, #1138):** the smoke is gone, flat shapes took its place and its moments. This note stays as history.
+
 Placement of Foundations' „Smoke drift“ on the Event page. Ref = `Rauch auf der Bühne.dc.html` (options 1a–1c, chosen **1b Aufsteigend**, reaching the top of the stage). Artboard component: `BuehnenRauch.dc.html`.
 
 **New tokens: none.** No canvas, no video, no image file.

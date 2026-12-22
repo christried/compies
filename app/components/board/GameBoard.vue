@@ -389,9 +389,10 @@ const meta = computed(() => {
         v-if="meta"
         class="text-[13px] font-bold text-ink-2"
       >{{ meta }}<template v-if="phase === 'running'"> · <span class="text-error-fg">{{ t('board.meta.running') }}</span></template></span>
+      <!-- Beside the title, not at the right edge: there the ring of the background stands on a phone (#1138). -->
       <span
         v-if="phase === 'open'"
-        class="ml-auto inline-flex items-center gap-1 text-[12px] font-bold text-ink-2 md:hidden"
+        class="inline-flex items-center gap-1 text-[12px] font-bold text-ink-2 md:hidden"
       >
         <AppIcon
           :icon="Hand"

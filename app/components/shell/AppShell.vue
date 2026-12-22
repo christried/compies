@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DemoMark } from '~/composables/tour/useDemoEvent'
 import type { EventContext } from '~/utils/event/event-page'
+import { CALM_SHAPES } from '~/utils/shell/memphis-shapes'
 
 // Layout frame. hub = header + HubNav (bottom tab bar below md); event = header with a title area; bare = header only
 // (errors, sign-in). Every page ends with the PageFooter: signed in from md up (the user menu holds its links below md),
@@ -61,12 +62,14 @@ const user = useAuthUser()
       class="flex flex-1 items-stretch"
       :inert="covered || undefined"
     >
-      <!-- `decor` (#675): a fixed layer behind the page, the stage smoke. The column that holds the page then takes the content layer, so the page paints over it; a page without the slot keeps its classes. -->
-      <slot name="decor" />
+      <!-- `decor` (#675, #1112): the shapes behind the page, the calm set unless the page brings its own. The column is positioned, so it paints over them. -->
+      <slot name="decor">
+        <MemphisShapes :shapes="CALM_SHAPES" />
+      </slot>
 
       <div
-        class="flex min-w-0 flex-1 flex-col"
-        :class="$slots.decor && 'relative layer-content'"
+        class="relative flex min-w-0 flex-1 flex-col"
+        :class="$slots.decor && 'layer-content'"
       >
         <main
           id="stage"

@@ -35,7 +35,8 @@ describe('EventPageHead', () => {
 
     expect(head.attributes('data-tour')).toBe('head')
     expect(head.classes()).toContain('w-fit')
-    expect(head.classes()).toContain('max-w-full')
+    // Never wider than the stage; how much it leaves to the shapes on its right is the look's (#1138).
+    expect(head.classes().some(name => name.startsWith('max-w-[calc(100%-'))).toBe(true)
   })
 
   it('says the poll runs: Session n of total, and „Wann Zockung?“', async () => {

@@ -219,7 +219,7 @@ const { wide, panelTab, activeView, tabs, panelTabs, selectView } = useEventTabs
 const chatOnPhone = computed(() => wide.value === false && activeView.value === 'chat')
 /** The Host dock is on the page: not on the phone's Chat, and not while the Host's own Veto bar covers its place and carries what still applies (#1111). */
 const dockShown = computed(() => data.value?.event.isHost === true && !chatOnPhone.value && !(vetoBarShown.value && data.value.vetoes))
-/** Where the stage is, for the stage and the smoke behind it (#675): not on a phone's other views, nor in the load and error states. Null elsewhere. */
+/** Where the stage is, for the stage and the shapes behind it (#1138): not on a phone's other views, nor in the load and error states. Null elsewhere. */
 const stageShown = computed(() => (data.value && pageState.value && (wide.value !== false || activeView.value === 'event') ? { view: data.value, state: pageState.value } : null))
 
 // What is new on the Standings (#276): a Result the page has not seen. One owner for the stage block and the panel's tab, which are mounted
@@ -421,12 +421,12 @@ watch(() => tour.shown.value, (isShown) => {
       {{ news?.announcement }}
     </p>
 
-    <!-- The smoke behind the stage (#675): where the stage is, so not on a phone's other views nor in the load and error states. -->
+    <!-- The lively shapes behind the stage (#1138): where the stage is; a phone's other views and the load and error states have the shell's calm ones. -->
     <template
       v-if="stageShown"
       #decor
     >
-      <StageSmoke
+      <StageShapes
         :view="stageShown.view"
         :server-now="serverClock.now"
         :clip-shown="clipShown"

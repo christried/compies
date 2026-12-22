@@ -64,4 +64,4 @@ The card in focus is, on the Event page, the block on top of the stage under the
 - **Award ceremony:** the winner's stamp stands on `paper` in Dunkel, so the orange reads (5.5:1).
 - **Theme reveal:** the rim is still Dunkel's cream line with Hell's ink shadow (20), now over the new ground.
 - **Browser bar, PWA and the offline page:** #1c1b19, with the dot grid and an ink edge on the button.
-- **Not here:** the smoke on the stage (19), the icon set and the type scale have tickets of their own.
+- **Not here:** the shapes that replace the smoke on the stage (29), the icon set and the type scale have tickets of their own.
