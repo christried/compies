@@ -162,10 +162,7 @@ const reopenClip = computed(() => (clipClosed.value && clipReopenable.value ? ()
 provideClipReopen(() => reopenClip.value)
 // The flights in the air stop under a player that opens in their way (#1027): the page measures again when the Clip shows or goes, once more when its enter (`animate-clip-in`,
 // which scales it) is over, and when the window changes.
-watch(clipShown, () => {
-  emotes.measure()
-  setTimeout(emotes.measure, motionMs('--cp-dur-slow', '360ms') + 40)
-}, { flush: 'post' })
+watch(clipShown, () => emotes.measureTwice(motionMs('--cp-dur-slow', '360ms') + 40), { flush: 'post' })
 onMounted(() => window.addEventListener('resize', emotes.measure))
 onBeforeUnmount(() => window.removeEventListener('resize', emotes.measure))
 
