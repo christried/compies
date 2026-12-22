@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.40.0] - 2026-12-22 – Ligabetrieb
+
+### Neu
+
+- Liga: 3 bis 8 Teams oder Einzelne spielen jeder gegen jeden an Spieltagen, mit Punkten für Sieg, Unentschieden und Niederlage und einer Tabelle ([#694](https://github.com/christried/compies/issues/694))
+
+### Behoben
+
+- Wird ein Pick-&-Ban-Zug abgebrochen, weil sich die Begegnung geändert hat, steht das jetzt auch so auf der Bühne ([#694](https://github.com/christried/compies/issues/694))
+
 ## [0.39.0] - 2026-12-22 – K.-o.-Nacht
 
 ### Neu
