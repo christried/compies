@@ -160,8 +160,9 @@ export type ActivityParams = CheckedParams<{
   game_put_back: { roundId: string, gameId: string }
   bonus_veto_granted: OneParty
   coin_tossed: { side: 'heads' | 'tails' }
-  // 0.8 (#273): a Result names its Round's number and game; `first` is the team positions on Place 1, ascending (the sentence's winners).
-  result_entered: { roundId: string, number: number, gameId: string, first: number[] } & NamedParties
+  // 0.8 (#273): a Result names its Round's number and game; `first` is the team positions on Place 1, ascending (the sentence's winners);
+  // `level` says that nobody won, since a League's game ended level (#694).
+  result_entered: { roundId: string, number: number, gameId: string, first: number[], level?: true } & NamedParties
   result_corrected: { roundId: string, number: number, gameId: string }
   event_finished: { winners: number[] } & NamedParties
   // 0.22 (#697): the Host removed a Member; `userId` is the removed User. No `teamNames`: the sentence names no team.

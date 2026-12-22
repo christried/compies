@@ -88,7 +88,7 @@ export interface StartInput {
   settings: BoardSettings | null
   sessions: readonly SessionTimes[]
   seats: Seats
-  /** The Parties that have to be ready: those still in under a Pairing plan that has begun (#693); absent, every Party. */
+  /** The Parties that have to be ready: under a Pairing plan that has begun (#693) the next Pairing's two, or none; absent, every Party. */
   parties?: readonly number[]
 }
 

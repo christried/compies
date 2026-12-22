@@ -237,6 +237,14 @@ describe('the uncover in the dock (#957)', () => {
     expect(more).not.toContain('uncover')
   })
 
+  it('has no last game to offer in a League, whose Tie ends the Event (#694)', () => {
+    const { primary, secondary, more } = layout({ settings, sessions: RUNNING, end: { ...TIE!, lastGame: { rejection: 'no_last_game' } } })
+
+    expect(primary).toEqual(['finishTie'])
+    expect(secondary).toEqual(['end', 'invite'])
+    expect(more).not.toContain('lastGame')
+  })
+
   it('waits first in Mehr in the Tie layout, where the pill keeps both holds and the last game', () => {
     const { primary, secondary, more } = layout({ settings, sessions: RUNNING, end: TIE, ...OPEN })
 

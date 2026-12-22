@@ -378,7 +378,7 @@ Nothing to show yet.
 ## LockedOption
 **Scope:** [1.0] · **Ref:** App Vorbereitung 05
 
-„Bald verfügbar“ chip + locked style for not-yet-built options (league; the bracket until 0.39, loser modes until T12).
+„Bald verfügbar“ chip + locked style for not-yet-built options (the bracket until 0.39, the League until 0.40, loser modes until T12).
 
 - **Props / variants:** `label = "Bald verfügbar"`
 - **States:** —

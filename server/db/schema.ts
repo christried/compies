@@ -644,7 +644,7 @@ export const countdowns = pgTable('countdowns', {
 // A turn of Pick & Ban (GLOSSARY: Ban turn, Pick turn; 0053, #1068): the Host starts it in the Running Session (`sessionId`), and it runs from `startedAt` to
 // `endsAt`, the Event's turn time later. `parties` are the Parties that count in it: those with a Player when it started. `outcome` and `settledAt` are null while it
 // runs: it is revealed when every counted Party that still has a Player has chosen or at `endsAt` (the first read or write after it settles it, stamped with
-// `endsAt`), cancelled by the Host, or discarded by its Session's end or the Finish. A pick turn's reveal stores the `places` it counted, and `drawn` when there
+// `endsAt`), cancelled by the Host, discarded by its Session's end or the Finish, or dropped when its Pairing changed (0062, #694). A pick turn's reveal stores the `places` it counted, and `drawn` when there
 // were more different picks than places: the games the server drew, in order, so every device shows the same draw. Only one turn per Event runs at a time
 // (the partial unique index, which also serves the search for the running turn). `pairing` (0060, #693) is the number of the Pairing the turn is for, null without
 // a Pairing plan: the turn and the pick that waits from it stay that Pairing's.

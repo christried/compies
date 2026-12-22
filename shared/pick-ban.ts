@@ -14,8 +14,11 @@ import { isPickBan, type EventSettings } from './settings'
 export const PICK_BAN_KINDS = ['ban', 'pick'] as const
 export type PickBanKind = (typeof PICK_BAN_KINDS)[number]
 
-/** How a turn ended: its choices were revealed, the Host cancelled it, or its Session's end or the Finish discarded it. A running turn has none. */
-export const PICK_BAN_OUTCOMES = ['revealed', 'cancelled', 'discarded'] as const
+/**
+ * How a turn ended: its choices were revealed, the Host cancelled it, its Session's end or the Finish discarded it, or a Walkover or a Correction changed its
+ * Pairing (`dropped`, #694). A running turn has none.
+ */
+export const PICK_BAN_OUTCOMES = ['revealed', 'cancelled', 'discarded', 'dropped'] as const
 export type PickBanOutcome = (typeof PICK_BAN_OUTCOMES)[number]
 
 /**

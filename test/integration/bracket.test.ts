@@ -548,7 +548,7 @@ describe('the Tournament bracket (#693)', () => {
       pass(1000)
 
       expect((await walkover(ev, 3, 3)).status).toBe(200)
-      expect((await read(ev)).pickBan).toMatchObject({ turn: null, last: { id: turnId, outcome: 'cancelled', choices: [] }, waiting: [] })
+      expect((await read(ev)).pickBan).toMatchObject({ turn: null, last: { id: turnId, outcome: 'dropped', choices: [] }, waiting: [] })
       expect(await errorOf(await choose(ev, turnId, ev.players.p3, 'g3'))).toEqual({ status: 409, code: 'turn_over' })
       const entries = (await readFeed(rig, ev.players.p1.cookie, ev.slug)).filter(entry => ['walkover_given', 'turn_dropped'].includes(entry.type))
       expect(entries.map(entry => entry.type).sort()).toEqual(['turn_dropped', 'walkover_given'])
@@ -677,7 +677,7 @@ describe('the Tournament bracket (#693)', () => {
     const teams = { format: 'teams', teamCount: 3, teamSize: 2 }
     const seats = [['p1', 1], ['p4', 1], ['p2', 2], ['p5', 2], ['p3', 3], ['p6', 3]] as const
 
-    it('asks only the Pairing\'s two teams to be equal, and a later Session start only those still in', async () => {
+    it('asks only the Pairing\'s two teams to be equal, and a later Session start the next Pairing\'s', async () => {
       const ev = await startRunningEvent(rig, { ...bracketOf(6, teams), seats })
       const stands = (who: Signed) => send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: who.id, to: { zone: 'stands' } })
 

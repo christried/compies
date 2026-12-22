@@ -1,9 +1,10 @@
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import { BRACKET_PARTIES_MIN, THIRD_PLACE_PARTIES_MIN, bracketGames } from '~~/shared/bracket'
-import type { PairingPlanKind } from '~~/shared/pairing-plan'
+import { LEAGUE_PARTIES_MIN, LEAGUE_POINTS_DEFAULT } from '~~/shared/league'
+import type { LeaguePoints, PairingPlan, PairingPlanKind } from '~~/shared/pairing-plan'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, bracketPoints, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, bracketPoints, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, plannedSettings, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -121,9 +122,10 @@ export function withFormat(draft: EventDraft, format: Format, teamSize: number =
   return { ...draft, vetoAllowance, settings: { ...resized, format } }
 }
 
-/** The fewest Parties the draft's Format allows: a bracket needs one more than the others (#693). */
-export function partyCountMin(settings: Pick<EventSettings, 'pairingPlan'>): number {
-  return settings.pairingPlan ? BRACKET_PARTIES_MIN : TEAM_COUNT_MIN
+/** The fewest Parties the draft's Format allows: a bracket (#693) and a League (#694) need one more than the others. */
+export function partyCountMin({ pairingPlan }: Pick<EventSettings, 'pairingPlan'>): number {
+  if (!pairingPlan) return TEAM_COUNT_MIN
+  return pairingPlan.kind === 'bracket' ? BRACKET_PARTIES_MIN : LEAGUE_PARTIES_MIN
 }
 
 /** The draft with another number of Parties; the Points table and the Handicap follow it (`withTeams`). */
@@ -131,23 +133,31 @@ export function withPartyCount(draft: EventDraft, teamCount: number): EventDraft
   return { ...draft, settings: withTeams(draft.settings, teamCount, draft.settings.teamSize, vetoAllowanceOf(draft)) }
 }
 
+/** What each plan starts with. */
+const newPlan = (kind: PairingPlanKind): PairingPlan => (kind === 'bracket' ? { kind, thirdPlace: false } : { kind, points: LEAGUE_POINTS_DEFAULT })
+
 /**
  * The draft with a Pairing plan, or without one (null, #693). The plan raises the number of Parties to the fewest it needs and leaves the Format, which says who
- * plays. Nobody trails in a bracket, so Loser's Pick gives way to the Lucky Wheel, the mode nearest to it.
+ * plays. Nobody trails in a bracket, so Loser's Pick gives way to the Lucky Wheel, the mode nearest to it; a League (#694) has every mode.
  */
 export function withPairingPlan(draft: EventDraft, kind: PairingPlanKind | null): EventDraft {
   if ((draft.settings.pairingPlan?.kind ?? null) === kind) return draft
-  const pairingPlan = kind && { kind, thirdPlace: false }
-  const planned = { ...draft, settings: { ...draft.settings, pairingPlan } }
+  const planned = { ...draft, settings: { ...draft.settings, pairingPlan: kind && newPlan(kind) } }
   if (!kind) return planned
   const { selectionMode, teamCount } = planned.settings
-  return withPartyCount({ ...planned, settings: { ...planned.settings, selectionMode: selectionMode === 'losers_pick' ? 'lucky_wheel' : selectionMode } }, Math.max(teamCount, partyCountMin(planned.settings)))
+  const possible = kind === 'bracket' && selectionMode === 'losers_pick' ? 'lucky_wheel' : selectionMode
+  return withPartyCount({ ...planned, settings: { ...planned.settings, selectionMode: possible } }, Math.max(teamCount, partyCountMin(planned.settings)))
 }
 
-/** The draft with the bracket's match for third place on or off; without a plan nothing changes. */
+/** The draft with a League's points for a win, a level game and a lost one (#694); without a League nothing changes. */
+export function withLeaguePoints(draft: EventDraft, points: LeaguePoints): EventDraft {
+  return draft.settings.pairingPlan?.kind === 'league' ? { ...draft, settings: { ...draft.settings, pairingPlan: { kind: 'league', points } } } : draft
+}
+
+/** The draft with the bracket's match for third place on or off; without a bracket nothing changes. */
 export function withThirdPlace(draft: EventDraft, on: boolean): EventDraft {
   const { pairingPlan } = draft.settings
-  return pairingPlan ? { ...draft, settings: { ...draft.settings, pairingPlan: { ...pairingPlan, thirdPlace: on } } } : draft
+  return pairingPlan?.kind === 'bracket' ? { ...draft, settings: { ...draft.settings, pairingPlan: { ...pairingPlan, thirdPlace: on } } } : draft
 }
 
 /** The settings that are stored: the chosen mode's (`modeSettings`), and under a Pairing plan the Game count and the Points table that follow from it (#693). */
@@ -155,6 +165,8 @@ export function settingsOf(draft: EventDraft): EventSettings {
   const settings = modeSettings(draft)
   const { pairingPlan, teamCount } = settings
   if (!pairingPlan) return settings
+  // A League keeps its points and Loser's Advantage (#694).
+  if (pairingPlan.kind === 'league') return { ...settings, ...plannedSettings(pairingPlan, teamCount) }
   const thirdPlace = pairingPlan.thirdPlace && teamCount >= THIRD_PLACE_PARTIES_MIN
   return { ...settings, pairingPlan: { ...pairingPlan, thirdPlace }, gameCount: bracketGames(teamCount, thirdPlace), pointsTable: bracketPoints(teamCount), loserAdvantage: false }
 }

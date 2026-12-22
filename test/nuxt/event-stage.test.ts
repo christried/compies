@@ -19,7 +19,7 @@ type SessionSpec = Parameters<typeof viewWithSessions>[1][number]
 const dated = (number: number | null, startsAt: string, times: { startedAt?: string, endedAt?: string } = {}): SessionSpec => ({ startsAt, number, ...times })
 const undated = (): SessionSpec => ({ startsAt: null, number: null })
 
-type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'finishedWheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown' | 'pickBan'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
+type Fields = Pick<EventOverrides, 'settings' | 'wheel' | 'finishedWheel' | 'countdown' | 'coin' | 'setGame' | 'end' | 'rounds' | 'results' | 'bonusVetoes' | 'ceremonyShown' | 'pickBan' | 'pairingPlan'> & { phase?: string, isHost?: boolean, ceremonyHeld?: boolean }
 
 /** The Event read of a page in this state, as the module takes it: the fixture types `phase` as a string. */
 function viewOf(sessions: SessionSpec[], { phase = 'poll', isHost = false, ceremonyHeld: _held, ...fields }: Fields = {}): StageInput {
@@ -1051,6 +1051,11 @@ describe('Pick & Ban on the stage', () => {
   const PICK_BAN_SETTINGS = { ...defaultSettings(), selectionMode: 'pick_ban' as const, vetoAllowance: null, turnSeconds: 60 }
   const calm: NonNullable<EventView['pickBan']> = { open: ['g1', 'g2'], banned: [], waiting: [], places: 3, started: 0, parties: [1, 2], tieGame: false, turn: null, last: null, start: null, tieSpin: null }
   const PB: Fields = { settings: PICK_BAN_SETTINGS, pickBan: calm }
+  it('keeps the Tie banner over the block in a League, whose Tie no game decides (#694)', () => {
+    const league = { kind: 'league' as const, drawn: true, pairings: [], next: null, host: null }
+    expect(blocks(ONE_RUNNING, { ...RUNNING, ...PB, ...TIE })).not.toContain('tie')
+    expect(blocks(ONE_RUNNING, { ...RUNNING, ...PB, ...TIE, pairingPlan: league })).toContain('tie')
+  })
   const turnOf = (endsOffset: number): NonNullable<EventView['pickBan']> => ({ ...calm, turn: { id: 't1', kind: 'ban', startedAt: iso(endsOffset - 60_000), endsAt: iso(endsOffset), parties: [1, 2], own: null } })
 
   it('lists the block right after the open Rounds while a Session runs', () => {

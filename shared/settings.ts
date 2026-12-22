@@ -3,7 +3,8 @@
 import type { VetoChange } from './activity'
 import type { Seats } from './board'
 import { BRACKET_PARTIES_MIN, THIRD_PLACE_PARTIES_MIN, bracketGames } from './bracket'
-import type { PairingPlan } from './pairing-plan'
+import { LEAGUE_PARTIES_MIN, LEAGUE_POINTS_DEFAULT, leagueGames, leaguePointsValid } from './league'
+import type { LeaguePoints, PairingPlan } from './pairing-plan'
 import { beforeFinish, type Phase } from './phase'
 import { isRecord } from './record'
 import { TEAM_COUNT_MAX } from './team-position'
@@ -105,8 +106,8 @@ export interface EventSettings {
   vetoSeconds: number | null
   /**
    * The Pairing plan (#693, GLOSSARY: Pairing plan, ADR 0022): who plays whom, beside the Format, which says who a Party is. Null for an Event in which
-   * every Party plays every Round. A bracket brings its own Game count (one Round per Pairing) and Points table (one point per win): both are stored
-   * as any Event's are, and the parser takes no others.
+   * every Party plays every Round. A plan brings its own Game count (one Round per Pairing) and Points table (a bracket's: one point per win; a League's: `leaguePointsTable`):
+   * both are stored as any Event's are, and the parser takes no others.
    */
   pairingPlan: PairingPlan | null
 }
@@ -130,6 +131,8 @@ export type SettingsError
     | 'pool_preview_hidden_wheel' // poolPreview true together with a Hidden wheel (#225)
     | 'pool_preview_fixed' // poolPreview false under Loser's Pick (#665) or Pick & Ban (#664): the Parties have to see what they pick
     | 'bracket_too_small' // a bracket of two Parties (#693)
+    | 'league_too_small' // a League of two Parties (#694)
+    | 'league_points' // a League's points out of 0 to 99, or a level game worth as much as a win or less than a lost one (#694)
     | 'nobody_trails' // Loser's Pick or Loser's Advantage together with a bracket, in which nobody trails (#693)
 
 /** The Selection modes in which a Lucky Wheel spins: the Lucky Wheel itself, and Loser's Pick, whose wheel decides while no single Party trails (#665). */
@@ -289,6 +292,21 @@ export function bracketPoints(teamCount: number): PointsTable {
   return { preset: 'custom', values: pointsFor('custom', teamCount, [1]) }
 }
 
+/**
+ * The Points table stored with a League (#694): what a win and a lost game bring. The League itself counts its plan's points (shared/league.ts), which know a
+ * level game too; the table only keeps the row valid for whoever reads an Event without its plan.
+ */
+function leaguePointsTable(teamCount: number, { win, lost }: LeaguePoints): PointsTable {
+  return { preset: 'custom', values: pointsFor('custom', teamCount, [win, lost]) }
+}
+
+/** The Game count and the Points table a Pairing plan brings: one Round per Pairing, and its own points. */
+export function plannedSettings(plan: PairingPlan, teamCount: number): Pick<EventSettings, 'gameCount' | 'pointsTable'> {
+  return plan.kind === 'bracket'
+    ? { gameCount: bracketGames(teamCount, plan.thirdPlace), pointsTable: bracketPoints(teamCount) }
+    : { gameCount: leagueGames(teamCount), pointsTable: leaguePointsTable(teamCount, plan.points) }
+}
+
 /** Two or more places and every one earns what the first place earns: the table does not rank anyone (#175). */
 export function isFlat(values: number[]): boolean {
   return values.length >= 2 && values.every(value => value === values[0])
@@ -342,7 +360,7 @@ type PoolSettings = Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMo
  * The parts of the recommended Game pool size (#288): the Game count, the vetoes of all Parties (every Party's Veto allowance added up:
  * the common number × team count, or the teams' own numbers under a Handicap, #817) in a Selection mode that knows Vetoes (#816: Host pick too),
  * the bans under Loser's Advantage (#666: one per Round after the first, the Game count less one; a Round in which several Parties trail together
- * brings more, which the live pool warning counts), and one game when a Tie is possible (the last game of ADR 0014), which it never is in a bracket (#693).
+ * brings more, which the live pool warning counts), and one game when a Tie is possible (the last game of ADR 0014), which no Pairing plan has (#693, #694).
  */
 export function poolNeed(settings: PoolSettings): { games: number, vetoes: number, bans: number, extra: 0 | 1 } {
   const vetoes = knowsVetoes(settings.selectionMode) ? partyVetoAllowances(settings).reduce((sum, allowance) => sum + allowance, 0) : 0
@@ -392,14 +410,18 @@ function oneOf<T extends string>(list: readonly T[], value: unknown): value is T
   return typeof value === 'string' && (list as readonly string[]).includes(value)
 }
 
-/**
- * The Pairing plan of a payload (#693): absent or null is none. The League is a plan the rules cannot run yet (`format_unavailable`, since the setup lists
- * it as a Format).
- */
+/** The Pairing plan of a payload (#693): absent or null is none. A League without points gets the suggested ones (#694). */
 function parsePairingPlan(input: unknown): { ok: true, plan: PairingPlan | null } | { ok: false, error: SettingsError } {
   if (input === undefined || input === null) return { ok: true, plan: null }
   if (!isRecord(input)) return { ok: false, error: 'invalid_settings' }
-  if (input.kind === 'league') return { ok: false, error: 'format_unavailable' }
+  if (input.kind === 'league') {
+    const { points = LEAGUE_POINTS_DEFAULT } = input
+    if (!isRecord(points)) return { ok: false, error: 'invalid_settings' }
+    const { win, level, lost } = points
+    if (!isInt(win) || !isInt(level) || !isInt(lost)) return { ok: false, error: 'invalid_settings' }
+    const numbers = { win, level, lost }
+    return leaguePointsValid(numbers) ? { ok: true, plan: { kind: 'league', points: numbers } } : { ok: false, error: 'league_points' }
+  }
   const { kind, thirdPlace = false } = input
   if (kind !== 'bracket' || typeof thirdPlace !== 'boolean') return { ok: false, error: 'invalid_settings' }
   return { ok: true, plan: { kind, thirdPlace } }
@@ -429,9 +451,10 @@ export function parseSettings(input: unknown): Parsed {
   const parsedPlan = parsePairingPlan(input.pairingPlan)
   if (!parsedPlan.ok) return fail(parsedPlan.error)
   const { plan } = parsedPlan
-  if (plan && teamCount < BRACKET_PARTIES_MIN) return fail('bracket_too_small')
-  if (plan?.thirdPlace && teamCount < THIRD_PLACE_PARTIES_MIN) return fail('invalid_settings')
-  const planned = plan && { gameCount: bracketGames(teamCount, plan.thirdPlace), pointsTable: bracketPoints(teamCount) }
+  if (plan?.kind === 'bracket' && teamCount < BRACKET_PARTIES_MIN) return fail('bracket_too_small')
+  if (plan?.kind === 'bracket' && plan.thirdPlace && teamCount < THIRD_PLACE_PARTIES_MIN) return fail('invalid_settings')
+  if (plan?.kind === 'league' && teamCount < LEAGUE_PARTIES_MIN) return fail('league_too_small')
+  const planned = plan && plannedSettings(plan, teamCount)
   if (planned && ((input.gameCount !== undefined && input.gameCount !== planned.gameCount) || (input.pointsTable !== undefined && !sameValue(input.pointsTable, planned.pointsTable)))) return fail('invalid_settings')
   const { gameCount, pointsTable } = planned ?? input
 
@@ -453,8 +476,8 @@ export function parseSettings(input: unknown): Parsed {
   }
 
   if (!oneOf(SELECTION_MODES, selectionMode)) return fail('invalid_settings')
-  // Whoever is still in a bracket has won everything, so no Party trails (#693).
-  if (plan && (selectionMode === 'losers_pick' || input.loserAdvantage === true)) return fail('nobody_trails')
+  // Whoever is still in a bracket has won everything, so no Party trails (#693). In a League one of a Pairing's two can (#694).
+  if (plan?.kind === 'bracket' && (selectionMode === 'losers_pick' || input.loserAdvantage === true)) return fail('nobody_trails')
 
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, loserAdvantage, vetoAllowance, poolPreview } = input
@@ -700,7 +723,7 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
   if (merged.pairingPlan) {
     if (!('gameCount' in change)) delete merged.gameCount
     if (!('pointsTable' in change)) delete merged.pointsTable
-    if (current.pairingPlan && !('pairingPlan' in change) && teamCount < THIRD_PLACE_PARTIES_MIN) merged.pairingPlan = { ...current.pairingPlan, thirdPlace: false }
+    if (current.pairingPlan?.kind === 'bracket' && !('pairingPlan' in change) && teamCount < THIRD_PLACE_PARTIES_MIN) merged.pairingPlan = { ...current.pairingPlan, thirdPlace: false }
   }
   else if (current.pairingPlan) {
     if (!('gameCount' in change)) merged.gameCount = GAME_COUNT_DEFAULT

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dateBlockedKey, eventPageState, headerPill, pagePill, pollingNumber, sessionMenuKeys, shownSessionNumbers, startedIn, teamsStay, type PageInput, unevenNoticeIn, waitsForCeremony, wearsPartyhat } from '../../app/utils/event/event-page'
 import type { MemberView } from '../../shared/event'
 import type { RoundGame } from '../../shared/game'
-import type { ResultView, StandingView } from '../../shared/stage'
+import type { PairingPlanView, PairingView, ResultView, StandingView } from '../../shared/stage'
 import { standingsOf } from '../../shared/results'
 
 // The one state of the Event page for everybody (#166, 11-event-seite § EventPage): the Head and the order of the blocks
@@ -226,6 +226,17 @@ describe('wearsPartyhat', () => {
     expect(wearsPartyhat({ ...view, end: { ...end, decided: false } })).toBe(false)
     expect(wearsPartyhat({ ...view, end: { ...end, decided: true } })).toBe(true)
     expect(wearsPartyhat({ ...view, pairingPlan: null, end: { ...end, decided: false } })).toBe(true)
+  })
+
+  it('is yes for the leader of a League from the first decided Pairing on, a Walkover too, and for every Winner of its Tie (#694)', () => {
+    const pairing = { number: 1, stage: null, matchday: 1, sides: [{ team: 1, seed: 1, from: null }, { team: 2, seed: 2, from: null }], roundId: null, winner: null, level: false, walkover: false, state: 'ready' } as PairingView
+    const league = (pairings: PairingView[]): PairingPlanView => ({ kind: 'league', drawn: true, pairings, next: null, host: null })
+    const end = { played: 0, gameCount: 2, complete: false, tie: null, decided: false, finish: null, lastGame: null }
+    const view = { ...partyView({ members: [seated(ME, 'team', 2)], points: [1, 3, 2], results: [] }), end }
+
+    expect(wearsPartyhat({ ...view, pairingPlan: league([{ ...pairing, winner: 2, walkover: true }]) })).toBe(true)
+    expect(wearsPartyhat({ ...view, pairingPlan: league([pairing]) })).toBe(false)
+    expect(wearsPartyhat({ ...partyView({ members: [seated(ME, 'team', 2)], points: [3, 3, 2], phase: 'finished' }), end: { ...end, complete: true, tie: [1, 2] }, pairingPlan: league([pairing]) })).toBe(true)
   })
 
   it('is no for a Player seated in a trailing Party', () => {

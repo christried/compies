@@ -8,6 +8,7 @@ import type { PairingPlanView, PairingView, ResultView } from '~~/shared/stage'
 // One Pairing of a plan (#693, 31-turnierbaum-und-liga.md; GLOSSARY: Pairing, Bye, Walkover): its two sides one below the other, each with its Party, a Bye's „Freilos“, its Score and
 // the mark of the one that won. A side whose Party is not known says who it waits for („Wer Halbfinale 1 gewinnt“), before the draw „Wird ausgelost“. The running
 // Pairing has the strong border and the shadow `now` (28-gedrucktes-dunkel.md), the next one the strong border. The card knows no tree: its place is its parent's.
+// In a League (#694) a game can end level: the card says „Unentschieden“, and neither side is marked.
 // `short`: the stage stands above the card already, so it shows only its number; a screen reader hears the whole name.
 const props = withDefaults(defineProps<{
   pairing: PairingView
@@ -33,6 +34,8 @@ const shortTitle = computed(() => {
   return index === null ? null : t('pairing.short', { n: index })
 })
 const mark = computed(() => pairingMark(props.plan, props.pairing))
+/** The word at the card's corner: what is on, or how it ended when no side's mark says it. */
+const tag = computed(() => mark.value ?? (props.pairing.walkover ? 'walkover' : props.pairing.level ? 'level' : null))
 const sides = computed(() => props.pairing.sides.map((side, index) => {
   const label = sideLabel(props.pairing, side, props.plan.pairings)
   const team = label.kind === 'party' ? label.team : null
@@ -62,7 +65,7 @@ const action = computed(() => {
   >
     <header
       class="flex items-center justify-between gap-2 px-2.5 pt-2"
-      :class="short && !shortTitle && !mark && !pairing.walkover && 'sr-only'"
+      :class="short && !shortTitle && !tag && 'sr-only'"
     >
       <h4 class="m-0 min-w-0 text-small font-bold text-ink-2">
         <template v-if="short">
@@ -74,11 +77,11 @@ const action = computed(() => {
         </template>
       </h4>
       <span
-        v-if="mark || pairing.walkover"
+        v-if="tag"
         data-tag
         class="flex-none rounded-pill border-2 px-2 py-0.5 text-caption leading-tight font-extrabold"
         :class="mark === 'running' ? 'border-line bg-primary text-on-primary' : 'border-line bg-surface text-ink'"
-      >{{ t(mark ? `pairing.${mark}` : 'pairing.walkover') }}</span>
+      >{{ t(`pairing.${tag}`) }}</span>
     </header>
     <ul class="m-0 flex list-none flex-col p-0">
       <li

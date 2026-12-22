@@ -617,6 +617,49 @@ describe('startOf', () => {
     expect(startOf(state({ sessions: [waiting('s2', null)] }))).toMatchObject({ next: null, rejection: 'no_dated_session' })
     expect(startOf(state({ sessions: [waiting('s2', at(60))], members: [member('a', 'team', 1), member('b', 'team', 1), member('c', 'team', 2)] })).rejection).toBe('teams_uneven')
   })
+
+  describe('under a Pairing plan', () => {
+    const league = { teamCount: 3, pairingPlan: { kind: 'league', points: { win: 3, level: 1, lost: 0 } }, seeding: [1, 2, 3] } satisfies Partial<EventRow>
+    const bracket = { teamCount: 4, pairingPlan: { kind: 'bracket', thirdPlace: false }, seeding: [1, 2, 3, 4] } satisfies Partial<EventRow>
+    /** Two Players in each of the teams, but only `short` in the ones named. */
+    const teamsOf = (count: number, short: Record<number, number> = {}): MemberRow[] =>
+      Array.from({ length: count }, (_, index) => index + 1).flatMap(team => Array.from({ length: short[team] ?? 2 }, (_, seat) => member(`p${team}-${seat}`, 'team', team)))
+    const first = [waiting('s1', at(60))]
+    const later = [running({ id: 's1', endedAt: at(-1) }), waiting('s2', at(60))]
+
+    it('asks every Party at the first start, which draws the plan', () => {
+      expect(startOf(state({ sessions: first, members: teamsOf(3, { 1: 1 }) }, eventRow({ ...league, seeding: null }))).rejection).toBe('teams_uneven')
+      expect(startOf(state({ sessions: first, members: teamsOf(4, { 4: 0 }) }, eventRow({ ...bracket, seeding: null }))).rejection).toBe('teams_empty')
+    })
+
+    it('asks only the next Pairing\'s two at a later start of a League', () => {
+      // 2–3 comes next: team 1 has the day off, and that it is short or empty holds nothing up.
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 1: 1 }) }, eventRow(league))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 1: 0 }) }, eventRow(league))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 2: 1 }) }, eventRow(league))).rejection).toBe('teams_uneven')
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 3: 0 }) }, eventRow(league))).rejection).toBe('teams_empty')
+    })
+
+    it('goes on to the Pairing after it once the first is decided', () => {
+      // 2–3 is played, 1–3 comes next.
+      const rounds = played('r1', 1, [[2, 1], [3, 2]]).map(row => ({ ...row, round: { ...row.round, pairing: 1 } }))
+      expect(startOf(state({ sessions: later, rounds, members: teamsOf(3, { 2: 0 }) }, eventRow(league))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, rounds, members: teamsOf(3, { 1: 1 }) }, eventRow(league))).rejection).toBe('teams_uneven')
+    })
+
+    it('asks only the next Pairing\'s two at a later start of a bracket', () => {
+      // 1–4 comes next, 2–3 after it.
+      expect(startOf(state({ sessions: later, members: teamsOf(4, { 2: 0 }) }, eventRow(bracket))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, members: teamsOf(4, { 4: 1 }) }, eventRow(bracket))).rejection).toBe('teams_uneven')
+    })
+
+    it('asks nobody while the Pairings left wait for a Result', () => {
+      // A League of three with a Walkover for 1–3 and 1–2, and the Round of 2–3 open: nothing can be set, and the Session starts for its Result.
+      const open = [joined(round('r1', { pairing: 1 }), { draw: draw('d1', 'r1') })]
+      const row = eventRow({ ...league, walkovers: [{ pairing: 2, winner: 3 }, { pairing: 3, winner: 2 }] })
+      expect(startOf(state({ sessions: later, rounds: open, members: teamsOf(3, { 1: 0, 2: 1 }) }, row)).rejection).toBeNull()
+    })
+  })
 })
 
 describe('floorsOf', () => {

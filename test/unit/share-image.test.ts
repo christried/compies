@@ -708,6 +708,10 @@ describe('shareImageModel', () => {
       expect(one.alt).toContain('mit 1 Sieg.')
     })
 
+    it('keeps the points in a League, whose table counts them (#694)', () => {
+      expect(winnerOf(model({ ...source(), pairingPlan: { kind: 'league' } })).points.label).toBe('Punkte')
+    })
+
     it('leaves an Event without a plan at its points', () => {
       expect(winnerOf(model({ ...source(), pairingPlan: null })).points.label).toBe('Punkte')
     })

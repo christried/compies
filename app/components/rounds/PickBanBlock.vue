@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Ban, Check, Clock, Eye, History, LayoutGrid, X } from '@lucide/vue'
-import { pairingOnStage } from '~/utils/pairings/pairing-view'
+import { leagueUpNext, pairingOnStage } from '~/utils/pairings/pairing-view'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile } from '~/utils/common/motion'
@@ -8,7 +8,7 @@ import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { catchupStamp, resultRowIn } from '~/utils/rounds/catchup-motion'
 import { clockText } from '~/utils/rounds/veto-bar'
 import { gamesToPlay, placesFree } from '~/utils/rounds/pick-ban-places'
-import { drawSpins, drawStep, pickBanFace, revealHoldEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
+import { drawSpins, drawStep, needsLastGame, pickBanFace, revealHoldEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import type { PickBanTileState } from '~/components/rounds/PickBanTile.vue'
 import { leadersOf } from '~~/shared/finish'
 import { msOf } from '~~/shared/instant'
@@ -61,14 +61,16 @@ const hostName = computed(() => props.view.members.find(member => member.isHost)
 const turnSeconds = computed(() => turnSecondsOf(props.view.settings ?? {}))
 const gameCount = computed(() => gamesToPlay(props.view))
 const places = computed(() => placesFree(props.view))
-/** The Pairing the turns are for, named above them; a reveal's is the one that follows from its choices, so it is not named again. */
+/** The Pairing the turns are for; a reveal's is the one that follows from its choices, so there is none then. */
 const pairing = computed(() => (face.value === 'calm' || face.value === 'turn' ? pairingOnStage(props.view.pairingPlan, props.view.rounds) : null))
+/** The same, named above the tiles, unless a League's `upNext` block names it (#694). */
+const namedPairing = computed(() => (leagueUpNext(props.view) ? null : pairing.value))
 
 // The clock: a turn counts down to its end, a reveal holds until it folds into calm. Read often enough for the timer's bar.
 const holdEnd = computed(() => (turn.value ? msOf(turn.value.endsAt) : revealHoldEnd(pb.value)))
 const ticker = useServerTicker(props.serverNow, { until: () => holdEnd.value, every: 100 })
 const now = computed(() => ticker.value ?? props.serverNow())
-const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value, props.view.end?.tie != null))
+const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value, needsLastGame(props.view)))
 
 // The viewer's own Party: the turn's word while one runs (the read's), else the Seat the read gives the viewer.
 const { ownTeam, partyOf, poolGameOf } = usePickBanNames(() => props.view, () => (turn.value ? turn.value.own?.team ?? null : undefined))
@@ -149,6 +151,7 @@ const lastLine = computed(() => {
 const stands = computed(() => !isHost.value && ownTeam.value === null)
 const calmNotice = computed(() => {
   if (last.value?.outcome === 'cancelled') return { icon: X, text: hostForm('pickBan.cancelled', { turn: turnWord(last.value.kind) }) }
+  if (last.value?.outcome === 'dropped') return { icon: X, text: t('pickBan.dropped', { turn: turnWord(last.value.kind) }) }
   return stands.value ? { icon: Eye, text: t('pickBan.noticeStands') } : null
 })
 
@@ -367,6 +370,7 @@ watch(() => turn.value?.id ?? null, (id) => {
 watch(() => last.value?.id, () => {
   const current = last.value
   if (current?.outcome === 'cancelled' && current.id === watchedTurn.value) toast({ tone: 'info', text: hostForm('pickBan.cancelToast', { turn: turnWord(current.kind) }) })
+  if (current?.outcome === 'dropped' && current.id === watchedTurn.value) toast({ tone: 'info', text: t('pickBan.dropToast', { turn: turnWord(current.kind) }) })
   if (current && current.id === watchedTurn.value) watchedTurn.value = null
 })
 
@@ -397,8 +401,8 @@ watch(face, (next, before) => {
     :tone="face === 'lastGame' ? 'primary' : kind === 'ban' ? 'hot' : 'primary'"
   >
     <PairingMatchup
-      v-if="pairing"
-      :pairing="pairing"
+      v-if="namedPairing"
+      :pairing="namedPairing"
       :teams="view.teams"
       :lead="t('pairing.next')"
     />

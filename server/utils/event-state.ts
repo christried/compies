@@ -7,7 +7,8 @@ import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
 import { finishRejection, lastGameRejection, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
-import { nextPairing, partiesLeft, partiesOf, walkoverRejection, winnerFixed, type NextPairing, type Pairing, type WalkoverRejection } from '../../shared/pairing-plan'
+import { trailingInPairing } from '../../shared/league'
+import { nextPairing, partiesOf, walkoverRejection, winnerFixed, type NextPairing, type Pairing, type WalkoverRejection } from '../../shared/pairing-plan'
 import {
   bonusVetoCounts,
   bonusVetoRejection,
@@ -407,21 +408,25 @@ export function teamChoiceOf(state: EventState<'sessions'>) {
 
 /**
  * The start rule for the Event (#164): the Session that would start next (the earliest dated one that has not started), with the number it
- * is shown with, and why it cannot start now, null when it can. Under a Pairing plan (#693) the first start asks every Party, a later one those that still
- * have a Pairing to play, so an Event with a plan reads its Rounds for it (startPartsOf). Parts: sessions, members, and under a Pairing plan rounds.
+ * is shown with, and why it cannot start now, null when it can. Under a Pairing plan (#693) the first start, which draws the plan, asks every Party; a
+ * later one asks what setting the next game asks (setReason): the two of the next Pairing, and nobody while the Pairings left wait for a Result or none is
+ * left. A Party that is short or gone holds up its next Pairing and nothing before it (#694). So an Event with a plan reads its Rounds for it
+ * (startPartsOf). Parts: sessions, members, and under a Pairing plan rounds, with pool and turns under Pick & Ban.
  */
-export function startOf(state: EventState<'sessions' | 'members'> & Partial<EventState<'rounds'>>): { next: (SessionRow & { number: number | null }) | null, rejection: StartRejection | null } {
-  if (state.settings?.pairingPlan && state.pairings === undefined) throw new Error('The Event state lacks the Rounds: an Event with a Pairing plan reads them for the start rule (#693)')
-  const parties = state.pairings && hasStarted(state.sessions) ? partiesLeft(state.pairings) : undefined
+export function startOf(state: EventState<'sessions' | 'members'> & Partial<EventState<'rounds' | 'pool' | 'turns'>>): { next: (SessionRow & { number: number | null }) | null, rejection: StartRejection | null } {
+  if (state.settings?.pairingPlan && !hasParts(state, ['rounds'])) throw new Error('The Event state lacks the Rounds: an Event with a Pairing plan reads them for the start rule (#693)')
+  const pairing = hasParts(state, ['rounds']) && hasStarted(state.sessions) ? nextPairingOf(state) : undefined
+  const parties = typeof pairing === 'string' ? [] : pairing?.parties
   return {
     next: nextSession(numberedSessions([...state.sessions])),
     rejection: startRejection({ settings: state.settings, sessions: state.sessions, seats: seatsOf(state), parties }),
   }
 }
 
-/** The parts the start rule runs on for this Event: the Rounds too under a Pairing plan (#693). */
-export function startPartsOf(eventRow: Pick<EventRow, 'pairingPlan'>): ('sessions' | 'members' | 'rounds')[] {
-  return eventRow.pairingPlan ? ['sessions', 'members', 'rounds'] : ['sessions', 'members']
+/** The parts the start rule runs on for this Event: the Rounds too under a Pairing plan (#693), and what names the Pairing a pick of Pick & Ban holds. */
+export function startPartsOf(eventRow: Pick<EventRow, 'pairingPlan' | 'selectionMode'>): ('sessions' | 'members' | 'rounds' | 'pool' | 'turns')[] {
+  if (!eventRow.pairingPlan) return ['sessions', 'members']
+  return isPickBan(eventRow) ? ['sessions', 'members', 'rounds', 'pool', 'turns'] : ['sessions', 'members', 'rounds']
 }
 
 /** Why a User cannot move `userId` to `to` now (shared/board.ts moveRejection), or `member_not_found` for a User the Event does not have. Parts: sessions, members. */
@@ -549,10 +554,14 @@ export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' |
 /**
  * The Trailing Parties now (shared/finish.ts trailingTeams, GLOSSARY: Trailing Party): the team positions on the last rank of the Standings, none
  * before the first Result, while every Party shares one rank, and for an Event that is not set up. The one place the server asks who trails;
- * a caller asks while a Session runs. Nobody trails in a bracket (#693): who is still in has won everything. Parts: rounds.
+ * a caller asks while a Session runs. Nobody trails in a bracket (#693): who is still in has won everything. In a League it is the one of the next Pairing's
+ * two Parties that stands lower (#694, shared/league.ts trailingInPairing), and nobody while they share a rank. Parts: rounds.
  */
 export function trailingOf(state: EventState<'rounds'>): number[] {
-  return state.standing === null || state.pairings !== null ? [] : trailingTeams(state.standing.standings, state.results.length > 0)
+  if (state.standing === null) return []
+  if (state.pairings === null) return trailingTeams(state.standing.standings, state.results.length > 0)
+  const next = nextPairingOf(state)
+  return state.settings?.pairingPlan?.kind === 'league' && typeof next === 'object' ? trailingInPairing(state.standing.standings, next.parties) : []
 }
 
 /**
@@ -620,7 +629,7 @@ export function resultReason(state: EventState<'rounds'>, isHost: boolean, round
     round,
     places,
     // Until the Round has its Result there is no winner to keep (#693).
-    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number, respinRoundOf(state)?.id) ? pairing.winner : null } }),
+    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number, respinRoundOf(state)?.id) ? pairing.winner : null, mayBeLevel: state.settings?.pairingPlan?.kind === 'league' } }),
   })
 }
 
@@ -678,7 +687,7 @@ export function finishReason(state: EventState<'rounds'>, isHost: boolean, reque
 export function lastGameReason(state: EventState<'rounds'> & Partial<EventState<'sessions' | 'members' | 'pool' | 'turns'>>, isHost: boolean): LastGameRefusal | null {
   const { standing, settings } = state
   if (standing === null || settings === null) return isHost ? 'wrong_phase' : 'not_host'
-  const rejection = lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount })
+  const rejection = lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount, planned: settings.pairingPlan !== null })
   if (rejection || !isPickBan(settings)) return rejection
   if (state.sessions === undefined || state.members === undefined || state.pool === undefined || state.turns === undefined) {
     throw new Error('The Event state lacks the parts of the spin: Pick & Ban\'s last game spins (#1070)')

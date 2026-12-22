@@ -189,6 +189,16 @@ export function bansToCome({ loserAdvantage, trailing, bans, forRound, gameCount
   return Math.max(0, trailing.length * Math.max(0, gameCount - roundsStarted) - made)
 }
 
+/**
+ * The bans that can still come in a League (#694), where one Party of a Pairing trails at most: one for every Pairing not begun yet (`toBegin`), but none for the
+ * next one while its two Parties are level, or once its Trailing Party (`trailing`) has banned or passed. `trailing` is null when the next Pairing has begun
+ * already: it waits for a respin, which brings no ban.
+ */
+export function bansToComeInLeague({ toBegin, trailing, bans, forRound }: { toBegin: number, trailing: readonly number[] | null, bans: readonly BanFacts[], forRound: number }): number {
+  const settled = trailing !== null && trailing.every(team => bans.some(ban => ban.forRound === forRound && ban.team === team))
+  return Math.max(0, toBegin - (settled ? 1 : 0))
+}
+
 // Loser's Pick (#665).
 
 /** The pick turn of an Event now (#665): the same for every viewer. */

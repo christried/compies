@@ -338,11 +338,11 @@ A top Seed's free way into the semi-final of a Tournament bracket whose Parties 
 _Avoid_: Walkover (a Party gets that when its opponent cannot play)
 
 **Walkover**:
-A Pairing the Host decides without a game because a Party cannot play; it can go to the other Party or be taken back until the next Pairing has begun (UI: kampflos).
+A Pairing the Host decides without a game because a Party cannot play; it can go to the other Party or be taken back until the next Pairing has begun, in a League until the Finish. A League counts it as a win (UI: kampflos).
 _Avoid_: Bye, forfeit, win by default
 
 **League**:
-The Pairing plan in which every Party meets every other once, within one Event (UI: Liga). Not built yet.
+The Pairing plan in which every Party meets every other once, within one Event; a win, a level game and a lost one each bring their points (UI: Liga).
 _Avoid_: Season, round robin, group stage
 
 **Matchday**:
@@ -392,11 +392,11 @@ A Party's position in one Result, from 1 up. Every Party that plays a Round gets
 _Avoid_: Rank (the Standings have ranks), position, Free place (a place under the Game count in Pick & Ban)
 
 **Shared place**:
-Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf). A Tournament bracket has none.
+Two or more Parties on the same Place in one Result; they all get the better Place, and the next Place is skipped (1, 1, 3) (UI: gleichauf). A Tournament bracket has none; in a League both Parties of a Pairing can be on the first Place (UI: unentschieden).
 _Avoid_: Tie, draw (a Draw is a try at a Round's game)
 
 **Points table**:
-The points each Place earns in an Event, from a preset or set by hand, fixed once the first Session starts (UI: Punktetabelle). A Pairing plan brings its own: in a Tournament bracket a win counts one point.
+The points each Place earns in an Event, from a preset or set by hand, fixed once the first Session starts (UI: Punktetabelle). A Pairing plan brings its own: in a Tournament bracket a win counts one point, and a League has points for a win, a level game and a lost one instead.
 _Avoid_: Scoring, point system
 
 **Score**:
@@ -404,7 +404,7 @@ What a Party reached in the game itself, such as 16 in 16:12; it never changes t
 _Avoid_: Points, result
 
 **Standings**:
-Every Party's points over all Results, highest first; Parties with equal points share a rank, and nothing else orders them (UI: Tabelle). In a Tournament bracket the rank says how far a Party came, and every Party still in shares the first one until the final is decided.
+Every Party's points over all Results, highest first; Parties with equal points share a rank, and nothing else orders them (UI: Tabelle). In a Tournament bracket the rank says how far a Party came, and every Party still in shares the first one until the final is decided. In a League the direct meeting and then the games won order Parties with equal points.
 _Avoid_: Leaderboard, ranking, scoreboard
 
 **Leading Party**:
@@ -412,7 +412,7 @@ A Party on the first rank of the Standings while the Event runs and at least one
 _Avoid_: Leader, first place (a Place is inside one Result), favourite
 
 **Trailing Party**:
-A Party on the last rank of the Standings while the Event runs, at least one Result exists and not every Party shares one rank; several Parties can trail together (UI: „liegt hinten“). Nobody trails in a Tournament bracket.
+A Party on the last rank of the Standings while the Event runs, at least one Result exists and not every Party shares one rank; several Parties can trail together (UI: „liegt hinten“). Nobody trails in a Tournament bracket. In a League it is the one of the next Pairing's two Parties that stands lower, nobody while they share a rank.
 _Avoid_: Loser (only in the names Loser's Pick and Loser's Advantage), last place (a Place is inside one Result), underdog
 
 **Correction**:
@@ -420,7 +420,7 @@ The Host changing a Result after it was entered, possible until the Finish; the 
 _Avoid_: Edit, fix, amendment
 
 **Tie**:
-Two or more Parties sharing the first rank once every Round up to the Game count has its Result. The Host finishes with all of them as winners (UI: „Unentschieden“) or adds one more Round (UI: „Letztes Spiel“) (ADR 0014). Ties on other ranks just stay shared (UI: Gleichstand). A Tournament bracket has none.
+Two or more Parties sharing the first rank once every Round up to the Game count has its Result. The Host finishes with all of them as winners (UI: „Unentschieden“) or adds one more Round (UI: „Letztes Spiel“) (ADR 0014). Ties on other ranks just stay shared (UI: Gleichstand). A Tournament bracket has none, and a League no last game.
 _Avoid_: Draw (a Draw is a try at a Round's game), Shared place (that is inside one Result), Tiebreaker
 
 **Finish**:

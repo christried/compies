@@ -53,8 +53,7 @@ describe('parseSettings with a Pairing plan', () => {
     expect(errorOf({ ...BRACKET, selectionMode: 'lucky_wheel', hiddenWheel: true })).toBeNull()
   })
 
-  it('does not know the League yet, and refuses what is no plan', () => {
-    expect(errorOf({ ...BRACKET, pairingPlan: { kind: 'league' } })).toBe('format_unavailable')
+  it('refuses what is no plan', () => {
     expect(errorOf({ ...BRACKET, pairingPlan: { kind: 'swiss' } })).toBe('invalid_settings')
     expect(errorOf({ ...BRACKET, pairingPlan: 'bracket' })).toBe('invalid_settings')
     expect(errorOf({ ...BRACKET, pairingPlan: { kind: 'bracket', thirdPlace: 'yes' } })).toBe('invalid_settings')
@@ -67,6 +66,38 @@ describe('parseSettings with a Pairing plan', () => {
       expect(errorOf({ ...BRACKET, pairingPlan })).toBe('invalid_settings')
     }
     expect(defaultSettings().pairingPlan).toBeNull()
+  })
+})
+
+describe('parseSettings with a League (#694)', () => {
+  const league = (points?: unknown) => ({ ...BRACKET, pairingPlan: { kind: 'league', ...(points !== undefined && { points }) } })
+
+  it('gives it a Round per Pairing, 3 / 1 / 0 when the Host names no points, and a Points table a reader that knows no League can use', () => {
+    expect(parsed(league())).toMatchObject({ pairingPlan: { kind: 'league', points: { win: 3, level: 1, lost: 0 } }, gameCount: 15, pointsTable: { preset: 'custom', values: [3, 0, 0, 0, 0, 0] } })
+    expect(parsed(league({ win: 5, level: 3, lost: 2 }))).toMatchObject({ pairingPlan: { kind: 'league', points: { win: 5, level: 3, lost: 2 } }, pointsTable: { values: [5, 2, 0, 0, 0, 0] } })
+    expect(parsed({ ...league(), format: 'ffa', teamCount: 8, teamSize: 1 })).toMatchObject({ gameCount: 28 })
+  })
+
+  it('refuses a Game count or a Points table that is not the League\'s', () => {
+    expect(errorOf({ ...league(), gameCount: 15 })).toBeNull()
+    expect(errorOf({ ...league(), gameCount: 14 })).toBe('invalid_settings')
+    expect(errorOf({ ...league(), pointsTable: { preset: 'linear', values: [5, 4, 3, 2, 1, 0] } })).toBe('invalid_settings')
+  })
+
+  it('wants a win to bring more than a level game, a level game no less than a lost one, and 0 to 99 each', () => {
+    for (const points of [{ win: 1, level: 0, lost: 0 }, { win: 99, level: 98, lost: 98 }]) expect(errorOf(league(points))).toBeNull()
+    for (const points of [{ win: 1, level: 1, lost: 0 }, { win: 3, level: 0, lost: 1 }, { win: 3, level: 1, lost: -1 }, { win: 100, level: 1, lost: 0 }]) expect(errorOf(league(points))).toBe('league_points')
+    for (const points of [null, [3, 1, 0], { win: 3, level: 1 }, { win: 3, level: 1.5, lost: 0 }, { win: '3', level: 1, lost: 0 }]) expect(errorOf(league(points))).toBe('invalid_settings')
+  })
+
+  it('needs three Parties', () => {
+    expect(errorOf({ ...league(), teamCount: 2 })).toBe('league_too_small')
+    expect(errorOf({ ...league(), teamCount: 3 })).toBeNull()
+  })
+
+  it('goes with every Selection mode, Loser\'s Pick and Loser\'s Advantage too', () => {
+    expect(['lucky_wheel', 'admin_pick', 'pick_ban', 'losers_pick'].map(selectionMode => errorOf({ ...league(), selectionMode }))).toEqual([null, null, null, null])
+    expect(errorOf({ ...league(), selectionMode: 'lucky_wheel', loserAdvantage: true })).toBeNull()
   })
 })
 
@@ -99,6 +130,18 @@ describe('changing the Pairing plan', () => {
     expect(change(settings, { pairingPlan: null })).toMatchObject({ ok: true, settings: { pairingPlan: null, gameCount: 10, pointsTable: { preset: 'linear', values: [5, 4, 3, 2, 1, 0] } } })
   })
 
+  it('turns a bracket into a League and back, and follows its Parties and points until the first Session (#694)', () => {
+    const third = parsed({ ...BRACKET, pairingPlan: { kind: 'bracket', thirdPlace: true } })
+    expect(change(third, { pairingPlan: { kind: 'league' } })).toMatchObject({ ok: true, settings: { gameCount: 15, pointsTable: { values: [3, 0, 0, 0, 0, 0] } } })
+    const league = parsed({ ...BRACKET, pairingPlan: { kind: 'league' } })
+    expect(change(league, { pairingPlan: TREE })).toMatchObject({ ok: true, settings: { pairingPlan: TREE, gameCount: 5 } })
+    expect(change(league, { teamCount: 3 })).toMatchObject({ ok: true, settings: { gameCount: 3, pairingPlan: { kind: 'league', points: { win: 3 } } } })
+    const points = { win: 2, level: 1, lost: 0 }
+    expect(change(league, { pairingPlan: { kind: 'league', points } })).toMatchObject({ ok: true, settings: { pairingPlan: { points }, pointsTable: { values: [2, 0, 0, 0, 0, 0] } } })
+    expect(change(league, { pairingPlan: { kind: 'league', points } }, 'running')).toEqual({ ok: false, error: 'setting_locked' })
+    expect(change(league, { pairingPlan: { points: { lost: 0, level: 1, win: 3 }, kind: 'league' }, teamSize: 3 }, 'running')).toMatchObject({ ok: true })
+  })
+
   it('merges a change of an Event without a plan as before', () => {
     expect(mergeSettings(defaultSettings(), { teamCount: 3 })).toMatchObject({ teamCount: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] }, pairingPlan: null })
   })
@@ -114,6 +157,13 @@ describe('changing the Pairing plan', () => {
   it('is named among the changed settings when a part of it changes', () => {
     expect(changedKeys(settings, parsed({ ...BRACKET, pairingPlan: { kind: 'bracket', thirdPlace: true } }))).toContain('pairingPlan')
     expect(changedKeys(settings, parsed(BRACKET))).toEqual([])
+  })
+})
+
+describe('the Game pool of a League', () => {
+  it('needs a game per Pairing, the Vetoes and one ban per Pairing after the first, and none for a last one (#694)', () => {
+    const settings = parsed({ ...BRACKET, teamCount: 4, selectionMode: 'lucky_wheel', loserAdvantage: true, vetoAllowance: 1, pairingPlan: { kind: 'league' } })
+    expect(poolNeed(settings)).toEqual({ games: 6, vetoes: 4, bans: 5, extra: 0 })
   })
 })
 

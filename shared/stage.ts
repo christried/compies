@@ -8,7 +8,8 @@ import type { Standing } from './results'
 import type { CeremonyGag } from './ceremony'
 import type { BanRejection, BanState, BanTurn, HostSpinRejection, PickRejection, PickTurn } from './catchup'
 import type { ChoiceResult, PickBanKind, PickBanOutcome, TurnStartRejection } from './pick-ban'
-import type { Pairing, PairingPlanKind, PairingState } from './pairing-plan'
+import type { LeagueRow } from './league'
+import type { LeaguePoints, Pairing, PairingPlanKind, PairingState } from './pairing-plan'
 
 /**
  * An open Round on the stage (#228, GLOSSARY: Round): its game is set, it was not put back and it has no Result yet. It has no number:
@@ -259,7 +260,7 @@ export interface PickBanDrawView { places: number, games: string[], order: strin
 /**
  * The Event's latest turn that has ended (#1068): what the stage shows until the next turn starts. `at` is the instant it ended (ISO).
  * `revealed`: `choices` holds every Party that counted in it, ascending, and `draw` the draw of a Pick turn, null without one. `cancelled` (the
- * Host) and `discarded` (its Session's end or the Finish): nothing of it counts, `choices` is empty, and the stage says so.
+ * Host), `discarded` (its Session's end or the Finish) and `dropped` (its Pairing changed, #694): nothing of it counts, `choices` is empty, and the stage says so.
  */
 export interface PickBanLastView {
   id: string
@@ -325,7 +326,15 @@ export interface PairingPlanView {
   pairings: PairingView[]
   next: number | null
   host: { give: number[], takeBack: number[] } | null
+  /** What only a League has (#694); absent in a bracket. */
+  league?: LeagueView
 }
+
+/**
+ * The League's own part of the plan (#694): the points of its games, per Matchday the Party with the day off (null before the draw, and on every one with an
+ * even number of Parties), and the table: the Standings' rows in their order, with the games won, level and lost, Walkovers among them.
+ */
+export interface LeagueView { points: LeaguePoints, daysOff: (number | null)[], table: LeagueRow[] }
 
 /** What `PUT` and `DELETE /api/e/:slug/pairings/:number/walkover` return (#693): the Pairing and the Party that goes on, null after it was taken back. */
 export interface WalkoverSet { pairing: number, winner: number | null }

@@ -139,7 +139,7 @@ export interface ResultInput {
    * Under a Pairing plan (#693): the two Parties of the Round's Pairing, and the winner a Correction has to keep because a Pairing it leads to has begun
    * (null while it may change). Absent in every other Event.
    */
-  pairing?: { parties: readonly number[], keeps: number | null }
+  pairing?: { parties: readonly number[], keeps: number | null, mayBeLevel?: boolean }
 }
 
 /**
@@ -159,6 +159,6 @@ export function resultRejection({ isHost, settings, phase, round, places, pairin
   if (!correctable && !isOpen(round)) return 'round_not_open'
   if (places === null) return 'invalid_result'
   if (!pairing) return resultShapeValid(places, settings.teamCount) ? null : 'invalid_result'
-  if (!pairingResultValid(places, pairing.parties) || !places.every(entry => scoreValid(entry.score))) return 'invalid_result'
+  if (!pairingResultValid(places, pairing.parties, pairing.mayBeLevel) || !places.every(entry => scoreValid(entry.score))) return 'invalid_result'
   return pairing.keeps !== null && winnersOf(places)[0] !== pairing.keeps ? 'pairing_begun' : null
 }

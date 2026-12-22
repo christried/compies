@@ -9,6 +9,7 @@ import type { SeenSeat } from '~~/shared/board'
 import type { ResultPlace } from '~~/shared/results'
 import { bracketRead } from './bracket-view'
 import { clickButton, dialog } from './event-page'
+import { leagueRead } from './league-view'
 import { ffaParties, LONG_NAME, playerId, withPartiesOf } from './ffa-parties'
 
 // The two forms about one Pairing (#693): the Result for exactly two and the Host's Walkover. Both name Parties by position, so in free-for-all they say whom
@@ -131,5 +132,20 @@ describe('the result sheet of a Pairing', () => {
 
     expect(radios().map(radio => radio.disabled)).toEqual([true, false])
     expect(dialog()!.textContent).toContain('Wer gewonnen hat, steht fest: Die nächste Begegnung hat schon begonnen.')
+  })
+
+  it('opens the Correction of a level League game on „unentschieden“, and can give it a winner (#694)', async () => {
+    const read = leagueRead({ names: [null, null, null, null], rounds: [[1, 'level', ['2', '2']], [3, null]], settings: ffa })
+    const provide = { ...withPartiesOf(() => sat).provide, [pairingPlanKey as symbol]: () => read.pairingPlan }
+    const save = vi.fn<Save>(async () => true)
+    page = await mountSuspended(PairingResultSheet, { props: { open: true, pairing: read.pairingPlan!.pairings[0]!, game: null, teams: read.teams, correction: read.results[0]!, save }, global: { provide } })
+    await flushPromises()
+
+    expect(chosen()).toEqual([false, false, true])
+    expect(radios().some(radio => radio.disabled)).toBe(false)
+    expect(dialog()!.textContent).toContain('Die Tabelle rechnet nach dem Speichern neu')
+    radios()[1]!.click()
+    await clickButton(dialog(), 'Korrektur speichern')
+    expect(save.mock.calls[0]![0]).toEqual([{ team: 4, place: 1, score: '2' }, { team: 1, place: 2, score: '2' }])
   })
 })

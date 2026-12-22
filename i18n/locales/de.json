@@ -207,7 +207,8 @@
       "teamsStayMemberNextFfa": "Die Slots bleiben fürs ganze Event. Wenn du bei der nächsten Session nicht kannst, setz dich auf die Tribüne.",
       "tie": "Gleichstand auf Platz 1. Der Host entscheidet, wie es weitergeht mit euch.",
       "sessionNeededTitle": "Noch {n} Spiel offen | Noch {n} Spiele offen",
-      "sessionNeeded": "Dafür braucht es eine neue Session. Leg sie an und starte sie, wenn ihr so weit seid."
+      "sessionNeeded": "Dafür braucht es eine neue Session. Leg sie an und starte sie, wenn ihr so weit seid.",
+      "tieLeague": "Gleichstand auf Platz 1. Beendet der Host das Event, gewinnen alle auf Platz 1 gemeinsam."
     },
     "poll": {
       "title": "Termin für Session {n}",
@@ -499,7 +500,8 @@
         "5": "Der Host entscheidet, welches wartende Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto."
       },
       "spinDuration": "Drehdauer",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "leagueNote": "In der Liga zählt für die nächste Begegnung, wer von den beiden in der Tabelle hinten liegt."
     },
     "points": {
       "title": "Punktetabelle",
@@ -584,6 +586,12 @@
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "good": "Aufholjagden. Wer hinten liegt, spielt sein Lieblingsspiel.",
         "warn": "Es läuft keine Uhr. Du kannst jederzeit selbst das nächste Spiel setzen, auch während eine Partei aussucht."
+      },
+      "league": {
+        "title": "Liga",
+        "how": "Jede Partei spielt einmal gegen jede andere, immer zwei Parteien in einem Spiel aus dem Spielepool. Die Begegnungen verteilen sich auf Spieltage, an denen jede Partei höchstens einmal spielt. Bei einer ungeraden Zahl hat an jedem Spieltag eine Partei spielfrei. Der Spielplan wird ausgelost, sobald du die erste Session startest. Sieg, Unentschieden und Niederlage bringen die Punkte, die du festlegst. Bei gleich vielen Punkten entscheidet der direkte Vergleich, danach die Zahl der Siege.",
+        "good": "Abende, an denen alle bis zum Schluss dabei sind, und Events über mehrere Sessions.",
+        "warn": "Die Zahl der Spiele wächst schnell: Mit 4 Parteien sind es 6, mit 6 schon 15 und mit 8 dann 28. Fällt eine Partei aus, entscheidest du ihre offenen Begegnungen kampflos. Ein letztes Spiel gibt es nicht. Teilen sich am Ende mehrere Parteien Platz 1, gewinnen sie gemeinsam."
       }
     }
   },
@@ -875,6 +883,8 @@
     "noticeOtherFfa": "In dieser Begegnung spielst du nicht mit. Du siehst so viel wie die Tribüne.",
     "cancelled": "{host} hat den {turn} abgebrochen. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.",
     "cancelledHost": "Du hast den {turn} abgebrochen. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.",
+    "dropped": "Der {turn} ist abgebrochen: Seine Begegnung hat sich geändert. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.",
+    "dropToast": "Der {turn} ist abgebrochen: Seine Begegnung hat sich geändert.",
     "cancelToast": "{host} hat den {turn} abgebrochen.",
     "cancelToastHost": "Du hast den {turn} abgebrochen.",
     "starts": "Zug starten",
@@ -1113,7 +1123,30 @@
     "takesFirst": "{team} übernimmt Platz 1.",
     "pairingWon": "{pairing}: {team} gewinnt.",
     "lead": "führt",
-    "shared": "Rang {n}, geteilt"
+    "shared": "Rang {n}, geteilt",
+    "colPlayed": "Spiele",
+    "colWon": "Siege",
+    "colLevel": "Unentschieden",
+    "colLost": "Niederlagen",
+    "short": {
+      "played": "Sp",
+      "won": "S",
+      "level": "U",
+      "lost": "N"
+    },
+    "legend": "Sp Spiele, S Siege, U Unentschieden, N Niederlagen",
+    "tally": "{played}, {won}, {level}, {lost}",
+    "tallyPlayed": "{n} Spiel | {n} Spiele",
+    "tallyLevel": "{n} unentschieden",
+    "tallyLost": "{n} Niederlage | {n} Niederlagen",
+    "tie": {
+      "title": "Gleich viele Punkte",
+      "direct": "{first} steht vor {second}: Der direkte Vergleich ging an {first}.",
+      "directMany": "{list}: Es zählen die Punkte aus den Spielen dieser Parteien gegeneinander.",
+      "wins": "{list}: Der direkte Vergleich entscheidet es nicht, also zählen die Siege.",
+      "count": "{name} ({n})"
+    },
+    "pairingLevel": "{pairing}: {list} spielen unentschieden."
   },
   "bracket": {
     "title": "Turnierbaum",
@@ -1154,7 +1187,8 @@
       "wins": "{team} gewinnt",
       "play": "Doch spielen",
       "missing": "Wähl zuerst aus, wer gewinnt.",
-      "save": "Änderung speichern"
+      "save": "Änderung speichern",
+      "textLeague": "{pairing}, {matchup}. In der Tabelle zählt das als Sieg und als Niederlage, mit den Punkten dafür."
     },
     "result": {
       "kicker": "{pairing}, Spiel {n} von {total}",
@@ -1162,8 +1196,10 @@
       "winner": "Wer hat gewonnen?",
       "missing": "Wähl zuerst aus, wer gewonnen hat.",
       "fixed": "Wer gewonnen hat, steht fest: Die nächste Begegnung hat schon begonnen. Den Score kannst du noch ändern.",
-      "correctionNote": "Der Turnierbaum rechnet nach dem Speichern neu, für alle sichtbar. In der Aktivität steht, dass du Spiel {n} korrigiert hast."
-    }
+      "correctionNote": "Der Turnierbaum rechnet nach dem Speichern neu, für alle sichtbar. In der Aktivität steht, dass du Spiel {n} korrigiert hast.",
+      "level": "Niemand, unentschieden"
+    },
+    "level": "Unentschieden"
   },
   "history": {
     "title": "Spielverlauf",
@@ -1171,7 +1207,8 @@
     "correct": "Spiel {n} korrigieren",
     "corrected": "korrigiert",
     "moreWinners": "{name} +{n}",
-    "empty": "Noch kein Spiel gespielt."
+    "empty": "Noch kein Spiel gespielt.",
+    "levelBy": "Unentschieden: {names}"
   },
   "chat": {
     "logAria": "Chatverlauf",
@@ -1265,7 +1302,8 @@
     "resultCorrected": "{name} hat Spiel {n} ({game}) korrigiert",
     "eventFinished": "Event beendet: {list} gewinnt | Event beendet: {list} gewinnen",
     "eventFinishedTie": "Unentschieden: {list}",
-    "eventFinishedPlain": "Event beendet"
+    "eventFinishedPlain": "Event beendet",
+    "resultLevel": "Spiel {n}: {game}, unentschieden zwischen {list}"
   },
   "emote": {
     "label": "Emotes",
@@ -1926,10 +1964,6 @@
   },
   "post10": {
     "_scope": "[Post-1.0]",
-    "league": {
-      "title": "Liga",
-      "matchday": "Spieltag {n} von {total}"
-    },
     "report": {
       "title": "Ergebnis melden",
       "confirmTitle": "Ergebnis bestätigen",
@@ -2466,7 +2500,10 @@
       "ffa": { "name": "Alle gegen alle (FFA)", "desc": "Jede Person ist eine eigene Partei. 2 bis 8." },
       "teams": { "name": "Teams", "desc": "2 bis 8 gleich große Teams, max. 6 pro Team." },
       "bracket": { "name": "Turnierbaum", "desc": "K.-o.-Runden bis zum Finale. 3 bis 8 Parteien." },
-      "league": { "name": "Liga", "desc": "Alle gegen alle in Spieltagen." },
+      "league": {
+        "name": "Liga",
+        "desc": "Jede Partei einmal gegen jede andere. 3 bis 8 Parteien."
+      },
       "who": "Wer spielt?",
       "whoTeams": {
         "name": "Teams",
@@ -2482,11 +2519,9 @@
       "teamSize": "Spielende pro Team",
       "teamSizeHelp": "1 bis 6, alle gleich groß",
       "teamCountMin": "Mindestens 2 Teams.",
-      "teamCountMinPlan": "Ein Turnierbaum braucht mindestens 3 Teams.",
       "teamCountMax": "Höchstens 8 Teams.",
       "playerCount": "Anzahl Spielende",
       "playerCountMin": "Mindestens 2 Spielende.",
-      "playerCountMinPlan": "Ein Turnierbaum braucht mindestens 3 Spielende.",
       "playerCountMax": "Höchstens 8 Spielende.",
       "previewFfa": "So sieht das Spielbrett aus",
       "teamSizeMin": "Mindestens 1 pro Team.",
@@ -2501,7 +2536,32 @@
       "thirdPlaceHelp": "Vor dem Finale spielen die beiden, die im Halbfinale ausgeschieden sind, um Platz 3.",
       "thirdPlaceFew": "Geht ab 4 Parteien. Mit 3 steht Platz 3 schon nach dem Halbfinale fest.",
       "rounds": "{n} Spiel, los geht’s im {stage}. | {n} Spiele, los geht’s im {stage}.",
-      "byes": "{n} Partei hat ein Freilos und steigt erst im {stage} ein. | {n} Parteien haben ein Freilos und steigen erst im {stage} ein."
+      "byes": "{n} Partei hat ein Freilos und steigt erst im {stage} ein. | {n} Parteien haben ein Freilos und steigen erst im {stage} ein.",
+      "countMinPlan": {
+        "bracket": {
+          "teams": "Ein Turnierbaum braucht mindestens 3 Teams.",
+          "ffa": "Ein Turnierbaum braucht mindestens 3 Spielende."
+        },
+        "league": {
+          "teams": "Eine Liga braucht mindestens 3 Teams.",
+          "ffa": "Eine Liga braucht mindestens 3 Spielende."
+        }
+      },
+      "leaguePoints": {
+        "title": "Punkte pro Spiel",
+        "help": "0 bis 99. Vorgeschlagen sind 3, 1 und 0.",
+        "win": "Sieg",
+        "level": "Unentschieden",
+        "lost": "Niederlage",
+        "for": "Punkte: {outcome}",
+        "winMin": "Ein Sieg bringt mehr als ein Unentschieden.",
+        "winMax": "Höchstens 99 Punkte.",
+        "levelMin": "Ein Unentschieden bringt nicht weniger als eine Niederlage.",
+        "levelMax": "Ein Unentschieden bringt weniger als ein Sieg.",
+        "lostMin": "Mindestens 0 Punkte.",
+        "lostMax": "Eine Niederlage bringt nicht mehr als ein Unentschieden."
+      },
+      "leagueMany": "{games} sind viel für einen Abend. Verteilt sie auf mehrere Sessions oder spielt mit weniger Parteien."
     },
     "games": {
       "label": "Anzahl Spiele",
@@ -2585,7 +2645,11 @@
       "pool": "Pool",
       "poolValue": "{n} Spiel | {n} Spiele",
       "pointsValue": "{preset} {values}",
-      "dates": "Termin"
+      "dates": "Termin",
+      "league": "Liga mit {n} Teams à {s}",
+      "leagueFfa": "Liga mit {n} Spielenden",
+      "onMatchdays": "{games} an {days} Spieltagen",
+      "leaguePoints": "Sieg {win}, Unentschieden {level}, Niederlage {lost}"
     },
     "number": {
       "less": "{label}: weniger",
@@ -2786,6 +2850,7 @@
     "roundWaiting": "Ein Spiel wartet noch auf sein Ergebnis.",
     "standingsChanged": "Die Tabelle hat sich geändert. Schau sie dir nochmal an.",
     "noTie": "Gerade steht kein Gleichstand an. Die Seite zeigt den neuen Stand.",
+    "noLastGame": "Eine Liga hat kein letztes Spiel. Bei Gleichstand gewinnen alle auf Platz 1.",
     "wheelNotHidden": "Das Rad ist nicht verdeckt.",
     "wheelUncovered": "Das Rad ist schon aufgedeckt.",
     "wheelEmpty": "Auf dem Rad ist kein Spiel mehr.",
@@ -2829,6 +2894,8 @@
     "youtubeInvalid": "Das sieht nicht nach einem YouTube-Link aus.",
     "clipTooShort": "Der Clip muss mindestens 10 Sekunden lang sein.",
     "bracketTooSmall": "Ein Turnierbaum braucht mindestens 3 Parteien.",
+    "leagueTooSmall": "Eine Liga braucht mindestens 3 Parteien.",
+    "leaguePoints": "In der Liga gibt es 0 bis 99 Punkte. Ein Sieg bringt mehr als ein Unentschieden, und das nicht weniger als eine Niederlage.",
     "nobodyTrails": "Im Turnierbaum liegt niemand hinten. Loser’s Pick und Loser’s Advantage gehen hier nicht.",
     "pointsOrder": "Ein schlechterer Platz kann nicht mehr Punkte bekommen als ein besserer.",
     "pointsFlat": "Mindestens ein Platz muss weniger Punkte bekommen als Platz 1, sonst zählt die Platzierung nicht.",
@@ -2882,5 +2949,16 @@
   },
   "staging": {
     "badge": "STAGING"
+  },
+  "league": {
+    "title": "Spieltage",
+    "matchday": "Spieltag {n}",
+    "of": "Spieltag {n} von {total}",
+    "rounds": "{games} an {days} Spieltagen. Jede Partei trifft einmal auf jede andere.",
+    "nth": "{matchday}, Begegnung {n}",
+    "off": "{team} hat spielfrei.",
+    "oneOff": "An jedem Spieltag hat eine Partei spielfrei.",
+    "decided": "{n} von {total} entschieden",
+    "allDecided": "Alle entschieden"
   }
 }

@@ -37,6 +37,15 @@ describe('pairingResultValid', () => {
   })
 })
 
+describe('pairingResultValid in a League (#694)', () => {
+  it('takes both Parties on Place 1 too, and nothing else on a Shared place', () => {
+    expect(pairingResultValid([{ team: 4, place: 1 }, { team: 5, place: 1 }], [4, 5], true)).toBe(true)
+    expect(pairingResultValid([{ team: 4, place: 1 }, { team: 5, place: 2 }], [4, 5], true)).toBe(true)
+    expect(pairingResultValid([{ team: 4, place: 2 }, { team: 5, place: 2 }], [4, 5], true)).toBe(false)
+    expect(pairingResultValid([{ team: 4, place: 1 }, { team: 3, place: 1 }], [4, 5], true)).toBe(false)
+  })
+})
+
 describe('winnerFixed', () => {
   it('keeps the winner once the next Pairing has a Round or a Walkover, and not before', () => {
     expect(winnerFixed(five({ 1: 4, 3: 2 }), 1)).toBe(false)

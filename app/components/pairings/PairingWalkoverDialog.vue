@@ -56,7 +56,7 @@ const text = computed(() => {
   if (!pairing.value || !parties.value) return ''
   if (change.value) return t('pairing.give.textChange', { pairing: title.value, team: nameOf(pairing.value.winner!) })
   const [one, two] = parties.value
-  return t('pairing.give.text', { pairing: title.value, matchup: t('pairing.matchup', { one: nameOf(one), two: nameOf(two) }) })
+  return t(props.plan.kind === 'league' ? 'pairing.give.textLeague' : 'pairing.give.text', { pairing: title.value, matchup: t('pairing.matchup', { one: nameOf(one), two: nameOf(two) }) })
 })
 /** Until when it can be changed: a Pairing that leads to another one until that one begins, the last ones until the Event is finished. */
 const until = computed(() => t(props.plan.pairings.some(entry => entry.sides.some(({ from }) => from?.pairing === props.number)) ? 'pairing.give.until' : 'pairing.give.untilFinish'))

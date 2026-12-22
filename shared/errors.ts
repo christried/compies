@@ -89,6 +89,10 @@ export const API_ERROR_STATUS = {
   invalid_points: 400,
   /** A Tournament bracket with fewer than 3 Parties (#693). */
   bracket_too_small: 400,
+  /** A League with fewer than 3 Parties (#694). */
+  league_too_small: 400,
+  /** A League's points out of 0 to 99, or a level game that brings as much as a win or less than a lost one (#694). */
+  league_points: 400,
   /** Loser's Pick or Loser's Advantage together with a Tournament bracket: nobody trails in one (#693). */
   nobody_trails: 400,
   /** A place earns more points than the place above it. */
@@ -280,6 +284,8 @@ export const API_ERROR_STATUS = {
   standings_changed: 409,
   /** The Host asks for the last game while no Tie stands (#278): the Standings have one sole leader. */
   no_tie: 409,
+  /** The Host asks for the last game in a League (#694), whose Pairings are all its games: a Tie there ends with several Winners. */
+  no_last_game: 409,
   /** The Host uncovers a wheel that is not hidden (#957): a visible wheel, or no Lucky Wheel. */
   wheel_not_hidden: 409,
   /** The Host uncovers a Hidden wheel that is uncovered already (#957): a second press. */

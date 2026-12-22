@@ -31,8 +31,9 @@ const ownId = useId()
 const headingId = computed(() => props.jumpId ?? ownId)
 
 const { ffa, faceOf, nameOf } = useParties(() => props.teams)
-// Under a Pairing plan (#693) a Round is a Pairing's: the row names it, no line has points, and a Correction opens the sheet for two.
-const { plan, pairingOf, titleOf } = usePairingPlan()
+// Under a Pairing plan (#693) a Round is a Pairing's: the row names it, and a Correction opens the sheet for two. A
+// bracket's lines have no points; a League's (#694) have the plan's, and a game that ended level names nobody as its winner.
+const { countsWins, pairingOf, titleOf } = usePairingPlan()
 
 /** The Result whose sheet is open (#275): the button sets it, closing clears it. */
 const correctionFor = ref<string | null>(null)
@@ -66,7 +67,9 @@ function scoresOf(result: ResultView): string | null {
 const rows = computed(() => props.results.map((result) => {
   const winners = winnersOf(result.places)
   const pairing = pairingOf(result.roundId)
-  return { result, pairing: pairing ? titleOf(pairing) : null, winners, names: joinNames(winners.map(nameOf)), text: winnerText(winners), scores: scoresOf(result) }
+  const level = pairing?.level === true
+  const names = level ? t('history.levelBy', { names: joinNames(winners.map(nameOf)) }) : joinNames(winners.map(nameOf))
+  return { result, pairing: pairing ? titleOf(pairing) : null, winners, level, names, text: level ? names : winnerText(winners), scores: scoresOf(result) }
 }))
 </script>
 
@@ -96,7 +99,7 @@ const rows = computed(() => props.results.map((result) => {
       class="m-0 flex list-none flex-col gap-2 p-0"
     >
       <li
-        v-for="{ result, pairing, winners, names, text, scores } in rows"
+        v-for="{ result, pairing, winners, level, names, text, scores } in rows"
         :key="result.roundId"
         class="@container relative min-w-0"
       >
@@ -127,7 +130,10 @@ const rows = computed(() => props.results.map((result) => {
                 class="flex gap-1.5 text-caption font-bold"
                 :class="pairing ? ffa ? 'mt-1.5 items-center' : 'items-center' : 'items-start'"
               >
-                <span class="sr-only">{{ t('history.wonBy') }}</span>
+                <span
+                  v-if="!level"
+                  class="sr-only"
+                >{{ t('history.wonBy') }}</span>
                 <span class="flex flex-none -space-x-1.5 pt-px">
                   <PartyMark
                     v-for="team in winners.slice(0, MARKS_MAX)"
@@ -139,7 +145,8 @@ const rows = computed(() => props.results.map((result) => {
                 </span>
                 <span
                   data-names
-                  class="line-clamp-2 min-w-0"
+                  class="min-w-0"
+                  :class="level ? 'wrap-anywhere' : 'line-clamp-2'"
                   :aria-hidden="winners.length > NAMES_MAX ? 'true' : undefined"
                 >{{ text }}<AppTooltip :cut="text === names">{{ names }}</AppTooltip></span>
                 <span
@@ -190,7 +197,7 @@ const rows = computed(() => props.results.map((result) => {
                 <YouTag v-if="isOwn(faceOf(line.team))" />
               </span>
               <span
-                v-if="!plan"
+                v-if="!countsWins"
                 data-earns
                 class="flex-none font-num text-ink-2"
               >{{ t('result.earns', { n: line.points }, line.points) }}</span>

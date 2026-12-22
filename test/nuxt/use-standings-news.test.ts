@@ -9,6 +9,7 @@ import type { ResultView, StandingView } from '~~/shared/stage'
 import { standingsOf } from '~~/shared/results'
 import { defaultSettings } from '~~/shared/settings'
 import { memberView, view } from './event-page'
+import { leagueRead } from './league-view'
 
 // What the page knows of a Result it has not seen (#276, spec #272, 0.8-04): the first read of an Event is a baseline and no news; a later read with
 // a new or corrected Result makes one news, which expires after 4 s. A hidden tab, a finished Event and an Event without Standings stay calm and
@@ -358,5 +359,27 @@ describe('the announcement in free-for-all', () => {
 
     // Before: Bo 2 (1st), Kiki 1 (2nd), the free Seat 0. After: the free Seat 9, Kiki 5 (still 2nd, not named), Bo 2 (3rd).
     expect(news.value!.announcement).toBe('Spiel 2 ist eingetragen. Gelb übernimmt Platz 1. Bo ist jetzt auf Rang 3.')
+  })
+})
+
+// The League (#694): how the Pairing ended comes before the ranks, and a level game has no winner to celebrate.
+describe('the news of a League', () => {
+  const leagueView = (rounds: Parameters<typeof leagueRead>[0]['rounds']) => view('freitags-liga', [], { event: { phase: 'running' }, ...leagueRead({ names: ['Rot', 'Blau', 'Grün'], rounds }) }) as unknown as EventView
+
+  it('names the winner of the Pairing and who moved', async () => {
+    await setUp(leagueView([]))
+    await reads(leagueView([[1, 3]]))
+
+    expect(news.value!.winners).toEqual([3])
+    expect(news.value!.announcement).toBe('Spiel 1 ist eingetragen. Spieltag 1: Grün gewinnt. Rot ist jetzt auf Rang 2. Blau ist jetzt auf Rang 2.')
+  })
+
+  it('has no winner after a level game, and keeps the games behind the points the page saw', async () => {
+    await setUp(leagueView([[1, 3]]))
+    await reads(leagueView([[1, 3], [2, 'level']]))
+
+    expect(news.value!.winners).toEqual([])
+    expect(news.value!.announcement).toBe('Spiel 2 ist eingetragen. Spieltag 2: Rot und Grün spielen unentschieden. Blau ist jetzt auf Rang 3.')
+    expect(news.value!.before[0]).toMatchObject({ team: 3, points: 3, won: 1, level: 0, lost: 0 })
   })
 })

@@ -2,7 +2,7 @@ import { and, eq, exists, inArray, isNull, not, type SQL } from 'drizzle-orm'
 import { eventMembers, eventPoolGames, pickbanChoices, pickbanTurns } from '../db/schema'
 import { isUuid } from '../domain/uuid'
 import { countSeats, placeOf } from '../../shared/board'
-import { revealChoices, seatedParties, turnComplete, type ChoiceResult, type PickBanKind } from '../../shared/pick-ban'
+import { revealChoices, seatedParties, turnComplete, type ChoiceResult, type PickBanKind, type PickBanOutcome } from '../../shared/pick-ban'
 import type { RoomMessage } from '../../shared/realtime'
 import { runningOf } from '../../shared/session-state'
 import { isPickBan, turnSecondsOf } from '../../shared/settings'
@@ -94,11 +94,11 @@ export async function cancelTurn({ tx, eventRow, now }: Pick<ChangeCore, 'tx' | 
 }
 
 /**
- * Ends the Event's running turn as cancelled by the Host or discarded by its Session's end or the Finish (`onSessionEnded`): nothing of it counts, and
+ * Ends the Event's running turn as cancelled by the Host, discarded by its Session's end or the Finish (`onSessionEnded`), or dropped with its Pairing (`dropTurnOfPairings`): nothing of it counts, and
  * its choices are deleted, so nobody ever learns what was chosen or by whom. `only` narrows it to a turn it names. Answers the turn, or null when none ran.
  * The caller holds the Event's lock.
  */
-export async function dropRunningTurn(tx: Db, eventId: string, outcome: 'cancelled' | 'discarded', now: Date, only?: SQL): Promise<Pick<TurnRow, 'id' | 'kind' | 'pairing'> | null> {
+export async function dropRunningTurn(tx: Db, eventId: string, outcome: Exclude<PickBanOutcome, 'revealed'>, now: Date, only?: SQL): Promise<Pick<TurnRow, 'id' | 'kind' | 'pairing'> | null> {
   const [turn] = await tx.update(pickbanTurns).set({ outcome, settledAt: now }).where(and(eq(pickbanTurns.eventId, eventId), only, isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id, kind: pickbanTurns.kind, pairing: pickbanTurns.pairing })
   if (!turn) return null
   await tx.delete(pickbanChoices).where(eq(pickbanChoices.turnId, turn.id))
@@ -106,12 +106,12 @@ export async function dropRunningTurn(tx: Db, eventId: string, outcome: 'cancell
 }
 
 /**
- * Ends the running turn as cancelled when it is for one of these Pairings, which the Host has just decided without a game or given another Party (#693): its
- * Parties would choose for a game they are not in. The feed says so, since the Host did not press „Zug abbrechen“. The caller holds the Event's lock.
+ * Ends the running turn as dropped when it is for one of these Pairings, which the Host has just decided without a game or given another Party (#693): its
+ * Parties would choose for a game they are not in. The feed and the stage say so, since the Host did not press „Zug abbrechen“. The caller holds the Event's lock.
  */
 export async function dropTurnOfPairings({ tx, eventRow, publish, now }: Pick<ChangeCore, 'tx' | 'eventRow' | 'publish' | 'now'>, pairings: number[]): Promise<void> {
   if (!isPickBan(eventRow) || pairings.length === 0) return
-  const turn = await dropRunningTurn(tx, eventRow.id, 'cancelled', now, inArray(pickbanTurns.pairing, pairings))
+  const turn = await dropRunningTurn(tx, eventRow.id, 'dropped', now, inArray(pickbanTurns.pairing, pairings))
   if (turn) await recordActivity(tx, publish, eventRow.id, { type: 'turn_dropped', actorId: null, params: { turnId: turn.id, kind: turn.kind, pairing: turn.pairing! }, now })
 }
 

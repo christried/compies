@@ -1,17 +1,18 @@
 import { eq, inArray } from 'drizzle-orm'
 import { games } from '../db/schema'
+import { placePointsOf } from '../domain/pairings'
 import { WHEEL_UNKNOWN } from '../domain/wheel'
 import { drawGameKnown, windowEnded } from '../../shared/draw-timeline'
-import { bansToCome, comingGameNumber, comingRound } from '../../shared/catchup'
+import { bansToCome, bansToComeInLeague, comingGameNumber, comingRound } from '../../shared/catchup'
 import { isOpen, poolWarning, roundsStarted, waitsForRespin, type PoolWarning } from '../../shared/rounds'
 import { runningOf } from '../../shared/session-state'
 import type { EventView } from '../../shared/event'
-import type { BanView, BonusVetoView, FinishedWheelView, PairingPlanView, PickBanLastView, PickBanTieSpinView, PickBanTurnView, PickBanView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
-import { pairingState, partiesLeft, type Pairing } from '../../shared/pairing-plan'
+import type { BanView, BonusVetoView, FinishedWheelView, LeagueView, PairingPlanView, PickBanLastView, PickBanTieSpinView, PickBanTurnView, PickBanView, PickView, ResultView, RoundView, VetoView, WheelView } from '../../shared/stage'
+import { leagueDaysOff, leagueTable } from '../../shared/league'
+import { isDecided, pairingState, partiesLeft, type LeaguePoints, type Pairing } from '../../shared/pairing-plan'
 import { drawCandidates, pickBanPoolWarning } from '../../shared/pick-ban'
 import type { RoundGame } from '../../shared/game'
 import { leadersOf, outcomeOf } from '../../shared/finish'
-import { pointsForPlace } from '../../shared/results'
 import { eventHasWheel, eventKnowsVetoes, isLosersPick, isPickBan } from '../../shared/settings'
 import type { Db } from './db'
 import type { EventRow } from './event-access'
@@ -258,21 +259,28 @@ export async function pickBanSection({ db, state, viewer }: StageContext): Promi
 export async function pairingsSection({ state, viewer }: { state: EventState<'rounds'>, viewer: Viewer }): Promise<Pick<EventView, 'pairingPlan'>> {
   const { settings, pairings } = state
   if (!settings?.pairingPlan || pairings === null) return { pairingPlan: null }
-  const next = nextPairingOf(state)
+  // A finished Event plays no Pairing any more, also when one was left (the early Finish).
+  const next = state.eventRow.phase === 'finished' ? null : nextPairingOf(state)
   const may = (pairing: Pairing, winner: number | null) => walkoverReason(state, true, pairing.number, winner) === null
   const pairingPlan: PairingPlanView = {
     kind: settings.pairingPlan.kind,
     drawn: state.eventRow.seeding !== null,
     pairings: pairings.map(pairing => ({ ...pairing, state: pairingState(pairing) })),
-    next: typeof next === 'object' ? next.number : null,
+    next: next !== null && typeof next === 'object' ? next.number : null,
     host: viewer.isHost
       ? {
-          give: pairings.filter(pairing => pairing.winner === null && may(pairing, pairing.sides[0].team)).map(pairing => pairing.number),
+          give: pairings.filter(pairing => !isDecided(pairing) && may(pairing, pairing.sides[0].team)).map(pairing => pairing.number),
           takeBack: pairings.filter(pairing => pairing.walkover && may(pairing, null)).map(pairing => pairing.number),
         }
       : null,
+    ...(settings.pairingPlan.kind === 'league' && { league: leagueViewOf(settings.teamCount, settings.pairingPlan.points, pairings, state.eventRow.seeding) }),
   }
   return { pairingPlan }
+}
+
+/** The League's own part of the plan (#694): its table is the Standings with the games behind them. */
+function leagueViewOf(teamCount: number, points: LeaguePoints, pairings: readonly Pairing[], seeding: readonly number[] | null): LeagueView {
+  return { points, daysOff: leagueDaysOff(teamCount).map(seed => (seed === null ? null : seeding?.[seed - 1] ?? null)), table: leagueTable(pairings, teamCount, points) }
 }
 
 /**
@@ -375,7 +383,7 @@ export async function resultsSection({ state, viewer, now }: { state: EventState
       roundId: round.id,
       number: round.number!,
       game: roundGameView(game),
-      places: places.map(({ team, place, score }) => ({ team, place, points: pointsForPlace(place, settings.pointsTable), score })),
+      places: places.map(({ team, place, score }) => ({ team, place, points: placePointsOf(settings, place, places), score })),
       corrected: correctedAt !== null,
       correctedAt,
       resultAt: round.resultAt!.toISOString(),
@@ -452,6 +460,12 @@ function bansComingOf(state: ReadState, started: number): number {
   const { settings } = state
   if (!settings?.loserAdvantage) return 0
   if (!hasParts(state, ['bans'])) return lacking('the bans')
+  if (state.pairings) {
+    const ready = state.pairings.filter(pairing => pairingState(pairing) === 'ready')
+    const next = nextPairingOf(state)
+    const begins = typeof next === 'object' && ready.some(pairing => pairing.number === next.number)
+    return bansToComeInLeague({ toBegin: ready.length, trailing: begins ? trailingOf(state) : null, bans: state.bans, forRound: comingRound(state.rounds.length) })
+  }
   return bansToCome({ loserAdvantage: true, trailing: trailingOf(state), bans: state.bans, forRound: comingRound(state.rounds.length), gameCount: settings.gameCount, roundsStarted: started })
 }
 

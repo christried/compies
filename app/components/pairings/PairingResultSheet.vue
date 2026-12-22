@@ -3,13 +3,13 @@ import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import { partiesOf, winnerFixed } from '~~/shared/pairing-plan'
 import type { RoundGame } from '~~/shared/game'
-import { normalizeScore, SCORE_MAX, type ResultPlace } from '~~/shared/results'
+import { normalizeScore, SCORE_MAX, winnersOf, type ResultPlace } from '~~/shared/results'
 import type { PairingView, ResultView } from '~~/shared/stage'
 import { cutToCharacters } from '~~/shared/text'
 
 // The result sheet of a Pairing (#693, 31-turnierbaum-und-liga.md): ResultEntry's sibling for exactly two Parties. The Host says who won; there is no Shared place and there are no
 // points, so nothing has to be ordered. Nothing is chosen at first: a preselected Party would be one tap away from a wrong winner. The Score stays optional and counts for
-// nothing. In a Correction the winner is locked once the next Pairing has begun (`winnerFixed`, the server's rule), and the Scores stay open.
+// nothing. A League's game can also end level (#694): „Niemand, unentschieden“ is a third choice there, and puts both on Place 1. In a Correction the winner is locked once the next Pairing has begun (`winnerFixed`, the server's rule), and the Scores stay open.
 const props = withDefaults(defineProps<{
   open: boolean
   pairing: PairingView
@@ -31,14 +31,20 @@ const { seen, look } = useSeenSeats(() => board.value)
 const messageId = useId()
 
 const parties = computed(() => partiesOf(props.pairing) ?? [])
-const winner = ref<number | null>(null)
+const mayBeLevel = computed(() => plan.value?.kind === 'league')
+const options = computed(() => [
+  ...parties.value.map(team => ({ value: team as number | 'level', text: nameOf(team), face: faceOf(team) })),
+  ...(mayBeLevel.value ? [{ value: 'level' as const, text: t('pairing.result.level') }] : []),
+])
+const winner = ref<number | 'level' | null>(null)
 const scores = ref<Record<number, string>>({})
 const missing = ref(false)
 const busy = ref(false)
 
 function reset() {
   const places = props.correction?.places ?? []
-  winner.value = places.find(line => line.place === 1)?.team ?? null
+  const first = winnersOf(places)
+  winner.value = first.length > 1 ? 'level' : first[0] ?? null
   scores.value = Object.fromEntries(places.map(line => [line.team, line.score ?? '']))
   missing.value = false
   busy.value = false
@@ -70,7 +76,7 @@ async function onSave() {
   }
   busy.value = true
   const places = parties.value
-    .map(team => ({ team, place: team === winner.value ? 1 : 2, score: normalizeScore(scores.value[team] ?? '') }))
+    .map(team => ({ team, place: winner.value === 'level' || team === winner.value ? 1 : 2, score: normalizeScore(scores.value[team] ?? '') }))
     .sort((a, b) => a.place - b.place)
   try {
     if (await props.save(places, seen()?.filter(seat => places.some(line => line.team === seat.team)))) return emit('close')
@@ -107,13 +113,13 @@ async function onSave() {
       v-if="correction"
       tone="info"
     >
-      {{ t('pairing.result.correctionNote', { n: correction.number }) }}
+      {{ t(mayBeLevel ? 'result.correctionNote' : 'pairing.result.correctionNote', { n: correction.number }) }}
     </NoticeBanner>
 
     <div class="flex flex-col gap-2">
       <PartyChoice
         v-model="winner"
-        :options="parties.map(team => ({ value: team, text: nameOf(team), face: faceOf(team) }))"
+        :options="options"
         :label="t('pairing.result.winner')"
         :locked="fixed"
         :invalid="unchosen"

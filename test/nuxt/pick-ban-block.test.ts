@@ -9,6 +9,7 @@ import type { PoolGameFace } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
 import type { OwnTurnState, PickBanLastView, PickBanTurnView, PickBanView } from '~~/shared/stage'
 import { bracketRead } from './bracket-view'
+import { leagueRead } from './league-view'
 import { memberView, viewWithSessions } from './event-page'
 import { ffaParties, LONG_NAME, playerId, teamWording, withParties } from './ffa-parties'
 import { motion } from './motion'
@@ -261,6 +262,17 @@ describe('the calm block', () => {
     const cancelled: PickBanLastView = { id: 't1', kind: 'ban', outcome: 'cancelled', at: iso(T - 1000), choices: [], draw: null }
     expect((await mount(pickBan({ last: cancelled }))).get('[data-notice]').text()).toBe('Sanne hat den Bann-Zug abgebrochen. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.')
     expect((await mount(pickBan({ last: cancelled }), { viewer: 'hostOut' })).get('[data-notice]').text()).toContain('Du hast den Bann-Zug abgebrochen.')
+  })
+
+  it('says after a Walkover or a Correction ended a turn that its Pairing changed, not that the Host cancelled it (#694)', async () => {
+    const dropped: PickBanLastView = { id: 't1', kind: 'pick', outcome: 'dropped', at: iso(T), choices: [], draw: null }
+    const line = 'Der Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.'
+    for (const viewer of ['stands', 'hostOut'] as const) expect((await mount(pickBan({ last: dropped }), { viewer })).get('[data-notice]').text()).toBe(line)
+
+    const page = await mount(pickBan({ turn: turnOf('pick', null) }), { viewer: 'hostOut' })
+    await page.setProps({ view: viewOf(pickBan({ last: dropped }), { viewer: 'hostOut' }) })
+    await flushPromises()
+    expect(toasts()).toEqual(['Der Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert.'])
   })
 
   it('toasts a cancel to everyone who watched the turn run', async () => {
@@ -614,5 +626,37 @@ describe('in a Tournament bracket', () => {
     mounted.push(line)
 
     expect(line.text()).toContain('Spiel 1 von 3')
+  })
+})
+
+// A League under the same rule (#694). Four Teams on their own numbers as Seeds: Pairing 1 is 1 against 4, Pairing 2 is 2 against 3, both on Matchday 1.
+describe('in a League', () => {
+  const NAMES = ['Wilde Gurken', 'Nacht Eulen', 'Käse Turbo', 'Rote Socken']
+  function mountLeague(pb: PickBanView, rounds: Parameters<typeof leagueRead>[0]['rounds'], { team, next }: { team?: number, next?: number } = {}) {
+    const read = leagueRead({ names: NAMES, rounds, settings: { selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 60 } })
+    const members = NAMES.map((name, index) => memberView({ id: index + 1 === team ? 'u-kiki' : `u-${index}`, name: `P${index}`, zone: 'team', team: index + 1 }))
+    const pairingPlan = next === undefined ? read.pairingPlan : { ...read.pairingPlan!, next }
+    return mount(pb, { viewer: team === undefined ? 'hostOut' : 'open', fields: { ...read, pairingPlan, members: [memberView({ id: 'u-sanne', name: 'Sanne', isHost: true }), ...members] } as Partial<EventView> })
+  }
+
+  it('names the Pairing of a waiting pick by its Matchday, and counts the places of the whole League', async () => {
+    const page = await mountLeague(pickBan({ places: 0, started: 1, waiting: [{ gameId: 'g6', by: [2], at: iso(T - 600_000) }], parties: [2, 3], start: { ban: 'pick_waits', pick: 'pick_waits' } }), [[1, null]])
+
+    expect(title(page)).toBe('Ein Pick wartet')
+    expect(text(page)).toContain('Spieltag 1, Begegnung 2: Turmbau Turbo wartet aufs Spielen. Der nächste Zug ist dann für die nächste Begegnung.')
+    // Six games: one runs, one waits.
+    expect(page.get('[data-count="places"]').text()).toContain('4')
+  })
+
+  it.each([
+    ['while another game runs', [[1, null]] as [number, null][]],
+    ['while its Pairing stands on top of the stage', [[1, 1]] as [number, number][]],
+  ])('tells a Party that has no part in the turn that it does not play in this Pairing, %s', async (_when, rounds) => {
+    const turn = pickBan({ places: 1, waiting: [], parties: [2, 3], turn: turnOf('pick', { team: 1, state: 'not_counted', gameId: null }, { parties: [2, 3] }) })
+    const page = await mountLeague(turn, rounds, { team: 1, next: 2 })
+
+    expect(text(page)).toContain('Nacht Eulen und Käse Turbo picken gleichzeitig, jede Partei ein Spiel.')
+    expect(text(page)).toContain('In dieser Begegnung spielt ihr nicht mit. Ihr seht so viel wie die Tribüne.')
+    expect(text(page)).not.toContain('ab dem nächsten Zug dabei')
   })
 })

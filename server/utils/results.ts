@@ -28,11 +28,13 @@ export async function enterResult({ tx, eventRow, user, publish, now }: ChangeCo
   if (round!.resultAt !== null) return correctResult({ tx, eventRow, user, publish, now }, state, round!, state.results.find(entry => entry.round.id === round!.id)?.places ?? [], places!)
   const number = nextRoundNumber(rows.map(row => row.number))
   const first = winnersOf(places!)
+  // Nobody wins a League's game that ends level (#694), so the feed does not say so.
+  const level = state.settings?.pairingPlan?.kind === 'league' && first.length > 1
   // The Parties on Place 1 by the Team name they have now (#440), before anything is written: a Result changes no Team word.
   const parties = await feedParties(tx, eventRow.id, first)
   await tx.insert(roundPlaces).values(places!.map(entry => ({ roundId: round!.id, team: entry.team, place: entry.place, score: entry.score })))
   await tx.update(rounds).set({ number, resultAt: now }).where(eq(rounds.id, round!.id))
-  await recordActivity(tx, publish, eventRow.id, { type: 'result_entered', actorId: user.id, params: { roundId: round!.id, number, gameId: round!.gameId!, first, ...parties }, now })
+  await recordActivity(tx, publish, eventRow.id, { type: 'result_entered', actorId: user.id, params: { roundId: round!.id, number, gameId: round!.gameId!, first, ...(level && { level: true as const }), ...parties }, now })
   return { roundId: round!.id, number }
 }
 
