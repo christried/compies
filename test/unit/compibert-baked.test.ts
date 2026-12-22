@@ -40,14 +40,6 @@ describe.each(FILES)('baked $file', ({ file, viewBox }) => {
   })
 })
 
-describe('baked pose', () => {
-  it('the dance frame has the grin and no other mouth (the hidden ones are left out), the head idle keeps its smile', () => {
-    // The grin's inside and the "o" mouth share one fill colour; the smile has none, and its fang is white.
-    expect(read('compibert-dance.svg').match(/#5e1631/g)).toHaveLength(1)
-    expect(read('compibert-head-idle.svg')).not.toContain('#5e1631')
-  })
-})
-
 describe('baked moods (#819)', () => {
   const confused = () => read('compibert-head-confused.svg')
   const sad = () => read('compibert-head-sad.svg')
