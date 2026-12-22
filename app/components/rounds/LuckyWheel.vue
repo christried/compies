@@ -310,18 +310,18 @@ const headingId = useId()
   <section
     ref="root"
     :aria-labelledby="headingId"
-    class="@container flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
+    class="@container flex flex-col items-center gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
   >
     <div class="flex w-full items-baseline justify-between gap-3">
       <h2
         :id="headingId"
-        class="m-0 font-display text-[22px] leading-tight font-normal"
+        class="m-0 font-display text-h3 leading-tight font-normal"
       >
         {{ t('wheel.title') }}
       </h2>
       <p
         v-if="status"
-        class="m-0 text-[14px] font-bold text-ink-2"
+        class="m-0 text-ui font-bold text-ink-2"
       >
         {{ status }}
       </p>
@@ -373,7 +373,7 @@ const headingId = useId()
     <span
       v-if="statusLine"
       data-wheel-status
-      class="inline-flex min-h-[30px] items-center gap-1.5 rounded-pill border-2 border-edge bg-paper-2 px-3 py-[3px] text-center text-[13px] font-extrabold text-ink"
+      class="inline-flex min-h-[30px] items-center gap-1.5 rounded-pill border-2 border-edge bg-paper-2 px-3 py-[3px] text-center text-small font-extrabold text-ink"
     >
       <AppIcon
         :icon="statusLine.waiting ? Clock : WheelIcon"
@@ -388,9 +388,9 @@ const headingId = useId()
       v-if="card"
       data-testid="wheel-card"
       :style="cardStyle"
-      class="flex w-full max-w-[420px] @min-[324px]:w-[calc((min(100%,420px)_+_16px)/2)] flex-col gap-2 rounded-[14px] border-2 border-edge bg-surface-2 p-3"
+      class="flex w-full max-w-[420px] @min-[324px]:w-[calc((min(100%,420px)_+_16px)/2)] flex-col gap-2 rounded-lg border-2 border-edge bg-surface-2 p-3"
     >
-      <p class="m-0 text-[13px] font-extrabold tracking-wide text-ink-2 uppercase">
+      <p class="m-0 text-small font-extrabold tracking-wide text-ink-2 uppercase">
         {{ running ? t('wheel.says') : t('wheel.last') }}
       </p>
       <!-- The drawn game as a tile in the pool's grid (#435): the one track the card's width leaves, so the tile fills the card. -->

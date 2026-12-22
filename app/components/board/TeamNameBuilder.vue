@@ -170,7 +170,7 @@ async function reset() {
       >
         <p
           ref="nameEl"
-          class="m-0 min-w-0 flex-1 break-words text-[15px] font-extrabold text-ink"
+          class="m-0 min-w-0 flex-1 break-words text-body font-extrabold text-ink"
         >
           {{ name }}
         </p>
@@ -185,7 +185,7 @@ async function reset() {
         <button
           v-if="canReset"
           type="button"
-          class="hit-44 inline-flex items-center gap-1.5 rounded-md text-[13px] font-bold underline-offset-4 hover:underline"
+          class="hit-44 inline-flex items-center gap-1.5 rounded-md text-small font-bold underline-offset-4 hover:underline"
           @click="asking = true"
         >
           <AppIcon
@@ -202,7 +202,7 @@ async function reset() {
       >
         <label
           :for="fieldId"
-          class="flex-[1_0_100%] text-[12px] font-extrabold text-ink-2"
+          class="flex-[1_0_100%] text-caption font-extrabold text-ink-2"
         >{{ t('team.word.label') }}</label>
         <input
           :id="fieldId"
@@ -213,18 +213,18 @@ async function reset() {
           autocapitalize="off"
           spellcheck="false"
           :aria-describedby="stripped ? helpId : undefined"
-          class="h-9 min-w-0 flex-1 rounded-[10px] border-[2.5px] border-line bg-surface px-2.5 font-bold text-ink"
+          class="h-9 min-w-0 flex-1 rounded-sm border-[2.5px] border-line bg-surface px-2.5 font-bold text-ink"
           @focus="focused = true"
           @input="onInput"
           @keydown.enter.prevent="submit"
           @keydown.esc="cancel"
           @blur="onBlur"
         >
-        <span class="font-mono text-[11px] text-ink-2">{{ t('common.counter', { n: count, max: TEAM_WORD_MAX }) }}</span>
+        <span class="font-mono text-caption text-ink-2">{{ t('common.counter', { n: count, max: TEAM_WORD_MAX }) }}</span>
         <p
           v-if="stripped"
           :id="helpId"
-          class="m-0 flex-[1_0_100%] text-[12px] font-bold text-error-fg"
+          class="m-0 flex-[1_0_100%] text-caption font-bold text-error-fg"
           aria-live="polite"
         >
           {{ t('team.word.noSpaces') }}

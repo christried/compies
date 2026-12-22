@@ -30,7 +30,7 @@ const off = computed(() => !sound.enabled.value)
     <p
       v-if="off"
       :id="offId"
-      class="m-0 flex items-center gap-2 rounded-[10px] border-2 border-dashed border-ink-3 bg-paper-2 px-3 py-2 text-[13px] font-bold text-ink-2"
+      class="m-0 flex items-center gap-2 rounded-sm border-2 border-dashed border-ink-3 bg-paper-2 px-3 py-2 text-small font-bold text-ink-2"
     >
       <AppIcon
         :icon="VolumeX"

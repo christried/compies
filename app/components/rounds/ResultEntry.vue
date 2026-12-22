@@ -127,17 +127,17 @@ async function onSave() {
     <div class="flex flex-col gap-1">
       <p
         v-if="kicker && !correction"
-        class="m-0 text-[13px] font-bold text-ink-2"
+        class="m-0 text-small font-bold text-ink-2"
       >
         {{ t('result.kicker', { n: kicker.number, total: kicker.total }) }}
       </p>
       <p
         v-if="game"
-        class="m-0 font-display text-[22px] leading-tight break-words"
+        class="m-0 font-display text-h3 leading-tight break-words"
       >
         {{ game.name }}
       </p>
-      <p class="m-0 text-[14px] text-ink-2">
+      <p class="m-0 text-ui text-ink-2">
         {{ t(ffa ? 'result.helpFfa' : 'result.help') }}
       </p>
     </div>
@@ -172,7 +172,7 @@ async function onSave() {
               role="switch"
               :aria-checked="draft.level[index] ? 'true' : 'false'"
               :aria-label="t('result.tiedAria', { team: nameOf(team), other: nameOf(draft.order[index - 1]!) })"
-              class="hit-44 inline-flex h-[22px] items-center gap-1 rounded-pill border-2 px-2 text-[12px] leading-none font-bold"
+              class="hit-44 inline-flex h-[22px] items-center gap-1 rounded-pill border-2 px-2 text-caption leading-none font-bold"
               :class="draft.level[index] ? 'border-line bg-primary text-on-primary' : 'border-dashed border-line bg-surface text-ink-2'"
               @click="draft = toggleLevel(draft, index)"
             >
@@ -190,7 +190,7 @@ async function onSave() {
             role="switch"
             :aria-checked="draft.level[index] ? 'true' : 'false'"
             :aria-label="t('result.tiedAria', { team: nameOf(team), other: nameOf(draft.order[index - 1]!) })"
-            class="hit-44 inline-flex h-[26px] items-center gap-1 rounded-pill border-2 border-line px-2.5 text-[12px] font-bold"
+            class="hit-44 inline-flex h-[26px] items-center gap-1 rounded-pill border-2 border-line px-2.5 text-caption font-bold"
             :class="draft.level[index] ? 'bg-primary text-on-primary' : 'bg-surface text-ink-2'"
             @click="draft = toggleLevel(draft, index)"
           >
@@ -201,7 +201,7 @@ async function onSave() {
         <div
           v-if="ffa"
           :ref="element => setRow(team, element)"
-          class="relative flex min-h-[52px] items-center gap-1.5 rounded-[12px] border-2 bg-surface px-2 py-1 md:min-h-14 md:gap-2"
+          class="relative flex min-h-[52px] items-center gap-1.5 rounded-md border-2 bg-surface px-2 py-1 md:min-h-14 md:gap-2"
           :class="dragging?.index === index
             ? 'top-(--drag-dy) translate-x-1 -rotate-[0.6deg] border-focus shadow-lift select-none reduced:rotate-0 motion-reduce:rotate-0'
             : 'border-line'"
@@ -227,7 +227,7 @@ async function onSave() {
           />
           <span
             data-place
-            class="grid size-[30px] flex-none place-items-center rounded-full border-[2.5px] border-line font-display text-[15px] md:size-8"
+            class="grid size-[30px] flex-none place-items-center rounded-full border-[2.5px] border-line font-display text-body md:size-8"
             :class="places[index]!.place === 1 ? 'bg-primary text-on-primary' : 'bg-surface text-ink'"
           >
             <span aria-hidden="true">{{ places[index]!.place }}</span>
@@ -243,20 +243,20 @@ async function onSave() {
               as="b"
               :text="nameOf(team)"
               data-name
-              class="min-w-0 truncate text-[14px]"
+              class="min-w-0 truncate text-ui"
             />
             <YouTag v-if="isOwn(faceOf(team))" />
           </span>
           <span
             data-earns
-            class="flex-none font-num text-[13px] text-ink-2 max-md:hidden"
+            class="flex-none font-num text-small text-ink-2 max-md:hidden"
           >{{ t('result.earns', { n: points[index]! }, points[index]!) }}</span>
           <input
             :value="draft.scores[team] ?? ''"
             type="text"
             :aria-label="t('result.scoreLabel', { team: nameOf(team) })"
             :placeholder="t('result.score')"
-            class="h-10 w-[52px] flex-none rounded-md border-(length:--cp-bw) border-line bg-surface px-1 text-center text-[14px] text-ink placeholder:text-[11px] md:w-24 md:px-2"
+            class="h-10 w-[52px] flex-none rounded-sm border-(length:--cp-bw) border-line bg-surface px-1 text-center text-ui text-ink placeholder:text-caption md:w-24 md:px-2"
             @input="typeScore(team, $event)"
           >
           <IconButton
@@ -282,7 +282,7 @@ async function onSave() {
         <div
           v-else
           :ref="element => setRow(team, element)"
-          class="relative flex flex-col gap-2 rounded-[12px] border-2 bg-surface p-2"
+          class="relative flex flex-col gap-2 rounded-md border-2 bg-surface p-2"
           :class="dragging?.index === index
             ? 'top-(--drag-dy) translate-x-1 -rotate-[0.6deg] border-focus shadow-lift select-none reduced:rotate-0 motion-reduce:rotate-0'
             : 'border-line'"
@@ -303,7 +303,7 @@ async function onSave() {
           <div class="flex items-center gap-2">
             <span
               data-place
-              class="grid size-[34px] flex-none place-items-center rounded-full border-[2.5px] border-line font-display text-[17px]"
+              class="grid size-[34px] flex-none place-items-center rounded-full border-[2.5px] border-line font-display text-body-lg"
               :class="places[index]!.place === 1 ? 'bg-primary text-on-primary' : 'bg-surface text-ink'"
             >
               <span aria-hidden="true">{{ places[index]!.place }}</span>
@@ -314,11 +314,11 @@ async function onSave() {
               as="b"
               :text="nameOf(team)"
               data-name
-              class="min-w-0 flex-1 truncate text-[14px]"
+              class="min-w-0 flex-1 truncate text-ui"
             />
             <span
               data-earns
-              class="flex-none font-num text-[14px] text-ink-2"
+              class="flex-none font-num text-ui text-ink-2"
             >{{ t('result.earns', { n: points[index]! }, points[index]!) }}</span>
           </div>
 
@@ -353,7 +353,7 @@ async function onSave() {
               type="text"
               :aria-label="t('result.scoreLabel', { team: nameOf(team) })"
               :placeholder="t('result.score')"
-              class="h-10 min-w-0 flex-1 rounded-md border-(length:--cp-bw) border-line bg-surface px-3 text-[15px] text-ink"
+              class="h-10 min-w-0 flex-1 rounded-sm border-(length:--cp-bw) border-line bg-surface px-3 text-body text-ink"
               @input="typeScore(team, $event)"
             >
           </div>

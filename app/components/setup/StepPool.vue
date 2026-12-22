@@ -125,8 +125,8 @@ function onUseExisting(game: GameView) {
           data-pool-count
           class="flex flex-wrap items-baseline gap-2"
         >
-          <b class="font-num text-[30px] leading-none">{{ onWheel }}</b>
-          <span class="text-[15px] font-extrabold">{{ t('stepper.pool.pickBanCount', { games: gameCount }, onWheel) }}</span>
+          <b class="font-num text-h2 leading-none">{{ onWheel }}</b>
+          <span class="text-body font-extrabold">{{ t('stepper.pool.pickBanCount', { games: gameCount }, onWheel) }}</span>
         </span>
         <span
           aria-hidden="true"
@@ -148,12 +148,12 @@ function onUseExisting(game: GameView) {
     </NoticeBanner>
 
     <section class="flex flex-col gap-2">
-      <h2 class="m-0 font-display text-[22px] leading-tight font-normal">
+      <h2 class="m-0 font-display text-h3 leading-tight font-normal">
         {{ t('stepper.pool.mainCount', { n: onWheel }, onWheel) }}
       </h2>
       <p
         v-if="games.length === 0"
-        class="m-0 text-[15px] text-ink-2"
+        class="m-0 text-body text-ink-2"
       >
         {{ t('stepper.pool.empty') }}
       </p>

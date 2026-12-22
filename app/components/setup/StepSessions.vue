@@ -83,7 +83,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
 <template>
   <div class="flex flex-col gap-[18px]">
     <div class="flex flex-col gap-2">
-      <b class="text-[14px]">{{ t('mvp.create.sessionsLabel') }}</b>
+      <b class="text-ui">{{ t('mvp.create.sessionsLabel') }}</b>
       <div class="flex items-center gap-3">
         <IconButton
           :icon="Minus"
@@ -93,7 +93,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
         />
         <!-- eslint-disable-next-line vuejs-accessibility/form-control-has-label -- an <output> shows a value, it is not a form control -->
         <output
-          class="min-w-8 text-center font-num text-[22px]"
+          class="min-w-8 text-center font-num text-h3"
           aria-live="polite"
         >{{ dates.sessionCount }}</output>
         <IconButton
@@ -119,7 +119,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
       v-if="dates.mode === 'poll'"
       class="flex flex-col gap-2"
     >
-      <b class="text-[14px]">{{ t('mvp.create.slotsTitle') }}</b>
+      <b class="text-ui">{{ t('mvp.create.slotsTitle') }}</b>
       <div
         v-for="(_, index) in dates.slots"
         :key="index"
@@ -169,7 +169,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
         <span
           v-if="dates.sessionCount > 1"
           aria-hidden="true"
-          class="text-[13px] font-extrabold text-ink-2 uppercase"
+          class="text-small font-extrabold text-ink-2 uppercase"
         >{{ t('mvp.create.slotLabel', { n: index + 1 }) }}</span>
         <DateTimeField
           :model-value="dates.direct[index] ?? ''"

@@ -72,20 +72,20 @@ watch(() => step.value.placed, (placed, before) => {
           :key="row.place"
           data-place
           :data-game="row.game?.id"
-          class="flex min-h-12 items-center gap-2.5 rounded-[12px] px-2.5 py-1"
+          class="flex min-h-12 items-center gap-2.5 rounded-md px-2.5 py-1"
           :class="row.game ? 'border-[3px] border-line bg-surface' : row.spinning ? 'border-[3px] border-line bg-paper-2 shadow-card' : 'border-2 border-edge bg-paper-2'"
         >
-          <span class="w-16 flex-none text-[13px] font-extrabold">{{ t('pickBan.stPlace', { n: row.place }) }}</span>
+          <span class="w-16 flex-none text-small font-extrabold">{{ t('pickBan.stPlace', { n: row.place }) }}</span>
           <img
             v-if="row.game?.cover"
             :src="row.game.cover"
             alt=""
-            class="size-8 flex-none rounded-[8px] border-2 border-edge object-cover"
+            class="size-8 flex-none rounded-sm border-2 border-edge object-cover"
           >
           <span
             v-else
             aria-hidden="true"
-            class="grid size-8 flex-none place-items-center rounded-[8px] bg-paper-2"
+            class="grid size-8 flex-none place-items-center rounded-sm bg-paper-2"
             :class="row.game ? 'border-2 border-line' : 'border-2 border-dashed border-ink-3'"
           >
             <AppIcon
@@ -94,7 +94,7 @@ watch(() => step.value.placed, (placed, before) => {
               :size="14"
             />
           </span>
-          <b class="min-w-0 flex-1 text-[15px] font-extrabold [overflow-wrap:anywhere]">{{ row.game?.name ?? (row.spinning ? t('pickBan.drawSpinning') : t('pickBan.drawLater')) }}</b>
+          <b class="min-w-0 flex-1 text-body font-extrabold [overflow-wrap:anywhere]">{{ row.game?.name ?? (row.spinning ? t('pickBan.drawSpinning') : t('pickBan.drawLater')) }}</b>
           <AppIcon
             v-if="row.game"
             :icon="CircleCheck"
@@ -107,13 +107,13 @@ watch(() => step.value.placed, (placed, before) => {
         v-if="inWheel.length > 0"
         class="flex flex-col gap-1.5"
       >
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.drawInWheel', { n: inWheel.length }) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.drawInWheel', { n: inWheel.length }) }}</span>
         <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
           <li
             v-for="(game, index) in inWheel"
             :key="game.id"
             data-in-wheel
-            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
+            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-small font-extrabold"
           >
             <span
               aria-hidden="true"

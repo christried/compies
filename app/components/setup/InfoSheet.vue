@@ -25,7 +25,7 @@ const sections = computed(() => infoSections(props.topic, props.ffa))
 <template>
   <div
     lang="de"
-    class="flex flex-col gap-3 text-[14px] leading-normal hyphens-auto"
+    class="flex flex-col gap-3 text-ui leading-normal hyphens-auto"
   >
     <section
       v-for="section in sections"
@@ -33,7 +33,7 @@ const sections = computed(() => infoSections(props.topic, props.ffa))
       class="flex flex-col gap-0.5"
       :class="section.section === 'warn' ? [noticeClasses('warning'), 'px-3 py-2.5'] : undefined"
     >
-      <h3 class="m-0 flex items-center gap-1.5 font-display text-[18px] font-normal">
+      <h3 class="m-0 flex items-center gap-1.5 font-display text-h4 font-normal">
         <AppIcon
           v-if="section.section === 'warn'"
           :icon="TriangleAlert"

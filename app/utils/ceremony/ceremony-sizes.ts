@@ -84,7 +84,7 @@ const CHAIN_WIDE_2 = { kind: 'chain', cardWidth: 240, cardHeight: 160, stripHeig
 const CHAIN_WIDE_3 = { kind: 'chain', cardWidth: 220, cardHeight: 140, stripHeight: 36, nameFontSize: 15, pointsFontSize: 28, stampFontSize: 18, stampOffset: 10, avatarSize: 48, cellWidth: 60, cellGapX: 8, personNameFontSize: 12, badgeSize: 36, badgeGap: 48, badgeIconSize: 16, pointsPadding: '11px 13px', peopleGap: 14 } as const satisfies ChainSizes
 const CHAIN_PHONE = { kind: 'chain', cardWidth: 160, cardHeight: 120, stripHeight: 32, nameFontSize: 13, pointsFontSize: 24, stampFontSize: 15, stampOffset: 8, avatarSize: 44, cellWidth: 50, cellGapX: 5, personNameFontSize: 12, badgeSize: 28, badgeGap: 34, badgeIconSize: 14, pointsPadding: '9px 11px', peopleGap: 10 } as const satisfies ChainSizes
 const GRID_WIDE = { kind: 'grid', cardWidth: 236, cardHeight: 120, stripHeight: 36, nameFontSize: 15, pointsFontSize: 22, stampFontSize: 13, avatarSize: 28, avatarOverlap: 8, cardGap: 14, backGap: 10 } as const satisfies GridSizes
-const GRID_PHONE = { kind: 'grid', cardWidth: 171, cardHeight: 96, stripHeight: 30, nameFontSize: 13, pointsFontSize: 18, stampFontSize: 11, avatarSize: 24, avatarOverlap: 7, cardGap: 12, backGap: 7 } as const satisfies GridSizes
+const GRID_PHONE = { kind: 'grid', cardWidth: 171, cardHeight: 96, stripHeight: 30, nameFontSize: 13, pointsFontSize: 18, stampFontSize: 12, avatarSize: 24, avatarOverlap: 7, cardGap: 12, backGap: 7 } as const satisfies GridSizes
 const PLATE_WIDE = { height: 40, labelFontSize: 15, stampFontSize: 20 } as const satisfies PlateSizes
 const PLATE_PHONE = { height: 34, labelFontSize: 12, stampFontSize: 15 } as const satisfies PlateSizes
 

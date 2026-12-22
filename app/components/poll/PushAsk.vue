@@ -74,7 +74,7 @@ async function yes() {
   <section
     v-if="shown"
     :aria-labelledby="titleId"
-    class="outline-slab flex max-w-[440px] flex-col gap-3.5 rounded-[20px] bg-surface p-[22px] shadow-card"
+    class="outline-slab flex max-w-[440px] flex-col gap-3.5 rounded-xl bg-surface p-[22px] shadow-card"
   >
     <div class="flex items-center gap-3.5">
       <span
@@ -88,12 +88,12 @@ async function yes() {
       </span>
       <h3
         :id="titleId"
-        class="m-0 font-display text-[26px] leading-none font-normal text-pretty max-sm:text-[22px]"
+        class="m-0 font-display text-h2 leading-none font-normal text-pretty"
       >
         {{ t('pushAsk.title') }}
       </h3>
     </div>
-    <ul class="m-0 flex list-none flex-col gap-2 p-0 text-[14px]">
+    <ul class="m-0 flex list-none flex-col gap-2 p-0 text-ui">
       <li
         v-for="what in ['pushAsk.whatDate', 'pushAsk.whatReminder', 'pushAsk.whatStart']"
         :key="what"
@@ -106,7 +106,7 @@ async function yes() {
         {{ t(what) }}
       </li>
     </ul>
-    <p class="m-0 text-[13px] text-pretty text-ink-2">
+    <p class="m-0 text-small text-pretty text-ink-2">
       {{ ask === 'install' ? t('pwa.iosNote') : t('pushAsk.note') }}
     </p>
     <AppButton
@@ -118,7 +118,7 @@ async function yes() {
     </AppButton>
     <button
       type="button"
-      class="inline-flex h-11 items-center self-center px-3 text-[14px] font-bold text-ink"
+      class="inline-flex h-11 items-center self-center px-3 text-ui font-bold text-ink"
       @click="remember('later')"
     >
       {{ t('pushAsk.later') }}

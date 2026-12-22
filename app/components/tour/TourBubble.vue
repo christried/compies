@@ -83,7 +83,7 @@ const tailStyle = computed(() => {
       style="filter: drop-shadow(10px 10px 0 var(--tour-shadow))"
     >
       <div
-        class="relative rounded-[18px] border-(length:--cp-bw) border-edge bg-surface text-ink"
+        class="relative rounded-card border-(length:--cp-bw) border-edge bg-surface text-ink"
         :class="narrow ? 'p-4' : 'px-5 py-[18px]'"
       >
         <div
@@ -92,20 +92,20 @@ const tailStyle = computed(() => {
         >
           <h2
             :id="measure ? undefined : titleId"
-            class="m-0 font-display text-h3 leading-[1.05] font-normal text-balance"
+            class="m-0 font-display text-h3 font-normal text-balance"
             :class="narrow ? 'ml-[54px]' : 'ml-[72px]'"
           >
             {{ title }}
           </h2>
           <span
             :aria-label="t('tour.countLabel', { n: step, total })"
-            class="flex-none pt-1 text-[13px] font-bold text-ink-2 tabular-nums"
+            class="flex-none pt-1 text-small font-bold text-ink-2 tabular-nums"
           >{{ t('tour.count', { n: step, total }) }}</span>
         </div>
         <p
           :id="measure ? undefined : bodyId"
           class="m-0 mt-1 text-pretty"
-          :class="narrow ? 'text-[15px] leading-[1.45]' : 'text-[16px] leading-[1.45]'"
+          :class="narrow ? 'text-body leading-normal' : 'text-body-lg leading-normal'"
         >
           {{ body }}
         </p>
@@ -115,8 +115,8 @@ const tailStyle = computed(() => {
           :role="measure ? undefined : 'status'"
           data-tour-task
           :data-moment="act.moment"
-          class="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-xl border-2 px-3 py-2 font-extrabold leading-[1.3] transition-colors duration-(--cp-dur-base) ease-(--cp-ease-out) motion-reduce:transition-none reduced:transition-none"
-          :class="[narrow ? 'text-[14px]' : 'text-[15px]', act.moment === 'done' ? 'border-solid border-line bg-success text-on-success' : 'border-dashed border-line']"
+          class="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-md border-2 px-3 py-2 font-extrabold leading-tight transition-colors duration-(--cp-dur-base) ease-(--cp-ease-out) motion-reduce:transition-none reduced:transition-none"
+          :class="[narrow ? 'text-ui' : 'text-body', act.moment === 'done' ? 'border-solid border-line bg-success text-on-success' : 'border-dashed border-line']"
         >
           <AppIcon
             :icon="taskIcon"
@@ -128,7 +128,7 @@ const tailStyle = computed(() => {
           <button
             v-if="skippable || asking"
             type="button"
-            class="-ml-2 inline-flex h-11 items-center px-2 text-[14px] font-bold text-ink-2 underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
+            class="-ml-2 inline-flex h-11 items-center px-2 text-ui font-bold text-ink-2 underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
             @click="$emit('skip')"
           >
             {{ t('tour.skip') }}

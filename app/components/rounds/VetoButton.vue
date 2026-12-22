@@ -47,7 +47,7 @@ watch(seal, (element) => {
       <span
         ref="seal"
         data-testid="veto-seal"
-        class="ml-auto -rotate-[8deg] rounded-[10px] border-[3px] border-line bg-hot px-3 py-0.5 font-display text-[18px] font-normal tracking-wide text-on-hot uppercase shadow-sm sideways:px-1.5 sideways:text-[12px] sideways:tracking-normal"
+        class="ml-auto -rotate-[8deg] rounded-sm border-[3px] border-line bg-hot px-3 py-0.5 font-display text-h4 font-normal tracking-wide text-on-hot uppercase shadow-sm sideways:px-1.5 sideways:text-caption sideways:tracking-normal"
       >{{ t('veto.stamp') }}</span>
     </div>
     <HoldToConfirmButton

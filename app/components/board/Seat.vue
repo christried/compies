@@ -40,7 +40,7 @@ const LOOK = {
 
 <template>
   <div
-    class="relative flex min-w-0 flex-col rounded-[14px] text-ink transition-[box-shadow,border-color,background-color] dur-fast"
+    class="relative flex min-w-0 flex-col rounded-lg text-ink transition-[box-shadow,border-color,background-color] dur-fast"
     :class="LOOK[state]"
     role="group"
     :aria-label="label"
@@ -49,7 +49,7 @@ const LOOK = {
   >
     <span
       aria-hidden="true"
-      class="h-3.5 flex-none on-fill rounded-t-[11px] border-b-2 border-line"
+      class="h-3.5 flex-none on-fill rounded-t-lg-in border-b-2 border-line"
       :style="{ backgroundColor: teamVar(position), backgroundImage: teamVar(position, 'pattern'), backgroundSize: '16px 16px' }"
     />
     <div class="flex flex-col items-center gap-1.5 px-2 py-3">
@@ -67,7 +67,7 @@ const LOOK = {
             :size="20"
           />
         </span>
-        <span class="flex h-9 items-center text-[14px] leading-[18px] font-extrabold">{{ t('board.closed') }}</span>
+        <span class="flex h-9 items-center text-ui leading-4.5 font-extrabold">{{ t('board.closed') }}</span>
       </div>
       <div
         v-else
@@ -83,10 +83,10 @@ const LOOK = {
             :size="20"
           />
         </span>
-        <span class="flex h-9 items-center text-[14px] leading-[18px] font-extrabold">{{ t(state === 'target' ? 'board.dropHere' : 'board.free') }}</span>
+        <span class="flex h-9 items-center text-ui leading-4.5 font-extrabold">{{ t(state === 'target' ? 'board.dropHere' : 'board.free') }}</span>
       </div>
       <span
-        class="inline-flex items-center gap-1.5 text-[12px] font-bold"
+        class="inline-flex items-center gap-1.5 text-caption font-bold"
         :class="state === 'target' ? 'text-on-primary' : 'text-ink-2'"
       >
         <TeamMark

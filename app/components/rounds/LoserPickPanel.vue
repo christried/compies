@@ -216,7 +216,7 @@ watch([vetoedIds, acting], ([ids]) => {
           :aria-label="labelOf(card)"
           :aria-checked="marked === card.id ? 'true' : 'false'"
           :tabindex="card.id === focusId ? 0 : -1"
-          class="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-surface text-left text-ink focus-visible:focus-ring"
+          class="relative flex min-w-0 flex-col overflow-hidden rounded-lg bg-surface text-left text-ink focus-visible:focus-ring"
           :class="[MARK_CARD_CLASS, marked === card.id ? '-translate-y-0.5 border-[3px] border-focus shadow-card motion-reduce:translate-y-0 reduced:translate-y-0' : 'border-2 border-line shadow-sm']"
           @click="mark(card.id)"
           @keydown="onCardKey($event, card.id)"
@@ -240,7 +240,7 @@ watch([vetoedIds, acting], ([ids]) => {
           aria-checked="false"
           aria-disabled="true"
           :aria-label="labelOf(card)"
-          class="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border-2 border-dashed border-ink-3 bg-paper-2 text-ink-2"
+          class="relative flex min-w-0 flex-col overflow-hidden rounded-lg border-2 border-dashed border-ink-3 bg-paper-2 text-ink-2"
         >
           <div class="opacity-45">
             <PickCardFace :card="card" />
@@ -248,7 +248,7 @@ watch([vetoedIds, acting], ([ids]) => {
           <span
             data-stamp
             aria-hidden="true"
-            class="absolute top-[30%] left-1/2 inline-flex h-[30px] -translate-x-1/2 -rotate-8 items-center rounded-[8px] border-[2.5px] border-line px-3 font-display text-[17px] shadow-sm"
+            class="absolute top-[30%] left-1/2 inline-flex h-[30px] -translate-x-1/2 -rotate-8 items-center rounded-sm border-[2.5px] border-line px-3 font-display text-body-lg shadow-sm"
             :class="STAMP[card.state].classes"
           >{{ t(STAMP[card.state].key) }}</span>
         </div>
@@ -259,7 +259,7 @@ watch([vetoedIds, acting], ([ids]) => {
     <div
       v-else-if="stage === 'pick'"
       :data-party="picker"
-      class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3"
+      class="flex flex-wrap items-center gap-3 rounded-lg border-2 border-edge bg-paper-2 p-3"
     >
       <CatchupThinking
         :team="picker"
@@ -271,20 +271,20 @@ watch([vetoedIds, acting], ([ids]) => {
     <!-- The pick, while its Veto window runs: the game and the Party that picked it, never the Player. -->
     <div
       v-else-if="stage === 'chosen' && draw?.game"
-      class="flex items-center gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3"
+      class="flex items-center gap-3 rounded-lg border-2 border-edge bg-paper-2 p-3"
     >
       <img
         v-if="pickedCover"
         :src="pickedCover"
         data-picked-cover
         alt=""
-        class="h-14 w-[84px] flex-none rounded-[12px] border-[2.5px] border-edge object-cover md:h-[72px] md:w-28"
+        class="h-14 w-[84px] flex-none rounded-md border-[2.5px] border-edge object-cover md:h-[72px] md:w-28"
       >
       <span
         v-else
         data-picked-cover
         aria-hidden="true"
-        class="grid h-14 w-[84px] flex-none place-items-center rounded-[12px] border-[2.5px] border-edge bg-paper md:h-[72px] md:w-28"
+        class="grid h-14 w-[84px] flex-none place-items-center rounded-md border-[2.5px] border-edge bg-paper md:h-[72px] md:w-28"
       >
         <AppIcon
           :icon="Check"
@@ -292,8 +292,8 @@ watch([vetoedIds, acting], ([ids]) => {
         />
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <b class="text-[18px] font-extrabold [overflow-wrap:anywhere]">{{ draw.game.name }}</b>
-        <span class="flex flex-wrap items-center gap-x-1.5 text-[13px] font-bold text-ink-2">
+        <b class="text-h4 font-extrabold [overflow-wrap:anywhere]">{{ draw.game.name }}</b>
+        <span class="flex flex-wrap items-center gap-x-1.5 text-small font-bold text-ink-2">
           <template v-if="pickedPlayers">
             <span
               data-players
@@ -318,21 +318,21 @@ watch([vetoedIds, acting], ([ids]) => {
         v-for="team in tied"
         :key="team"
         :data-party="team"
-        class="flex min-h-[52px] items-center gap-2.5 rounded-[12px] border-2 border-line-soft bg-paper-2 px-3 py-1.5"
+        class="flex min-h-[52px] items-center gap-2.5 rounded-md border-2 border-line-soft bg-paper-2 px-3 py-1.5"
       >
         <PartyMark
           :face="faceOf(team)"
           :size="26"
           :picture="28"
         />
-        <b class="min-w-0 flex-1 text-[14px] font-extrabold [overflow-wrap:anywhere]">{{ nameOf(team) }}</b>
-        <span class="flex-none text-[14px] font-extrabold tabular-nums">{{ t('catchup.pick.points', { n: pointsOf(team) }, pointsOf(team)) }}</span>
+        <b class="min-w-0 flex-1 text-ui font-extrabold [overflow-wrap:anywhere]">{{ nameOf(team) }}</b>
+        <span class="flex-none text-ui font-extrabold tabular-nums">{{ t('catchup.pick.points', { n: pointsOf(team) }, pointsOf(team)) }}</span>
       </li>
     </ul>
 
     <p
       v-if="stage === 'pick' && !acting && stands"
-      class="m-0 text-[13px] font-bold text-pretty text-ink-2"
+      class="m-0 text-small font-bold text-pretty text-ink-2"
     >
       {{ t('catchup.pick.stands') }}
     </p>

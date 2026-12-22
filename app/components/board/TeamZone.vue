@@ -31,7 +31,7 @@ const free = computed(() => Math.max(props.size - props.taken, 0))
 
 <template>
   <div
-    class="flex min-w-0 flex-col rounded-[14px] bg-surface text-ink transition-[box-shadow,border-color] dur-fast"
+    class="flex min-w-0 flex-col rounded-lg bg-surface text-ink transition-[box-shadow,border-color] dur-fast"
     :class="[
       dropTarget ? 'border-[3px] border-focus shadow-card' : mine ? 'border-[3px] border-line shadow-card' : 'border-(length:--cp-bw) border-edge',
     ]"
@@ -41,7 +41,7 @@ const free = computed(() => Math.max(props.size - props.taken, 0))
   >
     <!-- The pattern is the colour's second signal; the TeamChip puts the name on a solid chip of the colour, never on the pattern. -->
     <header
-      class="flex items-center gap-2 on-fill rounded-t-[11px] border-b-2 border-line px-2 py-1.5 md:px-3 md:py-2"
+      class="flex items-center gap-2 on-fill rounded-t-lg-in border-b-2 border-line px-2 py-1.5 md:px-3 md:py-2"
       :style="{ backgroundColor: teamVar(team), backgroundImage: teamVar(team, 'pattern'), backgroundSize: '16px 16px' }"
     >
       <slot name="header">
@@ -54,7 +54,7 @@ const free = computed(() => Math.max(props.size - props.taken, 0))
           />
         </h3>
       </slot>
-      <span class="num-ui ml-auto inline-flex flex-none items-center gap-1 rounded-pill border-2 border-edge bg-surface px-[7px] text-[12px] font-extrabold text-ink">
+      <span class="num-ui ml-auto inline-flex flex-none items-center gap-1 rounded-pill border-2 border-edge bg-surface px-[7px] text-caption font-extrabold text-ink">
         {{ taken }}/{{ size }}
       </span>
     </header>
@@ -67,7 +67,7 @@ const free = computed(() => Math.max(props.size - props.taken, 0))
           :key="`closed-${slot}`"
           role="img"
           :aria-label="t(lockLabel === 'locked' ? 'board.lockedAria' : 'board.closedAria', { reason: lockReason })"
-          class="flex w-12 flex-col items-center gap-1 pt-1 text-[12px] font-semibold text-ink-2 md:w-[60px]"
+          class="flex w-12 flex-col items-center gap-1 pt-1 text-caption font-semibold text-ink-2 md:w-[60px]"
         >
           <AppTooltip>{{ lockReason }}</AppTooltip>
           <span class="grid size-9 place-items-center rounded-pill border-[2.5px] border-dashed border-ink-3 md:size-11">
@@ -83,7 +83,7 @@ const free = computed(() => Math.max(props.size - props.taken, 0))
         <div
           v-for="slot in free"
           :key="`free-${slot}`"
-          class="flex w-12 flex-col items-center gap-1 pt-1 text-[12px] md:w-[60px]"
+          class="flex w-12 flex-col items-center gap-1 pt-1 text-caption md:w-[60px]"
           :class="dropTarget && slot === 1 ? 'font-extrabold text-focus' : 'font-semibold text-ink-2'"
         >
           <span

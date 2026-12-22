@@ -74,7 +74,7 @@ const rows = computed(() => props.results.map((result) => {
     <h2
       :id="headingId"
       :tabindex="jumpId ? -1 : undefined"
-      class="m-0 text-[16px] font-bold"
+      class="m-0 text-body-lg font-bold"
     >
       {{ t('history.title') }}
     </h2>
@@ -96,26 +96,26 @@ const rows = computed(() => props.results.map((result) => {
         :key="result.roundId"
         class="@container relative min-w-0"
       >
-        <details class="group rounded-[12px] border-2 border-edge bg-surface">
+        <details class="group rounded-md border-2 border-edge bg-surface">
           <summary
             class="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-1.5 pl-3 marker:content-none [&::-webkit-details-marker]:hidden @max-[440px]:flex-wrap @max-[440px]:gap-y-0.5"
             :class="corrections ? 'pr-14' : 'pr-3'"
           >
             <span
               data-number
-              class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-edge text-[12px] font-extrabold"
+              class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-edge text-caption font-extrabold"
             >{{ result.number }}</span>
             <span class="flex min-w-24 flex-1 flex-col leading-tight @max-[440px]:relative">
               <CutText
                 as="b"
                 :text="result.game.name"
                 data-game
-                class="truncate text-[13px]"
+                class="truncate text-small"
                 :class="result.corrected && '@max-[440px]:pr-16'"
               />
               <span
                 data-winners
-                class="flex items-start gap-1.5 text-[12px] font-bold"
+                class="flex items-start gap-1.5 text-caption font-bold"
               >
                 <span class="sr-only">{{ t('history.wonBy') }}</span>
                 <span class="flex flex-none -space-x-1.5 pt-px">
@@ -138,7 +138,7 @@ const rows = computed(() => props.results.map((result) => {
                 >{{ names }}</span>
                 <span
                   v-if="result.corrected"
-                  class="flex-none rounded-[6px] border-[1.5px] border-edge px-1.5 text-[10px] font-extrabold @max-[440px]:absolute @max-[440px]:top-0 @max-[440px]:right-0"
+                  class="flex-none rounded-chip border-[1.5px] border-edge px-1.5 text-caption font-extrabold @max-[440px]:absolute @max-[440px]:top-0 @max-[440px]:right-0"
                 >{{ t('history.corrected') }}</span>
               </span>
             </span>
@@ -146,7 +146,7 @@ const rows = computed(() => props.results.map((result) => {
               v-if="scores"
               :text="scores"
               data-scores
-              class="shrink-[4] truncate font-num text-[13px] text-ink-2 @max-[440px]:order-1 @max-[440px]:basis-full @max-[440px]:max-w-full @max-[440px]:pl-9"
+              class="shrink-[4] truncate font-num text-small text-ink-2 @max-[440px]:order-1 @max-[440px]:basis-full @max-[440px]:max-w-full @max-[440px]:pl-9"
               :class="corrections ? 'max-w-[30%]' : 'max-w-[38%]'"
             />
             <AppIcon
@@ -159,11 +159,11 @@ const rows = computed(() => props.results.map((result) => {
             <li
               v-for="line in result.places"
               :key="line.team"
-              class="flex items-center gap-2 text-[13px]"
+              class="flex items-center gap-2 text-small"
             >
               <span
                 data-place
-                class="w-6 flex-none font-display text-[15px]"
+                class="w-6 flex-none font-display text-body"
               >{{ line.place }}.</span>
               <PartyMark
                 :face="faceOf(line.team)"
@@ -206,7 +206,7 @@ const rows = computed(() => props.results.map((result) => {
       <li
         v-for="round in open"
         :key="round.id"
-        class="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[12px] border-2 border-dashed border-ink-3 px-3 py-1.5 text-ink-2"
+        class="flex min-h-11 min-w-0 items-center gap-2.5 rounded-md border-2 border-dashed border-ink-3 px-3 py-1.5 text-ink-2"
       >
         <span
           class="size-[26px] flex-none rounded-full border-2 border-dashed border-ink-3"
@@ -216,9 +216,9 @@ const rows = computed(() => props.results.map((result) => {
           as="b"
           :text="round.game.name"
           data-game
-          class="min-w-0 flex-1 truncate text-[13px]"
+          class="min-w-0 flex-1 truncate text-small"
         />
-        <span class="flex-none rounded-pill border-2 border-line bg-primary px-2.5 py-0.5 text-[12px] font-extrabold whitespace-nowrap text-on-primary">
+        <span class="flex-none rounded-pill border-2 border-line bg-primary px-2.5 py-0.5 text-caption font-extrabold whitespace-nowrap text-on-primary">
           {{ t('rounds.playing') }}
         </span>
       </li>

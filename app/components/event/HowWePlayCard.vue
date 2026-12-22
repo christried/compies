@@ -48,19 +48,19 @@ const rows = computed(() => (props.settings === null
   <section
     :aria-labelledby="headingId"
     :data-tour="settings === null ? undefined : 'how'"
-    class="flex flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
+    class="flex flex-col gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
   >
     <div class="flex min-h-7 items-center gap-2.5">
       <h2
         :id="headingId"
-        class="m-0 flex-1 text-[18px] font-extrabold"
+        class="m-0 flex-1 text-h4 font-extrabold"
       >
         {{ t('howWePlay.title') }}
       </h2>
       <NuxtLink
         v-if="editTo"
         :to="editTo"
-        class="-my-2 inline-flex h-11 flex-none items-center gap-1.5 px-1 text-[13px] font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
+        class="-my-2 inline-flex h-11 flex-none items-center gap-1.5 px-1 text-small font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
       >
         <AppIcon
           :icon="Pencil"
@@ -72,13 +72,13 @@ const rows = computed(() => (props.settings === null
 
     <p
       v-if="settings === null"
-      class="m-0 rounded-[12px] border-2 border-dashed border-line-soft px-3.5 py-3 text-[14px] font-semibold text-pretty text-ink-2"
+      class="m-0 rounded-md border-2 border-dashed border-line-soft px-3.5 py-3 text-ui font-semibold text-pretty text-ink-2"
     >
       {{ isHost ? t('howWePlay.emptyHost') : t('howWePlay.emptyMember', { host: hostName }) }}
     </p>
 
     <template v-else>
-      <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[14px] leading-[1.35]">
+      <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-ui leading-snug">
         <div
           v-for="row in rows"
           :key="row.key"
@@ -131,7 +131,7 @@ const rows = computed(() => (props.settings === null
         <!-- `min-w-0` (#279): a long game name in a pool bounds its `truncate`, instead of widening the page on a phone. -->
         <div class="flex min-w-0 flex-col gap-3">
           <div class="flex min-w-0 flex-col gap-2">
-            <h3 class="m-0 text-[14px] font-extrabold text-ink-2">
+            <h3 class="m-0 text-ui font-extrabold text-ink-2">
               {{ t('howWePlay.mainPool') }}
             </h3>
             <!-- The tiles side by side (#435): GAME_GRID wraps as many as the container fits. -->
@@ -155,7 +155,7 @@ const rows = computed(() => (props.settings === null
             </ul>
             <p
               v-else
-              class="m-0 text-[14px] text-ink-2"
+              class="m-0 text-ui text-ink-2"
             >
               {{ t('howWePlay.emptyPool') }}
             </p>

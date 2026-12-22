@@ -382,18 +382,18 @@ const meta = computed(() => {
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h2
         id="board-title"
-        class="m-0 font-display text-[24px] leading-none font-normal md:text-[30px]"
+        class="m-0 font-display text-h2 leading-none font-normal"
       >
         {{ t('board.title') }}
       </h2>
       <span
         v-if="meta"
-        class="text-[13px] font-bold text-ink-2"
+        class="text-small font-bold text-ink-2"
       >{{ meta }}<template v-if="phase === 'running'"> · <span class="text-error-fg">{{ t('board.meta.running') }}</span></template></span>
       <!-- Beside the title, not at the right edge: there the ring of the background stands on a phone (#1138). -->
       <span
         v-if="phase === 'open'"
-        class="inline-flex items-center gap-1 text-[12px] font-bold text-ink-2 md:hidden"
+        class="inline-flex items-center gap-1 text-caption font-bold text-ink-2 md:hidden"
       >
         <AppIcon
           :icon="Hand"

@@ -166,7 +166,7 @@ async function passTurn() {
         role="radio"
         :aria-checked="marked === slice.id ? 'true' : 'false'"
         :tabindex="index === focusIndex ? 0 : -1"
-        class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[12px] border-line py-1.5 pr-2.5 pl-3 text-left focus-visible:focus-ring"
+        class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-md border-line py-1.5 pr-2.5 pl-3 text-left focus-visible:focus-ring"
         :class="[MARK_CHIP_CLASS, marked === slice.id ? 'border-[3px] bg-hot text-on-hot shadow-btn' : 'border-2 bg-surface text-ink']"
         @click="mark(index)"
         @keydown="onChipKey($event, index)"
@@ -176,7 +176,7 @@ async function passTurn() {
           class="size-[18px] flex-none rounded-pill border-2 border-line"
           :style="{ background: sliceFill(index, slices.length) }"
         />
-        <span class="min-w-0 flex-1 text-[15px] leading-[1.2] font-extrabold hyphens-auto [overflow-wrap:break-word]">{{ slice.name }}</span>
+        <span class="min-w-0 flex-1 text-body leading-tight font-extrabold hyphens-auto [overflow-wrap:break-word]">{{ slice.name }}</span>
         <span
           v-if="marked === slice.id"
           aria-hidden="true"
@@ -194,14 +194,14 @@ async function passTurn() {
         role="radio"
         aria-checked="false"
         aria-disabled="true"
-        class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[12px] border-2 border-dashed border-ink-3 bg-paper-2 py-1.5 pr-2.5 pl-3 text-ink-2"
+        class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-md border-2 border-dashed border-ink-3 bg-paper-2 py-1.5 pr-2.5 pl-3 text-ink-2"
       >
         <span
           aria-hidden="true"
           class="size-[18px] flex-none rounded-pill border-2 border-dashed border-ink-3"
         />
-        <span class="min-w-0 flex-1 text-[15px] leading-[1.2] font-extrabold line-through hyphens-auto [overflow-wrap:break-word]">{{ game.name }}</span>
-        <span class="flex-none text-[12px] font-extrabold">{{ t('catchup.ban.out') }}</span>
+        <span class="min-w-0 flex-1 text-body leading-tight font-extrabold line-through hyphens-auto [overflow-wrap:break-word]">{{ game.name }}</span>
+        <span class="flex-none text-caption font-extrabold">{{ t('catchup.ban.out') }}</span>
       </div>
     </div>
 
@@ -211,7 +211,7 @@ async function passTurn() {
         v-for="party in parties"
         :key="party.team"
         :data-party="party.team"
-        class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3"
+        class="flex flex-wrap items-center gap-3 rounded-lg border-2 border-edge bg-paper-2 p-3"
       >
         <CatchupThinking
           v-if="party.state === 'open'"
@@ -224,12 +224,12 @@ async function passTurn() {
             v-if="party.game && coverOf(party.game.id)"
             :src="coverOf(party.game.id)!"
             alt=""
-            class="size-16 flex-none rounded-[12px] border-[2.5px] border-edge object-cover opacity-55"
+            class="size-16 flex-none rounded-md border-[2.5px] border-edge object-cover opacity-55"
           >
           <span
             v-else
             aria-hidden="true"
-            class="grid size-16 flex-none place-items-center rounded-[12px] border-[2.5px] border-edge bg-paper font-display text-[28px]"
+            class="grid size-16 flex-none place-items-center rounded-md border-[2.5px] border-edge bg-paper font-display text-h2"
             :class="party.game ? 'opacity-55' : ''"
           >
             <AppIcon
@@ -243,19 +243,19 @@ async function passTurn() {
             <b
               v-if="party.game"
               data-banned-game
-              class="text-[18px] font-extrabold line-through [overflow-wrap:anywhere]"
+              class="text-h4 font-extrabold line-through [overflow-wrap:anywhere]"
             >{{ party.game.name }}</b>
             <b
               v-else
-              class="text-[18px] font-extrabold"
+              class="text-h4 font-extrabold"
             >{{ t('catchup.ban.keep', { n: slices.length }, slices.length) }}</b>
-            <span class="text-[13px] font-bold text-ink-2">
+            <span class="text-small font-bold text-ink-2">
               {{ party.game ? t('catchup.ban.by', { party: nameOf(party.team) }) : t('catchup.ban.passedBy', { party: nameOf(party.team) }) }}
             </span>
           </div>
           <span
             data-stamp
-            class="inline-flex h-[34px] flex-none -rotate-8 items-center gap-1.5 rounded-[8px] border-[2.5px] border-line px-3.5 font-display text-[19px] shadow-sm"
+            class="inline-flex h-[34px] flex-none -rotate-8 items-center gap-1.5 rounded-sm border-[2.5px] border-line px-3.5 font-display text-h4 shadow-sm"
             :class="party.game ? 'bg-hot text-on-hot' : 'bg-surface text-ink'"
           >
             <AppIcon
@@ -276,7 +276,7 @@ async function passTurn() {
         v-for="party in parties"
         :key="party.team"
         :data-party="party.team"
-        class="flex min-h-[52px] items-center gap-2.5 rounded-[12px] border-2 bg-paper-2 px-3 py-1.5"
+        class="flex min-h-[52px] items-center gap-2.5 rounded-md border-2 bg-paper-2 px-3 py-1.5"
         :class="party.state === 'open' ? 'border-line' : 'border-line-soft'"
       >
         <PartyMark
@@ -286,10 +286,10 @@ async function passTurn() {
         />
         <span class="flex min-w-0 flex-1 flex-col leading-tight">
           <span class="flex min-w-0 items-center gap-2">
-            <b class="text-[14px] font-extrabold [overflow-wrap:anywhere]">{{ nameOf(party.team) }}</b>
+            <b class="text-ui font-extrabold [overflow-wrap:anywhere]">{{ nameOf(party.team) }}</b>
             <YouTag v-if="isOwn(faceOf(party.team))" />
           </span>
-          <span class="text-[12px] font-bold text-ink-2">
+          <span class="text-caption font-bold text-ink-2">
             <template v-if="party.state === 'open'">{{ thinking(party.team) }}</template>
             <template v-else-if="party.game">{{ t('catchup.ban.rowBanned', { game: party.game.name }) }}</template>
             <template v-else>{{ t('catchup.ban.rowPassed') }}</template>
@@ -312,7 +312,7 @@ async function passTurn() {
 
     <p
       v-if="stands"
-      class="m-0 text-[13px] font-bold text-pretty text-ink-2"
+      class="m-0 text-small font-bold text-pretty text-ink-2"
     >
       {{ t('catchup.ban.stands') }}
     </p>

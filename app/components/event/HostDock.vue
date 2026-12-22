@@ -155,7 +155,7 @@ onBeforeUnmount(() => leaveDock?.())
       v-if="bubbleAction"
       :id="reasonId"
       :class="centre"
-      class="fixed bottom-[88px] left-1/2 layer-dock m-0 hidden max-w-[360px] -translate-x-1/2 rounded-[12px] border-2 border-edge bg-surface px-3 py-1.5 text-center text-[13px] font-bold text-ink shadow-card md:block"
+      class="fixed bottom-[88px] left-1/2 layer-dock m-0 hidden max-w-[360px] -translate-x-1/2 rounded-md border-2 border-edge bg-surface px-3 py-1.5 text-center text-small font-bold text-ink shadow-card md:block"
     >
       {{ bubbleAction.disabledReason }}
     </p>

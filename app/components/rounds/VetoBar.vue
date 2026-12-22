@@ -99,15 +99,15 @@ watch(secondsLeft, () => {
       data-tour-edge="veto"
       data-emote-floor
       :aria-label="t('veto.title')"
-      class="fixed right-2.5 bottom-[90px] left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-(length:--cp-bw) border-edge bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-[16px] sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:bottom-5 md:left-6 md:flex-nowrap md:rounded-pill"
-      :class="reopenClip && 'md:max-lg:flex-wrap md:max-lg:rounded-[20px]'"
+      class="fixed right-2.5 bottom-[90px] left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-(length:--cp-bw) border-edge bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-card sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:bottom-5 md:left-6 md:flex-nowrap md:rounded-pill"
+      :class="reopenClip && 'md:max-lg:flex-wrap md:max-lg:rounded-xl'"
     >
       <span class="flex flex-none flex-col items-center leading-none">
         <span
           ref="clock"
           role="timer"
           :aria-label="t('veto.timeLeft', { time: clockText(secondsLeft) })"
-          class="timer text-[34px] tabular-nums sideways:text-[28px] md:text-[40px]"
+          class="timer text-title tabular-nums sideways:text-h2"
           :class="urgent ? 'text-error-fg' : 'text-ink'"
         >{{ clockText(secondsLeft) }}</span>
       </span>
@@ -120,10 +120,10 @@ watch(secondsLeft, () => {
         class="flex flex-1 flex-col leading-snug"
         :class="hostActions?.length ? 'min-w-[calc(100%-146px)] md:min-w-32' : 'min-w-[calc(100%-90px)] md:min-w-40'"
       >
-        <b class="text-[14px] sideways:line-clamp-3 sideways:text-[13px] sideways:leading-tight">{{ title }}</b>
+        <b class="text-ui sideways:line-clamp-3 sideways:text-small sideways:leading-tight">{{ title }}</b>
         <span
           v-if="sub"
-          class="text-[12px] text-ink-2 sideways:sr-only"
+          class="text-caption text-ink-2 sideways:sr-only"
         >{{ sub }}</span>
       </div>
       <!-- „Zum Video“ (#956): the Clip this device closed, back at the second everybody is at, while it runs. -->

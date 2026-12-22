@@ -147,18 +147,18 @@ onBeforeUnmount(stopFlight)
     <section
       data-testid="coin-card"
       :aria-labelledby="headingId"
-      class="flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
+      class="flex flex-col items-center gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
       :class="overlay ? ['fixed inset-x-0 top-1/2 layer-veto mx-auto w-[min(420px,calc(100%-1.75rem))] -translate-y-1/2 shadow-now', leaving ? 'opacity-0 transition-opacity dur-base ease-in' : 'animate-clip-in'] : 'shadow-spot'"
     >
       <h2
         :id="headingId"
-        class="m-0 w-full font-display text-[22px] leading-tight font-normal"
+        class="m-0 w-full font-display text-h3 leading-tight font-normal"
       >
         {{ t('coin.title') }}
       </h2>
       <!-- The coin's ground is the darker of the two in Hell, the lighter one in Dunkel: there the ink shadow needs a ground it shows on (#1138). -->
       <div
-        class="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-[18px] border-(length:--cp-bw) border-edge bg-surface-2 dark:bg-paper-2"
+        class="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-md border-(length:--cp-bw) border-edge bg-surface-2 dark:bg-paper-2"
         :style="{ perspective: '760px', perspectiveOrigin: '50% 42%' }"
       >
         <div
@@ -223,7 +223,7 @@ onBeforeUnmount(stopFlight)
           <span
             v-if="landed"
             ref="banner"
-            class="rounded-[12px] border-[3px] border-[#151515] px-4 py-1 font-display text-[28px] leading-[1.1] whitespace-nowrap text-[#151515]"
+            class="rounded-md border-[3px] border-[#151515] px-4 py-1 font-display text-h2 whitespace-nowrap text-[#151515]"
             :style="{ background: tails ? '#3a86ff' : 'var(--cp-primary)', boxShadow: '4px 4px 0 var(--cp-shadow-ink)', transform: 'rotate(-4deg)' }"
           >
             {{ result }}

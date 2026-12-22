@@ -117,13 +117,13 @@ watch(stopped, (now, before) => {
         v-if="!stopped && candidates.length > 0"
         class="flex flex-col gap-1.5"
       >
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.drawInWheel', { n: candidates.length }) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.drawInWheel', { n: candidates.length }) }}</span>
         <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
           <li
             v-for="(id, index) in candidates"
             :key="id"
             data-in-wheel
-            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
+            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-small font-extrabold"
           >
             <span
               aria-hidden="true"
@@ -166,7 +166,7 @@ watch(stopped, (now, before) => {
         </AppButton>
         <span
           :id="reasonId"
-          class="text-center text-[13px] font-bold text-pretty"
+          class="text-center text-small font-bold text-pretty"
           :class="action.blocked ? 'text-ink' : 'text-ink-2'"
         >{{ action.line }}</span>
       </div>

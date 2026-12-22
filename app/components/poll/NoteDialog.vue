@@ -38,7 +38,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('close')
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        class="relative w-full max-w-[320px] animate-enter rounded-[20px] border-(length:--cp-bw) border-edge bg-surface pt-3.5 pr-3 pb-5 pl-[18px] text-ink shadow-modal"
+        class="relative w-full max-w-[320px] animate-enter rounded-xl border-(length:--cp-bw) border-edge bg-surface pt-3.5 pr-3 pb-5 pl-[18px] text-ink shadow-modal"
         @keydown="onKeydown"
       >
         <header class="flex items-center gap-3">
@@ -49,7 +49,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('close')
           />
           <h2
             :id="titleId"
-            class="m-0 min-w-0 flex-1 truncate font-display text-[26px] leading-none font-normal"
+            class="m-0 min-w-0 flex-1 truncate font-display text-h2 leading-none font-normal"
           >
             {{ name }}
           </h2>
@@ -65,7 +65,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('close')
           large
           class="mt-3"
         />
-        <p class="m-0 mt-2.5 text-[16px] leading-[1.4] font-semibold text-pretty break-words">
+        <p class="m-0 mt-2.5 text-body-lg leading-snug font-semibold text-pretty break-words">
           {{ note }}
         </p>
       </section>

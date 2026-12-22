@@ -98,12 +98,12 @@ const jump = computed(() => {
   >
     <span
       v-if="copy.kicker"
-      class="text-[13px] font-bold text-pretty text-ink-2"
+      class="text-small font-bold text-pretty text-ink-2"
     >{{ copy.kicker }}</span>
     <!-- `tabindex="-1"`: where focus goes when the sheet that a save emptied has nothing else to return to (EventRounds, #274). -->
     <h1
       tabindex="-1"
-      class="m-0 font-display text-[34px] leading-none font-normal md:text-[44px]"
+      class="m-0 font-display text-title leading-none font-normal"
       :class="state.kind === 'finished' && 'break-words text-balance'"
     >
       {{ copy.title }}
@@ -111,7 +111,7 @@ const jump = computed(() => {
     <a
       v-if="jump"
       :href="`#${jump.id}`"
-      class="inline-flex min-h-11 items-center gap-1.5 self-start text-[14px] font-extrabold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
+      class="inline-flex min-h-11 items-center gap-1.5 self-start text-ui font-extrabold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
       @click.prevent="jumpTo(jump.id)"
     >
       <AppIcon

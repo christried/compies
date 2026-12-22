@@ -52,7 +52,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
     :title="t('bonusVeto.title')"
     @close="emit('close')"
   >
-    <p class="m-0 text-[14px] text-ink-2">
+    <p class="m-0 text-ui text-ink-2">
       {{ t(ffa ? 'bonusVeto.helpFfa' : 'bonusVeto.help') }}
     </p>
     <ul class="m-0 flex list-none flex-col gap-4 p-0">
@@ -62,7 +62,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
         class="flex flex-col gap-2"
       >
         <PartyChip :face="faceOf(team.position)" />
-        <p class="m-0 text-[14px] text-ink-2">
+        <p class="m-0 text-ui text-ink-2">
           {{ t('bonusVeto.count', countOf(team)) }}
         </p>
         <HoldToConfirmButton

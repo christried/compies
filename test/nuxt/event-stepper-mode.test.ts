@@ -388,7 +388,7 @@ describe('the Selection mode step', () => {
   describe('„Veto-Zeit“', () => {
     const vetoTimeStepper = (page: Page) => page.findAll('[role="spinbutton"]').find(stepper => stepper.attributes('aria-label') === 'Veto-Zeit')
     /** The card of „Veto-Zeit“. */
-    const card = (page: Page) => page.findAll('div.rounded-xl.border-2').find(row => row.find('b').exists() && row.get('b').text() === 'Veto-Zeit')!
+    const card = (page: Page) => page.findAll('div.rounded-md.border-2').find(row => row.find('b').exists() && row.get('b').text() === 'Veto-Zeit')!
 
     it.each([{ index: 0, mode: 'Host-Wahl' }, { index: 1, mode: 'Glücksrad' }, { index: 3, mode: 'Loser’s Pick' }])('is offered at 30 seconds under $mode, with its help, its range and the note', async ({ index }) => {
       const page = await mountCreate()

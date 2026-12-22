@@ -105,17 +105,17 @@ function pick(rowId: string, key: string) {
   <section
     :aria-labelledby="headingId"
     data-tour="sessions"
-    class="flex flex-col gap-1 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface px-4 pt-4 pb-2 text-ink"
+    class="flex flex-col gap-1 rounded-card border-(length:--cp-bw) border-edge bg-surface px-4 pt-4 pb-2 text-ink"
     :class="shadow && 'shadow-stage'"
   >
     <div class="flex items-baseline gap-2.5">
       <h2
         :id="headingId"
-        class="m-0 text-[18px] font-extrabold"
+        class="m-0 text-h4 font-extrabold"
       >
         {{ t('event.sessions.title') }}
       </h2>
-      <span class="text-[13px] font-semibold text-ink-2">{{ t('event.sessions.count', { n: view.sessions.length }, view.sessions.length) }}</span>
+      <span class="text-small font-semibold text-ink-2">{{ t('event.sessions.count', { n: view.sessions.length }, view.sessions.length) }}</span>
     </div>
 
     <ol class="m-0 flex list-none flex-col p-0">
@@ -126,14 +126,14 @@ function pick(rowId: string, key: string) {
         :class="index > 0 && 'border-t-2 border-line-soft'"
       >
         <span
-          class="grid size-9 flex-none place-items-center rounded-full border-2 border-line font-num text-[15px]"
+          class="grid size-9 flex-none place-items-center rounded-full border-2 border-line font-num text-body"
           :class="row.kind === 'running' ? 'bg-primary text-on-primary' : 'bg-surface'"
           aria-hidden="true"
         >{{ row.number ?? index + 1 }}</span>
 
-        <div class="flex min-w-30 flex-1 flex-col leading-[1.3]">
-          <b class="text-[15px]">{{ title(row.number) }}</b>
-          <span class="text-[13px] font-semibold text-ink-2">
+        <div class="flex min-w-30 flex-1 flex-col leading-tight">
+          <b class="text-body">{{ title(row.number) }}</b>
+          <span class="text-small font-semibold text-ink-2">
             <time
               v-if="row.startsAt && !row.progress"
               :datetime="row.startsAt"
@@ -147,7 +147,7 @@ function pick(rowId: string, key: string) {
         </div>
 
         <span
-          class="inline-flex h-6 flex-none items-center gap-1.5 rounded-pill border-2 border-edge px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+          class="inline-flex h-6 flex-none items-center gap-1.5 rounded-pill border-2 border-edge px-[9px] text-caption font-extrabold whitespace-nowrap"
           :class="PILL[row.kind].background"
         >
           <span
@@ -199,7 +199,7 @@ function pick(rowId: string, key: string) {
       <button
         v-if="!full"
         type="button"
-        class="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-[13px] font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
+        class="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-small font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
         @click="emit('add')"
       >
         <AppIcon

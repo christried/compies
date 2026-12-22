@@ -410,7 +410,7 @@ watch(open, async (isOpen, was) => {
           ref="skipButton"
           type="button"
           data-autofocus
-          class="h-9 cursor-pointer rounded-pill border-2 border-line bg-surface px-3.5 text-[13px] font-bold text-ink shadow-sm"
+          class="h-9 cursor-pointer rounded-pill border-2 border-line bg-surface px-3.5 text-small font-bold text-ink shadow-sm"
           @click="skip"
         >
           {{ t('ceremony.skip') }}

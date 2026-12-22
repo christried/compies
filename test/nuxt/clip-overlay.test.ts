@@ -912,7 +912,7 @@ describe('a low viewport (#549)', () => {
     expect(classes).toContain('overflow-x-hidden')
     expect(classes).not.toContain('overflow-hidden')
     expect(classes).toContain('max-h-[calc(100dvh-var(--clip-top)-10px)]')
-    expect(classes).toContain('rounded-[14px]')
+    expect(classes).toContain('rounded-lg')
   })
 
   it('keeps the video box and the bar at their size, so the scroll is what gives', async () => {

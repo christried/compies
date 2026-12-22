@@ -23,7 +23,7 @@ const tie = computed(() => tiePossible(settings.value.gameCount, settings.value.
 
 <template>
   <div class="flex max-w-[560px] flex-col gap-4">
-    <div class="flex flex-col items-start gap-4 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-5">
+    <div class="flex flex-col items-start gap-4 rounded-card border-(length:--cp-bw) border-edge bg-surface p-5">
       <NumberStepper
         :model-value="settings.gameCount"
         :min="min"
@@ -45,7 +45,7 @@ const tie = computed(() => tiePossible(settings.value.gameCount, settings.value.
           :class="DOT_COLORS[(index - 1) % DOT_COLORS.length]"
         />
       </div>
-      <p class="m-0 text-[14px] text-pretty text-ink-2">
+      <p class="m-0 text-ui text-pretty text-ink-2">
         {{ t('stepper.games.help', { n: settings.gameCount }, settings.gameCount) }}
       </p>
     </div>

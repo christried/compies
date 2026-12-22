@@ -54,24 +54,24 @@ function choose(value: string) {
 
 <template>
   <article
-    class="relative flex flex-col gap-2.5 rounded-[14px] border-(length:--cp-bw) bg-surface p-4 pt-4 text-ink"
+    class="relative flex flex-col gap-2.5 rounded-lg border-(length:--cp-bw) bg-surface p-4 pt-4 text-ink"
     :class="[best ? 'border-focus shadow-card' : 'border-edge', timeslot.past && 'opacity-60']"
     :data-best="best ? 'true' : undefined"
     :data-slot="timeslot.id"
   >
     <span
       v-if="best"
-      class="absolute -top-3 left-3 inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line bg-primary px-2.5 text-[11px] font-extrabold text-on-primary"
+      class="absolute -top-3 left-3 inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line bg-primary px-2.5 text-caption font-extrabold text-on-primary"
     >
       {{ t('poll.best') }}
     </span>
     <div class="flex items-baseline justify-between gap-2">
       <b>{{ timeslot.day }}</b>
-      <span class="font-num text-[24px] leading-none">{{ timeslot.time }}</span>
+      <span class="font-num text-h2 leading-none md:text-h3">{{ timeslot.time }}</span>
     </div>
     <span
       v-if="timeslot.past"
-      class="self-start rounded-pill border-2 border-edge px-2 text-[11px] font-bold text-ink-2"
+      class="self-start rounded-pill border-2 border-edge px-2 text-caption font-bold text-ink-2"
     >{{ t('mvp.poll.past') }}</span>
     <div
       class="flex h-2.5 overflow-hidden rounded-pill border-(length:--cp-bw) border-line bg-paper-2"
@@ -86,7 +86,7 @@ function choose(value: string) {
         :style="{ width: share(counts.maybe) }"
       />
     </div>
-    <span class="text-[12px]">
+    <span class="text-caption">
       <b><CpNum :value="counts.yes" /> {{ t('poll.yes') }}</b>,
       <CpNum :value="counts.maybe" /> {{ t('poll.maybe') }},
       <CpNum :value="counts.no" /> {{ t('poll.no') }}

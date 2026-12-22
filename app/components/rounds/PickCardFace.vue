@@ -24,11 +24,11 @@ defineProps<{ card: { name: string, cover: string | null, players: string | null
     />
   </span>
   <span class="flex flex-col gap-0.5 px-2.5 py-2">
-    <span class="block text-[14px] leading-[1.2] font-extrabold hyphens-auto [overflow-wrap:break-word]">{{ card.name }}</span>
+    <span class="block text-ui leading-tight font-extrabold hyphens-auto [overflow-wrap:break-word]">{{ card.name }}</span>
     <span
       v-if="card.players"
       data-players
-      class="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-2"
+      class="inline-flex items-center gap-1 text-caption font-semibold text-ink-2"
     ><AppIcon
       :icon="PawnsIcon"
       :size="13"

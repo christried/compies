@@ -55,7 +55,7 @@ watch(() => props.title, () => {
     :aria-labelledby="titleId"
     data-aufholjagd
     :data-emphasis="emphasis"
-    class="flex min-w-0 flex-col gap-3.5 rounded-[16px] border-edge bg-surface p-4 text-ink md:px-[22px] md:py-5"
+    class="flex min-w-0 flex-col gap-3.5 rounded-card border-edge bg-surface p-4 text-ink md:px-[22px] md:py-5"
     :class="emphasis === 'act' ? 'border-[3px] shadow-stage' : 'border-(length:--cp-bw) shadow-sm'"
   >
     <div class="flex items-start gap-3">
@@ -71,22 +71,22 @@ watch(() => props.title, () => {
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ kicker }}</span>
+          <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ kicker }}</span>
           <span
             v-if="pill"
             data-pill
-            class="inline-flex h-6 items-center rounded-pill px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+            class="inline-flex h-6 items-center rounded-pill px-[9px] text-caption font-extrabold whitespace-nowrap"
             :class="pillTone === 'ink' ? 'bg-ink text-paper' : 'border-2 border-edge bg-paper-2 text-ink'"
           >{{ pill }}</span>
         </div>
         <h2
           :id="titleId"
           ref="heading"
-          class="m-0 font-display text-[28px] leading-[1.02] font-normal text-balance [overflow-wrap:anywhere] md:text-[32px]"
+          class="m-0 font-display text-h2 font-normal text-balance [overflow-wrap:anywhere]"
         >
           {{ title }}
         </h2>
-        <p class="m-0 text-[15px] font-semibold text-pretty text-ink-2">
+        <p class="m-0 text-body font-semibold text-pretty text-ink-2">
           {{ text }}
         </p>
       </div>

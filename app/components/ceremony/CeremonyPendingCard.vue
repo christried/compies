@@ -15,7 +15,7 @@ const headingId = useId()
 <template>
   <section
     :aria-labelledby="headingId"
-    class="flex items-start gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
+    class="flex items-start gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
   >
     <AppIcon
       :icon="TrophyIcon"
@@ -25,11 +25,11 @@ const headingId = useId()
     <div class="flex min-w-0 flex-col gap-1">
       <h2
         :id="headingId"
-        class="m-0 text-[18px] font-extrabold"
+        class="m-0 text-h4 font-extrabold"
       >
         {{ t('ceremony.pending.title') }}
       </h2>
-      <p class="m-0 text-[15px] text-ink-2">
+      <p class="m-0 text-body text-ink-2">
         {{ isHost ? t('ceremony.pending.host', { action: t('dock.ceremony') }) : t('ceremony.pending.member') }}
       </p>
     </div>

@@ -20,7 +20,7 @@ const { t } = useI18n()
     :title="t('eventDelete.title')"
     @close="emit('close')"
   >
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t('eventDelete.text') }}
     </p>
 

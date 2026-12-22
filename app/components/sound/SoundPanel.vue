@@ -10,14 +10,14 @@ const uid = useId()
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex items-center gap-3">
-      <div class="flex min-w-0 flex-1 flex-col leading-[1.3]">
+      <div class="flex min-w-0 flex-1 flex-col leading-tight">
         <b
           :id="`${uid}-title`"
-          class="text-[15px] font-extrabold"
+          class="text-body font-extrabold"
         >{{ t('common.sound') }}</b>
         <span
           :id="`${uid}-help`"
-          class="text-[12px] text-ink-2"
+          class="text-caption text-ink-2"
         >{{ t('sound.panel.device') }}</span>
       </div>
       <ToggleSwitch

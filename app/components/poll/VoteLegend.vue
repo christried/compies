@@ -12,7 +12,7 @@ const items = computed(() => VOTE_VALUES.map(value => ({ key: value, label: t(VO
 <template>
   <ul
     data-testid="vote-legend"
-    class="m-0 flex list-none flex-col gap-2 p-0 text-[13px] md:flex-row md:flex-wrap md:gap-x-5"
+    class="m-0 flex list-none flex-col gap-2 p-0 text-small md:flex-row md:flex-wrap md:gap-x-5"
   >
     <li
       v-for="item in items"
@@ -20,7 +20,7 @@ const items = computed(() => VOTE_VALUES.map(value => ({ key: value, label: t(VO
       class="flex items-center gap-2"
     >
       <span
-        class="inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line px-2 text-[12px] font-bold"
+        class="inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line px-2 text-caption font-bold"
         :class="item.look"
       >
         <AppIcon

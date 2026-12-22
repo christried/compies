@@ -28,7 +28,7 @@ const games = computed(() => (props.from === props.to ? t('finishEarly.one', { n
     :title="t('finishEarly.title')"
     @close="emit('close')"
   >
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t('finishEarly.lead', { team }) }} {{ games }}
     </p>
 

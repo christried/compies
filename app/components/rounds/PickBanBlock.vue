@@ -384,22 +384,22 @@ watch(face, (next, before) => {
           v-for="count in counts"
           :key="count.key"
           :data-count="count.key"
-          class="flex min-h-14 items-center gap-2.5 rounded-[14px] px-3 py-1.5"
+          class="flex min-h-14 items-center gap-2.5 rounded-lg px-3 py-1.5"
           :class="count.strong ? 'border-[3px] border-line bg-surface' : 'border-2 border-edge bg-paper-2'"
         >
-          <dd class="m-0 font-num text-[26px] leading-none">
+          <dd class="m-0 font-num text-h2 leading-none">
             <CpNum :value="count.value" />
           </dd>
-          <dt class="flex flex-col leading-[1.2]">
-            <b class="text-[14px] font-extrabold">{{ count.label }}</b>
-            <span class="text-[12px] font-bold text-ink-2">{{ count.sub }}</span>
+          <dt class="flex flex-col leading-tight">
+            <b class="text-ui font-extrabold">{{ count.label }}</b>
+            <span class="text-caption font-bold text-ink-2">{{ count.sub }}</span>
           </dt>
         </div>
       </dl>
       <p
         v-if="lastLine"
         data-last
-        class="m-0 flex items-start gap-2 text-[14px] font-bold text-pretty"
+        class="m-0 flex items-start gap-2 text-ui font-bold text-pretty"
       >
         <AppIcon
           :icon="History"
@@ -441,13 +441,13 @@ watch(face, (next, before) => {
           </AppButton>
           <span
             :id="entry.id"
-            class="text-center text-[13px] font-bold text-pretty"
+            class="text-center text-small font-bold text-pretty"
             :class="entry.blocked ? 'text-ink' : 'text-ink-2'"
           >{{ entry.line }}</span>
         </div>
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolOpen', { n: openGames.length }) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolOpen', { n: openGames.length }) }}</span>
         <ul
           :aria-label="t('pickBan.openGames')"
           class="m-0 flex list-none flex-wrap gap-2 p-0"
@@ -474,11 +474,11 @@ watch(face, (next, before) => {
                 :size="13"
               />
             </span>
-            <b class="text-[14px] font-extrabold">{{ game.name }}</b>
+            <b class="text-ui font-extrabold">{{ game.name }}</b>
           </li>
           <li
             v-if="openGames.length === 0"
-            class="inline-flex h-[38px] items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-3.5 text-[14px] font-bold text-ink-2"
+            class="inline-flex h-[38px] items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-3.5 text-ui font-bold text-ink-2"
           >
             {{ t('pickBan.poolNone') }}
           </li>
@@ -498,14 +498,14 @@ watch(face, (next, before) => {
       <div class="flex flex-col gap-2">
         <div class="flex items-end justify-between gap-3">
           <span class="flex flex-col gap-0.5">
-            <span class="text-[13px] font-bold text-ink-2">{{ t('pickBan.timerLabel') }}</span>
-            <b class="text-[15px] font-extrabold">{{ acting ? t(form('pickBan.timerAct')) : t('pickBan.timerWatch') }}</b>
+            <span class="text-small font-bold text-ink-2">{{ t('pickBan.timerLabel') }}</span>
+            <b class="text-body font-extrabold">{{ acting ? t(form('pickBan.timerAct')) : t('pickBan.timerWatch') }}</b>
           </span>
           <span
             ref="timer"
             role="timer"
             :aria-label="t('pickBan.timerLeft', { n: secondsLeft }, secondsLeft)"
-            class="inline-block origin-right font-num text-[52px] leading-[.9] tabular-nums transition-colors dur-base md:text-[64px]"
+            class="inline-block origin-right font-num text-num-lg tabular-nums transition-colors dur-base"
             :class="lastTen ? 'text-hot' : 'text-ink'"
           >{{ clockText(secondsLeft) }}</span>
         </div>
@@ -523,8 +523,8 @@ watch(face, (next, before) => {
       </div>
       <div class="flex flex-col gap-2">
         <div class="flex flex-wrap items-baseline gap-x-2.5">
-          <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesTitle') }}</span>
-          <span class="text-[13px] font-bold text-ink-2">{{ t('pickBan.tilesSub') }}</span>
+          <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesTitle') }}</span>
+          <span class="text-small font-bold text-ink-2">{{ t('pickBan.tilesSub') }}</span>
         </div>
         <ul
           :aria-label="t('pickBan.tilesTitle')"
@@ -544,7 +544,7 @@ watch(face, (next, before) => {
         </ul>
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t(turn.kind === 'ban' ? 'pickBan.poolBan' : 'pickBan.poolPick', { n: openGames.length }, openGames.length) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t(turn.kind === 'ban' ? 'pickBan.poolBan' : 'pickBan.poolPick', { n: openGames.length }, openGames.length) }}</span>
         <ul
           :aria-label="t('pickBan.openGames')"
           class="m-0 grid list-none grid-cols-3 gap-2 p-0 md:gap-3"
@@ -556,19 +556,19 @@ watch(face, (next, before) => {
             :data-card="game.id"
             :role="acting ? 'group' : undefined"
             :aria-label="own?.gameId === game.id ? t('pickBan.cardMine', { game: game.name }) : game.name"
-            class="relative flex min-w-0 flex-col rounded-[14px] bg-surface"
+            class="relative flex min-w-0 flex-col rounded-lg bg-surface"
             :class="own?.state === 'chosen' && own.gameId === game.id ? 'border-[3px] border-line shadow-card' : 'border-2 border-line shadow-sm'"
           >
             <img
               v-if="game.cover"
               :src="game.cover"
               alt=""
-              class="h-11 w-full rounded-t-[11px] border-b-2 border-edge object-cover md:h-[52px]"
+              class="h-11 w-full rounded-t-lg-in border-b-2 border-edge object-cover md:h-[52px]"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid h-11 w-full place-items-center rounded-t-[11px] border-b-2 border-edge bg-paper text-ink-2 md:h-[52px]"
+              class="grid h-11 w-full place-items-center rounded-t-lg-in border-b-2 border-edge bg-paper text-ink-2 md:h-[52px]"
             >
               <AppIcon
                 :icon="GamepadIcon"
@@ -576,10 +576,10 @@ watch(face, (next, before) => {
               />
             </span>
             <span class="flex flex-1 flex-col gap-px px-2 pt-1.5 pb-2">
-              <b class="line-clamp-2 text-[13px] leading-[1.25] font-extrabold hyphens-auto [overflow-wrap:break-word] md:text-[14px]">{{ game.name }}</b>
+              <b class="line-clamp-2 text-small leading-tight font-extrabold hyphens-auto [overflow-wrap:break-word] md:text-ui">{{ game.name }}</b>
               <span
                 v-if="game.players"
-                class="text-[12px] leading-[1.3] font-bold text-ink-2"
+                class="text-caption leading-tight font-bold text-ink-2"
               >{{ game.players }}</span>
             </span>
             <Transition
@@ -615,7 +615,7 @@ watch(face, (next, before) => {
               v-if="own?.state === 'chosen' && own.gameId === game.id"
               data-badge
               aria-hidden="true"
-              class="absolute -top-2.5 -right-2 inline-flex h-[26px] items-center gap-1 rounded-pill border-[2.5px] border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap shadow-sm"
+              class="absolute -top-2.5 -right-2 inline-flex h-[26px] items-center gap-1 rounded-pill border-[2.5px] border-line px-[9px] text-caption font-extrabold whitespace-nowrap shadow-sm"
               :class="turn.kind === 'ban' ? 'bg-hot text-on-hot' : 'bg-primary text-on-primary'"
             >
               <AppIcon
@@ -639,7 +639,7 @@ watch(face, (next, before) => {
     <!-- ================= reveal ================= -->
     <template v-else-if="face === 'reveal' && last">
       <div class="flex flex-col gap-2">
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesRevealed') }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesRevealed') }}</span>
         <ul
           :aria-label="t('pickBan.tilesRevealed')"
           class="m-0 grid list-none grid-cols-2 gap-2.5 p-0"
@@ -662,7 +662,7 @@ watch(face, (next, before) => {
         v-if="rows.length > 0"
         class="flex flex-col gap-2"
       >
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ resultsHead }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ resultsHead }}</span>
         <ul class="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
           <li
             v-for="row in rows"
@@ -671,20 +671,20 @@ watch(face, (next, before) => {
             :data-game="row.game.id"
             :data-status="row.status"
             :aria-label="row.aria"
-            class="flex min-h-[60px] items-center gap-2.5 rounded-[14px] px-2.5 py-2"
+            class="flex min-h-[60px] items-center gap-2.5 rounded-lg px-2.5 py-2"
             :class="row.status === 'stays' ? 'border-2 border-dashed border-ink-3 bg-paper-2' : row.status === 'place' ? 'border-[3px] border-line bg-surface' : 'border-2 border-edge bg-surface'"
           >
             <img
               v-if="row.game.cover"
               :src="row.game.cover"
               alt=""
-              class="size-11 flex-none rounded-[10px] border-2 border-edge object-cover"
+              class="size-11 flex-none rounded-sm border-2 border-edge object-cover"
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid size-11 flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
+              class="grid size-11 flex-none place-items-center rounded-sm border-2 border-edge bg-paper text-ink-2"
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
               <AppIcon
@@ -694,19 +694,19 @@ watch(face, (next, before) => {
             </span>
             <span
               aria-hidden="true"
-              class="flex min-w-0 flex-1 flex-col gap-[3px] leading-[1.25]"
+              class="flex min-w-0 flex-1 flex-col gap-[3px] leading-tight"
             >
               <span class="flex flex-wrap items-center gap-1.5">
                 <b
-                  class="text-[15px] font-extrabold [overflow-wrap:anywhere]"
+                  class="text-body font-extrabold [overflow-wrap:anywhere]"
                   :class="row.status === 'out' ? 'line-through' : ''"
                 >{{ row.game.name }}</b>
                 <span
                   v-if="row.by.length > 1"
-                  class="grid h-5 place-items-center rounded-pill bg-ink px-[7px] font-num text-[11px] text-paper"
+                  class="grid h-5 place-items-center rounded-pill bg-ink px-[7px] font-num text-caption text-paper"
                 >{{ t('pickBan.times', { n: row.by.length }) }}</span>
               </span>
-              <span class="flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-ink-2">
+              <span class="flex flex-wrap items-center gap-1.5 text-caption font-bold text-ink-2">
                 <span class="flex gap-0.5">
                   <PartyMark
                     v-for="team in row.by"
@@ -722,7 +722,7 @@ watch(face, (next, before) => {
             <span
               data-status-pill
               aria-hidden="true"
-              class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 border-edge px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+              class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 border-edge px-[9px] text-caption font-extrabold whitespace-nowrap"
               :class="STATUS[row.status].classes"
             >
               <AppIcon
@@ -744,7 +744,7 @@ watch(face, (next, before) => {
       <p
         v-if="!drawing"
         data-back
-        class="m-0 flex items-center gap-2 text-[13px] font-bold text-ink-2"
+        class="m-0 flex items-center gap-2 text-small font-bold text-ink-2"
       >
         <AppIcon
           :icon="Clock"
@@ -759,7 +759,7 @@ watch(face, (next, before) => {
       v-if="(face === 'calm' || face === 'turn') && pb.banned.length > 0"
       class="flex flex-wrap items-center gap-2 border-t-2 border-line-soft pt-3"
     >
-      <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolBanned', { n: pb.banned.length }) }}</span>
+      <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolBanned', { n: pb.banned.length }) }}</span>
       <span
         v-for="game in pb.banned"
         :key="game.id"
@@ -771,7 +771,7 @@ watch(face, (next, before) => {
           :size="13"
           class="text-ink-2"
         />
-        <span class="text-[13px] font-bold line-through">{{ game.name }}</span>
+        <span class="text-small font-bold line-through">{{ game.name }}</span>
       </span>
     </div>
   </AufholjagdBlock>

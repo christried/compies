@@ -296,7 +296,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <!-- The history of the finished stage is read-only for everyone: no `corrections` (#275), not even for the Host (#277). -->
         <div
           v-else-if="block === 'history'"
-          class="rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
+          class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
         >
           <GameHistory
             :results="view.results"

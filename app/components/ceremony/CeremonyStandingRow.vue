@@ -25,7 +25,7 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
     data-part="row"
     class="box-border flex h-10 max-w-full items-center gap-2 rounded-pill border-[2.5px] border-edge bg-surface pr-3.5 pl-[5px] shadow-sm"
   >
-    <span class="grid size-7 flex-none place-items-center rounded-pill bg-paper-2 font-num text-[14px] leading-none">{{ row.rank }}</span>
+    <span class="grid size-7 flex-none place-items-center rounded-pill bg-paper-2 font-num text-ui leading-none">{{ row.rank }}</span>
     <PartyMark
       v-if="player"
       :face="player"
@@ -34,20 +34,20 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
     <i
       v-else
       aria-hidden="true"
-      class="size-4 flex-none rounded-[5px] border-2 border-line"
+      class="size-4 flex-none rounded-xs border-2 border-line"
       :style="{ backgroundColor: teamVar(row.team), backgroundImage: teamVar(row.team, 'pattern') }"
     />
-    <span class="min-w-0 truncate text-[14px] font-extrabold">{{ row.name }}</span>
+    <span class="min-w-0 truncate text-ui font-extrabold">{{ row.name }}</span>
     <YouTag v-if="isOwn(row.face)" />
-    <span class="flex-none font-num text-[14px]">{{ t('ceremony.pts', { n: row.points }) }}</span>
+    <span class="flex-none font-num text-ui">{{ t('ceremony.pts', { n: row.points }) }}</span>
   </li>
   <li
     v-else
     data-part="row"
-    class="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[12px] border-(length:--cp-bw) border-edge bg-surface px-3.5 shadow-sm"
+    class="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md border-(length:--cp-bw) border-edge bg-surface px-3.5 shadow-sm"
     :class="variant === 'side' ? 'min-h-[52px]' : 'min-h-[48px]'"
   >
-    <span class="font-num text-[22px]">{{ row.rank }}</span>
+    <span class="font-num text-h3">{{ row.rank }}</span>
     <span class="flex min-w-0 items-center gap-2 font-extrabold">
       <PartyMark
         v-if="player"
@@ -57,12 +57,12 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
       <i
         v-else
         aria-hidden="true"
-        class="size-[18px] flex-none rounded-[5px] border-2 border-line"
+        class="size-[18px] flex-none rounded-xs border-2 border-line"
         :style="{ backgroundColor: teamVar(row.team), backgroundImage: teamVar(row.team, 'pattern') }"
       />
       <span class="truncate">{{ row.name }}</span>
       <YouTag v-if="isOwn(row.face)" />
     </span>
-    <span class="font-num text-[18px]">{{ t('ceremony.pts', { n: row.points }) }}</span>
+    <span class="font-num text-h4">{{ t('ceremony.pts', { n: row.points }) }}</span>
   </li>
 </template>

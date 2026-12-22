@@ -72,7 +72,7 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
     <p
       v-if="line"
       data-interrupts
-      class="m-0 text-[14px] font-semibold text-pretty text-ink-2"
+      class="m-0 text-ui font-semibold text-pretty text-ink-2"
     >
       {{ line }}
     </p>
@@ -82,12 +82,12 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
       :data-section="section.key"
       class="flex flex-col gap-2"
     >
-      <h3 class="m-0 text-[15px] font-extrabold">
+      <h3 class="m-0 text-body font-extrabold">
         {{ section.heading }}
       </h3>
       <p
         v-if="section.games.length === 0 && section.empty"
-        class="m-0 text-[14px] text-ink-2"
+        class="m-0 text-ui text-ink-2"
       >
         {{ section.empty }}
       </p>
@@ -111,7 +111,7 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
               <span
                 v-if="section.tag"
                 data-tag
-                class="inline-flex h-6 items-center rounded-pill border-2 border-edge px-2 text-[12px] font-extrabold whitespace-nowrap"
+                class="inline-flex h-6 items-center rounded-pill border-2 border-edge px-2 text-caption font-extrabold whitespace-nowrap"
                 :class="section.key === 'waiting' ? 'bg-primary text-on-primary' : 'bg-paper-2 text-ink'"
               >{{ section.tag }}</span>
               <IconButton
@@ -131,7 +131,7 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
       v-if="library && !waitingOnly"
       class="flex flex-col gap-2"
     >
-      <h3 class="m-0 text-[15px] font-extrabold">
+      <h3 class="m-0 text-body font-extrabold">
         {{ t('nextGame.library') }}
       </h3>
       <GameBrowser
@@ -143,7 +143,7 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
         <template #card-actions="{ game }">
           <span
             v-if="banned?.includes(game.id)"
-            class="inline-flex h-8 items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-2.5 text-[12px] font-extrabold text-ink-2"
+            class="inline-flex h-8 items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-2.5 text-caption font-extrabold text-ink-2"
           >{{ t('catchup.ban.out') }}</span>
           <IconButton
             v-else
@@ -167,10 +167,10 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
       />
       <div class="flex items-center gap-3">
         <p class="m-0 flex min-w-0 flex-1 flex-col leading-tight">
-          <b class="truncate text-[15px]">{{ chosen?.name ?? t('nextGame.choose') }}</b>
+          <b class="truncate text-body">{{ chosen?.name ?? t('nextGame.choose') }}</b>
           <span
             v-if="chosen"
-            class="text-[12px] text-ink-2"
+            class="text-caption text-ink-2"
           >{{ t('nextGame.chosen') }}</span>
         </p>
         <!-- A natively disabled button has no look of its own in AppButton (only aria-disabled does), so the dashed look is set here (#228). -->

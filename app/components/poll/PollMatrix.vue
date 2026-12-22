@@ -59,7 +59,7 @@ const voteOf = computed(() => {
 
 // The matrix cell per Vote value (#11 § Acceptance: yes, maybe, no and the dashed "not voted yet"): the shared
 // vote look plus the cell's shape.
-const SHAPE: Record<VoteValue, string> = { yes: 'rounded-full', maybe: 'rounded-full', no: 'rounded-[6px]' }
+const SHAPE: Record<VoteValue, string> = { yes: 'rounded-full', maybe: 'rounded-full', no: 'rounded-chip' }
 const LOOK: Record<VoteValue | 'open', { key: string, icon?: Component, cell: string }> = {
   ...Object.fromEntries(VOTE_VALUES.map(value => [value, { key: VOTE_LOOK[value].labelKey, icon: VOTE_LOOK[value].cellIcon, cell: `${VOTE_LOOK[value].fill} border-solid ${SHAPE[value]}` }])) as Record<VoteValue, { key: string, icon?: Component, cell: string }>,
   open: { key: 'mvp.poll.notVoted', cell: 'bg-transparent text-ink-3 border-dashed rounded-full' },
@@ -102,7 +102,7 @@ const cellsOf = (person: MatrixPerson) => props.slots.map(slot => cells.value.ge
     <!-- relative: the cells' sr-only texts are absolute and would otherwise widen the whole page on phones. -->
     <div
       ref="scrollBox"
-      class="relative overflow-x-auto rounded-[14px] border-(length:--cp-bw) border-edge bg-surface"
+      class="relative overflow-x-auto rounded-lg border-(length:--cp-bw) border-edge bg-surface"
     >
       <table class="w-full border-collapse">
         <caption class="sr-only">
@@ -118,14 +118,14 @@ const cellsOf = (person: MatrixPerson) => props.slots.map(slot => cells.value.ge
               v-for="slot in slots"
               :key="slot.id"
               scope="col"
-              class="border-b-2 border-line-soft px-1 py-2 text-center text-[12px] leading-tight font-extrabold whitespace-nowrap"
+              class="border-b-2 border-line-soft px-1 py-2 text-center text-caption leading-tight font-extrabold whitespace-nowrap"
               :class="slot.past && 'text-ink-2'"
             >
               <span class="block">{{ slot.day }}</span>
               <span class="block">{{ slot.time }}</span>
               <span
                 v-if="slot.past"
-                class="block text-[11px] font-bold"
+                class="block text-caption font-bold"
               >{{ t('mvp.poll.past') }}</span>
             </th>
           </tr>
@@ -137,7 +137,7 @@ const cellsOf = (person: MatrixPerson) => props.slots.map(slot => cells.value.ge
           >
             <th
               scope="row"
-              class="sticky left-0 z-[1] min-w-[120px] border-b-[1.5px] border-line-soft bg-surface px-3 py-1.5 text-left text-[13px]"
+              class="sticky left-0 z-[1] min-w-[120px] border-b-[1.5px] border-line-soft bg-surface px-3 py-1.5 text-left text-small"
               :class="person.id === meId ? 'font-extrabold' : 'font-semibold'"
             >
               <span class="flex items-center gap-2">
@@ -159,7 +159,7 @@ const cellsOf = (person: MatrixPerson) => props.slots.map(slot => cells.value.ge
                 :is="cell.note ? 'button' : 'div'"
                 :type="cell.note ? 'button' : undefined"
                 :aria-haspopup="cell.note ? 'dialog' : undefined"
-                class="relative mx-auto grid size-11 place-items-center rounded-[12px]"
+                class="relative mx-auto grid size-11 place-items-center rounded-md"
                 :class="cell.note && ['hover:bg-paper-2', active?.key === cell.key && 'bg-paper-2']"
                 v-on="cell.note ? handlersFor(person, cell.slotId, cell.vote!, cell.note) : {}"
               >

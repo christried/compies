@@ -58,7 +58,7 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
     :data-party="team"
     :data-state="state"
     :aria-label="label"
-    class="flex min-h-[92px] min-w-0 flex-col gap-2 rounded-[14px] px-3 py-2.5"
+    class="flex min-h-[92px] min-w-0 flex-col gap-2 rounded-lg px-3 py-2.5"
     :class="frame"
   >
     <div class="flex min-w-0 items-center gap-2">
@@ -72,11 +72,11 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
           :picture="28"
         />
       </span>
-      <b class="min-w-0 flex-1 truncate text-[14px] font-extrabold">{{ face.name }}</b>
+      <b class="min-w-0 flex-1 truncate text-ui font-extrabold">{{ face.name }}</b>
       <span
         v-if="own"
         aria-hidden="true"
-        class="grid h-5 flex-none place-items-center rounded-pill bg-ink px-[7px] text-[11px] font-extrabold text-paper"
+        class="grid h-5 flex-none place-items-center rounded-pill bg-ink px-[7px] text-caption font-extrabold text-paper"
       >{{ t(ffa ? 'pickBan.tile.ownFfa' : 'pickBan.tile.own') }}</span>
     </div>
     <div
@@ -85,7 +85,7 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
     >
       <span
         v-if="state === 'secret'"
-        class="grid size-10 flex-none place-items-center rounded-[10px] border-2 border-dashed border-ink-3 bg-paper-2 font-display text-[24px] text-ink-2"
+        class="grid size-10 flex-none place-items-center rounded-sm border-2 border-dashed border-ink-3 bg-paper-2 font-display text-h2 text-ink-2"
       >?</span>
       <template v-else-if="state === 'chosen' || state === 'result'">
         <img
@@ -93,12 +93,12 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
           data-cover
           :src="game.cover"
           alt=""
-          class="size-10 flex-none rounded-[10px] border-2 border-edge object-cover"
+          class="size-10 flex-none rounded-sm border-2 border-edge object-cover"
         >
         <span
           v-else
           data-cover
-          class="grid size-10 flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
+          class="grid size-10 flex-none place-items-center rounded-sm border-2 border-edge bg-paper text-ink-2"
         >
           <AppIcon
             :icon="GamepadIcon"
@@ -116,12 +116,12 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
           :size="18"
         />
       </span>
-      <span class="flex min-w-0 flex-1 flex-col leading-[1.2]">
+      <span class="flex min-w-0 flex-1 flex-col leading-tight">
         <b
-          class="text-[14px] font-extrabold hyphens-auto [overflow-wrap:break-word]"
+          class="text-ui font-extrabold hyphens-auto [overflow-wrap:break-word]"
           :class="state === 'result' && kind === 'ban' ? 'line-through' : ''"
         >{{ lines.big }}</b>
-        <span class="text-[12px] font-bold text-ink-2">{{ lines.small }}</span>
+        <span class="text-caption font-bold text-ink-2">{{ lines.small }}</span>
       </span>
     </div>
   </li>

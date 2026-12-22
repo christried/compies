@@ -50,7 +50,7 @@ function rotate() {
     @close="emit('close')"
   >
     <template v-if="!confirming">
-      <p class="m-0 text-[14px] text-pretty text-ink-2">
+      <p class="m-0 text-ui text-pretty text-ink-2">
         {{ t('invite.sheetText') }}
       </p>
 
@@ -68,8 +68,8 @@ function rotate() {
       </NoticeBanner>
 
       <div class="flex flex-wrap items-center gap-3 border-t-2 border-line-soft pt-3">
-        <div class="flex min-w-[180px] flex-1 flex-col gap-0.5 text-[13px] leading-snug">
-          <b class="text-[14px]">{{ t('invite.leakedTitle') }}</b>
+        <div class="flex min-w-[180px] flex-1 flex-col gap-0.5 text-small leading-snug">
+          <b class="text-ui">{{ t('invite.leakedTitle') }}</b>
           <span class="text-ink-2">{{ t('invite.rotateText') }}</span>
         </div>
         <AppButton
@@ -86,11 +86,11 @@ function rotate() {
     </template>
 
     <template v-else>
-      <h3 class="m-0 font-display text-[26px] leading-none font-normal">
+      <h3 class="m-0 font-display text-h2 leading-none font-normal">
         {{ t('invite.renewTitle') }}
       </h3>
 
-      <ul class="m-0 flex list-none flex-col gap-2 p-0 text-[14px]">
+      <ul class="m-0 flex list-none flex-col gap-2 p-0 text-ui">
         <li class="flex gap-2">
           <AppIcon
             :icon="X"

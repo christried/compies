@@ -54,7 +54,7 @@ const line = computed(() => {
 <template>
   <div
     data-rounds-line
-    class="flex min-h-[52px] items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface px-4 py-2 shadow-sm"
+    class="flex min-h-[52px] items-center gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface px-4 py-2 shadow-sm"
   >
     <span
       aria-hidden="true"
@@ -66,10 +66,10 @@ const line = computed(() => {
         :size="17"
       />
     </span>
-    <span class="flex min-w-0 flex-1 flex-col leading-[1.3]">
-      <b class="text-[15px]">{{ line.name }}</b>
-      <span class="text-[13px] font-semibold text-pretty text-ink-2">{{ line.text }}</span>
+    <span class="flex min-w-0 flex-1 flex-col leading-tight">
+      <b class="text-body">{{ line.name }}</b>
+      <span class="text-small font-semibold text-pretty text-ink-2">{{ line.text }}</span>
     </span>
-    <span class="flex-none text-[13px] font-semibold text-ink-2">{{ t('pickBan.rounds.meta', { n: Math.min(pb.started + 1, Math.max(gameCount, 1)), total: gameCount }) }}</span>
+    <span class="flex-none text-small font-semibold text-ink-2">{{ t('pickBan.rounds.meta', { n: Math.min(pb.started + 1, Math.max(gameCount, 1)), total: gameCount }) }}</span>
   </div>
 </template>

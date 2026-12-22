@@ -38,7 +38,7 @@ async function runHold(action: DockAction): Promise<boolean> {
         class="flex flex-col gap-2.5"
       >
         <p
-          class="text-[11px] tracking-[0.08em] text-ink-2 uppercase"
+          class="text-caption tracking-[0.08em] text-ink-2 uppercase"
           aria-hidden="true"
         >
           {{ group.name }}
@@ -73,7 +73,7 @@ async function runHold(action: DockAction): Promise<boolean> {
               {{ action.label }}
               <span
                 v-if="action.disabledReason"
-                class="text-[11px] font-semibold text-ink-2"
+                class="text-caption font-semibold text-ink-2"
               >{{ action.disabledReason }}</span>
             </span>
           </button>

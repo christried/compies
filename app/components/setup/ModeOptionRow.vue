@@ -19,17 +19,17 @@ const helpId = `${uid}-help`
 <template>
   <div
     :aria-disabled="locked ? 'true' : undefined"
-    class="flex flex-wrap items-start gap-x-3.5 gap-y-2 rounded-xl border-2 px-3.5 py-3"
+    class="flex flex-wrap items-start gap-x-3.5 gap-y-2 rounded-md border-2 px-3.5 py-3"
     :class="locked ? 'border-dashed border-ink-3 bg-paper-2' : 'border-line bg-surface'"
   >
     <div class="flex min-w-[150px] flex-1 flex-col gap-[3px]">
       <b
         :id="labelId"
-        class="text-[15px] font-extrabold"
+        class="text-body font-extrabold"
       >{{ title }}</b>
       <span
         :id="helpId"
-        class="flex items-start gap-1.5 text-[13px] font-semibold text-pretty text-ink-2"
+        class="flex items-start gap-1.5 text-small font-semibold text-pretty text-ink-2"
       >
         <AppIcon
           v-if="locked"

@@ -81,12 +81,12 @@ defineExpose({ root, burst })
     >
       <span
         data-part="banner"
-        class="-rotate-4 rounded-[14px] border-(length:--cp-bw) border-line bg-primary px-6 py-2 font-display text-[clamp(32px,5vw,52px)] leading-none text-on-primary shadow-card"
+        class="-rotate-4 rounded-lg border-(length:--cp-bw) border-line bg-primary px-6 py-2 font-display text-[clamp(32px,5vw,52px)] leading-none text-on-primary shadow-card"
       >{{ ffa && winners.length === 1 ? t('ceremony.won') : t('ceremony.banner') }}</span>
     </h2>
     <p
       v-if="model.sub"
-      class="m-0 text-center text-[14px] font-bold text-ink-2"
+      class="m-0 text-center text-ui font-bold text-ink-2"
     >
       {{ model.sub }}
     </p>
@@ -148,7 +148,7 @@ defineExpose({ root, burst })
         >
           <div
             data-part="plate"
-            class="relative box-border flex flex-none items-center justify-center rounded-[12px] border-(length:--cp-bw) border-line bg-primary text-on-primary shadow-sm"
+            class="relative box-border flex flex-none items-center justify-center rounded-md border-(length:--cp-bw) border-line bg-primary text-on-primary shadow-sm"
             :style="{ width: `${sizes.groupWidth}px`, height: `${sizes.plate.height}px` }"
           >
             <span
@@ -159,7 +159,7 @@ defineExpose({ root, burst })
             <span class="relative grid place-items-center">
               <span
                 data-part="plate-stamp"
-                class="-rotate-3 rounded-[6px] border-[3px] border-hot bg-surface dark:bg-paper px-2.5 py-0.5 font-num leading-[1.15] text-hot uppercase"
+                class="-rotate-3 rounded-chip border-[3px] border-hot bg-surface dark:bg-paper px-2.5 py-0.5 font-num leading-tight text-hot uppercase"
                 :style="{ fontSize: `${sizes.plate.stampFontSize}px` }"
               >{{ t('ceremony.tie.plateStamp') }}</span>
               <span

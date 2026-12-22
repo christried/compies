@@ -294,7 +294,7 @@ watch(() => tour.shown.value, (isShown) => {
       v-if="data"
       #title
     >
-      <p class="m-0 min-w-0 truncate text-[22px] leading-none">
+      <p class="m-0 min-w-0 truncate text-h3 leading-none">
         {{ data.event.name }}
       </p>
       <PhasePill

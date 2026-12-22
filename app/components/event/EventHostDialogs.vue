@@ -300,7 +300,7 @@ defineExpose({
     </p>
     <p
       v-if="firstStart"
-      class="mt-3 mb-0 flex items-center gap-2 text-[14px] text-ink"
+      class="mt-3 mb-0 flex items-center gap-2 text-ui text-ink"
     >
       <AppIcon
         :icon="PadlockIcon"
