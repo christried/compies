@@ -356,6 +356,34 @@ describe('ChatPanel', () => {
     expect(avatar.find('img').attributes('src')).toBe('https://example.com/Sanne.png')
   })
 
+  // The place gives way before the name (#1137): who wrote it has to stay readable. jsdom lays nothing out, so the order of the cuts is pinned by its classes.
+  it('cuts the place before the writer\'s name, and the name only once the place is down to its mark', async () => {
+    const { wrapper } = await mountChat([live('a', SANNE, 0)])
+
+    const name = wrapper.get('b')
+    const place = name.element.parentElement!.querySelector('[data-place]')!
+    expect(place.classList).toContain('shrink-[999]')
+    expect(place.classList).toContain('min-w-4')
+    expect(name.classes()).toContain('truncate')
+    expect(name.classes()).toContain('max-w-[50cqi]')
+    // The log is what the name's cap measures against.
+    expect(wrapper.get('[role="log"]').classes()).toContain('@container')
+  })
+
+  it('shows a cut name and a cut place in full in the tooltip', async () => {
+    const { wrapper } = await mountChat([live('a', SANNE, 0)])
+
+    expect(await tooltipOf(wrapper.get('b'), { cut: true })).toBe('Sanne')
+    expect(await tooltipOf(wrapper.get('[data-place] .truncate'), { cut: true })).toBe('Die Füchse')
+    expect(await tooltipOf(wrapper.get('b'))).toBeNull()
+  })
+
+  it('lets the name have the line where the writer has no place', async () => {
+    const { wrapper } = await mountChat([live('a', 'u-dreier', 0)], { writers: { 'u-dreier': { name: 'Dreier', image: null } } })
+
+    expect(wrapper.get('b').classes()).not.toContain('max-w-[50cqi]')
+  })
+
   // Free-for-all (#1056): a writer on a Seat is named by the Seat's colour, never as a team.
   it('names a Member on a Seat in free-for-all by the Slot, not by a team', async () => {
     const { wrapper } = await mountChat([live('a', SANNE, 0)], { ffa: true })
