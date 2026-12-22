@@ -70,7 +70,7 @@ async function mount(clip: ClipView, { isHost = false, desktop = true, stubChild
   stubScreen(desktop)
   // `duck`: the Event page's one duck (#670), provided as the page does; without it the overlay has the no-op one.
   const global = {
-    ...(stubChildren ? { stubs: { AppButton: true, IconButton: true, GameCard: true, EmoteBar: true } } : {}),
+    ...(stubChildren ? { stubs: { AppButton: true, IconButton: true, SoundButton: true, GameCard: true, EmoteBar: true } } : {}),
     ...(duck ? { provide: { [clipDuckKey as symbol]: duck } } : {}),
   }
   // The page keeps the closed state, keyed by the draw (#956): here the wrapper stands in for it, closing on `close`.
@@ -112,6 +112,20 @@ async function press(label: string) {
   button!.element.click()
   await flushPromises()
 }
+/** The Sound panel the bar's button opened (#1110): a popover in the body. */
+const soundPanel = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Ton"]')
+/** Opens the panel by the button of this name, flips „Ton“ and closes the panel again. */
+async function flipSound(name: 'Ton an' | 'Ton aus') {
+  await press(name)
+  soundPanel()!.querySelector<HTMLElement>('[role="switch"]')!.click()
+  await flushPromises()
+  soundPanel()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await flushPromises()
+}
+function resetSound() {
+  useState('sound-enabled').value = true
+  useState('sound-volumes').value = { general: 100, emotes: 100, clip: 100 }
+}
 const text = () => page!.text().replace(/\s+/g, ' ')
 
 beforeEach(() => {
@@ -132,6 +146,7 @@ beforeEach(() => {
   catch {
     // Storage blocked: the default (sound on) stands.
   }
+  resetSound()
 })
 
 afterEach(() => {
@@ -368,16 +383,19 @@ describe('the sound', () => {
 })
 
 describe('what stays on this device', () => {
-  it('mutes and unmutes the player without sending anything', async () => {
+  // One Sound panel, one state (#1110): the bar's button is the header's, and Ton off in it is Ton off everywhere on this device.
+  it('mutes and unmutes the player with the switch „Ton“ of the Sound panel, without sending anything', async () => {
     await mount(clipOf())
     await ready()
 
-    await press('Ton aus')
+    await flipSound('Ton an')
     expect(players[0]!.mute).toHaveBeenCalled()
-    expect(labels()).toContain('Ton an')
+    expect(labels()).toContain('Ton aus')
+    expect(useSound().enabled.value).toBe(false)
 
-    await press('Ton an')
+    await flipSound('Ton aus')
     expect(players[0]!.unMute).toHaveBeenCalledTimes(2)
+    expect(useSound().enabled.value).toBe(true)
     expect(fetched).toEqual([])
     expect(skip).not.toHaveBeenCalled()
   })
@@ -392,6 +410,104 @@ describe('what stays on this device', () => {
     expect(players[0]!.destroy).toHaveBeenCalled()
     expect(fetched).toEqual([])
     expect(skip).not.toHaveBeenCalled()
+  })
+})
+
+describe('the Sound panel in the Clip\'s bar (#1110)', () => {
+  const rect = (top: number, left: number, width: number, height: number) => ({ top, left, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) })
+  /** A Clip 720 px wide with its button in the bar, in a window of this size; the popover is 320 × 330. */
+  function layout(width: number, height: number) {
+    const left = (width - 720) / 2
+    vi.stubGlobal('innerWidth', width)
+    vi.stubGlobal('innerHeight', height)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.tagName === 'SECTION') return rect(74, left, 720, 486)
+      return this.getAttribute('role') === 'dialog' ? rect(0, 0, 320, 330) : rect(504, left + 15, 40, 40)
+    })
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('opens the header\'s menu beside the Clip, never over the player, outside the box that would cut it', async () => {
+    await mount(clipOf())
+    await ready()
+    layout(1440, 780)
+
+    await press('Ton an')
+
+    const panel = soundPanel()!
+    expect(panel.querySelectorAll('input[type="range"]')).toHaveLength(3)
+    expect(panel.closest('section')).toBeNull()
+    expect(panel.style.left).toBe('28px')
+    expect(panel.style.top).toBe('214px')
+    expect(panel.contains(document.activeElement)).toBe(true)
+  })
+
+  it('opens under the button in a narrower, tall window', async () => {
+    await mount(clipOf())
+    await ready()
+    layout(1024, 1366)
+
+    await press('Ton an')
+
+    expect(soundPanel()!.style.top).toBe('556px')
+  })
+
+  it('opens the sheet where the window has room for neither', async () => {
+    await mount(clipOf())
+    await ready()
+    layout(1024, 650)
+
+    await press('Ton an')
+
+    expect(soundPanel()).toBeNull()
+    const sheet = document.querySelector('[role="dialog"][aria-modal="true"]')!
+    expect(sheet.querySelector('[role="switch"]')).not.toBeNull()
+    expect(sheet.contains(document.activeElement)).toBe(true)
+  })
+
+  it('closes on a press outside and goes with the Clip', async () => {
+    await mount(clipOf())
+    await ready()
+    await press('Ton an')
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(soundPanel()).toBeNull()
+
+    await press('Ton an')
+    expect(soundPanel()).not.toBeNull()
+    await passTime(31_000)
+    expect(soundPanel()).toBeNull()
+  })
+
+  it('opens the menu in a sheet on a phone', async () => {
+    await mount(clipOf(), { desktop: false })
+    await ready()
+    await press('Ton aktivieren')
+
+    await press('Ton an')
+
+    expect(document.querySelector('[role="dialog"][aria-modal="true"] [role="switch"]')).not.toBeNull()
+  })
+
+  it('shows the „off“ icon at a Clip level of 0, and keeps „Ton an“', async () => {
+    await mount(clipOf())
+    await ready()
+    expect(page!.element.querySelector('.lucide-volume-x')).toBeNull()
+
+    useSound().setVolume('clip', 0)
+    await flushPromises()
+
+    expect(page!.element.querySelector('.lucide-volume-x')).not.toBeNull()
+    expect(labels()).toContain('Ton an')
+  })
+
+  it('leaves the Tour\'s marker to the header\'s button', async () => {
+    await mount(clipOf())
+    await ready()
+
+    expect(page!.element.querySelector('[data-tour="sound"]')).toBeNull()
   })
 })
 
@@ -537,8 +653,8 @@ describe('no input (#509)', () => {
   })
 
   it.each([
-    ['a Member', false, ['Ton aus', 'Für mich schließen']],
-    ['the Host', true, ['Ton aus', 'Clip überspringen', 'Für mich schließen']],
+    ['a Member', false, ['Ton an', 'Für mich schließen']],
+    ['the Host', true, ['Ton an', 'Clip überspringen', 'Für mich schließen']],
   ])('leaves nothing to focus but the bar\'s buttons for %s, and those are outside the inert part', async (_who, isHost, expected) => {
     await mount(clipOf(), { isHost })
     await ready()
@@ -997,7 +1113,7 @@ describe('opening it again (#956)', () => {
   it('keeps the sound this device chose across the close and the reopen', async () => {
     await mount(clipOf())
     await ready()
-    await press('Ton aus')
+    await flipSound('Ton an')
     await press('Für mich schließen')
 
     await reopen()
@@ -1005,7 +1121,7 @@ describe('opening it again (#956)', () => {
 
     expect(players[1]!.mute).toHaveBeenCalled()
     expect(players[1]!.unMute).not.toHaveBeenCalled()
-    expect(labels()).toContain('Ton an')
+    expect(labels()).toContain('Ton aus')
   })
 
   it('checks the drift again after a reopen, as after a start', async () => {
@@ -1132,7 +1248,7 @@ describe('the Clip under a cue (#670)', () => {
   it('lowers the volume of a muted Clip too, and leaves it muted', async () => {
     await mount(clipOf(), { duck })
     await ready()
-    await press('Ton aus')
+    await flipSound('Ton an')
     const muted = players[0]!.mute.mock.calls.length
     const unmuted = players[0]!.unMute.mock.calls.length
 

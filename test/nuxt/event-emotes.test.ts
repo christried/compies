@@ -745,8 +745,8 @@ describe.each([{ host: false }, { host: true }])('Emotes on the Clip, Host $host
   const clipBar = () => clipSection()!.querySelector<HTMLElement>('[role="toolbar"][aria-label="Emotes"]')
   const clipButtons = () => [...clipBar()!.querySelectorAll<HTMLButtonElement>('button')]
   const boardButtons = (page: Page) => page.find('main').findAll('[role="toolbar"][aria-label="Emotes"] button').map(button => button.element as HTMLButtonElement)
-  /** The Clip's controls in the order Tab reaches them: every button that is shown, the Emote row's included. */
-  const tabOrder = () => [...clipSection()!.querySelectorAll<HTMLButtonElement>('button')].filter(button => !button.closest('[inert]') && button.tabIndex >= 0 && button.getAttribute('aria-haspopup') !== 'dialog').map(button => button.getAttribute('aria-label') ?? button.textContent!.trim())
+  /** The Clip's controls in the order Tab reaches them: every button that is shown, the Emote row's included, without the Smile button of a narrow Clip. */
+  const tabOrder = () => [...clipSection()!.querySelectorAll<HTMLButtonElement>('button')].filter(button => !button.closest('[inert]') && button.tabIndex >= 0 && button.getAttribute('aria-label') !== 'Emotes').map(button => button.getAttribute('aria-label') ?? button.textContent!.trim())
   const waiting = (buttons: HTMLButtonElement[]) => buttons.map(button => button.getAttribute('aria-disabled'))
   const ringOn = (buttons: HTMLButtonElement[]) => buttons.map(button => button.querySelector('circle[stroke-dasharray]') !== null)
 
@@ -863,7 +863,7 @@ describe.each([{ host: false }, { host: true }])('Emotes on the Clip, Host $host
 
     expect(clipSection()).not.toBeNull()
     expect(clipBar()).toBeNull()
-    expect(clipSection()!.querySelector('button[aria-haspopup="dialog"]')).toBeNull()
+    expect(clipSection()!.querySelector('button[aria-label="Emotes"]')).toBeNull()
   })
 
   it('opens the Emote sheet from the Clip\'s Smile button above the Clip, and a pick sends, closes it and starts the wait in both bars', async () => {

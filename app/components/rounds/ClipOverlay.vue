@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SkipForward, Volume2, VolumeX, X } from '@lucide/vue'
+import { SkipForward, Volume2, X } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { YOUTUBE_HOST, YOUTUBE_PAUSED, YOUTUBE_PLAYING, loadYouTubeApi, type YouTubeApi, type YouTubePlayer } from '~/utils/common/youtube'
 import { clipPosition } from '~~/shared/clip'
@@ -13,7 +13,7 @@ import type { EmoteId } from '~~/shared/emote'
 // (`clipPosition`), and when the player has drifted by more than a second after 3 s of playback it seeks once. A game without
 // a video shows its card for the clip's length. The player takes no input (#509): its container is `inert` and `pointer-events-none`,
 // and nothing is placed over it, because YouTube forbids covering an embedded player; a player that pauses anyway (headset button, the
-// system) is resumed at the synced second. Mute and close are this device's alone; the Host's „Clip überspringen“ is the
+// system) is resumed at the synced second. Ton, the Volume and close are this device's alone; the Host's „Clip überspringen“ is the
 // only thing sent (the page POSTs it, the server stores it, and every client's refetch ends the clip).
 // Sound: a desktop starts with sound unless the User's own setting is off; a phone starts muted. When the browser blocks the
 // unmuted start (the player says so, or is not PLAYING after a second) the clip plays muted and „Ton aktivieren“ asks for the
@@ -199,19 +199,20 @@ function destroyPlayer() {
   started = false
 }
 
-function toggleMute() {
-  muted.value = !muted.value
-  soundBlocked.value = false
-  if (muted.value) player?.mute()
-  else player?.unMute()
-}
-
 /** „Ton aktivieren“: the tap the browser needs before it plays sound. */
 function enableSound() {
   muted.value = false
   soundBlocked.value = false
   player?.unMute()
 }
+
+// Ton is the Clip's switch too (#1110): the Sound panel in the bar turns it off and on, and the open Clip follows. Sync, so it runs inside the tap, before `unMute` can lose it.
+watch(sound.enabled, (on) => {
+  if (on) return enableSound()
+  muted.value = true
+  soundBlocked.value = false
+  player?.mute()
+}, { flush: 'sync' })
 
 // The page's first gesture (#533) is the tap a phone's open Clip waited for. Sync, so it runs inside the gesture, before `unMute` can lose it.
 // A desktop's blocked Clip keeps its own button only (`wide === false`).
@@ -326,11 +327,10 @@ onBeforeUnmount(() => {
           />
           <span class="sideways:sr-only">{{ t('sound.enable') }}</span>
         </AppButton>
-        <IconButton
+        <!-- The header's button with its panel (#1110): Ton and the three levels, the same state. -->
+        <SoundButton
           v-else-if="showsPlayer"
-          :icon="muted ? VolumeX : Volume2"
-          :label="muted ? t('common.soundOn') : t('common.soundOff')"
-          @click="toggleMute"
+          placement="clip"
         />
         <template v-if="emotes">
           <span
