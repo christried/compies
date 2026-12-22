@@ -30,6 +30,11 @@ const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const HEADER = base64Url(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })))
 
+/** When Nuxt issued a token, in milliseconds, from its expiry: the token carries no issue time of its own, and it always lives ROOM_TOKEN_TTL_SECONDS (#1169). */
+export function roomTokenIssuedAt(exp: number): number {
+  return (exp - ROOM_TOKEN_TTL_SECONDS) * 1000
+}
+
 /** Compares two strings in time that depends on the length only. */
 function sameText(a: string, b: string): boolean {
   if (a.length !== b.length) return false

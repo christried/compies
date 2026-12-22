@@ -90,7 +90,7 @@ export const SILENT_AFTER_MS = 75_000
  * every Party. With `direct`, the old Worker answers 400 (no `messages` array) and sends nothing: it fails closed.
  *
  * The third shape (#913, ADR 0013 amendment of 2026-11-20) sends `last` to every socket of the Users in `close`, then
- * closes those sockets: Nuxt cuts a User off who is no Member any more (a Deleted User, a removed Member). It has its
+ * closes those sockets and refuses the Users' older room tokens (#1169): Nuxt cuts a User off who is no Member any more (a Deleted User, a removed Member). It has its
  * own keys for the same reason: neither `to` nor `messages` is in it, so an older Worker answers 400 and sends and
  * closes nothing, and a Worker that half understood it could never send the last message to every Member.
  */

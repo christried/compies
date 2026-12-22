@@ -1,6 +1,6 @@
 import { routePartykitRequest } from 'partyserver'
 import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, verifyRoomCall, verifyRoomToken } from '../../shared/room-auth'
-import { ROOM_HOST_HEADER, ROOM_USER_HEADER } from './room'
+import { ROOM_EXPIRY_HEADER, ROOM_HOST_HEADER, ROOM_USER_HEADER } from './room'
 
 export { EventRoom } from './room'
 
@@ -31,6 +31,7 @@ async function checkSocket(request: Request, room: string, env: Cloudflare.Env):
   const checked = new Request(request)
   checked.headers.set(ROOM_USER_HEADER, verified.claims.sub)
   checked.headers.set(ROOM_HOST_HEADER, String(verified.claims.host))
+  checked.headers.set(ROOM_EXPIRY_HEADER, String(verified.claims.exp))
   return checked
 }
 

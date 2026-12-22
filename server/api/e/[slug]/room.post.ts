@@ -13,13 +13,16 @@ import { requireUser } from '../../../utils/user'
 // A deployment without a Worker answers no_live_connection, which the client takes as "poll instead".
 export default defineEventHandler(async (event): Promise<RoomTicket> => {
   const user = await requireUser(event)
+  // Taken before the membership is read (#1169): a token's issue time is never later than the read that allowed it, so a removal that commits right after
+  // that read, and the room's close that follows it, cover the token.
+  const issuedAt = Date.now()
   const eventRow = await loadEvent(useDb(event), getRouterParam(event, 'slug') ?? '', user.id)
 
   const url = realtimeUrl()
   const secret = process.env.ROOM_TOKEN_SECRET
   if (!url || !secret) throw apiError('no_live_connection')
 
-  const exp = Math.floor(Date.now() / 1000) + ROOM_TOKEN_TTL_SECONDS
+  const exp = Math.floor(issuedAt / 1000) + ROOM_TOKEN_TTL_SECONDS
   const token = await signRoomToken({ sub: user.id, evt: eventRow.id, host: eventRow.hostId === user.id, exp, jti: crypto.randomUUID() }, secret)
   return { url, room: eventRow.id, token }
 })
