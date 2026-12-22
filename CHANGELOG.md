@@ -5,7 +5,7 @@
 ### Geändert
 
 - Das Trennen eines Dienstes meldet dich auf allen anderen Geräten ab, hier bleibst du angemeldet ([#1170](https://github.com/christried/compies/issues/1170))
-- Namen, Nachrichten und andere Texte haben jetzt auch eine Obergrenze für überlange Zeichen ([#1171](https://github.com/christried/compies/issues/1171))
+- Namen, Nachrichten und andere Texte haben zusätzlich zur Zeichenzahl jetzt eine Höchstgröße ([#1171](https://github.com/christried/compies/issues/1171))
 
 ### Behoben
 
