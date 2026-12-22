@@ -8,7 +8,8 @@ import { PadlockIcon } from '~/utils/common/memphis-icons'
 // the Player who sits on it (the board's BoardPerson in the default slot) or a free place, and the colour's mark and name, so the colour is
 // never the only cue. A free Seat reads „Frei“, „Zu“ while the viewer cannot sit down (with the reason), and „Hier rein“ while a person is held
 // over it. It is a drop target of the board's drag by `data-drop-zone`, as a TeamZone is. A taken Seat takes the Host's drop alone (#1120): its Player
-// stays in sight on the target's fill, and the colour's line says what the drop does, „Tauschen“ or „Auswechseln“.
+// stays in sight on the target's fill, and the colour's line says what the drop does, „Tauschen“ or „Auswechseln“,
+// and once the Event has started what becomes of the points.
 const props = defineProps<{
   /** The Seat's position, which is its Team colour index. */
   position: number
@@ -21,6 +22,8 @@ const props = defineProps<{
   dropTarget: boolean
   /** The person held over it comes from the Stands, so its Player goes there; else the two change Seats. */
   replaces?: boolean
+  /** The first Session has started, so the drop also says what becomes of the points. */
+  started?: boolean
   /** The viewer's own Seat. */
   mine: boolean
   /** Its Player is being dragged off it (hand-off 23 § A, „Herkunft“): dashed `ink-3` on `paper-2` until the drop. */
@@ -43,7 +46,7 @@ const LOOK = {
 
 <template>
   <div
-    class="relative flex min-w-0 flex-col rounded-lg text-ink transition-[box-shadow,border-color,background-color] dur-fast"
+    class="relative flex min-w-0 scroll-mt-20 scroll-mb-24 flex-col rounded-lg md:scroll-mt-[88px] text-ink transition-[box-shadow,border-color,background-color] dur-fast"
     :class="LOOK[state]"
     role="group"
     :aria-label="label"
@@ -90,13 +93,20 @@ const LOOK = {
       </div>
       <span
         v-if="state === 'target' && player !== null"
-        class="inline-flex items-center gap-1 text-caption font-extrabold text-on-primary"
+        class="flex flex-col items-center text-center text-caption font-extrabold text-on-primary"
       >
-        <AppIcon
-          :icon="replaces ? ArrowDown : ArrowLeftRight"
-          :size="16"
-        />
-        {{ t(replaces ? 'board.dropReplace' : 'board.dropSwap') }}
+        <span class="inline-flex items-center gap-1">
+          <AppIcon
+            :icon="replaces ? ArrowDown : ArrowLeftRight"
+            :size="16"
+          />
+          {{ t(replaces ? 'board.dropReplace' : 'board.dropSwap') }}
+        </span>
+        <!-- A phone's Seat has no room for the longer line of a swap; the MoveToMenu and the announcement say it there too. -->
+        <span
+          v-if="started"
+          :class="replaces ? '-mx-2 -mb-2 font-bold tracking-tight' : 'max-md:hidden'"
+        >{{ t(replaces ? 'board.dropReplacePoints' : 'board.dropSwapPoints') }}</span>
       </span>
       <span
         v-else

@@ -3,10 +3,11 @@ import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import BonusVetoSheet from '~/components/rounds/BonusVetoSheet.vue'
 import EventPage from '~/pages/e/[slug]/index.vue'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
-import { EIGHT, ffaParties, teamWording, withParties } from './ffa-parties'
+import { EIGHT, ffaParties, playerId, teamWording, withParties, withPartiesOf } from './ffa-parties'
 import { clickHostAction, dialog, openHostMenu, serve, viewWithSessions } from './event-page'
 
 // The Bonus Veto (#233, spec #218 § Bonus Vetoes): the sheet lists the Parties with their counts, holds each grant to confirm, and
@@ -64,7 +65,7 @@ describe('the Bonus Veto sheet', () => {
 
     hold(rows()[1]!)
 
-    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(2), { timeout: 3000 })
+    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(2, undefined), { timeout: 3000 })
     await vi.waitFor(() => expect(buttonOf(rows()[1]!).textContent).toContain('Gegeben'))
     expect(dialog()).not.toBeNull()
     expect(grant).toHaveBeenCalledTimes(1)
@@ -75,7 +76,7 @@ describe('the Bonus Veto sheet', () => {
     const sheet = await mountSuspended(BonusVetoSheet, { props: { open: true, teams, granted: [0, 0], grant } })
 
     hold(rows()[1]!)
-    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(2), { timeout: 3000 })
+    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(2, undefined), { timeout: 3000 })
     // The page reads the Event again and the count follows, before the done state has painted for long.
     await sheet.setProps({ granted: [0, 1] })
 
@@ -95,7 +96,7 @@ describe('the Bonus Veto sheet', () => {
 
     hold(rows()[0]!)
 
-    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(1), { timeout: 3000 })
+    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(1, undefined), { timeout: 3000 })
     expect(buttonOf(rows()[0]!).textContent).not.toContain('Gegeben')
   })
 })
@@ -203,5 +204,23 @@ describe('the Bonus Veto sheet in free-for-all', () => {
     expect(rows()[1]!.textContent).toContain('2 Bonus-Vetos')
     expect(dialog()?.textContent).toContain('Wer eins bekommt, kann es sofort einsetzen')
     expect(teamWording(dialog()?.textContent ?? '')).toEqual([])
+  })
+
+  // #1120: a swap in another tab while the sheet is open puts another Player into a row.
+  it('says whom the Host saw in the row, and after a refusal whom they see now', async () => {
+    const sat = ffaParties(['Kiki', 'Bo'])
+    const [kiki, bo] = sat.members
+    const parties = shallowRef(sat)
+    const grant = vi.fn(async (_team: number, _seen?: SeenSeat[]) => {
+      parties.value = { ...sat, members: [{ ...bo!, team: 1 }, { ...kiki!, team: 2 }] }
+      return false
+    })
+    await mountSuspended(BonusVetoSheet, { props: { open: true, teams: [...sat.teams], granted: [0, 0], grant }, global: withPartiesOf(() => parties.value) })
+
+    hold(rows()[1]!)
+    await vi.waitFor(() => expect(grant).toHaveBeenCalledWith(2, [{ team: 2, userId: playerId(2) }]), { timeout: 3000 })
+    await vi.waitFor(() => expect(rows()[1]!.textContent).toContain('Kiki'))
+    hold(rows()[1]!)
+    await vi.waitFor(() => expect(grant).toHaveBeenLastCalledWith(2, [{ team: 2, userId: playerId(1) }]), { timeout: 3000 })
   })
 })

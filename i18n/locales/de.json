@@ -255,7 +255,11 @@
     "dropSwap": "Tauschen",
     "dropReplace": "Auswechseln",
     "swapNote": "Tauscht mit {name}",
+    "swapNoteStarted": "Tauscht mit {name}, beide behalten ihre Punkte",
     "replaceNote": "{name} geht auf die Tribüne",
+    "replaceNoteStarted": "Schickt {name} auf die Tribüne und übernimmt die Punkte",
+    "dropSwapPoints": "beide behalten ihre Punkte",
+    "dropReplacePoints": "übernimmt die Punkte",
     "remove": {
       "entry": "Aus dem Event entfernen",
       "title": "{name} aus dem Event entfernen?",
@@ -271,7 +275,9 @@
     "movedStands": "{name} ist jetzt auf der Tribüne.",
     "movedSeat": "{name} sitzt jetzt auf Slot {color}.",
     "swapped": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}.",
+    "swappedStarted": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}. Beide behalten ihre Punkte.",
     "replaced": "{name} sitzt jetzt auf Slot {color}, {other} auf der Tribüne.",
+    "replacedStarted": "{name} sitzt jetzt auf Slot {color} und übernimmt die Punkte. {other} ist auf der Tribüne.",
     "dragHint": "Ziehen oder Enter zum Verschieben",
     "cancelled": "Abgebrochen.",
     "reason": {
@@ -1822,7 +1828,8 @@
     "saved": "Gespeichert.",
     "locked": "Gesperrt, seit die erste Session läuft: Schon gespielte Spiele behalten ihre Regeln.",
     "lockedDrawing": "Gesperrt, solange ein Spiel gezogen wird: Pseudo-Games und Vetos lassen sich wieder ändern, sobald das Spiel feststeht.",
-    "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern."
+    "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern.",
+    "seatChanged": "Auf dem Spielbrett hat sich gerade etwas geändert. Schau dir das Handicap nochmal an."
   },
   "connectionG": {
     "lostTitle": "Wir hören nichts mehr vom Server.",

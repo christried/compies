@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import EventSetupWizard from '~/components/setup/EventSetupWizard.vue'
+import { partiesOf } from '~/utils/board/party-face'
+import { apiFailure } from '~/utils/common/api-error'
 import { draftFromEvent, settingsBody, type EventDraft, type StepKey } from '~/utils/setup/event-draft'
 import { countSeats, placeOf } from '~~/shared/board'
 import { canSeeLibrary } from '~~/shared/game'
 import { eventPath } from '~~/shared/links'
-import { playersPerTeam, settingsEditable, settingsLocked } from '~~/shared/settings'
+import { isFfa, playersPerTeam, settingsEditable, settingsLocked } from '~~/shared/settings'
 
 // The settings editor (`/e/<slug>/einstellungen`, #147): the setup wizard's steps 2 to 6 (#170, the Tiebreaker step is gone, #279) on an Event that exists,
 // prefilled from it. Only the Host gets it; everyone else (and a link that leads nowhere) sees the generic
@@ -52,8 +54,24 @@ const crumbs = computed(() => [
   { label: t('breadcrumb.settings') },
 ])
 
+// A Handicap's numbers name positions (#1050), and in free-for-all a swap from another tab takes a number along with its Player (#1120): the save says who
+// sat beside the numbers. Only the taken Seats: whoever sits down on a free one takes over its number. After a refusal the numbers of now are in the draft.
+const { seen, look } = useSeenSeats(() => (view.value ? partiesOf(view.value) : { format: 'teams', teams: [], members: [], viewerId: null }))
+const seenBeside = (sent: EventDraft) => (isFfa(sent.settings) && sent.settings.handicap ? seen()?.filter(seat => seat.userId !== null) : undefined)
+
 async function save(sent: EventDraft) {
-  await $fetch(`/api/e/${slug.value}/settings`, { method: 'PATCH', body: settingsBody(sent) })
+  try {
+    await $fetch(`/api/e/${slug.value}/settings`, { method: 'PATCH', body: { ...settingsBody(sent), seen: seenBeside(sent) } })
+  }
+  catch (failure) {
+    if (apiFailure(failure).code === 'seat_changed') {
+      await refreshEvent(slug.value)
+      look()
+      const handicap = view.value?.settings?.handicap
+      if (handicap) draft.value = { ...draft.value, settings: { ...draft.value.settings, handicap: [...handicap] } }
+    }
+    throw failure
+  }
   // The Event page reads the same key: refresh it now, so it shows the saved settings at once, not after the next poll (#174).
   await refreshEvent(slug.value)
   toast({ tone: 'success', text: t('eventSettings.saved') })

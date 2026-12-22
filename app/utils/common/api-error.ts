@@ -82,7 +82,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   team_choice_closed: 'board.reason.pollLocked',
   teams_locked: 'board.reason.runningLocked',
   team_full: 'board.reason.full',
-  seat_changed: 'board.reason.seatChanged', // by a race only: somebody left, moved or was moved while the Host swapped two Players (#1120)
+  seat_changed: 'board.reason.seatChanged', // by a race only: somebody left, moved or was moved while the Host swapped two Players, or had a sheet open that names Parties by position (#1120)
   invalid_team_word: 'team.word.noSpaces',
   not_in_team: 'team.word.noTeam',
   no_team_word: 'team.word.noneInFfa',
@@ -198,7 +198,7 @@ const SCREENS = {
   /** The inline row error of the setup wizard's direct-dates mode: two Sessions on one Date is the Date rule, not a duplicate Slot (StepSessions). */
   directDates: { duplicate_slot: 'error.dateDuplicate' },
   /** The failure line of the settings editor (einstellungen.vue). */
-  eventSettings: { wrong_phase: 'eventSettings.wrongPhase' },
+  eventSettings: { wrong_phase: 'eventSettings.wrongPhase', seat_changed: 'eventSettings.seatChanged' },
   /** The refusal above the cards of a Game share's page (#1044): a malformed list is the receiver's pick, not a game of their library. */
   gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
   /** The Feedback dialog's line (#1144): the limit says when to try again, in minutes the caller fills in as `n`. */

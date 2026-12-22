@@ -2,6 +2,7 @@
 import type GameTile from '~/components/library/GameTile.vue'
 import { GAME_GRID } from '~/utils/library/game-grid'
 import { CARD_REFLOW_CLASS, leaveInPlace, unwatched } from '~/utils/common/motion'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { HostGameFacts } from '~~/shared/game'
 import type { ResultPlace } from '~~/shared/results'
@@ -31,7 +32,7 @@ const props = withDefaults(defineProps<{
   /** The Event's Points table, for the sheet's preview; null while the Event is not set up (then there is nothing to enter). */
   pointsTable: PointsTable | null
   /** Enters the Result of a Round; resolves to whether the server took it (the sheet closes then). */
-  enterResult: (roundId: string, places: ResultPlace[]) => Promise<boolean>
+  enterResult: (roundId: string, places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean>
   /** How far the Event is (#274); null while it is not set up: the sheet then has no kicker. */
   end: EndView | null
   /** The Tags and Notes of the games, for the Host's game dialog (#443); null for every other Member. The Notes under the tile stay the Round's own. */
@@ -182,7 +183,7 @@ watch(resultFor, async (id, was) => {
     :kicker="end ? { number: end.played + 1, total: end.gameCount } : null"
     :teams="teams"
     :points-table="pointsTable"
-    :save="places => enterResult(resultFor!, places)"
+    :save="(places, seen) => enterResult(resultFor!, places, seen)"
     @close="resultFor = null"
   />
 </template>
