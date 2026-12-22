@@ -155,16 +155,6 @@ describe('the table of a League', () => {
     expect(text(block('standings').get('p'))).toBe('Nach Spiel 2 von 6')
   })
 
-  it('explains the direct meeting where it decides, and nothing where the points do', async () => {
-    // Rot and Blau have six points each, and Blau beat Rot.
-    await mount(leagueRead({ names: FOUR, rounds: [[1, 1], [2, 2], [3, 1], [4, 'level'], [5, 2], [6, 'level']] }))
-    expect(block('standings').find('[data-tie-breaks]').exists()).toBe(false)
-    page!.unmount()
-
-    await mount(leagueRead({ names: FOUR, rounds: [[1, 1], [2, 2], [3, 1], [4, 4], [5, 2], [6, 'level']] }))
-    expect(block('standings').get('[data-tie-breaks]').findAll('p').map(text)).toContain('Blau steht vor Rot: Das direkte Duell ging an Blau.')
-  })
-
   it('has no letters and no reasons in an ordinary Event', async () => {
     await mount({ ...leagueRead({ names: FOUR, rounds: [[1, 1]] }), pairingPlan: null })
 

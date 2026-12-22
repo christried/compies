@@ -11,7 +11,7 @@ What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #
 | Next Pairing | the first in the plan's order that has no Round yet and whose two Parties are known. The Host does not choose. A Round that waits for a respin comes first, then the Pairing a turn of Pick & Ban or its Waiting pick is for |
 | Open Rounds | several at once, as today: while one Pairing plays, the Host sets the game of the next |
 | When Parties are missing | the remaining Pairings wait for a Result: no game can be set until it is in |
-| Equal teams | asked of the two Parties of the Pairing only. The first Session start asks all Parties, a later one those that still have a Pairing to play |
+| Equal teams | asked of the two Parties of the Pairing only. The first Session start, which draws the plan, asks all Parties; a later one asks only the two of the next Pairing, so a Party that is short holds up its own next Pairing and nothing before it |
 | Selection mode | finds each Pairing's game from the one Game pool; a played, vetoed or banned game is gone for the whole Event |
 | Vetoes | only the two Parties of the Pairing cast one. The Veto allowance and the Bonus Vetoes are for the whole Event and are not refilled per Pairing: who goes far has to budget. A window opens only while one of the two has a Veto left. COMPIES has no Joker; the Bonus Veto is what comes closest |
 | Pick & Ban | a turn is the next Pairing's: its two Parties ban or pick. There is one place, so two different picks are drawn as today. A Waiting pick is played by the Pairing it was picked for, and no turn starts while one waits ([A turn and its Pairing](#a-turn-and-its-pairing)) |
@@ -98,7 +98,7 @@ Built with #693. The reference shows one wide tree with names and lines; everyth
 | A Bye | no card of its own: the Party stands in the semi-final with a small „Freilos“ beside its name |
 | The stage | the running or the next Pairing by its name and its two Parties („gegen“), above the game. The wheel's Veto tiles and the Pick & Ban tiles are only theirs; everybody else reads who plays. The wheel's Pairing stands above it while it spins and in the Veto window from the stop on |
 | Pick & Ban between two turns | the free places of the whole plan. While a pick waits: „Ein Pick wartet“ with its Pairing and its game; while the Pairings left wait for a Result: „Erst fehlt ein Ergebnis“. „Alle Plätze sind belegt“ only once every Pairing has its game |
-| The board between two Sessions | the notice about uneven Teams or free Slots counts only the Parties that still have a Pairing, as the start does. Swapping Players speaks of „Siege“ and the place in the Turnierbaum in place of points |
+| The board between two Sessions | the notice about uneven Teams or free Slots counts only the two Parties of the next Pairing, as the start does. Swapping Players speaks of „Siege“ and the place in the Turnierbaum in place of points |
 | Before the first start | the tree with empty places, and the start's dialog says that the draw happens now |
 | Result | a sheet for two: who won (two radio cards), the Scores optional and without weight. In a Correction the winner is locked once the next Pairing has begun, and the sheet says so |
 | Kampflos | a quiet button in the Pairing's card, the Host's only. The dialog asks who wins without a game; on a decided one it offers „Doch spielen“ and the other Party. In free-for-all it sends whom the Host saw on the two Seats (#1120) |
@@ -156,7 +156,7 @@ Built with #694, beside the bracket's and with its cards. The reference shows a 
 | One Pairing | the bracket's card. A level game has the outlined chip „Unentschieden“ and no check |
 | Tabelle, from 480 px of its card | the columns Sp, S, U, N and Punkte, with a legend below |
 | Tabelle, narrower | the four numbers with their letters in a second line below the name, so 320 px show everything without scrolling. The pill with the points just won waits for 380 px, and a catch-up pill shows only its icon below that |
-| Gleich viele Punkte | below the table, only where it decides the order: for two „Emre steht vor Gül: Das direkte Duell ging an Emre.“, for more each one's points among them, and the games won where the direct meeting is level too |
+| Gleich viele Punkte | below the table, only where it decides the order: for two „Emre steht vor Gül: Der direkte Vergleich ging an Emre.“, for more each one's points among them, and the games won where the direct meeting is level too |
 | Result | the bracket's sheet with a third choice, „Niemand, unentschieden“. A level game brings neither stamp nor confetti |
 | Kampflos | the bracket's dialog; its text says that the points count as for a win |
 | Spielverlauf | the points of each game, and „Unentschieden: A und B“ |

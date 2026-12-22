@@ -677,7 +677,7 @@ describe('the Tournament bracket (#693)', () => {
     const teams = { format: 'teams', teamCount: 3, teamSize: 2 }
     const seats = [['p1', 1], ['p4', 1], ['p2', 2], ['p5', 2], ['p3', 3], ['p6', 3]] as const
 
-    it('asks only the Pairing\'s two teams to be equal, and a later Session start only those still in', async () => {
+    it('asks only the Pairing\'s two teams to be equal, and a later Session start the next Pairing\'s', async () => {
       const ev = await startRunningEvent(rig, { ...bracketOf(6, teams), seats })
       const stands = (who: Signed) => send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: who.id, to: { zone: 'stands' } })
 

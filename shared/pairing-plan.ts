@@ -110,7 +110,7 @@ export function nextPairing(pairings: readonly Pairing[], respinRoundId: string 
   return pairings.some(pairing => pairingState(pairing) === 'waiting') ? 'pairing_waits' : 'game_count_reached'
 }
 
-/** The Parties that still have a Pairing to play, ascending: the ones a later Session start asks for (the first one asks all). */
+/** The Parties that still have a Pairing to play, ascending: who is out of a bracket casts no Veto any more. */
 export function partiesLeft(pairings: readonly Pairing[]): number[] {
   const teams = pairings.filter(pairing => !isDecided(pairing)).flatMap(({ sides }) => sides.flatMap(({ team }) => (team === null ? [] : [team])))
   return [...new Set(teams)].sort((a, b) => a - b)

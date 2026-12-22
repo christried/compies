@@ -8,7 +8,7 @@ import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
 import { finishRejection, lastGameRejection, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
 import { trailingInPairing } from '../../shared/league'
-import { nextPairing, partiesLeft, partiesOf, walkoverRejection, winnerFixed, type NextPairing, type Pairing, type WalkoverRejection } from '../../shared/pairing-plan'
+import { nextPairing, partiesOf, walkoverRejection, winnerFixed, type NextPairing, type Pairing, type WalkoverRejection } from '../../shared/pairing-plan'
 import {
   bonusVetoCounts,
   bonusVetoRejection,
@@ -408,21 +408,25 @@ export function teamChoiceOf(state: EventState<'sessions'>) {
 
 /**
  * The start rule for the Event (#164): the Session that would start next (the earliest dated one that has not started), with the number it
- * is shown with, and why it cannot start now, null when it can. Under a Pairing plan (#693) the first start asks every Party, a later one those that still
- * have a Pairing to play, so an Event with a plan reads its Rounds for it (startPartsOf). Parts: sessions, members, and under a Pairing plan rounds.
+ * is shown with, and why it cannot start now, null when it can. Under a Pairing plan (#693) the first start, which draws the plan, asks every Party; a
+ * later one asks what setting the next game asks (setReason): the two of the next Pairing, and nobody while the Pairings left wait for a Result or none is
+ * left. A Party that is short or gone holds up its next Pairing and nothing before it (#694). So an Event with a plan reads its Rounds for it
+ * (startPartsOf). Parts: sessions, members, and under a Pairing plan rounds, with pool and turns under Pick & Ban.
  */
-export function startOf(state: EventState<'sessions' | 'members'> & Partial<EventState<'rounds'>>): { next: (SessionRow & { number: number | null }) | null, rejection: StartRejection | null } {
-  if (state.settings?.pairingPlan && state.pairings === undefined) throw new Error('The Event state lacks the Rounds: an Event with a Pairing plan reads them for the start rule (#693)')
-  const parties = state.pairings && hasStarted(state.sessions) ? partiesLeft(state.pairings) : undefined
+export function startOf(state: EventState<'sessions' | 'members'> & Partial<EventState<'rounds' | 'pool' | 'turns'>>): { next: (SessionRow & { number: number | null }) | null, rejection: StartRejection | null } {
+  if (state.settings?.pairingPlan && !hasParts(state, ['rounds'])) throw new Error('The Event state lacks the Rounds: an Event with a Pairing plan reads them for the start rule (#693)')
+  const pairing = hasParts(state, ['rounds']) && hasStarted(state.sessions) ? nextPairingOf(state) : undefined
+  const parties = typeof pairing === 'string' ? [] : pairing?.parties
   return {
     next: nextSession(numberedSessions([...state.sessions])),
     rejection: startRejection({ settings: state.settings, sessions: state.sessions, seats: seatsOf(state), parties }),
   }
 }
 
-/** The parts the start rule runs on for this Event: the Rounds too under a Pairing plan (#693). */
-export function startPartsOf(eventRow: Pick<EventRow, 'pairingPlan'>): ('sessions' | 'members' | 'rounds')[] {
-  return eventRow.pairingPlan ? ['sessions', 'members', 'rounds'] : ['sessions', 'members']
+/** The parts the start rule runs on for this Event: the Rounds too under a Pairing plan (#693), and what names the Pairing a pick of Pick & Ban holds. */
+export function startPartsOf(eventRow: Pick<EventRow, 'pairingPlan' | 'selectionMode'>): ('sessions' | 'members' | 'rounds' | 'pool' | 'turns')[] {
+  if (!eventRow.pairingPlan) return ['sessions', 'members']
+  return isPickBan(eventRow) ? ['sessions', 'members', 'rounds', 'pool', 'turns'] : ['sessions', 'members', 'rounds']
 }
 
 /** Why a User cannot move `userId` to `to` now (shared/board.ts moveRejection), or `member_not_found` for a User the Event does not have. Parts: sessions, members. */

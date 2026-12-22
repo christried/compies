@@ -10,7 +10,6 @@ import { teamsText } from '~/utils/setup/settings-summary'
 import { countSeats, movesBySwap, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
-import { partiesLeft } from '~~/shared/pairing-plan'
 import { isFfa, type EventSettings } from '~~/shared/settings'
 import { PadlockIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
@@ -366,11 +365,11 @@ const authorsIn = (team: number) => inPlace({ zone: 'team', team }).filter(perso
 // The notice about uneven teams: the smallest team against the biggest. The Host's says the next start waits for it, also
 // between two Sessions, where the next start is blocked again (#166); a Player's says the team looks for somebody, only
 // while Team choice is open (11-event-seite § NoticeBanner).
-/** The teams the next start asks: all of them, and once a Pairing plan (#693) is drawn those that still have a Pairing to play. */
+/** The teams the next start asks: all of them, and once a Pairing plan (#693) is drawn the two of the next Pairing, or none while no Pairing can be played. */
 const asked = computed(() => {
   if (!plan.value?.drawn) return props.teams
-  const left = partiesLeft(plan.value.pairings)
-  return props.teams.filter(team => left.includes(team.position))
+  const next = plan.value.pairings.find(pairing => pairing.number === plan.value?.next)
+  return props.teams.filter(team => next?.sides.some(side => side.team === team.position))
 })
 const uneven = computed(() => {
   if (!unevenNoticeIn(props.pageKind) || props.settings === null || asked.value.length < 2 || ffa.value) return null

@@ -1141,9 +1141,9 @@
     "tallyLost": "{n} Niederlage | {n} Niederlagen",
     "tie": {
       "title": "Gleich viele Punkte",
-      "direct": "{first} steht vor {second}: Das direkte Duell ging an {first}.",
+      "direct": "{first} steht vor {second}: Der direkte Vergleich ging an {first}.",
       "directMany": "{list}: Es zählen die Punkte aus den Spielen dieser Parteien gegeneinander.",
-      "wins": "{list}: Auch der direkte Vergleich ist gleich, also zählen die Siege.",
+      "wins": "{list}: Der direkte Vergleich entscheidet es nicht, also zählen die Siege.",
       "count": "{name} ({n})"
     },
     "pairingLevel": "{pairing}: {list} spielen unentschieden."
