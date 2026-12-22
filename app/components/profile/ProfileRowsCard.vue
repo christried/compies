@@ -20,7 +20,7 @@ defineSlots<{
   >
     <h2
       :id="titleId"
-      class="m-0 px-[18px] pb-1.5 text-[20px]"
+      class="m-0 px-[18px] pb-1.5 text-h3"
     >
       {{ title }}
     </h2>

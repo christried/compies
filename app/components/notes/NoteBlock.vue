@@ -47,20 +47,20 @@ const padding = computed(() => (props.size === 'sm' ? 'px-3 py-2.5' : 'px-3.5 py
         <component
           :is="level"
           :id="titleId"
-          class="m-0 font-sans text-[15px] leading-tight font-extrabold text-balance"
+          class="m-0 font-sans text-body leading-tight font-extrabold text-balance"
         >
           {{ kind === 'event' ? t('eventNotes.title') : t('library.notes') }}
         </component>
         <span
           v-if="sub"
-          class="text-[12px] leading-tight font-semibold text-ink-2"
+          class="text-caption leading-tight font-semibold text-ink-2"
         >
           {{ sub }}
         </span>
       </div>
       <span
         v-if="frozen"
-        class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-edge bg-paper-2 px-2 text-[12px] font-bold"
+        class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-edge bg-paper-2 px-2 text-caption font-bold"
       >
         <AppIcon
           :icon="PadlockIcon"
@@ -78,7 +78,7 @@ const padding = computed(() => (props.size === 'sm' ? 'px-3 py-2.5' : 'px-3.5 py
       />
     </div>
     <div
-      class="min-w-0 rounded-[12px]"
+      class="min-w-0 rounded-md"
       :class="bare ? '' : [padding, kind === 'event' ? ['bg-surface border-2', frozen ? 'border-dashed border-line' : 'border-solid border-edge'] : 'bg-paper-2']"
     >
       <RichNotes

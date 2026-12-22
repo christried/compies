@@ -15,14 +15,14 @@ const LOOK = {
     panel: 'h-[100px] w-[150px] max-sm:h-[82px] max-sm:w-[112px]',
     cone: 'right-7 w-[52px] max-sm:right-3.5 max-sm:w-10',
     sign: 'left-[30%] bottom-10 px-3 pt-[7px] pb-2 max-sm:left-[18px] max-sm:bottom-[34px]',
-    signTitle: 'text-[20px] max-sm:text-[16px]',
+    signTitle: 'text-h3 max-sm:text-body-lg',
   },
   hero: {
     ground: 'h-[130px] max-md:h-[110px]',
     panel: 'h-[100px] w-[150px] max-md:h-[82px] max-md:w-[112px]',
     cone: 'right-7 w-[52px] max-md:right-3.5 max-md:w-10',
     sign: 'left-[30%] bottom-10 px-3.5 pt-2 pb-[9px] max-md:left-[18px] max-md:bottom-[34px]',
-    signTitle: 'text-[20px] max-md:text-[16px]',
+    signTitle: 'text-h3 max-md:text-body-lg',
   },
 }
 </script>
@@ -41,8 +41,8 @@ const LOOK = {
         :class="LOOK[variant].panel"
       >
         <div class="fence-mesh absolute inset-x-0 top-0 bottom-3.5 border-x-5 border-y-3 border-line" />
-        <span class="absolute bottom-0 -left-[15px] h-4 w-8 rounded-[3px] border-[2.5px] border-line bg-offline" />
-        <span class="absolute -right-[15px] bottom-0 h-4 w-8 rounded-[3px] border-[2.5px] border-line bg-offline" />
+        <span class="absolute bottom-0 -left-[15px] h-4 w-8 rounded-xs border-[2.5px] border-line bg-offline" />
+        <span class="absolute -right-[15px] bottom-0 h-4 w-8 rounded-xs border-[2.5px] border-line bg-offline" />
       </div>
     </div>
 

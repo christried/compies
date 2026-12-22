@@ -124,20 +124,20 @@ onBeforeUnmount(() => {
       ref="stage"
       role="group"
       :aria-label="t('gameEdit.playerLabel')"
-      class="relative aspect-video overflow-hidden rounded-[14px] border-(length:--cp-bw) border-edge bg-ink shadow-card [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full"
+      class="relative aspect-video overflow-hidden rounded-lg border-(length:--cp-bw) border-edge bg-ink shadow-card [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full"
     />
     <div
       :aria-label="t('gameEdit.barLabel')"
       role="img"
-      class="relative h-11 rounded-[10px] border-[2.5px] border-line bg-paper-2"
+      class="relative h-11 rounded-md border-[2.5px] border-line bg-paper-2"
     >
       <span
         v-if="segment"
-        class="absolute -top-0.5 -bottom-0.5 rounded-[8px] border-3 border-line bg-primary"
+        class="absolute -top-0.5 -bottom-0.5 rounded-sm border-3 border-line bg-primary"
         :style="segment"
       />
     </div>
-    <div class="flex justify-between gap-2 font-mono text-[11px] text-ink-2">
+    <div class="flex justify-between gap-2 font-mono text-caption text-ink-2">
       <span>0:00</span>
       <span class="font-sans text-small">{{ t('gameEdit.excerpt', { from: clipTime(start), to: clipTime(end) }) }}</span>
       <span>{{ total ? clipTime(total) : '' }}</span>

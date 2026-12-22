@@ -80,10 +80,10 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetOnRestore))
         >
         <!-- Headline and text on a solid sticker card, off the sunburst (#32). -->
         <div class="relative flex max-w-[420px] flex-col gap-2.5 self-start rounded-xl bg-surface p-6 text-ink outline-slab shadow-card">
-          <p class="m-0 font-display text-[56px] leading-[.92]">
+          <p class="m-0 font-display text-display-xl md:text-display">
             {{ t('auth.heroTitle') }}
           </p>
-          <p class="m-0 text-[17px] font-semibold">
+          <p class="m-0 text-body-lg font-semibold">
             {{ t('auth.heroText') }}
           </p>
         </div>

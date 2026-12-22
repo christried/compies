@@ -402,9 +402,9 @@ describe('the Notes button of a game (#436)', () => {
     const title = popover()!.querySelector('h2')!
     expect(title.textContent).toBe('Notizen')
     expect(title.className).toContain('font-display')
-    expect(title.className).toContain('text-[22px]')
+    expect(title.className).toContain('text-h3')
     const kicker = [...popover()!.querySelectorAll('header span')].find(span => span.textContent === 'Mario Kart')!
-    expect(kicker.className).toContain('text-[12px]')
+    expect(kicker.className).toContain('text-caption')
     expect(kicker.className).toContain('font-bold')
     expect(kicker.className).toContain('text-ink-2')
     expect(popover()!.getAttribute('aria-label')).toBe('Notizen zu Mario Kart')

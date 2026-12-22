@@ -42,11 +42,11 @@ onMounted(() => {
         <h1
           ref="heading"
           tabindex="-1"
-          class="m-0 text-[56px] leading-[.98] max-md:text-[36px]"
+          class="m-0 text-title md:text-display"
         >
           {{ t(`mvp.site.${area}.title`) }}
         </h1>
-        <p class="m-0 text-[16px] leading-normal text-ink-2">
+        <p class="m-0 text-body-lg leading-normal text-ink-2">
           {{ t(`mvp.site.${area}.text`) }}
         </p>
         <div class="mt-1.5 flex flex-wrap gap-2.5 max-md:justify-center">

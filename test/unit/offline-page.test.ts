@@ -45,10 +45,10 @@ describe('the offline page takes the look of „Link ungültig“ (#808)', () =>
 
   it('takes the measures of FullScreenState.vue', () => {
     expect(px(rule(outsideMedia, 'svg').width)).toBe(fromComponent(/"w-\[(\d+)px\]/))
-    expect(px(rule(outsideMedia, 'h1')['font-size'])).toBe(fromComponent(/text-\[(\d+)px\] leading-none/))
-    expect(px(rule(wide, 'h1')['font-size'])).toBe(fromComponent(/md:text-\[(\d+)px\]/))
+    expect(rule(outsideMedia, 'h1')['font-size']).toBe(token(tokens, `text-${component.match(/text-([a-z0-9-]+) leading-none/)?.[1]}`))
+    expect(rule(wide, 'h1')).toEqual({})
     expect(px(rule(outsideMedia, 'main')['max-width'])).toBe(fromComponent(/max-w-\[(\d+)px\]/))
-    expect(px(rule(outsideMedia, 'p')['font-size'])).toBe(fromComponent(/<p class="[^"]*text-\[(\d+)px\]/))
+    expect(rule(outsideMedia, 'p')['font-size']).toBe(token(tokens, `text-${component.match(/<p class="[^"]*text-(body-lg|body|ui|small)/)?.[1]}`))
   })
 
   it('follows the tokens in fonts and light colours', () => {

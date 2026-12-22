@@ -373,7 +373,7 @@ function onShortcut(event: KeyboardEvent) {
         </FieldGroup>
 
         <fieldset class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
-          <legend class="mb-1.5 text-[14px] font-bold">
+          <legend class="mb-1.5 text-ui font-bold">
             {{ t('gameEdit.players') }}
           </legend>
           <FieldGroup>
@@ -397,7 +397,7 @@ function onShortcut(event: KeyboardEvent) {
         </fieldset>
 
         <div class="flex flex-col gap-2">
-          <span class="text-[14px] font-bold">{{ t('gameEdit.suitabilities') }}</span>
+          <span class="text-ui font-bold">{{ t('gameEdit.suitabilities') }}</span>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="suitability in SUITABILITIES"
@@ -440,7 +440,7 @@ function onShortcut(event: KeyboardEvent) {
       </div>
 
       <div class="flex min-w-0 flex-col gap-2.5">
-        <h2 class="m-0 text-[16px] font-extrabold">
+        <h2 class="m-0 text-body-lg font-extrabold">
           {{ t('gameEdit.previewTitle') }}
         </h2>
         <ClipPreview
@@ -453,13 +453,13 @@ function onShortcut(event: KeyboardEvent) {
         />
         <div
           v-else
-          class="grid aspect-video place-items-center rounded-[14px] border-(length:--cp-bw) border-edge p-3 shadow-card"
+          class="grid aspect-video place-items-center rounded-lg border-(length:--cp-bw) border-edge p-3 shadow-card"
           style="background-image: repeating-linear-gradient(135deg, var(--cp-paper-2) 0 14px, var(--cp-surface) 14px 28px)"
         >
           <!-- With a link here the link has a problem, and the field says which (#812, review S4): the box repeats nothing. -->
           <span
             v-if="!hasLink"
-            class="rounded-[8px] border-2 border-edge bg-surface px-2.5 py-1.5 text-center text-[12px] font-bold"
+            class="rounded-sm border-2 border-edge bg-surface px-2.5 py-1.5 text-center text-caption font-bold"
           >
             {{ t('gameEdit.noClip') }}
           </span>

@@ -91,7 +91,7 @@ const save = () => saveName(() => {
   >
     <h2
       id="profile-card-title"
-      class="m-0 text-[20px]"
+      class="m-0 text-h3"
     >
       {{ t('profile.title') }}
     </h2>
@@ -107,7 +107,7 @@ const save = () => saveName(() => {
         :size="80"
       />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <b class="text-[14px]">{{ t('profile.avatar') }}</b>
+        <b class="text-ui">{{ t('profile.avatar') }}</b>
         <span class="text-small text-ink-2">{{ t(user?.hasOwnImage ? 'profile.avatarHelpOwn' : 'profile.avatarHelp') }}</span>
         <AppButton
           ref="uploadButton"
@@ -127,7 +127,7 @@ const save = () => saveName(() => {
         <button
           v-if="user?.hasOwnImage"
           type="button"
-          class="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-[13px] font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line focus-visible:focus-ring"
+          class="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-small font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line focus-visible:focus-ring"
           :aria-disabled="busy || removing || undefined"
           @click="remove"
         >
@@ -149,7 +149,7 @@ const save = () => saveName(() => {
     >
       <b
         :id="cropTitleId"
-        class="text-[14px]"
+        class="text-ui"
       >{{ t('profile.avatar') }}</b>
       <ProfileImageCrop
         ref="crop"

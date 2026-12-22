@@ -216,7 +216,7 @@ const placementStyle = computed(() => {
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- a named group for dragging and arrow keys: the rule only accepts widget roles such as slider, which would need a value (#457) -->
       <div
         ref="tile"
-        class="relative size-40 flex-none overflow-hidden rounded-[10px] bg-paper-2"
+        class="relative size-40 flex-none overflow-hidden rounded-sm bg-paper-2"
         :class="tileClass"
         tabindex="0"
         role="group"
@@ -242,7 +242,7 @@ const placementStyle = computed(() => {
         >
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 rounded-[10px] border-[2.5px] border-edge"
+          class="pointer-events-none absolute inset-0 rounded-sm border-[2.5px] border-edge"
         />
       </div>
       <!-- The avatar as others see it: the card's own size (80 px) and border. -->

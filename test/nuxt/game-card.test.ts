@@ -599,7 +599,7 @@ describe('the „+N“ button and its popover (#614)', () => {
     const classes = moreButton()!.classList
     expect(classes.contains('hit-44')).toBe(true)
     // What #614 built stays: the hit area is a pseudo-element, so the button's look and the card's layout do not change.
-    for (const kept of ['h-6', 'px-1.5', 'text-[12px]', 'leading-5', 'font-bold']) expect(classes.contains(kept)).toBe(true)
+    for (const kept of ['h-6', 'px-1.5', 'text-caption', 'leading-5', 'font-bold']) expect(classes.contains(kept)).toBe(true)
   })
 
   it('is measured by a probe that is no tab stop and no text for assistive technology', async () => {

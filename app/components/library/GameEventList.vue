@@ -19,14 +19,14 @@ const headingId = useId()
   >
     <h2
       :id="headingId"
-      class="m-0 text-[16px] font-extrabold"
+      class="m-0 text-body-lg font-extrabold"
     >
       {{ t('gameEvents.title') }}
     </h2>
 
     <p
       v-if="events.length === 0"
-      class="m-0 rounded-[12px] border-2 border-dashed border-line-soft px-3.5 py-3 text-[14px] font-semibold text-pretty text-ink-2"
+      class="m-0 rounded-md border-2 border-dashed border-line-soft px-3.5 py-3 text-ui font-semibold text-pretty text-ink-2"
     >
       {{ t('gameEvents.none') }}
     </p>
@@ -37,18 +37,18 @@ const headingId = useId()
       <li
         v-for="row in events"
         :key="row.slug"
-        class="rounded-[12px] border-(length:--cp-bw) border-edge bg-surface px-3.5 py-2 text-ink"
+        class="rounded-md border-(length:--cp-bw) border-edge bg-surface px-3.5 py-2 text-ink"
       >
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <NuxtLink
             :to="eventPath(row.slug)"
-            class="inline-flex min-h-11 min-w-0 items-center text-[15px] font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line [overflow-wrap:anywhere]"
+            class="inline-flex min-h-11 min-w-0 items-center text-body font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line [overflow-wrap:anywhere]"
           >
             {{ row.name }}
           </NuxtLink>
           <span
             v-if="row.played > 0"
-            class="text-[13px] font-semibold text-ink-2"
+            class="text-small font-semibold text-ink-2"
           >
             {{ t('library.played', { n: row.played }) }}
           </span>

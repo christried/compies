@@ -57,8 +57,8 @@ const shown = computed(() => (props.notes === null && props.eventNotes === null)
         :icon="StickyNote"
         :size="18"
       />
-      <span class="text-[15px] font-extrabold">{{ label ?? t('howWePlay.notes') }}</span>
-      <span class="inline-flex min-w-0 items-center gap-1 text-[12px] font-semibold text-ink-2">
+      <span class="text-body font-extrabold">{{ label ?? t('howWePlay.notes') }}</span>
+      <span class="inline-flex min-w-0 items-center gap-1 text-caption font-semibold text-ink-2">
         <AppIcon
           :icon="PadlockIcon"
           :size="12"
@@ -80,7 +80,7 @@ const shown = computed(() => (props.notes === null && props.eventNotes === null)
       <div
         v-if="open"
         :id="panelId"
-        class="overflow-hidden rounded-[12px] bg-paper-2 round-notes-closed:hidden"
+        class="overflow-hidden rounded-md bg-paper-2 round-notes-closed:hidden"
       >
         <GameNotesStack
           class="px-3.5 pt-3 pb-3.5"
@@ -96,7 +96,7 @@ const shown = computed(() => (props.notes === null && props.eventNotes === null)
         >
           <button
             type="button"
-            class="inline-flex h-11 items-center gap-1.5 rounded-pill px-2 text-[14px] font-bold text-ink no-underline hover:tint focus-visible:focus-ring"
+            class="inline-flex h-11 items-center gap-1.5 rounded-pill px-2 text-ui font-bold text-ink no-underline hover:tint focus-visible:focus-ring"
             @click="emit('edit')"
           >
             <AppIcon
@@ -115,7 +115,7 @@ const shown = computed(() => (props.notes === null && props.eventNotes === null)
   >
     <button
       type="button"
-      class="inline-flex h-11 items-center gap-1.5 self-start px-1 text-[13px] font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
+      class="inline-flex h-11 items-center gap-1.5 self-start px-1 text-small font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
       :aria-expanded="open"
       :aria-controls="open ? panelId : undefined"
       @click="open = !open"
@@ -130,7 +130,7 @@ const shown = computed(() => (props.notes === null && props.eventNotes === null)
     <div
       v-if="open"
       :id="panelId"
-      class="rounded-[12px] bg-paper-2 px-3.5 py-3"
+      class="rounded-md bg-paper-2 px-3.5 py-3"
     >
       <slot>
         <GameNotesStack

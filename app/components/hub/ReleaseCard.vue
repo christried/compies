@@ -100,10 +100,10 @@ onBeforeUnmount(() => observer?.disconnect())
             <CpNum
               :value="release.version"
               :say="t('news.say', { v: release.version })"
-              class="text-[32px] md:text-[44px]"
+              class="text-title"
               :class="newest && '[text-shadow:3px_3px_0_var(--cp-primary)]'"
             />
-            <span class="font-display text-[24px] leading-[1.05] md:text-[30px]">{{ release.name }}</span>
+            <span class="font-display text-h2">{{ release.name }}</span>
           </h2>
           <span
             v-if="newest"
@@ -111,7 +111,7 @@ onBeforeUnmount(() => observer?.disconnect())
           >
             <span
               ref="stamp"
-              class="outline-memphis inline-flex h-[34px] items-center gap-1.5 rounded-pill bg-primary pr-3.5 pl-3.5 text-[14px] leading-none font-extrabold tracking-[.06em] text-on-primary uppercase shadow-sm"
+              class="outline-memphis inline-flex h-[34px] items-center gap-1.5 rounded-pill bg-primary pr-3.5 pl-3.5 text-ui leading-none font-extrabold tracking-[.06em] text-on-primary uppercase shadow-sm"
               :class="pending && 'opacity-0'"
             >
               {{ t('news.new') }}
@@ -119,7 +119,7 @@ onBeforeUnmount(() => observer?.disconnect())
           </span>
           <time
             :datetime="release.date"
-            class="inline-flex items-center gap-1.5 text-[14px] font-bold text-ink-2"
+            class="inline-flex items-center gap-1.5 text-ui font-bold text-ink-2"
           >
             <AppIcon
               :icon="CalendarIcon"
@@ -138,7 +138,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
       <p
         v-if="release.intro"
-        class="m-0 mt-4 max-w-[62ch] text-[16px] leading-normal font-semibold md:text-[17px]"
+        class="m-0 mt-4 max-w-[62ch] text-body leading-normal md:text-body-lg font-semibold"
       >
         <ChangelogInline :nodes="release.intro" />
       </p>

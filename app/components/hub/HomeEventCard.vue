@@ -74,15 +74,15 @@ const showsDates = computed(() => hasSeveralSessions.value && datesMissing.value
 
 <template>
   <article
-    class="flex h-full min-w-0 flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-[18px] text-ink"
+    class="flex h-full min-w-0 flex-col gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-[18px] text-ink"
     :class="event.action === 'vote' && 'shadow-card'"
   >
     <div class="flex min-w-0 items-start gap-2.5">
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h3 class="m-0 font-display text-[26px] leading-[1.05] font-normal text-pretty [overflow-wrap:anywhere]">
+        <h3 class="m-0 font-display text-h2 font-normal text-pretty [overflow-wrap:anywhere]">
           {{ event.name }}
         </h3>
-        <span class="text-[13px] text-ink-2">{{ hostLine }}</span>
+        <span class="text-small text-ink-2">{{ hostLine }}</span>
       </div>
       <PhasePill
         :phase="pill.phase"
@@ -92,23 +92,23 @@ const showsDates = computed(() => hasSeveralSessions.value && datesMissing.value
 
     <div
       v-if="whenValue"
-      class="flex items-center gap-3 rounded-[12px] bg-paper-2 px-3 py-2.5"
+      class="flex items-center gap-3 rounded-md bg-paper-2 px-3 py-2.5"
     >
       <AppIcon
         :icon="CalendarCheckIcon"
         :size="18"
       />
-      <div class="flex min-w-0 flex-1 flex-col leading-[1.3]">
+      <div class="flex min-w-0 flex-1 flex-col leading-tight">
         <span
           v-if="whenLabel"
-          class="text-[12px] font-bold text-ink-2"
+          class="text-caption font-bold text-ink-2"
         >{{ whenLabel }}</span>
         <b>{{ whenValue }}</b>
       </div>
     </div>
 
     <div class="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-2">
-      <div class="flex min-w-[150px] flex-1 flex-col gap-0.5 text-[13px]">
+      <div class="flex min-w-[150px] flex-1 flex-col gap-0.5 text-small">
         <span
           v-if="showsDates"
           class="font-semibold text-ink-2"

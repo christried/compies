@@ -41,7 +41,7 @@ async function confirmEnd() {
     v-else-if="shares && shares.length > 0"
     class="flex flex-col gap-2"
   >
-    <h2 class="m-0 font-display text-[22px] leading-tight font-normal">
+    <h2 class="m-0 font-display text-h3 leading-tight font-normal">
       {{ t('gameShare.listTitle') }}
     </h2>
     <ul
@@ -53,7 +53,7 @@ async function confirmEnd() {
         :key="share.id"
         class="flex flex-col gap-2 rounded-md border-(length:--cp-bw) border-edge bg-surface p-3"
       >
-        <div class="flex flex-wrap items-center gap-2 text-[14px]">
+        <div class="flex flex-wrap items-center gap-2 text-ui">
           <b>{{ t('gameShare.count', { n: share.count }, share.count) }}</b>
           <span class="flex-1 text-ink-2">{{ t('gameShare.since', { day: formatShortDayYear(new Date(share.createdAt)) }) }}</span>
           <AppButton

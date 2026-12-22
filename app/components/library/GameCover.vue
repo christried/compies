@@ -17,12 +17,12 @@ const cover = computed(() => gameCover(props.game))
     v-if="cover"
     :src="cover"
     alt=""
-    class="aspect-video w-full rounded-[16px] border-(length:--cp-bw) border-edge object-cover shadow-card"
+    class="aspect-video w-full rounded-card border-(length:--cp-bw) border-edge object-cover shadow-card"
   >
   <div
     v-else
     data-cover="placeholder"
-    class="grid aspect-video place-items-center rounded-[16px] border-(length:--cp-bw) border-edge shadow-card"
+    class="grid aspect-video place-items-center rounded-card border-(length:--cp-bw) border-edge shadow-card"
     style="background-image: repeating-linear-gradient(135deg, var(--cp-paper-2) 0 14px, var(--cp-surface) 14px 28px)"
   >
     <AppIcon

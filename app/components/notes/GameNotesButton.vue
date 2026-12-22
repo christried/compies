@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
           :is="NuxtLink"
           v-if="editTo"
           :to="editTo"
-          :class="[EDIT_LINK, 'text-[15px]']"
+          :class="[EDIT_LINK, 'text-body']"
           @click="open = false"
         >
           <AppIcon
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
         <button
           v-else
           type="button"
-          :class="[EDIT_LINK, 'text-[15px]']"
+          :class="[EDIT_LINK, 'text-body']"
           @click="requestEdit"
         >
           <AppIcon
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
         ref="popover"
         role="dialog"
         :aria-label="t('notes.open_a11y', { game: name })"
-        class="cp-note-pop layer-popover fixed flex w-80 flex-col overflow-hidden rounded-[18px] border-(length:--cp-bw) border-edge bg-surface text-ink shadow-float"
+        class="cp-note-pop layer-popover fixed flex w-80 flex-col overflow-hidden rounded-card border-(length:--cp-bw) border-edge bg-surface text-ink shadow-float"
         :class="eventDoc && doc ? 'max-h-[min(80vh,520px)]' : 'max-h-[min(70vh,440px)]'"
         :style="{ top: `${position.top}px`, left: `${position.left}px`, maxHeight: position.maxHeight === undefined ? undefined : `${position.maxHeight}px`, transformOrigin: position.origin }"
         @keydown.esc.stop="close"
@@ -200,8 +200,8 @@ onBeforeUnmount(() => {
           :class="scrolled ? 'border-line-soft' : 'border-transparent'"
         >
           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-[12px] leading-tight font-bold text-ink-2 [overflow-wrap:anywhere]">{{ name }}</span>
-            <h2 class="m-0 font-display text-[22px] leading-tight font-normal">
+            <span class="text-caption leading-tight font-bold text-ink-2 [overflow-wrap:anywhere]">{{ name }}</span>
+            <h2 class="m-0 font-display text-h3 leading-tight font-normal">
               {{ t('library.notes') }}
             </h2>
           </div>
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
             :is="NuxtLink"
             v-if="editTo"
             :to="editTo"
-            :class="[EDIT_LINK, 'text-[14px]']"
+            :class="[EDIT_LINK, 'text-ui']"
             @click="open = false"
           >
             <AppIcon
@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            :class="[EDIT_LINK, 'text-[14px]']"
+            :class="[EDIT_LINK, 'text-ui']"
             @click="requestEdit"
           >
             <AppIcon

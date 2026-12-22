@@ -267,14 +267,14 @@ const placementStyle = computed(() => {
   >
     <b
       :id="labelId"
-      class="text-[14px]"
+      class="text-ui"
     >{{ t('gameEdit.image') }}</b>
     <div class="flex items-center gap-3">
       <!-- The content box is exactly 16:10 (the border is the overlay below), so the picture's percentages and the canvas agree (#457). -->
       <!-- The data-crop-* attributes are test hooks, also read in the browser check (#517); nothing styles on them. -->
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- a named group for dragging and arrow keys: the rule only accepts widget roles such as slider, which would need a value (#457) -->
       <div
-        class="relative aspect-[16/10] w-[120px] flex-none overflow-hidden rounded-[10px] bg-paper-2"
+        class="relative aspect-[16/10] w-[120px] flex-none overflow-hidden rounded-sm bg-paper-2"
         :class="tileClass"
         :tabindex="picture ? 0 : undefined"
         role="group"
@@ -307,11 +307,11 @@ const placementStyle = computed(() => {
         >
         <span
           v-else
-          class="grid size-full place-items-center font-mono text-[10px] text-ink-2"
+          class="grid size-full place-items-center font-mono text-caption text-ink-2"
         >{{ t('gameEdit.imageRatio') }}</span>
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 rounded-[10px] border-[2.5px] border-edge"
+          class="pointer-events-none absolute inset-0 rounded-sm border-[2.5px] border-edge"
           :class="{ 'border-dashed': !shown }"
         />
       </div>

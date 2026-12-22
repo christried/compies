@@ -20,6 +20,6 @@ onMounted(() => {
   <span
     ref="chip"
     aria-hidden="true"
-    class="ml-2 inline-flex h-5 -rotate-6 items-center rounded-pill border-2 border-line bg-primary px-1.5 align-[1px] font-sans text-[12px] leading-none font-extrabold tracking-[.06em] text-on-primary uppercase"
+    class="ml-2 inline-flex h-5 -rotate-6 items-center rounded-pill border-2 border-line bg-primary px-1.5 align-[1px] font-sans text-caption leading-none font-extrabold tracking-[.06em] text-on-primary uppercase"
   >{{ t('news.new') }}</span>
 </template>

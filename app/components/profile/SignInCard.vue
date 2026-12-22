@@ -40,7 +40,7 @@ const providerName = (provider: SignInProvider) => t(`auth.provider.${provider}`
         keypath="auth.inviteNotice"
         tag="span"
         scope="global"
-        class="text-[14px] leading-[1.35] text-pretty"
+        class="text-ui leading-snug text-pretty"
       >
         <template #host>
           <b>{{ invite.host.name }}</b>
@@ -52,7 +52,7 @@ const providerName = (provider: SignInProvider) => t(`auth.provider.${provider}`
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <h1 class="m-0 text-[38px] leading-none md:text-[46px]">
+      <h1 class="m-0 text-title leading-none">
         {{ invited ? t('auth.titleInvite') : t('auth.title') }}
       </h1>
     </div>

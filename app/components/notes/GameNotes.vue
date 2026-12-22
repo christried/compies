@@ -33,11 +33,11 @@ const shown = computed(() => notesHasText(props.notes))
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h2
         :id="headingId"
-        class="m-0 font-display text-[26px] leading-tight font-normal"
+        class="m-0 font-display text-h2 leading-tight font-normal"
       >
         {{ t('library.notes') }}
       </h2>
-      <span class="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-2">
+      <span class="inline-flex items-center gap-1 text-caption font-semibold text-ink-2">
         <AppIcon
           :icon="PadlockIcon"
           :size="12"
@@ -45,7 +45,7 @@ const shown = computed(() => notesHasText(props.notes))
         {{ t('common.hostOnly') }}
       </span>
     </div>
-    <div class="rounded-[12px] bg-paper-2 px-[18px] py-4">
+    <div class="rounded-md bg-paper-2 px-[18px] py-4">
       <RichNotes
         :doc="notes"
         :size="wide ? 'lg' : 'md'"

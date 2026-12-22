@@ -47,7 +47,7 @@ async function onConfirm(gameIds: string[]) {
     @close="emit('close')"
   >
     <template v-if="made">
-      <p class="m-0 text-[14px] text-pretty text-ink-2">
+      <p class="m-0 text-ui text-pretty text-ink-2">
         {{ t('gameShare.linkText', { n: made.count }, made.count) }}
       </p>
       <CopyLinkCard

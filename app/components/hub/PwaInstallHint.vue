@@ -37,7 +37,7 @@ async function onInstall() {
     <div
       v-if="hint.kind === 'done'"
       role="status"
-      class="flex items-center gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-primary px-4 py-3.5 text-on-primary"
+      class="flex items-center gap-3.5 rounded-card border-(length:--cp-bw) border-line bg-primary px-4 py-3.5 text-on-primary"
     >
       <LazyCompibertRig
         variant="head"
@@ -51,26 +51,26 @@ async function onInstall() {
     <section
       v-else
       :aria-labelledby="titleId"
-      class="flex flex-wrap items-center gap-3.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface px-4 py-3.5 shadow-card"
+      class="flex flex-wrap items-center gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface px-4 py-3.5 shadow-card"
     >
       <img
         :src="icon"
         alt=""
         width="56"
         height="56"
-        class="flex-none rounded-[14px] border-[2.5px] border-edge"
+        class="flex-none rounded-lg border-[2.5px] border-edge"
       >
-      <div class="flex min-w-[200px] flex-1 flex-col leading-[1.35]">
+      <div class="flex min-w-[200px] flex-1 flex-col leading-snug">
         <b
           :id="titleId"
-          class="text-[16px]"
+          class="text-body-lg"
         >{{ t('pwa.title') }}</b>
-        <span class="text-[13px] text-pretty text-ink-2">{{ t('pwa.text') }}</span>
+        <span class="text-small text-pretty text-ink-2">{{ t('pwa.text') }}</span>
       </div>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex h-11 items-center px-3 text-[14px] font-bold text-ink"
+          class="inline-flex h-11 items-center px-3 text-ui font-bold text-ink"
           @click="later()"
         >
           {{ t('pwa.later') }}

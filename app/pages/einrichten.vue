@@ -30,7 +30,7 @@ const save = () => saveName(() => navigateTo(safeRedirect(route.query.redirect),
       >
         <div class="flex items-start gap-3">
           <div class="flex flex-1 flex-col gap-1">
-            <h1 class="m-0 text-[34px] leading-none">
+            <h1 class="m-0 text-title leading-none">
               {{ t('onboarding.title') }}
             </h1>
           </div>
@@ -43,7 +43,7 @@ const save = () => saveName(() => navigateTo(safeRedirect(route.query.redirect),
         </div>
 
         <div class="flex flex-col gap-2">
-          <b class="text-[14px]">{{ t('profile.avatar') }}</b>
+          <b class="text-ui">{{ t('profile.avatar') }}</b>
           <div class="flex items-center gap-3.5">
             <UserAvatar
               :name="displayName || '?'"
