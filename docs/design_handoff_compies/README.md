@@ -84,3 +84,12 @@ Exploration pages kept only for history (not build targets): `COMPIES Stilrichtu
 8. Disabled = `aria-disabled` + visible reason. Never a dead grey button.
 9. Hit targets ≥ 44 px. Focus ring 3 px `focus` colour, 3 px offset.
 10. Server-timed moments animate toward a server timestamp, never from the click.
+
+## Length limits
+
+Design and test every place that shows a name at its limit. Lengths count characters as a User sees them: an emoji is one.
+
+- **Game name:** 1 to 60 (`GAME_NAME_MAX`, `shared/game.ts`).
+- **Event name:** 1 to 60 (`EVENT_NAME_MAX`, `shared/event.ts`).
+
+A name may be 60 wide letters without a space, so it is cut with „…“ and shown in full in the tooltip, or it wraps anywhere; it never widens its box.

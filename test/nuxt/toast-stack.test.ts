@@ -243,4 +243,19 @@ describe('ToastStack', () => {
     dock.unmount()
     await vi.waitFor(() => expect(useHostDock().docked.value).toBe(false))
   })
+
+  // The Veto bar in the dock's place (#1111) says how far up it reaches: its height differs by width and content.
+  it('sits 12 px above the Veto bar while that covers the bottom', async () => {
+    const page = await mountSuspended(ToastStack)
+    const stack = () => page.get('div').element as HTMLElement
+    expect(stack().style.bottom).toBe('')
+
+    useHostDock().raise(90)
+    await nextTick()
+    expect(stack().style.bottom).toBe('102px')
+
+    useHostDock().raise(0)
+    await nextTick()
+    expect(stack().style.bottom).toBe('')
+  })
 })

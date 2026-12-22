@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
 import { useFlyingEmotes, type EmoteSender } from '~/composables/emote/useFlyingEmotes'
 import { memberView } from './event-page'
 
@@ -230,5 +231,46 @@ describe('what the flights fly around', () => {
     measure()
 
     expect(ground.value.cornerBottom).toBe(900 - 760 + 12)
+  })
+})
+
+// The second look of `measureTwice` runs on a timer. A page that is gone by then, as at the end of a test file, has no document to measure.
+describe('the second measurement after a Clip shows or goes', () => {
+  const SELECTOR = '[data-emote-player]'
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('measures now and again after the wait, and a new call starts the wait again', () => {
+    const { measureTwice } = emotes()
+    const query = vi.spyOn(document, 'querySelector')
+    const looks = () => query.mock.calls.filter(([selector]) => selector === SELECTOR).length
+
+    measureTwice(400)
+    expect(looks()).toBe(1)
+    vi.advanceTimersByTime(399)
+    measureTwice(400)
+    expect(looks()).toBe(2)
+    vi.advanceTimersByTime(399)
+    expect(looks()).toBe(2)
+    vi.advanceTimersByTime(1)
+    expect(looks()).toBe(3)
+  })
+
+  it('drops the second one when its page goes', () => {
+    const scope = effectScope()
+    const { measureTwice } = scope.run(emotes)!
+    const query = vi.spyOn(document, 'querySelector')
+    measureTwice(400)
+    scope.stop()
+    query.mockClear()
+
+    vi.advanceTimersByTime(1000)
+
+    expect(query).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

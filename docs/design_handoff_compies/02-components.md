@@ -310,6 +310,7 @@ Transient feedback („Link kopiert“, „X war schneller“, vote failed).
 - **Desktop / mobile:** Desktop bottom centre above the dock; mobile above the tab bar. With a Host dock on the page, desktop sits above the dock pill (bottom 96 px) and phones above the crown button (bottom 144 px).
 - **Accessibility:** `role="status"` (errors `role="alert"`); action reachable by keyboard; auto-dismiss pauses on hover/focus.
 - **Motion:** `y 20→0, opacity`, `dur-base ease-out`; leave `dur-fast`. Sound `ui-toast`.
+- **Deviation (0.36.3, #1111):** while the Veto bar shows, during a Clip too, the stack sits 12 px above the bar's measured top edge, for everyone who has the bar. Held sideways, where the bar is a column, it stays at the bottom.
 
 ## NoticeBanner
 **Scope:** [MVP] · **Ref:** DS People, M3
@@ -485,6 +486,7 @@ Host controls, reachable wherever the host sits.
 - **Desktop / mobile:** Desktop floating pill bottom-centre of the stage (`layer-dock`). Mobile: crown button 56 px bottom-right → bottom sheet with the same menu. MVP uses it for „Termin festlegen“, „Verschieben“, „Einladen“.
 - **Accessibility:** `role="toolbar" aria-label="Host-Steuerung"`; shortcut **H** focuses it; arrows move inside.
 - **Motion:** collapse/expand width `dur-slow ease-out`; reduced: instant.
+- **Deviation (0.36.3, #1111):** the dock is not lifted above the Veto bar: in a Host's own Veto window it gives way to it, with its reason bubble, and comes back at the window's end. The Veto bar's „Mehr“ then has the same menu (`HostActionMenu`) or phone sheet (`HostActionSheet`) with what still applies (§ VetoWindow), and H focuses it. A Host without a Veto bar (on the Tribüne) keeps the dock.
 
 ## SidePanel
 **Scope:** [1.0] · **Ref:** AppFrame
@@ -929,6 +931,7 @@ A game in library, pool, wheel lists, pick & ban.
 - **Motion:** see 04-motion § Veto.
 - **Deviation (0.13):** the window is not 60 s: it lasts the game's clip length plus 30 s, 30 s without a Clip, and a skipped Clip ends it 30 s after the skip if that is sooner. The states „clip first 30 s“ and „clip closed (30 s left)“ read accordingly (`GLOSSARY.md` § Veto window).
 - **Deviation (0.13.2, #550):** on a phone held sideways the bar is the right column, 16.5rem wide, beside the Clip, with its bottom offsets as upright (a Host's crown button stays free); its hint line is visually hidden (`sr-only`) and the locked pill's stamp is smaller. Upright and desktop unchanged.
+- **Deviation (0.36.3, #1111):** for the Host the bar stands where the Host dock was and has „Mehr“ after the clock (the word from lg, the „…“ alone below), which lists what the server takes while the window runs, in the dock's groups: „Clip überspringen“ while a Clip runs (it ends the window sooner), „Bonus-Veto geben“, „Münzwurf“, „Countdown“, „Einladen“, the Dates while a Session polls, „Einstellungen“. Spinning, setting a game, ending the Session, finishing and deleting are left out. The menu is 320 px wide, flush with the bar's left edge, 10 px above it. It never lies over the Clip (YouTube forbids covering the player, #509): beside a Clip it narrows to the room left of it, down to 240 px (a window from about 1280 px), and where that is too little and it does not fit under the Clip it is the sheet. Between md and lg the bar wraps to two rows (radius 20) while it also offers „Zum Video“.
 
 ## CoinFlip
 **Scope:** [1.0] · **Ref:** Coin3D, Game Options 1i
@@ -1055,6 +1058,7 @@ Event chat for everyone incl. bench and stands.
 - **Deviation (0.18, #761):** the artboard's „Bench“ is the Stands' „Tribüne“ (GLOSSARY: Stands), so a Member who sits there has „Tribüne“ in the name line; there is no „Leute“ tab. The side panel's tabs are Chat, Aktivität, Tabelle, in that order, and it opens on Chat. The empty state is a dashed box with a bold „Nix los bis jetzt 🤷‍♂️“ and the text, not `EmptyState`, whose 120 px Compibert is too wide for the panel. The curve of the rise is `--cp-ease-out`, the UI default, since 04-motion has no Chat entry (`chatRise`, `app/utils/common/motion.ts`); under reduced motion it fades only.
 - **Deviation (0.18, #667):** the composer is one line, an `<input>` of 44 px (16 px type, so iOS does not zoom), and it has no `maxlength`: that counts UTF-16 units, the limit is 500 characters as a User sees them, so the input cuts at 500 graphemes (the Anmerkung's way). The counter shows from 400 as in the Anmerkung (`400/500`, warning colour from 492) above the row, with a screen-reader line „Noch {n} Zeichen“. A sent Message shows at once in its bubble at 60 % opacity with „wird gesendet …“ under it, and settles by id from the answer or the room's `chat.added`, whichever comes first. A failed one keeps its text and shows „Nicht gesendet. Erneut senden?“ as one button that sends the same id again; after a rate limit the line „Langsam, langsam. Versuch es in ein paar Sekunden.“ stands above it. An own Message never rises. A finished Event has no composer: a note „Das Event ist beendet. Das liest doch eh keiner mehr, also ist Schreiben aus.“ takes its place.
 - **Deviation (0.18, #879):** three looks of the panel differ from the first build. The failed first read centres its text and its button in the dashed box. While „Ältere laden“ shows, the Messages fade out over the log's top 12 px (a mask on the scroller, `fade-top`; the log's own top padding, so at the top no row is faded) instead of ending in a hard cut under the button; without the button the log has no mask. The send button's icon is 22 px and ink in both states (`on-primary` on the yellow fill); the fill and the shadow tell the state: yellow with a shadow when a Message can be sent, `surface-2` without.
+- **Deviation (0.36.3, #1137):** in a group's name line the place (mark and Team name) gives way before the writer's name: it is cut first, down to its mark, and only then the name. The name takes at most half the log's width (about 60 % of the line) beside a place, the whole line without one. A cut name and a cut place show in full in the tooltip (AppTooltip).
 
 ## ActivityFeed
 **Scope:** [1.0] · **Ref:** DS Communication

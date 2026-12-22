@@ -151,7 +151,7 @@ function unclosed(input: DockInput, page: PageFacts): Omit<HostDockState, 'early
 }
 
 /** The actions the dock can hold, by key. */
-export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'spinNoBan' | 'startPick' | 'startBan' | 'startGame' | 'spinLastGame' | 'turnRunning' | 'cancelTurn' | 'drawing' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete'
+export type DockKey = 'settings' | 'invite' | 'slots' | 'setDate' | 'start' | 'end' | 'setGame' | 'spin' | 'spinNoBan' | 'startPick' | 'startBan' | 'startGame' | 'spinLastGame' | 'turnRunning' | 'cancelTurn' | 'drawing' | 'coin' | 'countdown' | 'bonusVeto' | 'finish' | 'finishTie' | 'finishEarly' | 'lastGame' | 'uncover' | 'ceremony' | 'delete' | 'skipClip'
 
 /**
  * Which actions the dock holds per state, in named parts (review 1.4 A4, #228): the `primary` action(s), the `secondary` ones
@@ -186,6 +186,20 @@ export function dockLayout(state: HostDockState, open: { pollOpen: boolean, bonu
 function withUncover(layout: DockLayout, state: HostDockState): DockLayout {
   if (!state.uncover) return layout
   return state.closing === 'finish' || state.kind === 'finished' ? { ...layout, secondary: ['uncover', ...layout.secondary] } : { ...layout, more: ['uncover', ...layout.more] }
+}
+
+/**
+ * What the Host can still do while a Veto window runs (#1111), as the server takes it: the Veto bar's „Mehr“ lists these, in this order. „Clip überspringen“ ends
+ * the window sooner and is there while a Clip runs, the Bonus Veto counts at once, the coin and the Countdown ask nothing of a Round, and the Invite link, the Dates
+ * and the settings are the Event's. Left out are what the server refuses meanwhile (the spin and the set `round_being_drawn`, the early Finish `round_waiting`, the
+ * delete `session_running`) and „Session beenden“, which it takes, but which would drop the drawn game and its Vetoes.
+ */
+export const VETO_WINDOW_KEYS: DockKey[] = ['skipClip', 'bonusVeto', 'coin', 'countdown', 'invite', 'setDate', 'slots', 'settings']
+
+/** The Veto bar's „Mehr“ for a dock's layout: those of VETO_WINDOW_KEYS the dock offers now, and the skip while a Clip runs, which the dock never has. */
+export function vetoWindowKeys(layout: DockLayout, { clip }: { clip: boolean }): DockKey[] {
+  const offered = new Set<DockKey>([...layout.primary, ...layout.secondary, ...layout.more, ...(clip ? ['skipClip' as const] : [])])
+  return VETO_WINDOW_KEYS.filter(key => offered.has(key))
 }
 
 /** The layout of the state's own actions, before „Event löschen“ (#333) joins Mehr in dockLayout. */

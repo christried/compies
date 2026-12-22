@@ -111,4 +111,4 @@ library.create          Spiel anlegen         (existing; h1 of the new-game page
 ## Open questions → issues to file
 1. **Implement `PageBreadcrumb`** and use it on the four pages; remove the kicker on game edit and new game; add `library.editTitle`. Label: next.
 2. **More pages?** Other pages below a page (Profil › Einstellungen, Admin › …, Archiv › {Event}) could get the same trail. This hand-off covers the four only. Label: question.
-3. **Name length limits.** The cap works for any length, but the server limits for game and Event names are not written down anywhere; worth fixing them (and testing the trail at the limit). Label: question.
+3. **Name length limits.** The cap works for any length, but the server limits for game and Event names are not written down anywhere; worth fixing them (and testing the trail at the limit). Label: question. **Settled (0.36.3, #1107):** 60 characters each, in the README's § Length limits and the glossary; the trail is tested at the limit.

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Lock, Play } from '@lucide/vue'
+import type { DockAction } from '~/components/event/HostDock.vue'
 import type { ClipReopen } from '~/composables/rounds/useClipReopen'
 import { clockTick } from '~/utils/common/motion'
 import { clockText, vetoActionShown, vetoBarState } from '~/utils/rounds/veto-bar'
@@ -10,8 +11,9 @@ import type { VetoView } from '~~/shared/stage'
 // „Eigenes Veto versiegelt“): the Veto window's action in a fixed layer above the clip, because the stage is long and the hold button
 // sat below the fold. A Player of a Party sees it while the window is open: the time left, what the Party may do, and the hold
 // button (VetoButton) or its locked pill. The Stands and a Host outside the teams get no bar; the inline VetoWindow shows
-// them the time. At the desktop width it is a pill that leaves the side panel free, on a phone it floats above the tab bar. With
-// the Host dock on the page it sits above the dock. It rises in with `animate-veto-in` and leaves with the fade the clip uses.
+// them the time. At the desktop width it is a pill that leaves the side panel free, on a phone it floats above the tab bar. For a Host with
+// a bar the Host dock gives way (#1111, the page): `hostActions`, what still applies in the window, wait behind the bar's own „Mehr“ (VetoBarMore), so the
+// two bars never lie over each other, and the toasts sit above it (`useHostDock().raise`). It rises in with `animate-veto-in` and leaves with the fade the clip uses.
 // In free-for-all (#1057, spec #1053 story 24) the Veto is the single Player's: every line says „Du“ or „Dein“, and none names a team.
 const props = defineProps<{
   /** The Vetoes of the read (#816): the wheel's own, or under Host pick their own (#1049). */
@@ -26,10 +28,14 @@ const props = defineProps<{
   cast: (drawId: string) => Promise<boolean>
   /** „Zum Video“ (#956): opens this device's closed Clip again; the page hands it in only while the Clip runs and this device closed it. */
   reopenClip?: ClipReopen
+  /** The Host's actions that still apply in the window (#1111); none for anyone else, and the bar then has no „Mehr“. */
+  hostActions?: DockAction[]
+  /** The Clip shows on this device: „Mehr“ keeps its menu clear of it. */
+  clipShown?: boolean
 }>()
 
 const { t } = useI18n()
-const { docked } = useHostDock()
+const { raise } = useHostDock()
 const vetoes = computed(() => props.vetoes)
 const { open, secondsLeft } = useVetoClock(() => vetoes.value.draw, props.serverNow)
 
@@ -47,6 +53,30 @@ const title = computed(() => {
 })
 const sub = computed(() => ({ ready: t('veto.hint'), cast: t(ffa.value ? 'veto.hintSealedFfa' : 'veto.hintSealed'), none: '', ownPick: '' })[state.value])
 
+// How far up the bar reaches, for the toasts (#1111): its own `bottom` and height, which the rise's transform does not touch. Held sideways it is a column on
+// the right that reaches over half the window: the toasts stay down there then (as the Emote corner, useFlyingEmotes).
+const root = useTemplateRef<HTMLElement>('root')
+function reach() {
+  if (!root.value) return raise(0)
+  const top = (Number.parseFloat(getComputedStyle(root.value).bottom) || 0) + root.value.offsetHeight
+  raise(top < window.innerHeight / 2 ? top : 0)
+}
+let observer: ResizeObserver | undefined
+watch(root, () => {
+  observer?.disconnect()
+  if (root.value && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(reach)
+    observer.observe(root.value)
+  }
+  reach()
+}, { flush: 'post' })
+onMounted(() => window.addEventListener('resize', reach))
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', reach)
+  observer?.disconnect()
+  raise(0)
+})
+
 /** The last ten seconds turn red and tick once a second (04-motion § Veto window); a reduced-motion page does not pulse. */
 const urgent = computed(() => secondsLeft.value <= 10)
 const clock = useTemplateRef<HTMLElement>('clock')
@@ -63,13 +93,14 @@ watch(secondsLeft, () => {
   >
     <section
       v-if="shown && own"
+      ref="root"
       data-testid="veto-bar"
       data-tour="veto-bar"
       data-tour-edge="veto"
       data-emote-floor
       :aria-label="t('veto.title')"
-      class="fixed right-2.5 left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-(length:--cp-bw) border-line bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-[16px] sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:left-6 md:flex-nowrap md:rounded-pill"
-      :class="docked ? 'bottom-[162px] md:bottom-[100px]' : 'bottom-[90px] md:bottom-5'"
+      class="fixed right-2.5 bottom-[90px] left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-(length:--cp-bw) border-line bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-[16px] sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:bottom-5 md:left-6 md:flex-nowrap md:rounded-pill"
+      :class="reopenClip && 'md:max-lg:flex-wrap md:max-lg:rounded-[20px]'"
     >
       <span class="flex flex-none flex-col items-center leading-none">
         <span
@@ -80,7 +111,15 @@ watch(secondsLeft, () => {
           :class="urgent ? 'text-error-fg' : 'text-ink'"
         >{{ clockText(secondsLeft) }}</span>
       </span>
-      <div class="flex min-w-[calc(100%-90px)] flex-1 flex-col leading-snug md:min-w-40">
+      <VetoBarMore
+        v-if="hostActions?.length"
+        :actions="hostActions"
+        :clip-shown="clipShown"
+      />
+      <div
+        class="flex flex-1 flex-col leading-snug"
+        :class="hostActions?.length ? 'min-w-[calc(100%-146px)] md:min-w-32' : 'min-w-[calc(100%-90px)] md:min-w-40'"
+      >
         <b class="text-[14px] sideways:line-clamp-3 sideways:text-[13px] sideways:leading-tight">{{ title }}</b>
         <span
           v-if="sub"

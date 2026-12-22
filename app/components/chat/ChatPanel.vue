@@ -384,7 +384,7 @@ const groups = computed(() => groupMessages([
         aria-live="polite"
         :aria-busy="status === 'loading'"
         :aria-label="t('chat.logAria')"
-        class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-1.5 [overflow-anchor:none]"
+        class="@container flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-1.5 [overflow-anchor:none]"
         :class="next && 'fade-top'"
       >
         <!-- The feed's dashed look, not `EmptyState`: its 120 px Compibert is too wide for the panel. -->
@@ -419,10 +419,15 @@ const groups = computed(() => groupMessages([
             :class="group.own ? 'items-end' : 'items-start'"
           >
             <div class="flex max-w-full min-w-0 items-center gap-1.5 px-1 text-[12px]">
-              <b
+              <!-- The place gives way first (#1137): it shrinks to its mark before the name loses a letter. The name is at most half as wide as the log
+                   (about 60 % of the line), so a very long one leaves the place room; without a place it has the whole line. -->
+              <CutText
                 v-if="group.name !== undefined"
-                class="truncate font-extrabold"
-              >{{ group.name }}</b>
+                as="b"
+                :text="group.name"
+                class="min-w-0 truncate font-extrabold"
+                :class="group.place && 'max-w-[50cqi]'"
+              />
               <span
                 v-if="group.member?.isHost"
                 class="inline-flex h-[18px] flex-none items-center gap-[3px] rounded-pill border-[1.5px] border-line bg-primary px-1.5 text-[10px] font-bold text-on-primary"
@@ -434,14 +439,18 @@ const groups = computed(() => groupMessages([
               </span>
               <span
                 v-if="group.place"
-                class="flex min-w-0 items-center gap-1 text-ink-2"
+                data-place
+                class="flex min-w-4 shrink-[999] items-center gap-1 text-ink-2"
               >
                 <TeamMark
                   v-if="group.place.team !== null"
                   :team="group.place.team"
                   :size="16"
                 />
-                <span class="truncate">{{ group.place.text }}</span>
+                <CutText
+                  :text="group.place.text"
+                  class="min-w-0 truncate"
+                />
               </span>
               <time
                 :datetime="group.at"

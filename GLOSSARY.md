@@ -39,7 +39,7 @@ _Avoid_: Deleted account, deactivated User, banned User, anonymous User
 ## Events
 
 **Event**:
-One competition of a group, from its Date poll to its Finish, played over one or more Sessions.
+One competition of a group, from its Date poll to its Finish, played over one or more Sessions. Its name has 1 to 60 characters, an emoji counting as one.
 _Avoid_: Tournament, game night, lobby, match
 
 **Session**:
@@ -243,6 +243,14 @@ _Avoid_: Spin (a spin is only one kind of Draw), roll
 The time after a Draw's stop (or after the Host sets a game) in which every Party with a Veto left may reject the game: until the Veto time after its Clip ends, or for the Veto time alone for a game without a Clip, ending sooner when the Host skips the Clip (the Veto time after the skip); it never gets longer, and keeps the Veto time it opened with when the Host changes the setting. It opens only when some Party has a Veto left, ends for everyone at the same moment, and a Veto does not outlive its Running Session; until it ends only a Party's own Players (and a Host who moves into it) see its casts, and nobody but the database learns which Player cast (UI: Veto-Fenster).
 _Avoid_: Veto round, voting time, grace period
 
+**Veto bar**:
+The bar at the bottom of the page through which a Player casts their Party's Veto while the Veto window runs. For a Host who plays it takes the place of the Host dock and holds what a Host can still do then; Members without a Party have none.
+_Avoid_: Veto dialog, Veto dock
+
+**Host dock**:
+The Host's controls at the bottom of the Event page, on a phone behind the crown button. It gives way to the Host's own Veto bar (UI: Host-Steuerung).
+_Avoid_: Host bar, admin bar, toolbar
+
 **Clip**:
 The game's YouTube excerpt that every device plays from the same second, for the game's clip length or until the Host skips it; a game without a playable video shows its card instead, for at most its Veto window's Veto time, or 30 seconds when no window opens. Nobody can pause it; a Member can mute it, turn it down or close it on their own device, and a Party can cast its Veto while it plays.
 _Avoid_: Trailer, preview, video
@@ -426,6 +434,10 @@ _Avoid_: Onboarding, tutorial, walkthrough, guide
 **Host tour**:
 The Tour for a Host on the first Event they host, after its setup: Compibert points at the Host's controls, and the Host never has to act. Every Host gets it once and can ask for it again (UI: Rundgang).
 _Avoid_: Host onboarding, admin tour, tutorial
+
+**Game**:
+Something a group plays outside the app, kept with its facts (name, picture, player count, Clip) in a Host's Game library. Its name has 1 to 60 characters, an emoji counting as one (UI: Spiel).
+_Avoid_: Title, match (what an Event plays is a Round)
 
 **Game library**:
 A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included, except the games its owner offers in a Game share (ADR 0018; UI: Bibliothek).

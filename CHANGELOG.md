@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.36.3] - 2026-12-22 – Feinschliff
+
+### Geändert
+
+- Der Lautstärke-Knopf am Clip öffnet dasselbe Menü wie oben rechts ([#1110](https://github.com/christried/compies/issues/1110))
+
+### Behoben
+
+- Im Chat bleibt der Name lesbar, auch neben langen Teamnamen ([#1137](https://github.com/christried/compies/issues/1137))
+- Im Veto-Fenster erreichst du als Host unter „Mehr“ alles, was dann noch geht ([#1111](https://github.com/christried/compies/issues/1111))
+
 ## [0.36.2] - 2026-12-21 – Briefkasten
 
 ### Neu

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAME_ACTIONS, ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockInput, type DockKey, type DockLayout } from '../../app/utils/event/host-dock'
+import { GAME_ACTIONS, ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, vetoWindowKeys, type DockInput, type DockKey, type DockLayout } from '../../app/utils/event/host-dock'
 
 // The state of the Host dock (#164, 11-event-seite § HostDock): which primary action the Event offers now, derived from
 // the Event read, and which actions sit where (the layout, review 1.4 A4, #228).
@@ -676,6 +676,23 @@ describe('dockLayout', () => {
     const pinned = PINNED[name]
     expect(pinned).toBeDefined()
     for (const open of OPENS) expect(layout(fields, open)).toEqual(pinned?.(open))
+  })
+})
+
+// What the Host can still do while a Veto window runs (#1111): the server takes each of these then, and nothing else is offered.
+describe('vetoWindowKeys (#1111)', () => {
+  const layout: DockLayout = { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', 'slots', 'bonusVeto', 'coin', 'countdown', 'settings', 'finishEarly', 'delete'] }
+
+  it('keeps what still applies of the dock\'s actions, and leaves out the spin, the set, the Session\'s end, the Finish and the delete', () => {
+    expect(vetoWindowKeys(layout, { clip: false })).toEqual(['bonusVeto', 'coin', 'countdown', 'invite', 'slots', 'settings'])
+  })
+
+  it('offers the skip, which ends the window sooner, only while a Clip runs', () => {
+    expect(vetoWindowKeys(layout, { clip: true })[0]).toBe('skipClip')
+  })
+
+  it('offers no Bonus Veto where the dock has none', () => {
+    expect(vetoWindowKeys({ ...layout, more: ['settings'] }, { clip: false })).toEqual(['invite', 'settings'])
   })
 })
 
