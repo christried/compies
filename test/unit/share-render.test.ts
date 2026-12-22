@@ -26,7 +26,7 @@ function sizeOf(bytes: Uint8Array) {
 
 const copy = { share: de.share, team: de.team, common: { deletedUser: de.common.deletedUser } }
 const modelOf = (name: string, format: ShareFormat, look: ShareLook) => shareImageModel(SHARE_CASES[name]!, format, copy, look)!
-const pictures = { head: 'data:head', burst: 'data:burst', dance: 'data:dance' }
+const pictures = { head: 'data:head', burst: 'data:burst', figure: 'data:figure' }
 
 describe('renderShareImage', () => {
   const cases = Object.keys(SHARE_CASES).flatMap(name => SHARE_FORMATS.flatMap(format => SHARE_LOOKS.map(look => [name, format, look] as const)))
