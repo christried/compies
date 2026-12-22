@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composedTeamName, moveRejection, parsePlace, placeOf, teamChoiceOpen, composeTeamName, composeTeamNames, movesBySwap, seatedPlayers, swapRejection, teamWords, type MoveCheck, type Place, type SwapCheck } from '../../shared/board'
+import { composedTeamName, moveRejection, parsePlace, placeOf, teamChoiceOpen, composeTeamName, composeTeamNames, movesBySwap, seatedPlayers, seatsChanged, seatsNow, swapRejection, teamWords, type MoveCheck, type Place, type SwapCheck } from '../../shared/board'
 import type { EventSettings } from '../../shared/settings'
 import { defaultSettings } from '../../shared/settings'
 
@@ -306,5 +306,26 @@ describe('seatedPlayers (#1058)', () => {
 
   it('takes no legacy Bench row and no Seat beyond the number of Players', () => {
     expect(seatedPlayers([row('Alt', 'bench', 2), row('Weit', 'team', 5)], 4)).toEqual([])
+  })
+})
+
+// #1120: what the Host's sheets send along with a position, and the rule that finds a board that is gone.
+describe('the Seats the Host saw', () => {
+  const row = (id: string, zone: 'team' | 'stands' | 'bench', on: number | null) => ({ id, zone, team: on })
+  const members = [row('bo', 'team', 3), row('ole', 'stands', null), row('kiki', 'team', 1)]
+
+  it('names every Seat with its Player, a free one with null', () => {
+    expect(seatsNow(members, 3)).toEqual([{ team: 1, userId: 'kiki' }, { team: 2, userId: null }, { team: 3, userId: 'bo' }])
+  })
+
+  it.each([
+    ['nothing changed', [{ team: 1, userId: 'kiki' }, { team: 2, userId: null }, { team: 3, userId: 'bo' }], false],
+    ['another Player sits there', [{ team: 1, userId: 'bo' }], true],
+    ['a Seat seen taken is free', [{ team: 2, userId: 'kiki' }], true],
+    ['a Seat seen free is taken', [{ team: 3, userId: null }], true],
+    ['only a Seat changed that the Host did not name', [{ team: 3, userId: 'bo' }], false],
+    ['no Seat is named', [], false],
+  ])('%s', (_name, seen, changed) => {
+    expect(seatsChanged(seen, members)).toBe(changed)
   })
 })

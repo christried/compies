@@ -30,7 +30,10 @@ export function ffaParties(names: readonly (string | null)[], viewer = 0): Parti
 }
 
 /** The mount option that hands the Parties down, as the Event page does (`provideParties`). */
-export const withParties = (parties: Parties) => ({ provide: { [partiesKey as symbol]: () => parties } })
+export const withParties = (parties: Parties) => withPartiesOf(() => parties)
+
+/** The same for Parties that change while the component is mounted (#1120). */
+export const withPartiesOf = (parties: () => Parties) => ({ provide: { [partiesKey as symbol]: parties } })
 
 /** Words that call somebody a team or speak to one: „Team“ in any compound, „euer“, „eure“ and their forms. */
 const TEAM_WORDING = /\S*Team\S*|\b[Ee]ue?re?[mnrs]?\b/g

@@ -1,5 +1,6 @@
 import { useEventMutation } from '~/composables/event/useEventMutation'
 import type { ReasonScreen } from '~/utils/common/api-error'
+import type { SeenSeat } from '~~/shared/board'
 import type { CountdownCommand } from '~~/shared/countdown'
 import type { EventNotesChange, EventNotesSaved, LastGameAdded, WheelUncovered } from '~~/shared/event'
 import type { FinishRequest } from '~~/shared/finish'
@@ -24,8 +25,8 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   /** Puts an open Round back (#228); the hold on its card learns whether the server took it. */
   const putBackRound = (roundId: string) => send('DELETE', `rounds/${roundId}`)
 
-  /** Enters an open Round's Result or corrects one, the Host's only (#273, #275); the sheet learns whether the server took it and closes. */
-  const enterResult = (roundId: string, places: ResultPlace[]) => send('PUT', `rounds/${roundId}/result`, { body: { places } })
+  /** Enters an open Round's Result or corrects one, the Host's only (#273, #275), in free-for-all with whom the Host saw on each position (#1120); the sheet learns whether the server took it and closes. */
+  const enterResult = (roundId: string, places: ResultPlace[], seen?: SeenSeat[]) => send('PUT', `rounds/${roundId}/result`, { body: { places, seen } })
 
   /** Decides a Pairing without a game (#693, the Host's Walkover): for a Party, or with null takes it back; the dialog learns whether the server took it and closes. */
   const setWalkover = (number: number, team: number | null) => (team === null
