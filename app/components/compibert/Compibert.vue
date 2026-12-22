@@ -25,7 +25,7 @@ const ASPECT = { full: '404 / 344', bust: '1', head: '1' }
 // Lid rect y for open eyes: −(2·ry + 10), ry = 24.2 (rig mount step 4).
 const OPEN_LID = 'translate(0 -58.4)'
 // bauhelm.svg as child of compibert-head, in rig coordinates (05-assets).
-const HARD_HAT = '<g transform="translate(236 6) scale(.95) rotate(-7 80 66)"><g stroke="#151515" stroke-linejoin="round" fill="#ffd23f"><path d="M24 66 C24 26 52 8 80 8 C108 8 136 26 136 66 Z" stroke-width="6"/><rect x="70" y="9" width="20" height="56" rx="6" stroke-width="4"/><rect x="6" y="60" width="148" height="14" rx="7" stroke-width="6"/></g></g>'
+const HARD_HAT = '<g transform="translate(229 22) scale(.92) rotate(-5 80 66)"><g stroke="#151515" stroke-linejoin="round" fill="#ffd23f"><path d="M24 66 C24 26 52 8 80 8 C108 8 136 26 136 66 Z" stroke-width="6"/><rect x="70" y="9" width="20" height="56" rx="6" stroke-width="4"/><rect x="6" y="60" width="148" height="14" rx="7" stroke-width="6"/></g></g>'
 
 const rootEl = useTemplateRef<HTMLElement>('root')
 
