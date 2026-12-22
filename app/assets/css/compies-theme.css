@@ -31,6 +31,13 @@
   }
 }
 
+/* The fallback of the UI font (28-gedrucktes-dunkel.md § UI font): a font of the device at Gabarito's average width and in its line box, until the file is there.
+   `size-adjust` is Gabarito's average advance over the device font's, on the app's German text at 500 and 700. Android has no Arial, so it takes the second family. */
+@font-face { font-family: "Gabarito Fallback"; font-weight: 400 599; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 99.1%; ascent-override: 94.85%; descent-override: 26.24%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 93.5%; ascent-override: 100.53%; descent-override: 27.81%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback Android"; font-weight: 400 599; src: local("Roboto"), local("Roboto-Regular"); size-adjust: 100.1%; ascent-override: 93.91%; descent-override: 25.97%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback Android"; font-weight: 600 900; src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"); size-adjust: 99.4%; ascent-override: 94.57%; descent-override: 26.16%; line-gap-override: 0%; }
+
 /* mode-dependent → reference the variables */
 @theme inline {
   --color-*: initial;

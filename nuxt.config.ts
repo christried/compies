@@ -123,6 +123,8 @@ export default defineNuxtConfig({
         global: true,
         // The variable package names its face 'Gabarito Variable'; naming the file maps it back.
         providerOptions: { npm: { package: '@fontsource-variable/gabarito', file: 'index.css' } },
+        // Every first paint is set in it, so its latin file loads beside the CSS (28-gedrucktes-dunkel.md § UI font). latin-ext stays on demand.
+        preload: true,
       },
       { name: 'JetBrains Mono', weights: [500, 700], global: true },
     ],
