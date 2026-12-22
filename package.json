@@ -18,7 +18,7 @@
     "lint": "eslint .",
     "knip": "knip --production",
     "test": "vitest run",
-    "test:guards": "vitest run test/unit/ secrecy hidden-wheel-draw finished-readonly test-app",
+    "test:guards": "vitest run test/unit/ secrecy hidden-wheel-draw finished-readonly test-app sends-nothing",
     "test:build":"nuxt build && vitest run -c vitest.build.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
