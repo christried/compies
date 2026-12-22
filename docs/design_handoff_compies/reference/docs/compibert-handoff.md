@@ -19,8 +19,8 @@ Stack: Nuxt + Tailwind + GSAP 3. Compibert is one inline SVG per instance, anima
 | `assets/coin/coin-rim.svg` | Edge strip, 440 × 14 (one turn of a 140 px coin), 1 row per px of thickness. Coin3D stacks 13 discs at z −6…6 (ink at −6/−2/2/6, gold `#c99a1a` between), faces at ±7. Use the strip only for flat/2D edges. |
 | `assets/emotes/emote-{klatschen,freudentraenen,wuetend,bruellen}.svg` | Static emote stickers, 100 × 100 (96 px disc + 4 px offset ink circle as shadow). Key poses: clap 0.78 s, laugh 0.65 s, angry 0.45 s, roar 0.85 s into the state timeline. |
 
-| `assets/icons/icon-512.png`, `icon-192.png` | App icon 1c „Sonnenkopf“, `purpose: any`: rounded sticker tile (ink border, transparent corners). Source `icon.svg`. |
-| `assets/icons/icon-maskable-512.png` | Full-bleed sunburst, head inside the 80 % safe circle. Source `icon-maskable.svg`. |
+| `assets/icons/icon-512.png`, `icon-192.png` | App icon 1c „Sonnenkopf“, `purpose: any`: rounded sticker tile (ink border, transparent corners). Rendered from the 3D head (0.41), no SVG source. |
+| `assets/icons/icon-maskable-512.png` | Full-bleed sunburst, head inside the 80 % safe circle. Rendered from the 3D head (0.41), no SVG source. |
 | `assets/icons/apple-touch-icon.png` | 180 × 180, full bleed, no transparency (iOS rounds it). |
 | `assets/icons/favicon.svg`, `favicon-32.png`, `favicon-16.png` | Simplified head (no fang, cheek, nostril; lines ×1.5) with the cream sticker rim, so it reads on light and dark tab bars. |
 | `assets/icons/monochrome.svg` | Single-colour silhouette (eye, brow and mouth cut out) for Android themed icons. |

@@ -514,5 +514,5 @@ An email address the sender of a Feedback message types in themselves so the dev
 _Avoid_: Contact email, the User's email (it is never filled in from the sign-in)
 
 **Compibert**:
-The app's mascot; it appears on screen but is never named in UI copy. Its voice is wordless sounds, and a hat is an accessory, never one of its states.
+The app's mascot; it appears on screen but is never named in UI copy. Its voice is wordless sounds, and a hat is an accessory, never one of its states. It is one figure in two drawings: flat wherever it moves or shows only its head, in 3D where its body or bust stands still and on the app icon.
 _Avoid_: CompiBeard, Compi, mascot
