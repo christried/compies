@@ -93,7 +93,7 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
       @keydown="onKeydown($event, index)"
     >
       <span
-        class="grid size-[42px] flex-none place-items-center rounded-pill border-2"
+        class="grid size-[42px] flex-none place-items-center rounded-xl border-2"
         :class="option.locked
           ? 'border-dashed border-ink-3'
           : option.value === modelValue ? 'border-line bg-primary text-on-primary' : 'border-line bg-paper-2'"
