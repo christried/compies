@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { basename, extname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { RESVG_WASM_FILE, SHARE_FONTS, SHARE_SVGS } from '../../server/utils/share-assets'
+import { RESVG_WASM_FILE, SHARE_FIGURE, SHARE_FONTS, SHARE_SVGS } from '../../server/utils/share-assets'
 
 // The Share image's fonts, pictures and WebAssembly ship with the server (#313): Nitro inlines `server/assets/` and the `assets:resvg`
 // entry of nuxt.config.ts as one chunk per file under `chunks/raw/`, named after the file, and keeps satori and resvg-wasm as packages.
@@ -15,7 +15,7 @@ describe('the Share image assets in the production build', () => {
     expect(existsSync(chunkOf(file))).toBe(true)
   })
 
-  it.each(Object.values(SHARE_SVGS))('carries the picture %s', (path) => {
+  it.each([...Object.values(SHARE_SVGS), SHARE_FIGURE])('carries the picture %s', (path) => {
     expect(existsSync(chunkOf(path))).toBe(true)
   })
 

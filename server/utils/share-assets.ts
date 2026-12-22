@@ -21,13 +21,15 @@ export const SHARE_FONTS = [
   { name: 'Gabarito Ext', weight: 800, file: 'gabarito-latin-ext-800-normal.woff' },
 ] as const
 
-/** The pictures the renderer draws, and where each lives under `server/assets/` (the Compibert stills are baked from the rig, #311). */
+/** The drawings the renderer takes as text, and where each lives under `server/assets/` (the head is a still baked from the rig, #311). */
 export const SHARE_SVGS = {
   sunburst: 'share/sunburst.svg',
-  dance: 'compibert/compibert-dance.svg',
   head: 'compibert/compibert-head-idle.svg',
 } as const
 export type ShareSvg = keyof typeof SHARE_SVGS
+
+/** The renderer's one PNG, under `server/assets/`: the 3D Compibert beside the Winner (ADR 0023, #1159). */
+export const SHARE_FIGURE = 'compibert/compibert-share-808x688.png'
 
 /** The resvg package's folder as a `serverAssets` base (nuxt.config.ts), and the WASM file in it. */
 export const RESVG_ASSETS_BASE = 'resvg'
@@ -36,8 +38,10 @@ export const RESVG_WASM_FILE = 'index_bg.wasm'
 export interface ShareAssets {
   /** A font file of `SHARE_FONTS`. */
   font(file: string): Promise<Uint8Array>
-  /** A picture of `SHARE_SVGS` as text. */
+  /** A drawing of `SHARE_SVGS` as text. */
   svg(name: ShareSvg): Promise<string>
+  /** `SHARE_FIGURE` as PNG bytes. */
+  figure(): Promise<Uint8Array>
   /** resvg's WebAssembly binary. */
   resvgWasm(): Promise<Uint8Array>
 }
@@ -75,6 +79,7 @@ function storedShareAssets(): ShareAssets {
   return {
     font: file => read('assets:server', `share/fonts/${file}`),
     svg: async name => new TextDecoder().decode(await read('assets:server', SHARE_SVGS[name])),
+    figure: () => read('assets:server', SHARE_FIGURE),
     resvgWasm: () => read(`assets:${RESVG_ASSETS_BASE}`, RESVG_WASM_FILE),
   }
 }
@@ -96,6 +101,7 @@ export function fileShareAssets(): ShareAssets {
   return {
     font: file => read(assetUrl(`share/fonts/${file}`)),
     svg: async name => new TextDecoder().decode(await read(assetUrl(SHARE_SVGS[name]))),
+    figure: () => read(assetUrl(SHARE_FIGURE)),
     resvgWasm: async () => read((await import('node:module')).createRequire(import.meta.url).resolve(`@resvg/resvg-wasm/${RESVG_WASM_FILE}`)),
   }
 }

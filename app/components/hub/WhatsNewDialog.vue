@@ -65,10 +65,9 @@ watch(() => route.path, () => whenIdle(tryOpen))
         @keydown="onKeydown"
       >
         <header class="flex items-center gap-3">
-          <Compibert
-            variant="bust"
-            :size="64"
-            aria-hidden="true"
+          <CompibertPicture
+            pose="bust"
+            class="w-16"
           />
           <h2
             :id="titleId"

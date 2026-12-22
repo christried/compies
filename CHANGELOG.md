@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0] - 2026-12-22 – Frisch geschlüpft
+
+### Geändert
+
+- Das Maskottchen sieht neu aus: runder, mit zwei Augen, Krallen und breitem Grinsen, überall in der App, bei den Emotes, auf der Münze und als App-Icon ([#1159](https://github.com/christried/compies/issues/1159))
+- Auf der Anmeldeseite, der Baustelle, in den Neuigkeiten und neben dem Sieger auf dem Ergebnis-Bild steht es jetzt in 3D ([#1159](https://github.com/christried/compies/issues/1159))
+
 ## [0.40.0] - 2026-12-22 – Ligabetrieb
 
 ### Neu

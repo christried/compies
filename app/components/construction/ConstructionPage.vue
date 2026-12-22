@@ -28,12 +28,10 @@ onMounted(() => {
     <ConstructionTape variant="hero" />
 
     <div class="relative layer-sticky flex flex-1 items-center justify-center gap-12 px-12 pt-24 pb-3 max-md:flex-col max-md:gap-3.5 max-md:px-[18px] max-md:pt-22 max-md:pb-2">
-      <div class="w-[250px] flex-none max-md:w-[170px]">
-        <Compibert
-          variant="full"
-          accessory="hardhat"
-        />
-      </div>
+      <CompibertPicture
+        pose="hardhat"
+        class="w-[250px] max-md:w-[170px]"
+      />
 
       <div class="flex max-w-[520px] flex-col items-start gap-3 text-left max-md:items-center max-md:text-center">
         <ConstructionChip size="md">
