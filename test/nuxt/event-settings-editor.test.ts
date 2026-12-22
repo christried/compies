@@ -607,6 +607,18 @@ describe('the settings editor', () => {
       expect(spin(page, 'Spielende pro Team').text()).toBe('5')
     })
 
+    it('shows the bracket and its match for third place locked with the reason (#693)', async () => {
+      const bracket: EventSettings = { ...defaultSettings(), teamCount: 4, gameCount: 3, pointsTable: { preset: 'custom', values: [1, 0, 0, 0] }, pairingPlan: { kind: 'bracket', thirdPlace: false } }
+      const { slug } = setUp({ settings: bracket, phase: 'running' })
+      const page = await mountEditor(slug)
+      const thirdPlace = page.get('[role="switch"]')
+
+      expect(page.findAll('[role="radio"]').every(radio => radio.attributes('aria-disabled') === 'true')).toBe(true)
+      expect(thirdPlace.attributes('aria-disabled')).toBe('true')
+      expect(thirdPlace.text()).toContain(LOCKED)
+      expect(page.text()).toContain('3 Spiele, los geht’s im Halbfinale.')
+    })
+
     it('does not change the Format when a locked card is clicked', async () => {
       const { slug } = setUp({ phase: 'running' })
       const page = await mountEditor(slug)

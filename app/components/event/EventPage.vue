@@ -58,6 +58,8 @@ const cues = useCuePlayer({
 // How a Party is shown (#1057): every component below that names one asks `useParties`, which reads the Format, the Members and the viewer here.
 const parties = computed((): Parties => (data.value ? partiesOf(data.value) : { format: 'teams', teams: [], members: [], viewerId: null }))
 provideParties(() => parties.value)
+// The Event's Pairing plan (#693), which the blocks below ask who plays now (`usePairingPlan`).
+providePairingPlan(() => data.value?.pairingPlan ?? null)
 // What this device shows is heard through the same player (#741): the Standings' sequence asks for its sounds with the function handed down here.
 provideImmediateCue(cues.playNow)
 // An Emote is heard through the same player (#770): its cue is the rule `emoteCue`'s, at the volume it gives, and the player's own Ton and context gates
@@ -558,7 +560,7 @@ watch(() => tour.shown.value, (isShown) => {
 
     <!-- The Battle replay (#684, #1076): mounted always (`useDialog` watches `open`); nothing is sent, it plays on this device alone. -->
     <BattleReplayLayer
-      v-if="data"
+      v-if="data && data.pairingPlan == null"
       :open="replayOpen"
       :view="data"
       @close="replayOpen = false"

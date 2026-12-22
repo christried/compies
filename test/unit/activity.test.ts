@@ -266,7 +266,7 @@ describe('the sentence of an entry', () => {
     const revoked = { ...base, type: 'walkover_revoked', params: { pairing: 2 } } as ActivityEntry
 
     it('says that the Pairings are drawn, who got a Walkover and who took it back', () => {
-      expect(text(drawn)).toBe('Die Paarungen sind ausgelost')
+      expect(text(drawn)).toBe('Die Begegnungen sind ausgelost')
       expect(text(given)).toBe('Sanne hat Wilde Gurken kampflos gewinnen lassen')
       expect(text(revoked)).toBe('Sanne hat einen kampflosen Sieg zurückgenommen')
     })

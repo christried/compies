@@ -3,7 +3,7 @@ import { composeTeamNames, seatedPlayers, type TeamMember, type Zone } from '../
 import { ceremonyRunning } from '../../shared/ceremony'
 import { leadersOf } from '../../shared/finish'
 import type { Instant } from '../../shared/instant'
-import type { Pairing } from '../../shared/pairing-plan'
+import type { Pairing, PairingPlan } from '../../shared/pairing-plan'
 import type { ResultPlace } from '../../shared/results'
 import { isFfa, settingsFromRow, type Format } from '../../shared/settings'
 import { ceremonyShownOf, ceremonyViewOf, type CeremonyRow } from './ceremony'
@@ -22,6 +22,8 @@ export interface ArchiveRow {
   team: number | null
   /** The Event's Format column; null for an Event whose settings were never set. */
   format?: Format | null
+  /** The Event's Pairing plan column (#693); null for one in which every Party plays every Round. */
+  pairingPlan?: PairingPlan | null
 }
 
 /** A Member as a free-for-all Party's Player needs them (#1058): their Seat and their name as a read shows it (`readPerson`). */
@@ -38,7 +40,7 @@ export type ArchiveResultRow = CeremonyRow & { ceremonyShown: boolean } & Pick<A
 
 /**
  * One entry of the Archive. `format` is set only when both settings columns are (an Event from before 1.3 has neither), and says `ffa` for a
- * free-for-all Event, whose card counts its Players (#1058); `seated` is a
+ * free-for-all Event, whose card counts its Players (#1058), and carries the Pairing plan of one that has it (#693); `seated` is a
  * team seat, which the schema ties to the zone `team`, so the legacy zone `bench` reads as the Stands. `result` is `archiveResult`'s: null
  * is a closed entry, which gets no `winners` and no `rank` key at all (#883, CODING_STANDARDS § Secrecy).
  */
@@ -53,7 +55,7 @@ export function archiveEntry({ row, gameCount, memberCount, viewerId, result }: 
     slug: row.slug,
     name: row.name,
     finishedAt: row.finishedAt?.toISOString() ?? null,
-    format: row.teamCount !== null && row.teamSize !== null ? { ...(row.format === 'ffa' && { format: 'ffa' as const }), teamCount: row.teamCount, teamSize: row.teamSize } : null,
+    format: row.teamCount !== null && row.teamSize !== null ? { ...(row.format === 'ffa' && { format: 'ffa' as const }), teamCount: row.teamCount, teamSize: row.teamSize, ...(row.pairingPlan && { pairingPlan: row.pairingPlan }) } : null,
     gameCount,
     memberCount,
     isHost: row.hostId === viewerId,

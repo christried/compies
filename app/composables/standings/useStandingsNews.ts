@@ -1,8 +1,9 @@
 import { partiesOf, partyFace } from '~/utils/board/party-face'
 import { freshResult, marksOf, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
+import { pairingOfRound } from '~/utils/pairings/pairing-view'
 import type { EventView } from '~~/shared/event'
 import { winnersOf } from '~~/shared/results'
-import type { StandingView } from '~~/shared/stage'
+import type { ResultView, StandingView } from '~~/shared/stage'
 
 /** How long the celebration of a Result lasts (04-motion § Leaderboard: 4 s); the pills and the stamp leave then. */
 const NEWS_MS = 4000
@@ -19,6 +20,7 @@ const NEWS_MS = 4000
  */
 export function useStandingsNews(data: Readonly<Ref<EventView | null | undefined>>, slug: MaybeRefOrGetter<string>) {
   const { t } = useI18n()
+  const pairingTitle = usePairingTitle()
   const news = shallowRef<StandingsNews | null>(null)
   // Not reactive: the baseline decides nothing on screen, only the next comparison.
   let baseline: { marks: Map<string, string>, standings: StandingView[] | null } | null = null
@@ -38,10 +40,15 @@ export function useStandingsNews(data: Readonly<Ref<EventView | null | undefined
     news.value = null
   })
 
-  function announce(view: EventView, kind: StandingsNews['kind'], number: number, before: StandingView[]): string {
+  function announce(view: EventView, kind: StandingsNews['kind'], { number, roundId }: Pick<ResultView, 'number' | 'roundId'>, before: StandingView[]): string {
     // The page provides the Parties to what is below it; this runs in the page itself, so it asks the rule directly (#1057).
     const parties = partiesOf(view)
     const nameOf = (team: number) => partyFace(team, parties, t).name
+    // Under a Pairing plan (#693) the news is who won the Pairing: the ranks only say who is out.
+    const pairing = pairingOfRound(view.pairingPlan, roundId)
+    if (pairing && pairing.winner !== null) {
+      return `${t(kind === 'entered' ? 'table.announceSaved' : 'table.announceCorrected', { n: number })} ${t('table.pairingWon', { pairing: pairingTitle(pairing, view.pairingPlan!.pairings), team: nameOf(pairing.winner) })}`
+    }
     const moves = rankMoves(before, view.standings ?? [])
     return [
       t(kind === 'entered' ? 'table.announceSaved' : 'table.announceCorrected', { n: number }),
@@ -70,7 +77,7 @@ export function useStandingsNews(data: Readonly<Ref<EventView | null | undefined
       before,
       winners: winnersOf(fresh.result.places),
       at: Date.now(),
-      announcement: announce(view, fresh.kind, fresh.result.number, before),
+      announcement: announce(view, fresh.kind, fresh.result, before),
       cuesAsked: new Set(),
     }
     timer = setTimeout(() => {

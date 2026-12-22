@@ -23,10 +23,7 @@ export interface LeaguePlan { kind: 'league', points: LeaguePoints }
 export type PairingPlan = BracketPlan | LeaguePlan
 export type PairingPlanKind = PairingPlan['kind']
 
-/**
- * The Pairing plans a Host can choose in the setup. The rules run the League too (#694); it joins the list with its screens.
- * @public The setup of the bracket's screens (#693) reads it; until those are merged knip would call it unused.
- */
+/** The Pairing plans a Host can choose in the setup. The rules run the League too (#694); it joins the list with its screens. */
 export const PAIRING_PLANS = ['bracket'] as const satisfies readonly PairingPlanKind[]
 
 /** What a Pairing of a Tournament bracket is played for (GLOSSARY: Knockout stage). */

@@ -307,7 +307,14 @@ defineExpose({
         :icon="PadlockIcon"
         :size="16"
       />
-      {{ ffa ? teamsText(view.settings, t) : t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
+      {{ ffa || view.pairingPlan ? teamsText(view.settings, t) : t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
+    </p>
+    <!-- A Pairing plan is drawn by this very start (#693, ADR 0022). -->
+    <p
+      v-if="firstStart && view.pairingPlan"
+      class="mt-2 mb-0 text-ui text-ink"
+    >
+      {{ t('dock.startDialog.draw') }}
     </p>
   </ConfirmModal>
 

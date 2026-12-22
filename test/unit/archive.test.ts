@@ -64,6 +64,11 @@ describe('archiveEntry', () => {
     expect(archiveEntry({ row: { ...row, format: 'teams' }, ...counts, viewerId: 'v', result: null }).format).toEqual({ teamCount: 4, teamSize: 2 })
   })
 
+  it('carries the Pairing plan of a bracket (#693)', () => {
+    const pairingPlan = { kind: 'bracket' as const, thirdPlace: true }
+    expect(archiveEntry({ row: { ...row, format: 'ffa', teamCount: 5, teamSize: 1, pairingPlan }, ...counts, viewerId: 'v', result: null }).format).toEqual({ format: 'ffa', teamCount: 5, teamSize: 1, pairingPlan })
+  })
+
   it('has no format when either settings column is null', () => {
     expect(archiveEntry({ row: { ...row, teamCount: null }, ...counts, viewerId: 'v', result: null }).format).toBeNull()
     expect(archiveEntry({ row: { ...row, teamSize: null }, ...counts, viewerId: 'v', result: null }).format).toBeNull()

@@ -301,7 +301,7 @@ function leaguePointsTable(teamCount: number, { win, lost }: LeaguePoints): Poin
 }
 
 /** The Game count and the Points table a Pairing plan brings: one Round per Pairing, and its own points. */
-function plannedSettings(plan: PairingPlan, teamCount: number): Pick<EventSettings, 'gameCount' | 'pointsTable'> {
+export function plannedSettings(plan: PairingPlan, teamCount: number): Pick<EventSettings, 'gameCount' | 'pointsTable'> {
   return plan.kind === 'bracket'
     ? { gameCount: bracketGames(teamCount, plan.thirdPlace), pointsTable: bracketPoints(teamCount) }
     : { gameCount: leagueGames(teamCount), pointsTable: leaguePointsTable(teamCount, plan.points) }

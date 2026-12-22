@@ -1,6 +1,6 @@
-# 31 Turnierbaum und Liga (the rules)
+# 31 Turnierbaum und Liga
 
-What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #694) do, rule by rule. No look: the screens come with their own tickets, from `reference/App Post-1.0.dc.html` `?s=bracket` and `?s=league`. Why it is built on the Rounds: ADR 0022. Words: `GLOSSARY.md` § Pairing plan.
+What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #694) do, rule by rule. The look: [The screens of the Turnierbaum](#the-screens-of-the-turnierbaum), built from `reference/App Post-1.0.dc.html` `?s=bracket`; the League's come with their own ticket, from `?s=league`. Why it is built on the Rounds: ADR 0022. Words: `GLOSSARY.md` § Pairing plan.
 
 ## Both
 
@@ -64,6 +64,28 @@ Seeds 1 and 2 meet in the final at the earliest. The Pairings are numbered in th
 **Award ceremony, Archive, Share image.** From the Standings above, with one Winner. The Share image says „Siege“ where it says „Punkte“ in other Events. The Battle replay races for points and is not offered.
 
 **Left out on purpose:** seeding by hand or by earlier Events, a second bracket for losers, best of three, choosing the next Pairing, a new draw after the start.
+
+### The screens of the Turnierbaum
+
+Built with #693. The reference shows one wide tree with names and lines; everything else follows today's look (notes 28 to 30). A Pairing is „Begegnung“ in every text.
+
+| Where | What it shows |
+|---|---|
+| Setup, Bearbeiten, Einstellungen | „Turnierbaum“ beside „Alle gegen alle“ and „Teams“, then „Wer spielt?“ with Einzelne or Teams, 3 to 8, the switch „Spiel um Platz 3“ (from 4 Parties) and one line: how many games it takes, where it starts, how many have a Freilos. No Game count, no Points table. „Loser's Pick“ and „Loser's Advantage“ are gone from the Selection modes, and a line says why. From the first Session start all of it is locked, with the lock's notice on top |
+| The tree, wide | one column per stage, the lines are borders of the grid's cells, the match for third place below the final. The tree fits its card, not the window: three stages from 700 px, two from 480 px |
+| The tree, narrow | a list by stage, no lines: the stage with the next Pairing first, then what comes later, then what is over. The same cards, so 8 Parties read at 320 px |
+| One Pairing | a lying card (`border-edge`): its number, both Parties, the Scores, a check at the winner, the loser in `ink-2`. The running one has the strong border, the yellow chip „Läuft“ and `shadow-now`; the next one the strong border and an outlined chip „Als Nächstes“. „Kampflos“ is an outlined chip. An empty place says who comes („Wer Halbfinale 1 gewinnt“), before the draw „Wird ausgelost“ |
+| A Bye | no card of its own: the Party stands in the semi-final with a small „Freilos“ beside its name |
+| The stage | the running or the next Pairing by its name and its two Parties („gegen“), above the game. The wheel's Veto tiles and the Pick & Ban tiles are only theirs; everybody else reads who plays |
+| Before the first start | the tree with empty places, and the start's dialog says that the draw happens now |
+| Result | a sheet for two: who won (two radio cards), the Scores optional and without weight. In a Correction the winner is locked once the next Pairing has begun, and the sheet says so |
+| Kampflos | a quiet button in the Pairing's card, the Host's only. The dialog asks who wins without a game; on a decided one it offers „Doch spielen“ and the other Party. In free-for-all it sends whom the Host saw on the two Seats (#1120) |
+| Tabelle | „Siege“ in place of points, „–“ in place of a rank for every Party still in, „noch 4 dabei“ above it. The Spielverlauf names each game's Pairing |
+| Siegerehrung, Share image | „3 Siege“ in place of points; the Winner comes from the final. No Battle replay |
+
+For a screen reader both forms are an ordered list of stages, each a list of its Pairings (only one form is ever shown); the lines are decoration. Each Pairing is named („Halbfinale 1“), its state is text, and a line above the tree says which Pairing runs or comes next.
+
+`BracketTree` draws the bracket only. `PairingCard`, `PairingMatchup`, `PairingWalkoverDialog`, `PairingResultSheet`, `PartyChoice` and `usePairings` know a Pairing and no bracket: the League takes them as they are.
 
 ## Liga
 

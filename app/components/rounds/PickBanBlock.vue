@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ban, Check, Clock, Eye, History, LayoutGrid, X } from '@lucide/vue'
+import { pairingOnStage } from '~/utils/pairings/pairing-view'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile } from '~/utils/common/motion'
@@ -55,7 +56,10 @@ const last = computed(() => pb.value.last)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
 const turnSeconds = computed(() => turnSecondsOf(props.view.settings ?? {}))
-const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
+/** Under a Pairing plan (#693) the Rounds there are to play: a Walkover takes one away. */
+const gameCount = computed(() => (props.view.pairingPlan ? props.view.end?.gameCount : props.view.settings?.gameCount) ?? 0)
+/** The Pairing the turns are for, named above them; a reveal's is the one that follows from its choices, so it is not named again. */
+const pairing = computed(() => (face.value === 'calm' || face.value === 'turn' ? pairingOnStage(props.view.pairingPlan, props.view.rounds) : null))
 
 // The clock: a turn counts down to its end, a reveal holds until it folds into calm. Read often enough for the timer's bar.
 const holdEnd = computed(() => (turn.value ? msOf(turn.value.endsAt) : revealHoldEnd(pb.value)))
@@ -79,7 +83,11 @@ function gameOf(id: string): PickBanGameFace {
 }
 
 const openGames = computed(() => pb.value.open.map(gameOf))
-const parties = computed(() => props.view.teams.map(team => team.position))
+/** The Parties with a tile: all of them, or under a Pairing plan the two the turn is for, in the reveal the two that chose. */
+const parties = computed(() => {
+  if (!props.view.pairingPlan) return props.view.teams.map(team => team.position)
+  return face.value === 'reveal' ? (last.value?.choices ?? []).map(choice => choice.team) : (turn.value?.parties ?? pb.value.parties)
+})
 
 // ---- calm ----
 const calmTitle = computed(() => {
@@ -362,6 +370,12 @@ watch(face, (next, before) => {
     :turn-runs="face === 'turn'"
     :tone="face === 'lastGame' ? 'primary' : kind === 'ban' ? 'hot' : 'primary'"
   >
+    <PairingMatchup
+      v-if="pairing"
+      :pairing="pairing"
+      :teams="view.teams"
+      :lead="t('pairing.next')"
+    />
     <!-- ================= lastGame ================= -->
     <PickBanLastGame
       v-if="face === 'lastGame'"
