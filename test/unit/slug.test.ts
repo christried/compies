@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInviteToken, createSlug } from '../../server/domain/slug'
-import { eventPathSegment, parseEventPath } from '../../shared/links'
+import { eventPathSegment, eventRequestPath, inviteRequestPath, parseEventPath } from '../../shared/links'
 
 describe('createSlug', () => {
   it('kebab-cases the name and appends the suffix', () => {
@@ -47,6 +47,33 @@ describe('parseEventPath', () => {
     for (const segment of ['', 'Freitags-k7q2', 'a--b-k7q2', 'abc-', '-k7q2', 'abc-AbCdEf12345']) {
       expect(parseEventPath(segment)).toBeNull()
     }
+  })
+
+  // The route gives the segment decoded (#1168): what an address smuggles in as %2F, %3F or %2E%2E arrives as the character itself.
+  it('rejects a segment that would lead a request elsewhere', () => {
+    for (const segment of ['.', '..', '../me', 'abend-k7q2/../../me', 'abend-k7q2/room', 'abend-k7q2?x=1', 'abend-k7q2#x', 'abend-k7q2\\..', 'abend-k7q2%2Froom', 'abend k7q2', 'abend-k7q2\n', '../abend-k7q2-AbCdEf123456', 'abend-k7q2/x-AbCdEf123456', 'abend-k7q2-AbCdEf123456\n']) {
+      expect(parseEventPath(segment), segment).toBeNull()
+    }
+  })
+})
+
+describe('eventRequestPath', () => {
+  it('is the Event itself, or one of its paths', () => {
+    expect(eventRequestPath('abend-k7q2')).toBe('/api/e/abend-k7q2')
+    expect(eventRequestPath('abend-k7q2', 'slots/12/vote')).toBe('/api/e/abend-k7q2/slots/12/vote')
+  })
+
+  it('encodes the slug, so it stays one segment of the address', () => {
+    expect(eventRequestPath('../me', 'room')).toBe('/api/e/..%2Fme/room')
+    expect(eventRequestPath('a?b#c%d')).toBe('/api/e/a%3Fb%23c%25d')
+    expect(new URL(eventRequestPath('x/../../me', 'room'), 'https://compies.test').pathname).toBe('/api/e/x%2F..%2F..%2Fme/room')
+  })
+})
+
+describe('inviteRequestPath', () => {
+  it('encodes what the Invite link carries', () => {
+    expect(inviteRequestPath('abend-k7q2-AbCdEf123456')).toBe('/api/invite/abend-k7q2-AbCdEf123456')
+    expect(inviteRequestPath('../me')).toBe('/api/invite/..%2Fme')
   })
 })
 

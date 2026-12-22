@@ -25,6 +25,13 @@ describe('isStagingBuild (#178)', () => {
     expect(isStagingBuild({ VERCEL: '1', VERCEL_GIT_COMMIT_REF: 'main', COMPIES_STAGE: 'staging' })).toBe(false)
     expect(isStagingBuild({ VERCEL: '1', VERCEL_GIT_COMMIT_REF: 'staging' })).toBe(true)
   })
+
+  // A production deployment can be made from any branch (`vercel --prod`, a promoted redeploy): its target decides, not the branch (#1172).
+  it('is false for the production target, whatever the branch or a variable says', () => {
+    expect(isStagingBuild({ VERCEL: '1', VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'staging' })).toBe(false)
+    expect(isStagingBuild({ VERCEL_ENV: 'production', COMPIES_STAGE: 'staging' })).toBe(false)
+    expect(isStagingBuild({ VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'staging' })).toBe(true)
+  })
 })
 
 // The decision the inline dev-sign-in module in nuxt.config.ts makes (#247); test/build/dev-sign-in.test.ts checks the
@@ -37,6 +44,7 @@ describe('carriesDevSignIn (#247)', () => {
 
   it('is false in the production build', () => {
     expect(carriesDevSignIn(false, { VERCEL: '1', VERCEL_GIT_COMMIT_REF: 'main' })).toBe(false)
+    expect(carriesDevSignIn(false, { VERCEL: '1', VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'staging' })).toBe(false)
   })
 })
 

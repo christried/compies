@@ -19,7 +19,7 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `BETTER_AUTH_SECRET` | Random string, at least 32 characters (`openssl rand -base64 32`) |
    | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth app; its redirect URIs include `<origin>/api/auth/callback/discord` |
    | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Twitch OAuth app; its redirect URIs include `<origin>/api/auth/callback/twitch` |
-   | `ADMIN_PROVIDER_IDS` | The Platform admin: `discord:<user id>,twitch:<user id>` (ADR 0002); also gets the Host permission, which is otherwise granted in the app |
+   | `ADMIN_PROVIDER_IDS` | The Platform admin: `discord:<user id>,twitch:<user id>` (ADR 0002). Every deployment applies the list to all Users: who is on it has the role, who left it loses it. A Platform admin also gets the Host permission, which is otherwise granted in the app |
    | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Cloudflare account id and R2 API token (object read and write) for game images |
    | `R2_BUCKET` | Bucket of this environment: `compies-staging` or `compies-production` |
    | `R2_JURISDICTION` | Optional: `eu` when the buckets use the EU jurisdiction, else empty |
@@ -32,7 +32,7 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `FEEDBACK_URL` | christried-feedback, the shared service the server forwards a Feedback to (#1144): `https://feedback.christried.me` in every environment |
    | `FEEDBACK_KEY` | This environment's Caller's key for christried-feedback, sent by the server only; the same value as the service's `CALLER_KEY_COMPIES_PRODUCTION` or `CALLER_KEY_COMPIES_STAGING` (christried-feedback `docs/integrating.md`). Empty: the Feedback dialog shows with its send button off and the route sends nothing |
 
-   The admin list applies at each sign-in, so a change takes effect at that User's next sign-in.
+   Every deployment applies the admin list to all Users (`pnpm db:admins`), and each sign-in applies it to its User. A change of the list takes effect with the next deployment; locally, at that User's next sign-in.
 
    The two VAPID variables are set in Vercel, each environment with its own values (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
 
@@ -100,6 +100,6 @@ Only `staging` and `main` build on Vercel (`vercel.json`); feature branches don'
 
 Flow: feature branch cut from `staging` → PR into `staging` → check on staging → release PR `staging` → `main`. Both branches are protected: changes land only through a PR with green CI, and force pushes are blocked.
 
-The Vercel build command is `pnpm db:migrate && pnpm build`, so each deploy first applies the committed migrations to that environment's `DATABASE_URL`. drizzle-kit runs all pending migrations in one transaction. If one fails, nothing is applied, the build fails, and the previous deployment keeps serving. Fix forward with a new migration; never edit a migration that has already run on staging.
+The Vercel build command is `pnpm db:migrate && pnpm build && pnpm db:admins`, so each deploy first applies the committed migrations to that environment's `DATABASE_URL`. drizzle-kit runs all pending migrations in one transaction. If one fails, nothing is applied, the build fails, and the previous deployment keeps serving. Fix forward with a new migration; never edit a migration that has already run on staging. The last step applies the admin list to all Users (ADR 0002); if it fails, the deploy fails.
 
 ESLint rejects `@vercel/*` imports, because the app must not depend on Vercel-only runtime APIs (ADR 0005).

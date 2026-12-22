@@ -18,6 +18,11 @@ const durationToken = {
   selector: 'CallExpression[callee.name="motionToken"][arguments.0.value=/^--cp-dur-/]',
   message: 'Read a duration token with motionMs() from app/utils/common/motion.ts, which parses ms and s (#370).',
 }
+// A slug in a request address goes through the one helper that encodes it (#1168). `\u002F` is the slash, which the selector's regex cannot hold.
+const slugInAddress = {
+  selector: 'TemplateElement[value.raw=/^\\u002Fapi\\u002F(e|invite)\\u002F/]',
+  message: 'Use eventRequestPath() or inviteRequestPath() from shared/links.ts.',
+}
 // Lucide icons that have an own drawing in app/utils/common/memphis-icons.ts (#1135): one thing has one picture, so the Lucide one is not imported again.
 const redrawnIcons = ['Archive', 'Calendar', 'CalendarCheck', 'CalendarClock', 'CalendarDays', 'CalendarMinus', 'CalendarPlus', 'CalendarX', 'Coins', 'Crown', 'Dices', 'FerrisWheel', 'Flag', 'Gamepad2', 'House', 'Lock', 'Medal', 'MessageSquare', 'Play', 'Settings2', 'Shield', 'ShieldPlus', 'Timer', 'Trophy', 'User', 'UserPlus', 'Users']
 
@@ -60,6 +65,14 @@ export default withNuxt(
     rules: {
       'no-restricted-syntax': ['error', shownNameCopy, durationToken],
       'vue/no-restricted-syntax': ['error', shownNameCopy, durationToken],
+    },
+  },
+  {
+    // The selectors of the block above are repeated, as a later block with the same rule replaces it.
+    files: ['app/**'],
+    rules: {
+      'no-restricted-syntax': ['error', shownNameCopy, durationToken, slugInAddress],
+      'vue/no-restricted-syntax': ['error', shownNameCopy, durationToken, slugInAddress],
     },
   },
   {

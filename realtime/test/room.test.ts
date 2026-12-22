@@ -1,8 +1,8 @@
-import { env, evictDurableObject } from 'cloudflare:test'
+import { env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test'
 import { exports } from 'cloudflare:workers'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { envelope, roomPath, type Envelope, type RoomPublishBody } from '../../shared/realtime'
-import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, signRoomCall, signRoomToken } from '../../shared/room-auth'
+import { ROOM_CALL_SIGNATURE_HEADER, ROOM_CALL_TIMESTAMP_HEADER, ROOM_TOKEN_TTL_SECONDS, signRoomCall, signRoomToken } from '../../shared/room-auth'
 import { INTERNAL_SECRET, TOKEN_SECRET, claims, connect, isRoomOwn, open, settle, track } from './room-helpers'
 
 // The Worker in workerd (#156): who may open a socket, who may publish, and where a published message goes.
@@ -494,5 +494,122 @@ describe('closing the sockets of named Users (#913)', () => {
     expect([tampered.status, stale.status, unsigned.status]).toEqual([401, 401, 401])
     expect(ada.received.filter(received => received.type !== 'presence.sync')).toEqual([])
     expect(ada.socket.readyState).toBe(WebSocket.READY_STATE_OPEN)
+  })
+})
+
+describe('the room tokens of a closed User (#1169)', () => {
+  const TTL_MS = ROOM_TOKEN_TTL_SECONDS * 1000
+  const roomOf = (event: string) => env.EventRoom.getByName(event)
+  const storedKeys = (event: string) => runInDurableObject(roomOf(event), async (_room, state) => [...(await state.storage.list()).keys()])
+
+  /** A token Nuxt issued at `at` (ms), valid from then for the lifetime of a token. */
+  const tokenOf = (event: string, sub: string, at: number) => signRoomToken(claims(event, { sub, exp: Math.floor(at / 1000) + ROOM_TOKEN_TTL_SECONDS }), TOKEN_SECRET)
+
+  /** Tries to open a socket with the token; the status is 101 when the room let it in. */
+  async function tryOpen(event: string, token: string) {
+    const response = await connect(event, token)
+    if (response.webSocket) {
+      response.webSocket.accept()
+      track(response.webSocket)
+    }
+    // A body nobody reads keeps the room busy, and a busy room cannot be evicted.
+    else {
+      await response.text()
+    }
+    return response.status
+  }
+
+  /** Moves the clock of the test, the Worker and the room, which run in one isolate, to `at`. */
+  function setClock(at: number) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at)
+  }
+  afterEach(() => void vi.useRealTimers())
+
+  // On a full second, so the tests can name the instants around it; a token's issue time is a full second.
+  const T = Math.ceil(Date.now() / 1000) * 1000
+
+  it('opens no socket with a token issued before the close or in its second, nor after the room was evicted', async () => {
+    setClock(T)
+    const before = await tokenOf('refuse-1', 'ada', T - 5000)
+    const sameSecond = await tokenOf('refuse-1', 'ada', T)
+
+    await publishClose('refuse-1', ['ada'], [changed()])
+    expect(await tryOpen('refuse-1', before)).toBe(401)
+    expect(await tryOpen('refuse-1', sameSecond)).toBe(401)
+
+    await evictDurableObject(roomOf('refuse-1'))
+    expect(await tryOpen('refuse-1', before)).toBe(401)
+    setClock(T + TTL_MS - 5001)
+    expect(await tryOpen('refuse-1', before)).toBe(401)
+  })
+
+  it('lets a User who joined again in with a new token', async () => {
+    setClock(T)
+    await publishClose('refuse-2', ['ada'], [changed()])
+
+    setClock(T + 1000)
+    expect(await tryOpen('refuse-2', await tokenOf('refuse-2', 'ada', T + 1000))).toBe(101)
+  })
+
+  it('leaves the tokens and sockets of everybody else, and the User\'s in another Event, alone', async () => {
+    setClock(T)
+    const bob = await member('refuse-3', 'bob')
+    const issued = T - 5000
+    await publishClose('refuse-3', ['ada'], [changed()])
+    await settle()
+
+    expect(bob.socket.readyState).toBe(WebSocket.READY_STATE_OPEN)
+    expect(await tryOpen('refuse-3', await tokenOf('refuse-3', 'bob', issued))).toBe(101)
+    expect(await tryOpen('refuse-4', await tokenOf('refuse-4', 'ada', issued))).toBe(101)
+  })
+
+  it('takes the moment from Nuxt\'s call, not from its arrival, and an older call that arrives late moves it back for nobody', async () => {
+    setClock(T)
+    await publishClose('refuse-5', ['ada'], [], { at: T - 3000 })
+    expect(await tryOpen('refuse-5', await tokenOf('refuse-5', 'ada', T - 3000))).toBe(401)
+    expect(await tryOpen('refuse-5', await tokenOf('refuse-5', 'ada', T - 2000))).toBe(101)
+
+    await publishClose('refuse-5', ['ada'], [], { at: T })
+    await publishClose('refuse-5', ['ada'], [], { at: T - 3000 })
+    expect(await tryOpen('refuse-5', await tokenOf('refuse-5', 'ada', T - 2000))).toBe(401)
+  })
+
+  it('remembers a closed User for the lifetime of a token and keeps nothing of them afterwards, with nobody in the room', async () => {
+    setClock(T)
+    await publishClose('refuse-6', ['ada', 'bob'], [changed()])
+    setClock(T + 20_000)
+    await publishClose('refuse-6', ['bob'], [changed()])
+    expect((await storedKeys('refuse-6')).filter(key => /ada|bob/.test(key))).toHaveLength(2)
+
+    // An alarm that comes too early drops nothing, and the next one is set.
+    expect(await runDurableObjectAlarm(roomOf('refuse-6'))).toBe(true)
+    expect((await storedKeys('refuse-6')).filter(key => /ada|bob/.test(key))).toHaveLength(2)
+
+    setClock(T + TTL_MS)
+    expect(await runDurableObjectAlarm(roomOf('refuse-6'))).toBe(true)
+    expect((await storedKeys('refuse-6')).filter(key => /ada|bob/.test(key))).toHaveLength(1)
+
+    setClock(T + TTL_MS + 20_000)
+    expect(await runDurableObjectAlarm(roomOf('refuse-6'))).toBe(true)
+    expect((await storedKeys('refuse-6')).filter(key => /ada|bob/.test(key))).toEqual([])
+    expect(await runDurableObjectAlarm(roomOf('refuse-6'))).toBe(false)
+  })
+
+  it('drops the note at its end while others stay in the room, and the sweep goes on', async () => {
+    const alarmOf = (event: string) => runInDurableObject(roomOf(event), (_room, state) => state.storage.getAlarm())
+    setClock(T)
+    await member('refuse-7', 'bob')
+    await publishClose('refuse-7', ['ada'], [])
+    expect(await alarmOf('refuse-7')).toBe(T + 10_000)
+
+    setClock(T + TTL_MS - 1000)
+    await runDurableObjectAlarm(roomOf('refuse-7'))
+    expect(await alarmOf('refuse-7')).toBe(T + TTL_MS)
+
+    setClock(T + TTL_MS)
+    await runDurableObjectAlarm(roomOf('refuse-7'))
+    expect((await storedKeys('refuse-7')).filter(key => key.includes('ada'))).toEqual([])
+    expect(await alarmOf('refuse-7')).toBe(T + TTL_MS + 10_000)
   })
 })

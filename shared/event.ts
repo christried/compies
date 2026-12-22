@@ -1,7 +1,7 @@
 import type { Place, PlaceZone } from './board'
 import type { StartRejection } from './session-state'
 import type { VoteRow, VoteValue } from './poll'
-import { characterCount } from './text'
+import { nameProblem } from './text'
 import { beforeFinish, PHASES, type Phase } from './phase'
 import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
@@ -29,9 +29,9 @@ export const SESSIONS_MAX = 8
 /** How long a Session lasts in a calendar: 7 h (#1). The calendar file and the Google and Outlook links use it (#81). */
 export const SESSION_DURATION_MS = 7 * 60 * 60_000
 
-/** An Event name's length as the rules count it: trimmed, an emoji counts as one, as the User sees it (characterCount). */
-export function eventNameLength(raw: string): number {
-  return characterCount(raw.trim())
+/** What is wrong with an Event name: empty after trimming, or longer than EVENT_NAME_MAX characters. Null when fine. */
+export function eventNameProblem(raw: string): 'empty' | 'too_long' | null {
+  return nameProblem(raw, EVENT_NAME_MAX)
 }
 
 export type SlotProblem = 'in_past' | 'duplicate_slot'

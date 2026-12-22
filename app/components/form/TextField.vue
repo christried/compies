@@ -66,11 +66,9 @@ function onInput(event: Event) {
   touch()
   const input = event.target as HTMLInputElement | HTMLTextAreaElement
   let value = input.value
-  if (props.cutAtMax && props.maxlength !== undefined && characterCount(value) > props.maxlength) {
-    value = cutToCharacters(value, props.maxlength)
-    // Written back directly: when the cut value equals the current model, Vue would not patch the input.
-    input.value = value
-  }
+  if (props.cutAtMax && props.maxlength !== undefined) value = cutToCharacters(value, props.maxlength)
+  // Written back directly: when the cut value equals the current model, Vue would not patch the input.
+  if (value !== input.value) input.value = value
   emit('update:modelValue', value)
 }
 

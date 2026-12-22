@@ -3,9 +3,9 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { count, eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
-import { parseAllowlist, permissionsFor } from '../domain/allowlist'
 import * as schema from '../db/schema'
 import { useDb, type Db } from './db'
+import { syncPermissions } from './permissions'
 import { CURRENT_RELEASE } from './release'
 import { isSignInProvider, type SignInProvider } from '../../shared/auth'
 
@@ -15,21 +15,6 @@ declare module 'h3' {
   interface H3EventContext {
     auth?: Auth
   }
-}
-
-/**
- * The admin role, recomputed from all of the User's Provider accounts, so signing in with one provider never drops it while another linked provider grants
- * it. The Host permission is stored (granted in the app); only the role switches it on, and losing the role leaves it (ADR 0002, amendment of 2026-11-20,
- * #939). The account hooks of a sign-in, a link and Better Auth's unlink call it, and so does „Trennen“ (#1082), whose own delete fires no hook.
- */
-export async function syncPermissions(db: Db, userId: string) {
-  const accounts = await db
-    .select({ providerId: schema.authAccounts.providerId, accountId: schema.authAccounts.accountId })
-    .from(schema.authAccounts)
-    .where(eq(schema.authAccounts.userId, userId))
-  const permissions = permissionsFor(accounts, parseAllowlist(process.env.ADMIN_PROVIDER_IDS))
-  // A Platform admin never has the notice about the Host permission waiting (#461): their sign-in clears one a grant left before they got the role.
-  await db.update(schema.users).set(permissions.isAdmin ? { ...permissions, hostNoticeWaiting: false } : permissions).where(eq(schema.users.id, userId))
 }
 
 /**
@@ -68,7 +53,7 @@ async function connectedWith(adapter: { findAccounts: (userId: string) => Promis
 
 /**
  * Better Auth on the given database. Built per request, because the database is (ADR 0005).
- * The admin list is read at each sign-in, so a change takes effect at the User's next sign-in.
+ * The admin list is read at each sign-in; a deployment applies it to every User (`syncAllPermissions`).
  */
 export function createAuth(db: Db) {
   const env = process.env

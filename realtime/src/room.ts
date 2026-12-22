@@ -1,14 +1,22 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from 'partyserver'
 import { EMOTE_COOLDOWN_MS, EMOTE_SOUND_WINDOW_MS, isEmoteId, judgeEmote, type EmoteId } from '../../shared/emote'
 import { isRecord } from '../../shared/record'
+import { ROOM_CALL_TIMESTAMP_HEADER, ROOM_TOKEN_TTL_SECONDS, roomTokenIssuedAt } from '../../shared/room-auth'
 import { HEARTBEAT_PING, HEARTBEAT_PONG, ROOM_PROTOCOL_VERSION, SILENT_AFTER_MS, envelope, type RoomMessage } from '../../shared/realtime'
 
 /** What the Worker's `fetch` sets on a connect request after it checked the token. The room trusts it because it is reachable only through that `fetch`. */
 export const ROOM_USER_HEADER = 'x-room-sub'
 export const ROOM_HOST_HEADER = 'x-room-host'
+export const ROOM_EXPIRY_HEADER = 'x-room-exp'
 
 /** How often the alarm looks for sockets without a heartbeat, while any socket is open. */
 export const SWEEP_EVERY_MS = 10_000
+
+/** The room's notes of closed Users in its storage (#1169): one per User, with the moment of the close (ms since the epoch) as its value. */
+const CLOSED_PREFIX = 'closed:'
+
+/** When a note may go: every token issued up to the close has expired by then. */
+const noteEndsAt = (closedAt: number) => closedAt + ROOM_TOKEN_TTL_SECONDS * 1000
 
 /** Who a socket belongs to. PartyServer keeps it in the socket's attachment, so it survives hibernation. */
 export interface RoomConnectionState {
@@ -31,7 +39,9 @@ export interface RoomConnectionState {
  * counters; anything else a client sends is ignored. Nuxt's publish reaches every socket, or only the sockets of named
  * Users (#227, sealed Vetoes), and the room keeps no Event state either way. On Nuxt's signed call it can also send
  * last messages to the sockets of named Users and close them (#913, ADR 0013, amendment of 2026-11-20): Nuxt decides
- * who is no Member any more; the room keeps no list of Members and only does what the call says.
+ * who is no Member any more; the room keeps no list of Members and only does what the call says. So that a token issued
+ * before that call opens no new socket, it notes the User and the moment of the call for the lifetime of a token (#1169,
+ * amendment of 2026-12-22): the one thing the room stores, and it is gone after a minute.
  */
 export class EventRoom extends Server {
   static options = { hibernate: true }
@@ -63,6 +73,25 @@ export class EventRoom extends Server {
 
   #broadcast(message: RoomMessage, without?: string[]) {
     this.broadcast(JSON.stringify(envelope(message, Date.now())), without)
+  }
+
+  /** Every request to the room comes in here. A socket whose token no longer counts is refused before it opens, as the Worker refuses a bad token. */
+  override async fetch(request: Request): Promise<Response> {
+    if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket' && await this.#tokenEnded(request.headers)) {
+      return new Response('Unauthorized', { status: 401 })
+    }
+    return super.fetch(request)
+  }
+
+  /**
+   * Whether the token of a connect request was issued up to the moment Nuxt closed its User here (#1169). The expiry is checked again, by the same clock
+   * that drops the notes: a token that ran out on its way from the Worker's check never finds its note gone.
+   */
+  async #tokenEnded(headers: Headers): Promise<boolean> {
+    const exp = Number(headers.get(ROOM_EXPIRY_HEADER))
+    if (exp * 1000 <= Date.now()) return true
+    const closedAt = await this.ctx.storage.get<number>(CLOSED_PREFIX + headers.get(ROOM_USER_HEADER))
+    return closedAt !== undefined && roomTokenIssuedAt(exp) <= closedAt
   }
 
   async onConnect(connection: Connection<RoomConnectionState>, { request }: ConnectionContext): Promise<void> {
@@ -130,7 +159,10 @@ export class EventRoom extends Server {
     if (!this.#online(connection.id).has(state.sub)) this.#broadcast({ type: 'presence.leave', userId: state.sub })
   }
 
-  /** Makes sure an alarm is set: the sweep runs by alarm, not by timer, so the room can hibernate between sweeps. */
+  /**
+   * Makes sure an alarm is set, at most SWEEP_EVERY_MS away: the sweep runs by alarm, not by timer, so the room can hibernate between sweeps. It goes on
+   * while a socket is open or a note of a closed User is kept.
+   */
   async #keepSweeping() {
     if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_EVERY_MS)
   }
@@ -139,6 +171,7 @@ export class EventRoom extends Server {
    * Closes every socket that has been silent for SILENT_AFTER_MS (the last heartbeat the runtime answered, else the
    * moment it connected) and says who went offline. A server-side close of a dead client may never reach
    * `onClose`, so the leaves are worked out here; the marker keeps `onClose` from sending a second one.
+   * It also drops the notes of closed Users that have run out (#1169).
    */
   async onAlarm(): Promise<void> {
     const now = Date.now()
@@ -157,7 +190,12 @@ export class EventRoom extends Server {
       if (sub && !online.has(sub)) this.#broadcast({ type: 'presence.leave', userId: sub })
     }
     for (const connection of silent) connection.close(1001, 'Silent')
-    if (open > 0) await this.ctx.storage.setAlarm(now + SWEEP_EVERY_MS)
+    const noteEnds: number[] = []
+    for (const [key, closedAt] of await this.ctx.storage.list<number>({ prefix: CLOSED_PREFIX })) {
+      if (noteEndsAt(closedAt) <= now) await this.ctx.storage.delete(key)
+      else noteEnds.push(noteEndsAt(closedAt))
+    }
+    if (open > 0 || noteEnds.length > 0) await this.ctx.storage.setAlarm(Math.min(now + SWEEP_EVERY_MS, ...noteEnds))
   }
 
   /**
@@ -177,6 +215,8 @@ export class EventRoom extends Server {
     const call = publishCall(body)
     if (!call || !call.messages.every(isEnvelope)) return new Response('Bad request', { status: 400 })
     if (call.kind === 'close') {
+      // The moment Nuxt signed the call at, which the Worker has checked: the clock that stamps the tokens too, and no delay of the call moves it.
+      await this.#noteClosed(call.users, Number(request.headers.get(ROOM_CALL_TIMESTAMP_HEADER)))
       this.#closeUsers(call.users, call.messages)
       return new Response(null, { status: 204 })
     }
@@ -190,6 +230,15 @@ export class EventRoom extends Server {
       for (const message of call.messages) connection.send(JSON.stringify(message))
     }
     return new Response(null, { status: 204 })
+  }
+
+  /** Notes that Nuxt closed these Users at `closedAt` (#1169), before their sockets go, so none of their old tokens opens another one. A later close counts over an earlier one that arrives after it. */
+  async #noteClosed(users: string[], closedAt: number) {
+    for (const user of new Set(users)) {
+      const key = CLOSED_PREFIX + user
+      await this.ctx.storage.put(key, Math.max(closedAt, await this.ctx.storage.get<number>(key) ?? 0))
+    }
+    if (users.length > 0) await this.#keepSweeping()
   }
 
   /**

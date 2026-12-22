@@ -1,7 +1,7 @@
 import { notesLength, parseNotes, type NotesDoc } from './notes-doc'
 import { asRecord, isRecord } from './record'
 import type { EventSettings } from './settings'
-import { characterCount } from './text'
+import { fitsCharacters, nameProblem } from './text'
 import { utcToBerlin } from './time'
 import { parseYouTubeId } from './youtube'
 
@@ -237,9 +237,7 @@ export function sortGames(games: GameView[], sort: GameSort, lastPlayed: Record<
 
 /** What is wrong with a game name: empty after trimming, or longer than GAME_NAME_MAX characters (an emoji counts as one). Null when fine. */
 export function gameNameProblem(raw: string): 'empty' | 'too_long' | null {
-  const length = characterCount(raw.trim())
-  if (length === 0) return 'empty'
-  return length > GAME_NAME_MAX ? 'too_long' : null
+  return nameProblem(raw, GAME_NAME_MAX)
 }
 
 /**
@@ -274,9 +272,12 @@ export function gameNotesProblem(doc: NotesDoc | null): 'too_long' | null {
   return doc !== null && notesLength(doc) > GAME_NOTES_MAX ? 'too_long' : null
 }
 
+/** The text of a Tag on one line: trimmed, inner whitespace collapsed to one space. */
+const tagLine = (raw: string) => raw.trim().replace(/\s+/g, ' ')
+
 /** A Tag as typed: NFC, trimmed, inner whitespace collapsed to one space (the label), lower-cased for the key. Null when nothing is left. No length check (see tagProblem). */
 export function normaliseTag(raw: string): GameTag | null {
-  const label = raw.normalize('NFC').trim().replace(/\s+/g, ' ')
+  const label = tagLine(raw).normalize('NFC')
   return label === '' ? null : { key: label.toLocaleLowerCase('de'), label }
 }
 
@@ -287,9 +288,10 @@ export function sortTagsByLabel<T extends GameTag>(tags: readonly T[]): T[] {
 
 /** What is wrong with a Tag: nothing left after normalising, or longer than TAG_MAX characters. Null when fine (#335). */
 export function tagProblem(raw: string): 'empty' | 'too_long' | null {
-  const tag = normaliseTag(raw)
-  if (!tag) return 'empty'
-  return characterCount(tag.label) > TAG_MAX ? 'too_long' : null
+  const line = tagLine(raw)
+  if (line === '') return 'empty'
+  // The limit comes before NFC, which takes time that grows with the square of a run of marks (#1171), and again after it, for the label that is stored.
+  return fitsCharacters(line, TAG_MAX) && fitsCharacters(line.normalize('NFC'), TAG_MAX) ? null : 'too_long'
 }
 
 /** The Tags of a game (#335): a list of up to TAGS_PER_GAME_MAX strings that are no problem and no key twice, in the order sent. Undefined for anything else. */

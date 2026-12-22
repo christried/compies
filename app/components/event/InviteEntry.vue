@@ -3,7 +3,7 @@ import { ChevronRight, LoaderCircle } from '@lucide/vue'
 import { apiFailure } from '~/utils/common/api-error'
 import { SIGN_IN_PATH } from '~/utils/profile/auth-guard'
 import type { InvitePreview, JoinedEvent } from '~~/shared/event'
-import { eventPath } from '~~/shared/links'
+import { eventPath, inviteRequestPath } from '~~/shared/links'
 
 // The Invite link `/e/<slug>-<token>` (#10, ADR 0006, screen 07 `App Einstieg ?s=open`). A signed-out
 // visitor sees the Event name and the Host's Display name and avatar, nothing else, and is sent to
@@ -21,7 +21,7 @@ const signedIn = user.value !== null
 // A signed-in visitor joins at once and moves on, so the page sets no title of its own (#801): the tab shows the app name.
 useHead({ title: () => (signedIn ? undefined : t('auth.titleInvite')) })
 
-const { data: preview, error: previewError } = await useFetch<InvitePreview>(`/api/invite/${props.invite}`, { immediate: !signedIn })
+const { data: preview, error: previewError } = await useFetch<InvitePreview>(inviteRequestPath(props.invite), { immediate: !signedIn })
 const previewFailed = computed(() => !signedIn && !!previewError.value)
 // The sign-in returns to this Invite link, which is the current route.
 const signInPath = `${SIGN_IN_PATH}?redirect=${encodeURIComponent(useRoute().path)}`
@@ -30,7 +30,7 @@ const failure = ref<'invalid' | 'deleted' | null>(null)
 
 async function join() {
   try {
-    const { slug, joined } = await $fetch<JoinedEvent>(`/api/invite/${props.invite}`, { method: 'POST' })
+    const { slug, joined } = await $fetch<JoinedEvent>(inviteRequestPath(props.invite), { method: 'POST' })
     if (joined) toast({ tone: 'success', text: t('invite.joinedToast') })
     await navigateTo(eventPath(slug), { replace: true })
   }

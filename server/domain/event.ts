@@ -1,4 +1,4 @@
-import { EVENT_NAME_MAX, SLOTS_MAX, eventNameLength, slotProblems, type SlotProblem } from '../../shared/event'
+import { SLOTS_MAX, eventNameProblem, slotProblems, type SlotProblem } from '../../shared/event'
 import { asRecord } from '../../shared/record'
 import { berlinToUtc, utcToBerlin } from '../../shared/time'
 import { parseSessionCount } from './session'
@@ -19,9 +19,8 @@ const LOCAL_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 
 /** The Event name: trimmed, 1 to 60 characters (emoji count as one). Null when invalid. */
 export function parseEventName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
-  const length = eventNameLength(raw)
-  return length >= 1 && length <= EVENT_NAME_MAX ? raw.trim() : null
+  if (typeof raw !== 'string' || eventNameProblem(raw) !== null) return null
+  return raw.trim()
 }
 
 export type SlotError = EventInputError | 'slots_max'

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.41.1] - 2026-12-22 – Türsteher
+
+### Geändert
+
+- Das Trennen eines Dienstes meldet dich auf allen anderen Geräten ab, hier bleibst du angemeldet ([#1170](https://github.com/christried/compies/issues/1170))
+- Namen, Nachrichten und andere Texte haben zusätzlich zur Zeichenzahl jetzt eine Höchstgröße ([#1171](https://github.com/christried/compies/issues/1171))
+
+### Behoben
+
+- Wer aus einem Event entfernt wird, bekommt dort sofort nichts mehr live mit ([#1169](https://github.com/christried/compies/issues/1169))
+- Ein kaputter Event-Link zeigt jetzt immer die Seite „Link ungültig“ ([#1168](https://github.com/christried/compies/issues/1168))
+
 ## [0.41.0] - 2026-12-22 – Frisch geschlüpft
 
 ### Geändert

@@ -1,5 +1,5 @@
 import { NOTE_MAX, VOTE_VALUES, type VoteValue } from '../../shared/poll'
-import { characterCount } from '../../shared/text'
+import { fitsCharacters } from '../../shared/text'
 import { datePollOpen, type Phase } from '../../shared/event'
 
 // Date poll rules (#1 § Domain rules, ADR 0001). Pure functions: the handlers load the rows and
@@ -95,14 +95,14 @@ export function voteRejection(input: { phase: Phase, missingDates: number, start
 
 /**
  * A Note as sent with a Vote (#102): undefined keeps the current Note; otherwise line breaks become spaces, it is
- * trimmed, empty means no Note (null), and more than NOTE_MAX characters (characterCount) is refused.
+ * trimmed, empty means no Note (null), and more than NOTE_MAX characters (fitsCharacters) is refused.
  */
 export function parseNote(raw: unknown): { ok: true, note: string | null | undefined } | { ok: false, error: 'invalid_value' | 'note_too_long' } {
   if (raw === undefined) return { ok: true, note: undefined }
   if (raw === null) return { ok: true, note: null }
   if (typeof raw !== 'string') return { ok: false, error: 'invalid_value' }
   const note = raw.replace(/\r\n|[\r\n]/g, ' ').trim()
-  if (characterCount(note) > NOTE_MAX) return { ok: false, error: 'note_too_long' }
+  if (!fitsCharacters(note, NOTE_MAX)) return { ok: false, error: 'note_too_long' }
   return { ok: true, note: note === '' ? null : note }
 }
 

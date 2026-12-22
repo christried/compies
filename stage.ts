@@ -12,7 +12,9 @@ export interface StageBranding {
 // Vercel sets VERCEL_GIT_COMMIT_REF to the branch it builds (vercel.json builds `main` and `staging`).
 // COMPIES_STAGE=staging, set in .env, lets a local build simulate staging. Vercel sets VERCEL=1, and there only the
 // branch counts: the staging build carries the dev sign-in (#247), so no dashboard variable may turn production into it.
+// A build for Vercel's production target (VERCEL_ENV, set by Vercel) is never staging, whatever its branch (#1172).
 export function isStagingBuild(env: Record<string, string | undefined> = process.env): boolean {
+  if (env.VERCEL_ENV === 'production') return false
   return env.VERCEL_GIT_COMMIT_REF === 'staging' || (!env.VERCEL && env.COMPIES_STAGE === 'staging')
 }
 
