@@ -118,7 +118,7 @@ With four Parties: 1–4, 2–3 · 1–3, 2–4 · 1–2, 3–4. With three: 2�
 
 **End.** After the last Pairing, or earlier once the first rank can no longer change and no Round waits. That counts the points a lost game still brings, and the direct meeting where somebody can only just draw level. A first rank that is shared before the last Pairing is never decided. A shared first rank after it is a Tie: several Winners as today, but no „Letztes Spiel“, since it would belong to no Pairing.
 
-**Feed, Archive, Share image.** The bracket's entries for the drawn Pairings and the Walkovers. The Archive and the Share image take the Standings, with „Punkte“. The entry of a level game says „unentschieden“ and names no winner. No Battle replay: a Party's points say little while the others have played more or fewer games.
+**Feed, Archive, Share image.** The bracket's entries for the drawn Pairings and the Walkovers. The Archive and the Share image take the Standings, with „Punkte“. The entry of a level game says „unentschieden“ and names no winner. No Battle replay: a Round never had all Parties on the field.
 
 **Left out on purpose:** a league over several Events, a return leg, promotion and relegation, Matchdays tied to Sessions.
 
