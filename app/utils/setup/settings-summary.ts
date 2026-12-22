@@ -19,8 +19,12 @@ const PRESET_NAME: Record<PointsPreset, string> = {
   custom: 'setup.points.custom.name',
 }
 
-/** „4 Teams à 2“, or in free-for-all „Alle gegen alle mit 5 Spielenden“ (#1055). Without a Format (an Archive entry's) it is Teams' text. */
-export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'> & Partial<Pick<EventSettings, 'format'>>, t: Translate): string {
+/**
+ * „4 Teams à 2“, or in free-for-all „Alle gegen alle mit 5 Spielenden“ (#1055); under a Pairing plan its name with them, „Turnierbaum mit 4 Teams à 2“ and
+ * „Turnierbaum mit 5 Spielenden“ (#693). Without a Format (an Archive entry's) it is Teams' text.
+ */
+export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'> & Partial<Pick<EventSettings, 'format' | 'pairingPlan'>>, t: Translate): string {
+  if (settings.pairingPlan) return t(`stepper.summary.${settings.pairingPlan.kind}${isFfa(settings) ? 'Ffa' : ''}`, { n: settings.teamCount, s: settings.teamSize })
   if (isFfa(settings)) return t('stepper.summary.ffa', { n: settings.teamCount })
   return t('stepper.summary.teams', { n: settings.teamCount, s: settings.teamSize })
 }
@@ -50,12 +54,18 @@ function vetoText(allowance: number, t: Translate): string {
   return allowance === 0 ? t('stepper.summary.vetoNone') : t('stepper.summary.vetoValue', { n: allowance })
 }
 
+/** „6 Spiele“, and in a bracket whether third place is played for: „8 Spiele, mit Spiel um Platz 3“ (#693). */
+function gamesText({ gameCount, pairingPlan }: Pick<EventSettings, 'gameCount' | 'pairingPlan'>, t: Translate): string {
+  const games = t('stepper.summary.games', { n: gameCount }, gameCount)
+  return pairingPlan?.thirdPlace ? t('stepper.summary.withThirdPlace', { games }) : games
+}
+
 /** „4 Teams à 2, Glücksrad (verdeckt), 6 Spiele.“ */
 export function settingsSentence(settings: EventSettings, t: Translate): string {
   return t('stepper.summary.sentence', {
     teams: teamsText(settings, t),
     mode: modeText(settings, t),
-    games: t('stepper.summary.games', { n: settings.gameCount }, settings.gameCount),
+    games: gamesText(settings, t),
   })
 }
 
@@ -64,7 +74,7 @@ export interface SummaryRow { key: string, label: string, value: string, setting
 
 /**
  * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos and Veto-Zeit
- * in a Selection mode that knows them (#1049, #1123), Punkte, then Pool and Termin when the caller has them (Fertig only).
+ * in a Selection mode that knows them (#1049, #1123), Punkte without a Pairing plan, then Pool and Termin when the caller has them (Fertig only).
  */
 export function summaryRows(
   settings: EventSettings,
@@ -73,7 +83,8 @@ export function summaryRows(
 ): SummaryRow[] {
   const rows: SummaryRow[] = [
     { key: 'format', label: t('stepper.summary.format'), value: teamsText(settings, t), settings: ['format', 'teamCount', 'teamSize'] },
-    { key: 'games', label: t('stepper.summary.gamesLabel'), value: t('stepper.summary.games', { n: settings.gameCount }, settings.gameCount), settings: ['gameCount'] },
+    // A Pairing plan sets the Game count (#693), and it is fixed with the plan.
+    { key: 'games', label: t('stepper.summary.gamesLabel'), value: gamesText(settings, t), settings: settings.pairingPlan ? ['gameCount', 'pairingPlan'] : ['gameCount'] },
     { key: 'mode', label: t('stepper.summary.mode'), value: modeText(settings, t), settings: ['selectionMode', 'hiddenWheel', 'loserAdvantage', 'poolPreview'] },
   ]
   // The Lucky Wheel and Host pick have Vetoes (#145, #1049), „Keine“ at 0. A viewer who may not know the number yet reads that it comes at the start (#453).
@@ -86,7 +97,8 @@ export function summaryRows(
     // The Veto time (#1123) is a setting of the mode, not a secret: every Member reads it, at a Veto allowance of 0 too (a Bonus Veto opens a window).
     rows.push({ key: 'vetoTime', label: t('stepper.summary.vetoTime'), value: t('stepper.summary.vetoTimeValue', { s: vetoSecondsOf(settings) }), settings: ['vetoSeconds'] })
   }
-  rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })
+  // Nobody earns points under a bracket: whoever wins goes on (#693).
+  if (!settings.pairingPlan) rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })
   if (extra.pool !== undefined) rows.push({ key: 'pool', label: t('stepper.summary.pool'), value: t('stepper.summary.poolValue', { n: extra.pool }, extra.pool), settings: [] })
   if (extra.dates) rows.push({ key: 'dates', label: t('stepper.summary.dates'), value: extra.dates, settings: [] })
   return rows

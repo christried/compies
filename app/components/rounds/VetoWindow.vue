@@ -6,7 +6,7 @@ import { clockText } from '~/utils/rounds/veto-bar'
 import { teamSurfaceStyle, teamVar } from '~/utils/common/team-style'
 import { stopsAtCommit } from '~~/shared/draw-timeline'
 import type { BoardTeam } from '~~/shared/event'
-import type { VetoView } from '~~/shared/stage'
+import type { PairingView, VetoView } from '~~/shared/stage'
 
 // The Veto window on the stage (#231, 02-components § VetoWindow, 04-motion § Veto window, reference App Spielrunde „Clip + Veto-Fenster“,
 // „Eigenes Veto versiegelt“, „Aufdecken“). It opens at the wheel's stop and runs until `vetoEndsAt`: the game it is about (for a game
@@ -18,13 +18,15 @@ import type { VetoView } from '~~/shared/stage'
 // In free-for-all (#1057, spec #1053 story 25; 23-alle-gegen-alle § D) a Party is its Player (`useParties`): the tile carries the band in the Seat's
 // colour and pattern, the picture and the Display name, and the reveal names the Players whose Parties vetoed. The Vetoes left stay on the tile:
 // under a Handicap they differ.
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The Vetoes of the read (#816): the wheel's own, or under Host pick their own (#1049). */
   vetoes: VetoView
   teams: readonly BoardTeam[]
+  /** Under a Pairing plan (#693) the Pairing the game was drawn for: the window names it, and only its two Parties have a tile, since nobody else may veto. */
+  pairing?: PairingView | null
   /** The server's time in epoch ms (useServerClock). */
   serverNow: () => number
-}>()
+}>(), { pairing: null })
 
 const { t } = useI18n()
 const { ffa, faceOf, nameOf } = useParties(() => props.teams)
@@ -53,15 +55,16 @@ interface Tile {
   /** The viewer's own free-for-all Party while the window runs (hand-off 23 § D, „Own, running“): the 3 px focus border. */
   ownRunning: boolean
 }
-const tiles = computed((): Tile[] => vetoes.value.left.map((left, index) => {
+const tiles = computed((): Tile[] => vetoes.value.left.flatMap((left, index) => {
   const team = index + 1
-  return {
+  if (props.pairing && !props.pairing.sides.some(side => side.team === team)) return []
+  return [{
     team,
     face: faceOf(team),
     left,
     cast: revealed.value?.some(entry => entry.team === team) ?? false,
     ownRunning: open.value && isOwn(faceOf(team)),
-  }
+  }]
 }))
 
 const vetoed = computed(() => (revealed.value?.length ?? 0) > 0)
@@ -107,6 +110,11 @@ watch(revealed, (now, before) => {
       </p>
     </div>
 
+    <PairingMatchup
+      v-if="pairing"
+      :pairing="pairing"
+      :teams="teams"
+    />
     <GameCard
       v-if="draw?.game"
       :game="draw.game"

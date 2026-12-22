@@ -5,7 +5,7 @@ import type { EventNotesChange, EventNotesSaved, LastGameAdded, WheelUncovered }
 import type { FinishRequest } from '~~/shared/finish'
 import type { PickBanKind } from '~~/shared/pick-ban'
 import type { ResultPlace } from '~~/shared/results'
-import type { PickTakenOut, RoundSet, TurnCancelled, TurnChoice, TurnStarted } from '~~/shared/stage'
+import type { PickTakenOut, RoundSet, TurnCancelled, TurnChoice, TurnStarted, WalkoverSet } from '~~/shared/stage'
 
 // The stage's changes (#257, Q6 of review 0.7): the Host's Session, round and Countdown actions and the Players' Veto and clip
 // actions, each one `send` to its path. The page holds no request string; a refused change shows the shared error copy, and the
@@ -26,6 +26,11 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
 
   /** Enters an open Round's Result or corrects one, the Host's only (#273, #275); the sheet learns whether the server took it and closes. */
   const enterResult = (roundId: string, places: ResultPlace[]) => send('PUT', `rounds/${roundId}/result`, { body: { places } })
+
+  /** Decides a Pairing without a game (#693, the Host's Walkover): for a Party, or with null takes it back; the dialog learns whether the server took it and closes. */
+  const setWalkover = (number: number, team: number | null) => (team === null
+    ? send<WalkoverSet>('DELETE', `pairings/${number}/walkover`, { screen: screen() })
+    : send<WalkoverSet>('PUT', `pairings/${number}/walkover`, { body: { team }, screen: screen() }))
 
   /**
    * Saves the Host's notes of one game (#464, route of #731): the Event notes (`notes`) and the Game notes (`gameNotes`, #835), each only when the change carries it; `null`
@@ -98,5 +103,5 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   /** Removes a Session, whose Slot goes back to the poll (#55). */
   const removeSession = (sessionId: string) => send('DELETE', `sessions/${sessionId}`)
 
-  return { castVeto, skipClip, putBackRound, enterResult, saveEventNotes, spin, ban, passBan, pick, startTurn, chooseInTurn, cancelTurn, playPick, takeOutPick, toss, startCeremony, countdown, endSession, finish, lastGame, uncover, reopenSession, removeSession }
+  return { castVeto, skipClip, putBackRound, enterResult, setWalkover, saveEventNotes, spin, ban, passBan, pick, startTurn, chooseInTurn, cancelTurn, playPick, takeOutPick, toss, startCeremony, countdown, endSession, finish, lastGame, uncover, reopenSession, removeSession }
 }

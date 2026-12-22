@@ -15,6 +15,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const countOf = useCeremonyCount()
 /** The Player of a free-for-all row; none in Teams, where the swatch shows the Team colour. */
 const player = computed(() => (props.row.face?.kind === 'player' ? props.row.face : null))
 </script>
@@ -39,7 +40,7 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
     />
     <span class="min-w-0 truncate text-ui font-extrabold">{{ row.name }}</span>
     <YouTag v-if="isOwn(row.face)" />
-    <span class="flex-none font-num text-ui">{{ t('ceremony.pts', { n: row.points }) }}</span>
+    <span class="flex-none font-num text-ui">{{ countOf(row.points) }}</span>
   </li>
   <li
     v-else
@@ -63,6 +64,6 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
       <span class="truncate">{{ row.name }}</span>
       <YouTag v-if="isOwn(row.face)" />
     </span>
-    <span class="font-num text-h4">{{ t('ceremony.pts', { n: row.points }) }}</span>
+    <span class="font-num text-h4">{{ countOf(row.points) }}</span>
   </li>
 </template>

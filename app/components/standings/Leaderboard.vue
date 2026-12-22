@@ -58,6 +58,20 @@ const confetti = useTemplateRef('confetti')
 
 const { ffa, faceOf } = useParties(() => props.teams)
 
+// A bracket's Standings (#693, 31-turnierbaum-und-liga.md): the points are games won, and a Party has its rank only once it is out. Until the final is
+// decided the Parties still in share rank 1 in the read, which is nobody's lead yet, so their disc shows „–“ and no row is marked as first.
+const { plan, countsWins } = usePairingPlan()
+const stillIn = (standing: StandingView) => countsWins.value && !props.end.decided && standing.rank === 1
+const left = computed(() => (countsWins.value && !props.end.decided ? props.standings.filter(stillIn).length : 0))
+/** Nothing is decided yet, by a Result or by a Walkover. */
+const empty = computed(() => props.end.played === 0 && !plan.value?.pairings.some(pairing => pairing.winner !== null))
+const kicker = computed(() => {
+  const { played, gameCount } = props.end
+  if (empty.value) return null
+  if (played === 0) return left.value > 0 ? t('table.left', { left: left.value }) : null
+  return left.value > 0 ? t('table.afterLeft', { n: played, total: gameCount, left: left.value }) : t('table.after', { n: played, total: gameCount })
+})
+
 /** A Leaderboard that mounts with a news younger than this plays it (the first Result creates the stage block in the render that brings the news); an older one is a tab opened later. */
 const FRESH_MS = 1000
 /** The confetti leaves just as the stamp lands (the stamp starts at 0.52 s and `DS Scoring` fires the burst at 0.56 s). */
@@ -140,8 +154,10 @@ const rows = computed(() => shown.value.map((standing) => {
     standing,
     face,
     pill: playing.value ? pillOf(standing.team) : null,
-    shared: ffa.value && shown.value.some(other => other.team !== standing.team && other.rank === standing.rank),
-    lead: ffa.value && standing.rank === 1,
+    stillIn: stillIn(standing),
+    first: standing.rank === 1 && !stillIn(standing),
+    shared: ffa.value && !stillIn(standing) && shown.value.some(other => other.team !== standing.team && other.rank === standing.rank),
+    lead: ffa.value && standing.rank === 1 && !stillIn(standing),
     fill: isOwn(face) ? 'bg-paper-2' : 'bg-surface',
   }
 }))
@@ -192,10 +208,10 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
     <div class="mb-1 flex flex-col leading-tight">
       <!-- No kicker before the first Result (#274): „Nach Spiel 0 von 6“ says nothing; the empty line below does. -->
       <p
-        v-if="end.played > 0"
+        v-if="kicker"
         class="m-0 text-small font-bold text-ink-2"
       >
-        {{ t('table.after', { n: end.played, total: end.gameCount }) }}
+        {{ kicker }}
       </p>
       <h2
         v-if="!labelledBy"
@@ -207,7 +223,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
     </div>
 
     <p
-      v-if="end.played === 0"
+      v-if="empty"
       class="m-0 text-ink-2"
     >
       {{ t('table.empty') }}
@@ -218,16 +234,20 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
       :aria-labelledby="labelledBy ?? headingId"
       class="-my-2 w-full border-separate border-spacing-y-2"
     >
-      <thead class="sr-only">
+      <!-- A bracket shows the head of its last column: the numbers are games won, not points (#693). -->
+      <thead :class="!countsWins && 'sr-only'">
         <tr>
           <th scope="col">
-            {{ t('table.colRank') }}
+            <span class="sr-only">{{ t('table.colRank') }}</span>
           </th>
           <th scope="col">
-            {{ t('table.colParty') }}
+            <span class="sr-only">{{ t('table.colParty') }}</span>
           </th>
-          <th scope="col">
-            {{ t('table.colPoints') }}
+          <th
+            scope="col"
+            class="pr-3 text-right text-small font-bold text-ink-2"
+          >
+            {{ t(countsWins ? 'table.colWins' : 'table.colPoints') }}
           </th>
         </tr>
       </thead>
@@ -237,7 +257,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
         :move-class="unwatched() ? undefined : MOVE_CLASS"
       >
         <tr
-          v-for="({ standing, face, pill, shared, lead, fill }, index) in rows"
+          v-for="({ standing, face, pill, shared, lead, fill, stillIn: playsOn, first }, index) in rows"
           :key="face.kind === 'player' ? face.userId : standing.team"
           :data-team="standing.team"
           :style="{ '--lb-delay': `${index * STAGGER_MS}ms` }"
@@ -249,10 +269,14 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
             <span class="relative grid">
               <span
                 data-rank
-                :aria-hidden="shared ? 'true' : undefined"
+                :aria-hidden="shared || playsOn ? 'true' : undefined"
                 class="grid size-[38px] place-items-center rounded-sm border-edge font-display text-h4"
-                :class="standing.rank === 1 ? 'border-[3px] bg-primary text-on-primary' : 'border-[2.5px] bg-surface text-ink'"
-              >{{ standing.rank }}.</span>
+                :class="first ? 'border-[3px] bg-primary text-on-primary' : 'border-[2.5px] bg-surface text-ink'"
+              >{{ playsOn ? '–' : `${standing.rank}.` }}</span>
+              <span
+                v-if="playsOn"
+                class="sr-only"
+              >{{ t('table.stillIn') }}</span>
               <!-- A shared rank (23-alle-gegen-alle § B): the same number on each of its rows and the „=“ on the disc; read out as one phrase. -->
               <template v-if="shared">
                 <span
@@ -339,7 +363,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 class="text-h2 leading-none"
                 :value="standing.points"
                 :from="startOf(standing.team)"
-                :say="t('table.points', { n: standing.points }, standing.points)"
+                :say="t(countsWins ? 'table.wins' : 'table.points', { n: standing.points }, standing.points)"
               />
             </div>
             <!-- The stamp is a physical sticker: the yellow is the same in both Appearances (`DS Scoring` data-won), its border and ink are tokens so they stay visible on Dunkel (#406). Decorative: the live region says who won. -->

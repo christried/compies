@@ -16,6 +16,7 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
+const countOf = useCeremonyCount()
 </script>
 
 <template>
@@ -40,7 +41,7 @@ const { t } = useI18n()
         class="flex flex-1 items-start font-num leading-none"
         :style="{ padding: stage.pointsPadding, fontSize: `${stage.pointsFontSize}px` }"
       >
-        {{ t('ceremony.pts', { n: winner.points }) }}
+        {{ countOf(winner.points) }}
       </div>
     </div>
     <div
@@ -83,7 +84,7 @@ const { t } = useI18n()
           <span
             class="font-num leading-none"
             :style="{ fontSize: `${stage.pointsFontSize}px` }"
-          >{{ t('ceremony.pts', { n: winner.points }) }}</span>
+          >{{ countOf(winner.points) }}</span>
           <span
             data-part="stamp"
             class="ml-auto -rotate-8 rounded-chip border-[2.5px] border-hot bg-surface dark:bg-paper px-[7px] py-px font-num leading-tight text-hot"
@@ -117,7 +118,7 @@ const { t } = useI18n()
       </div>
       <div class="flex flex-col gap-1 px-3.5 py-3">
         <span class="text-small font-bold text-ink-2">{{ t('ceremony.place1') }}</span>
-        <span class="font-num text-num-md leading-none">{{ t('ceremony.pts', { n: winner.points }) }}</span>
+        <span class="font-num text-num-md leading-none">{{ countOf(winner.points) }}</span>
       </div>
     </div>
     <!-- The front is decoration (opacity-0 in the static end frame, the run shows it at its first frame): „Platz 1“ stays real text on the back. -->

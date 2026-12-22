@@ -119,7 +119,7 @@
     "setBlocked": {
       "game_count_reached": "Alle Spiele dieses Events sind schon gestartet.",
       "round_being_drawn": "Gerade wird ein Spiel gezogen.",
-      "pairing_waits": "Die Paarung steht erst fest, wenn das Ergebnis davor da ist.",
+      "pairing_waits": "Die Begegnung steht erst fest, wenn das Ergebnis davor da ist.",
       "turn_running": "Geht wieder, wenn der Zug vorbei ist.",
       "no_wheel": "Geht nur mit dem Glücksrad.",
       "party_picks": "Gerade sucht das Team aus, das hinten liegt.",
@@ -133,7 +133,8 @@
       "textLater": "Die Teams bleiben, wie sie sind.",
       "textFirstFfa": "Mit dem Start werden die Slots gesperrt. Umsetzen kannst du als Host weiterhin.",
       "textLaterFfa": "Die Slots bleiben, wie sie sind.",
-      "lock": "{teams} Teams à {size}"
+      "lock": "{teams} Teams à {size}",
+      "draw": "Mit dem Start wird ausgelost, wer gegen wen spielt."
     },
     "more": "Mehr",
     "group": {
@@ -451,6 +452,7 @@
       "poolPreviewHidden": "Mit Pseudo-Games sieht niemand den Pool von Spielen.",
       "poolPreviewFixed": "Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.",
       "loserPickNote": "Pseudo-Games gibt es bei Loser’s Pick nicht: Wer aussucht, muss die echten Spiele sehen. Liegt niemand oder liegen mehrere gleichauf hinten, dreht das Glücksrad mit dem Pool.",
+      "planNote": "Loser’s Pick und Loser’s Advantage gibt es im Turnierbaum nicht: Hier liegt niemand hinten, wer verliert, ist raus.",
       "poolPreviewFixedPickBan": "Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.",
       "turnTime": "Zeit pro Zug",
       "turnTimeUnit": "s",
@@ -525,6 +527,12 @@
         "how": "Du legst fest, wie viele Teams es gibt (2 bis 8). Alle Teams müssen gleich groß sein (max. 6 pro Team). Jedes Mitglied steuert ein Wort zum Teamnamen bei. Mit dem Start sind die Teams außer für den Host gesperrt.",
         "good": "1v1 bis 6v6, z. B. Counter-Strike 2 im 2v2.",
         "warn": "Eine Session oder ein Spiel startet nur, wenn alle Teams gleich groß sind. Fehlt jemand, kannst du Leute von der Tribüne nachziehen."
+      },
+      "bracket": {
+        "title": "Turnierbaum",
+        "how": "Je zwei Parteien spielen gegeneinander. Wer gewinnt, kommt weiter, bis zum Finale. Wer gegen wen spielt, wird ausgelost, sobald du die erste Session startest. Geht es nicht auf, haben einige Parteien ein Freilos und steigen später ein. Jede Begegnung ist ein Spiel aus dem Spielepool, Unentschieden gibt es nicht. Gezählt werden Siege statt Punkte.",
+        "good": "1v1-Abende und Duelle, die auf ein Finale hinauslaufen.",
+        "warn": "Wer verliert, ist raus und schaut zu. Fällt eine Partei aus, lässt du die andere kampflos weiterkommen. Loser’s Pick und Loser’s Advantage gibt es hier nicht, denn im Turnierbaum liegt niemand hinten."
       },
       "admin": {
         "title": "Host-Wahl",
@@ -788,6 +796,7 @@
     "standings": "Endstand",
     "players": "Die Leute der Sieger",
     "pts": "{n} P.",
+    "wins": "{n} Sieg | {n} Siege",
     "more": "{n} weitere",
     "live": "Gewonnen hat {list}, {points}.",
     "tie": {
@@ -1059,7 +1068,11 @@
     "colRank": "Rang",
     "colParty": "Partei",
     "colPoints": "Punkte",
+    "colWins": "Siege",
     "after": "Nach Spiel {n} von {total}",
+    "afterLeft": "Nach Spiel {n} von {total}, noch {left} dabei",
+    "left": "Noch {left} dabei",
+    "stillIn": "noch dabei",
     "games": "Spiele",
     "fewer": "Weniger Spiele",
     "more": "Mehr Spiele",
@@ -1068,11 +1081,63 @@
     "announceCorrected": "Spiel {n} wurde korrigiert. Die Tabelle ist neu berechnet.",
     "rankNow": "{team} ist jetzt auf Rang {rank}.",
     "points": "{n} Punkt | {n} Punkte",
+    "wins": "{n} Sieg | {n} Siege",
     "winStamp": "Sieg in Spiel {n}!",
     "wonStamp": "Spiel {n} gewonnen",
     "takesFirst": "{team} übernimmt Platz 1.",
+    "pairingWon": "{pairing}: {team} gewinnt.",
     "lead": "führt",
     "shared": "Rang {n}, geteilt"
+  },
+  "bracket": {
+    "title": "Turnierbaum",
+    "stage": {
+      "quarter": "Viertelfinale",
+      "semi": "Halbfinale",
+      "third": "Spiel um Platz 3",
+      "final": "Finale"
+    },
+    "wonLine": "{team} gewinnt das Finale."
+  },
+  "pairing": {
+    "nth": "{stage} {n}",
+    "short": "Nr. {n}",
+    "versus": "gegen",
+    "matchup": "{one} gegen {two}",
+    "running": "Läuft",
+    "next": "Als Nächstes",
+    "walkover": "Kampflos",
+    "bye": "Freilos",
+    "won": "Gewonnen",
+    "open": "Wird ausgelost",
+    "fromWinner": "Wer {pairing} gewinnt",
+    "fromLoser": "Wer {pairing} verliert",
+    "drawLine": "Wer gegen wen spielt, wird beim ersten Start ausgelost.",
+    "runningLine": "Läuft: {pairing}, {matchup}.",
+    "nextLine": "Als Nächstes: {pairing}, {matchup}.",
+    "action": "{action}, {pairing}",
+    "give": {
+      "open": "Kampflos entscheiden",
+      "change": "Kampflos ändern",
+      "text": "{pairing}, {matchup}. Wer gewinnt ohne Spiel? In der Tabelle zählt das nicht als Sieg.",
+      "textChange": "{pairing}: {team} hat kampflos gewonnen. Was soll jetzt gelten?",
+      "until": "Ändern geht, bis die nächste Begegnung der beiden beginnt.",
+      "untilFinish": "Ändern geht, bis du das Event abschließt.",
+      "label": "Wer gewinnt?",
+      "labelChange": "Was gilt jetzt?",
+      "wins": "{team} gewinnt",
+      "play": "Doch spielen",
+      "missing": "Wähl zuerst aus, wer gewinnt.",
+      "save": "Änderung speichern"
+    },
+    "result": {
+      "kicker": "{pairing}, Spiel {n} von {total}",
+      "help": "Der Score ist freiwillig und zählt nicht.",
+      "winner": "Wer hat gewonnen?",
+      "missing": "Wähl zuerst aus, wer gewonnen hat.",
+      "fixed": "Wer gewonnen hat, steht fest: Die nächste Begegnung hat schon begonnen. Den Score kannst du noch ändern.",
+      "correctionNote": "Der Turnierbaum rechnet nach dem Speichern neu, für alle sichtbar. In der Aktivität steht, dass du Spiel {n} korrigiert hast."
+    }
   },
   "history": {
     "title": "Spielverlauf",
@@ -1157,7 +1222,7 @@
     "turnPick": "{team} hat {game} gepickt",
     "turnPickNotDrawn": "{team} hat {game} gepickt, aber das Glücksrad hat es nicht gezogen: Es bleibt offen",
     "pickTakenOut": "{name} hat {game} herausgenommen",
-    "pairingsDrawn": "Die Paarungen sind ausgelost",
+    "pairingsDrawn": "Die Begegnungen sind ausgelost",
     "walkoverGiven": "{name} hat {team} kampflos gewinnen lassen",
     "walkoverRevoked": "{name} hat einen kampflosen Sieg zurückgenommen",
     "fix": "{name} hat Spiel {n} korrigiert",
@@ -1359,7 +1424,8 @@
     "title": "Vorzeitig abschließen?",
     "lead": "{team} kann nicht mehr eingeholt werden.",
     "one": "Spiel {n} wird nicht mehr gespielt.",
-    "many": "Die Spiele {from} bis {to} werden nicht mehr gespielt."
+    "many": "Die Spiele {from} bis {to} werden nicht mehr gespielt.",
+    "thirdPlace": "Das Spiel um Platz 3 wird nicht mehr gespielt."
   },
   "eventDelete": {
     "title": "Event löschen?",
@@ -1834,13 +1900,6 @@
   },
   "post10": {
     "_scope": "[Post-1.0]",
-    "bracket": {
-      "title": "Turnierbaum",
-      "quarter": "Viertelfinale",
-      "semi": "Halbfinale",
-      "final": "Finale",
-      "open": "offen"
-    },
     "league": {
       "title": "Liga",
       "matchday": "Spieltag {n} von {total}"
@@ -2380,16 +2439,28 @@
       "label": "Format",
       "ffa": { "name": "Alle gegen alle (FFA)", "desc": "Jede Person ist eine eigene Partei. 2 bis 8." },
       "teams": { "name": "Teams", "desc": "2 bis 8 gleich große Teams, max. 6 pro Team." },
-      "bracket": { "name": "Turnierbaum", "desc": "K.-o.-Runden bis zum Finale." },
+      "bracket": { "name": "Turnierbaum", "desc": "K.-o.-Runden bis zum Finale. 3 bis 8 Parteien." },
       "league": { "name": "Liga", "desc": "Alle gegen alle in Spieltagen." },
+      "who": "Wer spielt?",
+      "whoTeams": {
+        "name": "Teams",
+        "desc": "Gleich große Teams, max. 6 pro Team."
+      },
+      "whoFfa": {
+        "name": "Einzelne",
+        "desc": "Jede Person spielt für sich."
+      },
       "teamCount": "Anzahl Teams",
       "teamCountHelp": "2 bis 8",
+      "planCountHelp": "3 bis 8",
       "teamSize": "Spielende pro Team",
       "teamSizeHelp": "1 bis 6, alle gleich groß",
       "teamCountMin": "Mindestens 2 Teams.",
+      "teamCountMinPlan": "Ein Turnierbaum braucht mindestens 3 Teams.",
       "teamCountMax": "Höchstens 8 Teams.",
       "playerCount": "Anzahl Spielende",
       "playerCountMin": "Mindestens 2 Spielende.",
+      "playerCountMinPlan": "Ein Turnierbaum braucht mindestens 3 Spielende.",
       "playerCountMax": "Höchstens 8 Spielende.",
       "previewFfa": "So sieht das Spielbrett aus",
       "teamSizeMin": "Mindestens 1 pro Team.",
@@ -2399,7 +2470,12 @@
       "toStandsFfa": "Beim Speichern geht {n} Person von den entfernten Slots auf die Tribüne. | Beim Speichern gehen {n} Leute von den entfernten Slots auf die Tribüne.",
       "toStandsSwitch": "Mit dem neuen Format geht beim Speichern {n} Person auf die Tribüne. | Mit dem neuen Format gehen beim Speichern alle {n} Leute auf die Tribüne.",
       "playersMax": "Höchstens 24 Leute in Teams.",
-      "total": "{teams} Teams à {size} = {players} Leute in Teams (max. 24)"
+      "total": "{teams} Teams à {size} = {players} Leute in Teams (max. 24)",
+      "thirdPlace": "Spiel um Platz 3",
+      "thirdPlaceHelp": "Vor dem Finale spielen die beiden, die im Halbfinale ausgeschieden sind, um Platz 3.",
+      "thirdPlaceFew": "Geht ab 4 Parteien. Mit 3 steht Platz 3 schon nach dem Halbfinale fest.",
+      "rounds": "{n} Spiel, los geht’s im {stage}. | {n} Spiele, los geht’s im {stage}.",
+      "byes": "{n} Partei hat ein Freilos und steigt erst im {stage} ein. | {n} Parteien haben ein Freilos und steigen erst im {stage} ein."
     },
     "games": {
       "label": "Anzahl Spiele",
@@ -2459,7 +2535,10 @@
     "summary": {
       "teams": "{n} Teams à {s}",
       "ffa": "Alle gegen alle mit {n} Spielenden",
+      "bracket": "Turnierbaum mit {n} Teams à {s}",
+      "bracketFfa": "Turnierbaum mit {n} Spielenden",
       "games": "{n} Spiel | {n} Spiele",
+      "withThirdPlace": "{games}, mit Spiel um Platz 3",
       "hidden": "{mode} (verdeckt)",
       "withAdvantage": "{mode} · Loser’s Advantage",
       "turnTime": "{mode} · {s} s pro Zug",
@@ -2709,8 +2788,8 @@
     "notAPlayerFfa": "Ein Veto kann nur einlegen, wer einen Slot hat.",
     "notInPairing": "Ein Veto können nur die beiden Teams einlegen, die gerade dran sind.",
     "notInPairingFfa": "Ein Veto können nur die beiden einlegen, die gerade dran sind.",
-    "pairingNotFound": "Diese Paarung gibt es nicht.",
-    "pairingBegun": "Geht nicht mehr: Die Paarung oder die danach hat schon begonnen.",
+    "pairingNotFound": "Diese Begegnung gibt es nicht.",
+    "pairingBegun": "Geht nicht mehr: Die Begegnung oder die danach hat schon begonnen.",
     "noVetoWindow": "Dafür läuft gerade kein Veto-Fenster.",
     "vetoWindowClosed": "Das Veto-Fenster ist zu.",
     "lockedWhileDrawn": "Das lässt sich nicht ändern, solange ein Spiel gezogen wird.",

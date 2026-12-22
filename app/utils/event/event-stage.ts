@@ -22,12 +22,12 @@ export type PageKind = 'setup' | 'poll' | 'teams' | 'running' | 'between' | 'don
  * `board`: the Game board. `cards`: the Sessions and „So wird gespielt“. `stay`: the teams stay between two Sessions.
  * `pending`: the finished stage's card that says the Award ceremony is still to come (#445). `finishedWheel`: the finished Event's uncovered wheel, read-only (#1031).
  * `pickBan`: the turns of Pick & Ban (#1069), and between Sessions the notice that a turn the Session's end interrupted does not count. `waiting`: its waiting picks (#1070).
- * `offer`: the card that offers the Tour's demo (#1098).
+ * `offer`: the card that offers the Tour's demo (#1098). `pairings`: the Pairings of a Pairing plan, the bracket's tree (#693).
  */
-export type Block = 'offer' | 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel' | 'pickBan' | 'waiting'
+export type Block = 'offer' | 'head' | 'reopen' | 'actions' | 'tie' | 'sessionNeeded' | 'setup' | 'poll' | 'pool' | 'wheel' | 'rounds' | 'standings' | 'history' | 'countdown' | 'coin' | 'board' | 'cards' | 'stay' | 'pending' | 'finishedWheel' | 'pickBan' | 'waiting' | 'pairings'
 
 // `end` is required: the page reads it for the Standings and the finish (#274, #288). `rounds` and `results` are optional: the Host dock has neither, and a missing list counts as none (#278, #441). `ceremonyShown` is optional too, and a view without it counts as shown (#445); `ceremonyHeld` is the viewer's own hold, set by the page only; so is `demoOffered`, whether the viewer is offered the demo (#1098, `demoOffered`).
-export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes' | 'pickBan'>> & { ceremonyHeld?: boolean, demoOffered?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
+export type StageInput = Pick<EventView, 'settings' | 'sessions' | 'missingDates' | 'setGame' | 'wheel' | 'countdown' | 'coin' | 'end'> & Partial<Pick<EventView, 'rounds' | 'results' | 'ceremonyShown' | 'finishedWheel' | 'vetoes' | 'pickBan' | 'pairingPlan'>> & { ceremonyHeld?: boolean, demoOffered?: boolean, event: Pick<EventView['event'], 'phase' | 'isHost'> }
 
 /** What the waiting rule reads of a read (stageUnsettled): the wheel's spin and the Vetoes' window (#1049: also without a wheel). */
 export type StageReadInput = Pick<EventView, 'wheel'> & Partial<Pick<EventView, 'vetoes' | 'pickBan'>>
@@ -78,7 +78,8 @@ interface StagePiece {
   unsettled?: (view: StageReadInput, nowMs: number) => boolean
 }
 
-const played = (view: StageInput) => (view.end?.played ?? 0) > 0
+/** Whether there are Standings to show: a Result, or under a Pairing plan a Walkover, which decides a Pairing without one (#693). */
+const played = (view: StageInput) => (view.end?.played ?? 0) > 0 || (view.pairingPlan?.pairings.some(pairing => pairing.winner !== null) ?? false)
 
 /** The latest of the instants that are there (epoch ms), or null when none is. */
 function latest(...instants: (number | null)[]): number | null {
@@ -170,6 +171,10 @@ const PIECES: StagePiece[] = [
   },
   // The waiting picks of Pick & Ban (#1070, 25-pick-und-ban § WaitingPicks): right under its block while a Session runs, in every state of it.
   { block: 'waiting', at: { running: 5.7 }, present: view => Boolean(view.pickBan) },
+  // The Pairings of a Pairing plan (#693, 31-turnierbaum-und-liga.md): the whole bracket, from the set-up Event with a Date on (its empty places before the draw). Under the Game board until the
+  // first Session starts, then under the open Round it explains, and in the finished Event under the Standings, which wait for the Award ceremony as it does (the tree names the winner). It
+  // rises by nothing of its own: what is new in it comes with a Draw or a Result, whose blocks rise.
+  { block: 'pairings', at: { teams: 4.5, running: 5.8, between: 5.5, done: 6.5, finished: 4.5 }, present: (view, ctx) => Boolean(view.pairingPlan) && !ctx.waiting },
   // The Host's pool warning (#234) comes after the drawn Round: wheel and open Rounds first (story 15, review 0.7 F12). The data decides who has it: the read sends it to the Host.
   { block: 'pool', at: { running: 7 }, present: view => Boolean(view.setGame?.poolWarning) },
   // The Countdown (#236), under the Rounds.
@@ -310,7 +315,7 @@ export function risen(before: Block[], after: Block[]): Block[] {
 const PINNED = new Set(PIECES.filter(piece => piece.pinned && piece.block).map(piece => piece.block))
 
 /** The blocks that are one card of the stage's look and can carry the stage's accent (`stageFocus`). The board, the poll and the open Rounds are groups of cards. */
-const FOCUS_CARDS: ReadonlySet<Block> = new Set<Block>(['wheel', 'pickBan', 'countdown', 'coin', 'standings', 'history', 'pending', 'finishedWheel', 'cards'])
+const FOCUS_CARDS: ReadonlySet<Block> = new Set<Block>(['wheel', 'pickBan', 'countdown', 'coin', 'standings', 'history', 'pending', 'finishedWheel', 'cards', 'pairings'])
 
 /** What `stageFocus` reads of the turns in which a Party bans or picks. */
 export type StageTurns = Partial<Pick<EventView, 'bans' | 'picks' | 'vetoes' | 'pickBan'>>

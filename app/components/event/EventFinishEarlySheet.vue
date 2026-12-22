@@ -18,8 +18,11 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
+// A bracket (#693) can end early in one way only: the final is decided and the match for third place is left.
+const { countsWins } = usePairingPlan()
 
-const games = computed(() => (props.from === props.to ? t('finishEarly.one', { n: props.to }) : t('finishEarly.many', { from: props.from, to: props.to })))
+const lead = computed(() => t(countsWins.value ? 'bracket.wonLine' : 'finishEarly.lead', { team: props.team }))
+const games = computed(() => (countsWins.value ? t('finishEarly.thirdPlace') : props.from === props.to ? t('finishEarly.one', { n: props.to }) : t('finishEarly.many', { from: props.from, to: props.to })))
 </script>
 
 <template>
@@ -29,7 +32,7 @@ const games = computed(() => (props.from === props.to ? t('finishEarly.one', { n
     @close="emit('close')"
   >
     <p class="m-0 text-ui text-pretty text-ink-2">
-      {{ t('finishEarly.lead', { team }) }} {{ games }}
+      {{ lead }} {{ games }}
     </p>
 
     <HoldToConfirmButton

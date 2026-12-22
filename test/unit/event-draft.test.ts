@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, withFormat, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft } from '../../app/utils/setup/event-draft'
+import { addPoolGame, draftBody, draftFromEvent, newDraft, settingsBody, settingsOf, togglePoolGame, vetoAllowanceOf, wheelPoolSize, withFormat, withPairingPlan, withPartyCount, withThirdPlace, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft } from '../../app/utils/setup/event-draft'
 import type { EventView } from '../../shared/event'
 import type { PoolGame } from '../../shared/game'
 import { defaultSettings, parseSettings, turnSecondsOf, type EventSettings } from '../../shared/settings'
@@ -468,5 +468,48 @@ describe('the editor draft', () => {
 
     expect(body).toEqual({ settings: sentDefaults, pool: ['a', 'b'] })
     expect(parseSettings(body.settings).ok).toBe(true)
+  })
+})
+
+describe('withPairingPlan (#693)', () => {
+  const bracketOf = (patch: Partial<EventDraft['settings']> = {}) => withPairingPlan({ ...newDraft(), settings: { ...newDraft().settings, ...patch } }, 'bracket')
+
+  it('raises two Parties to the three a bracket needs, and keeps a larger number and the Format', () => {
+    expect(bracketOf().settings).toMatchObject({ format: 'teams', teamCount: 3, teamSize: 3, pairingPlan: { kind: 'bracket', thirdPlace: false } })
+    expect(bracketOf({ format: 'ffa', teamCount: 7, teamSize: 1 }).settings).toMatchObject({ format: 'ffa', teamCount: 7, teamSize: 1 })
+  })
+
+  it('sends the Rounds and the wins as points, which the server accepts', () => {
+    const sent = settingsOf(withThirdPlace(bracketOf({ teamCount: 5 }), true))
+
+    expect(sent).toMatchObject({ gameCount: 5, pointsTable: { preset: 'custom', values: [1, 0, 0, 0, 0] }, pairingPlan: { kind: 'bracket', thirdPlace: true } })
+    expect(parseSettings(sent)).toMatchObject({ ok: true })
+  })
+
+  it('has no match for third place with three Parties, and gives it back with the fourth', () => {
+    const three = withPartyCount(withThirdPlace(bracketOf({ teamCount: 4 }), true), 3)
+
+    expect(settingsOf(three)).toMatchObject({ gameCount: 2, pairingPlan: { thirdPlace: false } })
+    expect(settingsOf(withPartyCount(three, 4))).toMatchObject({ gameCount: 4, pairingPlan: { thirdPlace: true } })
+  })
+
+  it('leaves Loser’s Pick for the Lucky Wheel and sends Loser’s Advantage off', () => {
+    expect(bracketOf({ selectionMode: 'losers_pick' }).settings.selectionMode).toBe('lucky_wheel')
+    expect(bracketOf({ selectionMode: 'pick_ban' }).settings.selectionMode).toBe('pick_ban')
+    expect(settingsOf(bracketOf({ selectionMode: 'lucky_wheel', loserAdvantage: true })).loserAdvantage).toBe(false)
+  })
+
+  it('gives the Game count and the Points table back when the plan goes', () => {
+    const back = withPairingPlan(bracketOf({ gameCount: 6 }), null)
+
+    expect(settingsOf(back)).toMatchObject({ gameCount: 6, pointsTable: { preset: 'linear', values: [2, 1, 0] }, pairingPlan: null })
+  })
+
+  it('starts the editor of a bracket with the default Game count and Points table behind the plan', () => {
+    const stored = settingsOf(bracketOf({ teamCount: 4 }))
+    const draft = draftFromEvent({ settings: stored, pool: [] })
+
+    expect(settingsOf(draft)).toEqual(stored)
+    expect(settingsOf(withPairingPlan(draft, null))).toMatchObject({ gameCount: 10, pointsTable: { preset: 'linear', values: [3, 2, 1, 0] } })
   })
 })

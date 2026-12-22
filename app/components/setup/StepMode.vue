@@ -32,11 +32,13 @@ const { t } = useI18n()
 useStepBlocker(blocker)
 
 // Every Selection mode is playable since Pick & Ban (#664, #1071): no card is „Bald verfügbar“.
+// Under a Pairing plan (#693) nobody trails, so Loser's Pick is not offered, nor Loser's Advantage below; a line says why.
+const planned = computed(() => draft.value.settings.pairingPlan !== null)
 const options = computed<{ value: SelectionMode, label: string, desc: string, icon: Component }[]>(() => [
   { value: 'admin_pick', label: t('setup.mode.admin.name'), desc: t('setup.mode.admin.desc'), icon: CrownIcon },
   { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: WheelIcon },
   { value: 'pick_ban', label: t('setup.mode.pickBan.name'), desc: t('setup.mode.pickBan.desc'), icon: Swords },
-  { value: 'losers_pick', label: t('setup.mode.loserPick.name'), desc: t('setup.mode.loserPick.desc'), icon: Hand },
+  ...(planned.value ? [] : [{ value: 'losers_pick' as const, label: t('setup.mode.loserPick.name'), desc: t('setup.mode.loserPick.desc'), icon: Hand }]),
 ])
 
 function choose(value: SelectionMode) {
@@ -58,7 +60,7 @@ const pickBanFixed = computed(() => [
   { title: t('setup.mode.vetoesOff'), reason: t('setup.mode.pickBanOff.vetoes'), on: false },
   { title: t('setup.mode.handicap'), reason: t('setup.mode.pickBanOff.handicap'), on: false },
   { title: t('setup.mode.hideWheel'), reason: t('setup.mode.pickBanOff.hideWheel'), on: false },
-  { title: t('setup.mode.loserAdv'), reason: t('setup.mode.pickBanOff.loserAdv'), on: false },
+  ...(planned.value ? [] : [{ title: t('setup.mode.loserAdv'), reason: t('setup.mode.pickBanOff.loserAdv'), on: false }]),
 ])
 const howOpen = ref(false)
 const howId = useId()
@@ -66,7 +68,7 @@ const howId = useId()
 // „Pool vorher zeigen“ (#225) is always off under „Pseudo-Games“. Turning „Pseudo-Games“ on turns it off; turning it off
 // leaves it off until the Host turns it on, so nothing is revealed by surprise (also not a value kept from Host-Wahl).
 const hiddenWheel = computed(() => wheel.value && draft.value.hiddenWheel)
-const advantage = computed(() => wheel.value && draft.value.settings.loserAdvantage)
+const advantage = computed(() => wheel.value && !planned.value && draft.value.settings.loserAdvantage)
 const hideWheelHelp = computed(() => props.locks?.drawing ?? t(advantage.value ? 'setup.mode.hideWheelLocked' : 'setup.mode.hideWheelHelp'))
 const advantageHelp = computed(() => props.locks?.drawing ?? t(hiddenWheel.value ? 'setup.mode.loserAdvLocked' : 'setup.mode.loserAdvHelp'))
 
@@ -103,6 +105,12 @@ function hideWheel(hidden: boolean) {
       :locked-reason="locks?.reason"
       @update:model-value="choose"
     />
+    <p
+      v-if="planned"
+      class="m-0 text-small font-semibold text-pretty text-ink-2"
+    >
+      {{ t('setup.mode.planNote') }}
+    </p>
     <!-- Pick & Ban (#1071): what the mode is, and „So wird gespielt“ in numbered lines behind a disclosure, the same lines as on the Event page. -->
     <div
       v-if="pickBan"
@@ -201,7 +209,7 @@ function hideWheel(hidden: boolean) {
         @update:model-value="hideWheel"
       />
       <ToggleSwitch
-        v-if="wheel"
+        v-if="wheel && !planned"
         :model-value="draft.settings.loserAdvantage"
         :label="t('setup.mode.loserAdv')"
         :help="advantageHelp"

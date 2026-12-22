@@ -182,6 +182,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <EventFinishedActions
           v-else-if="block === 'actions'"
           :ceremony-started="view.ceremony !== null"
+          :battle="view.pairingPlan == null"
           @share="emit('share')"
           @replay="emit('replay')"
           @battle-replay="emit('battleReplay')"
@@ -271,6 +272,15 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
             <span>{{ view.event.isHost ? t('pickBan.endedTextHost', { turn: endedTurn }) : t('pickBan.endedText', { host: hostName, turn: endedTurn }) }}</span>
           </span>
         </NoticeBanner>
+
+        <!-- The bracket (#693): listed only for an Event with a Pairing plan. The League (#694) brings its own component for its kind. -->
+        <BracketTree
+          v-else-if="block === 'pairings'"
+          :plan="view.pairingPlan!"
+          :teams="view.teams"
+          :results="view.results"
+          :set-walkover="actions.setWalkover"
+        />
 
         <!-- The waiting picks of Pick & Ban (#1070): the Host plays one or takes it out. -->
         <PickBanWaiting
