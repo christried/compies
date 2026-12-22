@@ -6,7 +6,6 @@ import { vi } from 'vitest'
 // them. happy-dom has no `Notification`, no `PushManager` and no service worker, so a test that wants push calls `pushBrowser`; one that does not leaves them out.
 
 export const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/device-1'
-export const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 
 /** The addresses the fake server holds: what `POST` and `DELETE /api/me/push` left. */
 export const registered = new Set<string>()

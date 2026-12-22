@@ -3,15 +3,13 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SettingsCard from '~/components/profile/SettingsCard.vue'
 import { kitty, signInAs } from './auth'
-import { device, ENDPOINT, IPHONE_UA, noPushBrowser, pushBrowser, pushServer, registered } from './push-fakes'
+import { device, ENDPOINT, noPushBrowser, pushBrowser, pushServer, registered } from './push-fakes'
 
 // The Profil card's row „Push“ (#1089, spec #1085 stories 4, 5, 6, 9, 23; screen 25): a switch for this device, or a line where the browser blocks push or
 // cannot do it. Checked through the switch's role and state, the texts, and the fake server's registrations.
 
-const DESCRIPTION = 'Termin und Start deiner Events, nur auf diesem Gerät.'
 const BLOCKED = 'Dein Browser blockiert Push für Compies.'
 const UNAVAILABLE = 'Push geht in diesem Browser nicht.'
-const IOS = 'Auf iPhone und iPad geht Push nur mit installierter App.'
 const COMPUTER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 
 /** The switch the row „Push“ names. */
@@ -39,21 +37,6 @@ describe('the row „Push“ on the Profil card', () => {
     noPushBrowser()
     vi.restoreAllMocks()
     document.body.innerHTML = ''
-  })
-
-  it('is off where the browser can push and this device is not registered', async () => {
-    pushBrowser({ permission: 'default' })
-    const card = await mountCard()
-
-    expect(card.text()).toContain(DESCRIPTION)
-    expect(pushSwitch(card).attributes('aria-checked')).toBe('false')
-  })
-
-  it('is on where this device is registered', async () => {
-    pushBrowser({ permission: 'granted', subscribed: true })
-    const card = await mountCard()
-
-    expect(pushSwitch(card).attributes('aria-checked')).toBe('true')
   })
 
   it('registers a subscribed device again whose registration the server no longer holds, so the switch\'s „on“ is true', async () => {
@@ -87,15 +70,6 @@ describe('the row „Push“ on the Profil card', () => {
     expect(browser.subscribed()).toBe(false)
   })
 
-  it('says the browser blocks push and how to allow it, with no switch', async () => {
-    pushBrowser({ permission: 'denied' })
-    const card = await mountCard()
-
-    expect(card.text()).toContain(BLOCKED)
-    expect(card.text()).toContain('Website-Einstellungen')
-    expect(pushSwitch(card).exists()).toBe(false)
-  })
-
   it('shows the blocked line once the browser\'s dialog is denied', async () => {
     pushBrowser({ permission: 'default', answer: 'denied' })
     const card = await mountCard()
@@ -116,24 +90,5 @@ describe('the row „Push“ on the Profil card', () => {
     useRuntimeConfig().public.vapidPublicKey = ''
     const keyless = await mountCard()
     expect(keyless.text()).toContain(UNAVAILABLE)
-  })
-
-  it('on an iPhone in the browser says push needs the installed app, and opens the guide', async () => {
-    device({ ua: IPHONE_UA })
-    useRuntimeConfig().public.vapidPublicKey = 'BAAA'
-    const card = await mountCard()
-
-    expect(card.text()).toContain(IOS)
-    expect(pushSwitch(card).exists()).toBe(false)
-    await card.findAll('button').find(button => button.text() === 'Anleitung')!.trigger('click')
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Tippe unten auf „Teilen“'))
-  })
-
-  it('in the installed app on an iPhone is the normal switch', async () => {
-    device({ ua: IPHONE_UA, standalone: true })
-    pushBrowser({ permission: 'default' })
-    const card = await mountCard()
-
-    expect(pushSwitch(card).attributes('aria-checked')).toBe('false')
   })
 })

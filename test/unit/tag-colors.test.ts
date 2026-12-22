@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { tagColors } from '../../shared/tag-colors'
-import { TEAM_COLORS } from '../../shared/team-colors'
 
 // Each Tag chip takes one of the eight Team colours (#427): by its key, and different from the Tags before it on the same game.
 
@@ -55,28 +54,6 @@ describe('tagColors', () => {
     expect(new Set(colors.slice(8)).size).toBe(4)
   })
 })
-
-// A chip is its Team colour with that colour's ink, the same in light and dark (the tokens have no dark override); 11 px bold
-// is normal-size text to WCAG, so AA asks for 4.5:1. `team-colors.test.ts` keeps TEAM_COLORS equal to the tokens.
-describe('the Tag chip colours', () => {
-  it.each(TEAM_COLORS.map((color, index) => [index + 1, color] as const))('colour %i has ink at WCAG AA contrast', (_, { fill, ink }) => {
-    expect(contrast(fill, ink)).toBeGreaterThanOrEqual(4.5)
-  })
-})
-
-/** The WCAG 2.1 contrast ratio of two `#rrggbb` colours. */
-function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
-  return (light + 0.05) / (dark + 0.05)
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((at) => {
-    const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  }) as [number, number, number]
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
 
 /** A key's colour alone: its colour on a game with no other Tag. */
 function ownColor(key: string): number {

@@ -1,10 +1,8 @@
-import { LayoutGrid } from '@lucide/vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
-import { TABS, useEventTabs, type EventTabRow } from '~/composables/event/useEventTabs'
+import { useEventTabs } from '~/composables/event/useEventTabs'
 import type { useEventRoom } from '~/composables/event/useEventRoom'
-import { MEMBER_TOUR } from '~~/shared/tour'
 import { restoreScreen, stubScreen } from './event-page'
 
 // The Event page's phone tabs and side panel tabs (#257, B2): one table says which tabs exist, and the state of the views
@@ -48,31 +46,6 @@ afterEach(() => {
 })
 
 describe('useEventTabs', () => {
-  it('lists Event, Tabelle, Chat and Aktivität on a phone, and Chat, Aktivität and Tabelle in the side panel (#274, #761, #765)', async () => {
-    stubScreen(false)
-    const { tabs } = await setUp()
-
-    expect(tabs().tabs.value.map(item => item.key)).toEqual(['event', 'standings', 'chat', 'activity'])
-    expect(tabs().tabs.value.map(item => item.label)).toEqual(['Event', 'Tabelle', 'Chat', 'Aktivität'])
-    expect(tabs().panelTabs.value.map(item => item.key)).toEqual(['chat', 'activity', 'standings'])
-  })
-
-  it('has a side panel tab for every panelTab the Tour names, so a renamed tab breaks the Tour\'s hook (#766)', async () => {
-    stubScreen(true)
-    const { tabs } = await setUp()
-    const named = MEMBER_TOUR.flatMap(step => step.panelTab ?? [])
-
-    expect(named.length).toBeGreaterThan(0)
-    for (const key of named) expect(tabs().panelTabs.value.map(item => item.key)).toContain(key)
-  })
-
-  it('opens the side panel on the Chat (#761)', async () => {
-    stubScreen(true)
-    const { tabs } = await setUp()
-
-    expect(tabs().panelTab.value).toBe('chat')
-  })
-
   it('selects the Tabelle view without clearing the unread count of the feed, and shows the Tabelle no count of its own (#274, #951)', async () => {
     stubScreen(false)
     const { room, tabs } = await setUp()
@@ -114,16 +87,6 @@ describe('useEventTabs', () => {
     tabs().selectView('event')
     room.fire('activity.added', added('member_joined'))
     expect(tabs().unread.activity).toBe(1)
-  })
-
-  it('selects the Event view for a key it does not know', async () => {
-    stubScreen(false)
-    const { tabs } = await setUp()
-
-    tabs().selectView('activity')
-    tabs().selectView('nonsense')
-
-    expect(tabs().activeView.value).toBe('event')
   })
 
   it('counts the feed in the side panel, which opens on the Chat, and keeps that count when the screen narrows (#778)', async () => {
@@ -344,40 +307,5 @@ describe('the Tabelle counts Results (#951)', () => {
 
     expect(tabs().unread.standings).toBe(0)
     expect(tabs().tabs.value[1]).toMatchObject({ key: 'standings', badge: 0, ariaLabel: undefined })
-  })
-})
-
-// The tabs table gives each tab a place on each surface (#756): a position, or null when the tab is not on that surface. The
-// order of a surface comes from its places, so a row without a place or two rows at one place would leave the order to chance.
-describe('the tabs table (#756)', () => {
-  it('gives every row a place for both surfaces, each a position or null', () => {
-    for (const row of TABS) {
-      expect(Object.keys(row.place).sort()).toEqual(['panel', 'phone'])
-      for (const at of [row.place.phone, row.place.panel]) {
-        expect(at === null || typeof at === 'number').toBe(true)
-      }
-    }
-  })
-
-  it('gives no two rows the same position on one surface', () => {
-    for (const surface of ['phone', 'panel'] as const) {
-      const places = TABS.map(row => row.place[surface]).filter(at => at !== null)
-      expect(new Set(places).size).toBe(places.length)
-    }
-  })
-
-  it('pins where each tab sits on each surface', () => {
-    expect(TABS.map(row => [row.key, row.place])).toEqual([
-      ['event', { phone: 0, panel: null }],
-      ['standings', { phone: 1, panel: 2 }],
-      ['activity', { phone: 3, panel: 1 }],
-      ['chat', { phone: 2, panel: 0 }],
-    ])
-  })
-
-  it('does not compile a row that has no place for a surface', () => {
-    // @ts-expect-error a row needs a place for the phone and for the panel
-    const row: EventTabRow = { key: 'event', labelKey: 'event.tabs.event', icon: LayoutGrid, place: { phone: 0 } }
-    expect(row.key).toBe('event')
   })
 })

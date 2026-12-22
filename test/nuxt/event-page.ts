@@ -120,14 +120,6 @@ export function viewWithSessions(slug: string, sessions: { startsAt: string | nu
   } as ReturnType<typeof view>
 }
 
-export const sanneAndLarsi: Vote[] = [
-  { slotId: 'fri', userId: SANNE, value: 'yes' },
-  { slotId: 'sat', userId: SANNE, value: 'yes' },
-  { slotId: 'old', userId: SANNE, value: 'yes' },
-  { slotId: 'fri', userId: LARSI, value: 'maybe' },
-  { slotId: 'sat', userId: LARSI, value: 'yes' },
-]
-
 /**
  * A fresh Event link for one test, with its read endpoint registered to a mutable view. Each test gets its own
  * slug: registerEndpoint keeps the first handler for a path, so tests must not share one.
@@ -154,12 +146,6 @@ export function shownToasts() {
 
 export function radio(page: Page, slotLabel: string, option: string) {
   return page.get(`[role="radiogroup"][aria-label="${slotLabel}"]`).findAll('[role="radio"]').find((button: Wrapper) => button.text() === option)!
-}
-
-/** Presses the ✕ of the notice that shows `text`. */
-export function closeNotice(page: Page, text: string) {
-  const notice = page.findAll('[role="status"]').find((element: Wrapper) => element.text().includes(text))!
-  return notice.get('button[aria-label="Schließen"]').trigger('click')
 }
 
 /** The open dialog, which is teleported to the body. */
@@ -276,10 +262,4 @@ export function menuItem(menu: ParentNode, label: string): HTMLElement {
   const item = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(element => element.textContent?.trim().startsWith(label))
   expect(item, label).toBeDefined()
   return item!
-}
-
-/** Clicks the item of a menu with this label and lets Vue run the handler. */
-export async function clickMenuItem(menu: ParentNode, label: string) {
-  menuItem(menu, label).click()
-  await new Promise(resolve => setTimeout(resolve))
 }

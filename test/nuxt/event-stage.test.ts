@@ -9,7 +9,6 @@ import { viewWithSessions, type EventOverrides } from './event-page'
 
 // The Stage module's interface (#415): which blocks a page kind lists for a view, in which order, and the instants the page reads again at.
 // Function calls on the fixture's Event read, no mounting: the nuxt project only because the fixture imports the Nuxt runtime.
-// The rendered order is pinned by event-page-composition, -stage and -standings tests.
 
 const SAT = '2090-10-25T18:30:00.000Z'
 const SUN = '2090-10-26T18:30:00.000Z'

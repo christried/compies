@@ -3,7 +3,6 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, getHeader, readRawBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GameForm from '~/components/library/GameForm.vue'
-import { ImageConversionError } from '~/utils/common/image-resize'
 import type { GameView } from '~~/shared/game'
 import { kitty, signInAs } from './auth'
 
@@ -86,25 +85,6 @@ describe('the image in the game form (#143)', () => {
     useToast().toasts.value.forEach(toast => useToast().dismiss(toast.id))
   })
 
-  it('shows a dashed 16:10 placeholder and a button to choose the image', async () => {
-    const page = await mountSuspended(GameForm)
-
-    expect(page.text()).toContain('16:10')
-    expect(page.text()).not.toContain('Wird passend zugeschnitten')
-    expect(page.find('img[alt="Vorschau des Bildes"]').exists()).toBe(false)
-    expect(page.findAll('button').some(button => button.text() === 'Bild wählen')).toBe(true)
-  })
-
-  it('shows the picked picture right after choosing', async () => {
-    const page = await mountSuspended(GameForm)
-
-    await pick(page)
-
-    await vi.waitFor(() => expect(page.find('img[alt="Vorschau des Bildes"]').exists()).toBe(true))
-    expect(toCardWebp).toHaveBeenCalledOnce()
-    expect(page.findAll('button').some(button => button.text() === 'Anderes Bild wählen')).toBe(true)
-  })
-
   it('creates the game first, then puts the WebP, and says saved with the game the upload returns', async () => {
     const page = await mountSuspended(GameForm)
     await pick(page)
@@ -115,15 +95,6 @@ describe('the image in the game form (#143)', () => {
     await vi.waitFor(() => expect(page.emitted('saved')).toEqual([[withImage]]))
     expect(creates).toHaveBeenCalledOnce()
     expect(uploads).toHaveBeenCalledWith({ type: 'image/webp', size: 1234 })
-  })
-
-  it('puts nothing when no image was chosen', async () => {
-    const page = await mountSuspended(GameForm)
-
-    await save(page)
-
-    await vi.waitFor(() => expect(page.emitted('saved')).toEqual([[created]]))
-    expect(uploads).not.toHaveBeenCalled()
   })
 
   it('still says saved when the upload fails after the game exists, and tells why in a toast', async () => {
@@ -139,27 +110,6 @@ describe('the image in the game form (#143)', () => {
       ['error', 'Das Spiel ist gespeichert, das Bild nicht: Das Bild ist zu groß.'],
     ])
   })
-
-  it('says so when the browser cannot convert the picture, and keeps the form usable', async () => {
-    toCardWebp.mockRejectedValue(new ImageConversionError())
-    const page = await mountSuspended(GameForm)
-
-    await pick(page)
-
-    await vi.waitFor(() => expect(page.text()).toContain('Dein Browser kann das Bild nicht umwandeln. Probier’s mit Chrome oder Firefox.'))
-    expect(page.find('img[alt="Vorschau des Bildes"]').exists()).toBe(false)
-
-    await save(page)
-    await vi.waitFor(() => expect(page.emitted('saved')).toEqual([[created]]))
-    expect(uploads).not.toHaveBeenCalled()
-  })
-
-  it('shows the image the game already has', async () => {
-    const page = await mountSuspended(GameForm, { props: { game: withImage } })
-
-    expect(page.get('img[alt="Vorschau des Bildes"]').attributes('src')).toBe('/api/images/b1-abc.webp')
-    expect(page.findAll('button').some(button => button.text() === 'Anderes Bild wählen')).toBe(true)
-  })
 })
 
 // Edit mode (#142): an image picked while editing is uploaded after the changes are saved, like a new one (#143).
@@ -170,44 +120,6 @@ registerEndpoint(`/api/games/${created.id}`, {
     patches()
     return created
   },
-})
-
-describe('an image picked while editing the game (#142, #143)', () => {
-  beforeEach(() => {
-    signInAs({ ...kitty, canHost: true })
-    creates.mockClear()
-    patches.mockClear()
-    uploads.mockClear()
-    toCardWebp.mockReset()
-    toCardWebp.mockResolvedValue({ blob: cardWebp, width: 2000, height: 1000 })
-    uploadFailsWith = null
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/preview')
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
-    useToast().toasts.value.forEach(toast => useToast().dismiss(toast.id))
-  })
-
-  it('saves the changes first, then puts the WebP, and says saved with the game the upload returns', async () => {
-    const page = await mountSuspended(GameForm, { props: { game: created } })
-    await pick(page)
-    await vi.waitFor(() => expect(page.find('img[alt="Vorschau des Bildes"]').exists()).toBe(true))
-
-    await page.get('form').trigger('submit')
-
-    await vi.waitFor(() => expect(page.emitted('saved')).toEqual([[withImage]]))
-    expect(patches).toHaveBeenCalledOnce()
-    expect(creates).not.toHaveBeenCalled()
-    expect(uploads).toHaveBeenCalledWith({ type: 'image/webp', size: 1234 })
-  })
-
-  it('puts nothing when the image was not changed', async () => {
-    const page = await mountSuspended(GameForm, { props: { game: created } })
-
-    await page.get('form').trigger('submit')
-
-    await vi.waitFor(() => expect(page.emitted('saved')).toEqual([[created]]))
-    expect(patches).toHaveBeenCalledOnce()
-    expect(uploads).not.toHaveBeenCalled()
-  })
 })
 
 // A save waits for the WebP that matches the tile (#457): the field settles before the game is sent.

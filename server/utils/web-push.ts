@@ -8,7 +8,7 @@ import type { PushDevice, PushOutcome, PushSender } from './push-sender'
 
 /**
  * The contact the push services may write to about the app's messages (RFC 8292 `sub`): the address of the Datenschutzerklärung's controller. A second
- * copy of it: the legal texts in de.json are prose and cannot read a constant. test/unit/copy.test.ts pins the address there, test/unit/web-push.test.ts here.
+ * copy of it: the legal texts in de.json are prose and cannot read a constant. test/unit/web-push.test.ts pins it here.
  */
 const VAPID_SUBJECT = 'mailto:compies@christried.me'
 

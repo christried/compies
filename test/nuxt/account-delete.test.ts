@@ -72,82 +72,6 @@ describe('„Konto löschen“ on the Profil page', () => {
     vi.useRealTimers()
   })
 
-  it('shows the section below „Abmelden“ with its heading, its text and its button, and reads nothing on load', async () => {
-    const page = await mount()
-
-    const section = page.get('section[aria-labelledby="account-delete-title"]')
-    expect(section.get('h2').text()).toBe('Konto löschen')
-    expect(section.text()).toContain('Löscht dein Konto sofort und endgültig. Was dabei verschwindet, siehst du vorher.')
-    expect(opener(page).text()).toBe('Konto löschen')
-    const signOut = page.findAll('button').find(button => button.text() === 'Abmelden')!
-    expect(signOut.element.compareDocumentPosition(section.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(calls.hosted).toBe(0)
-  })
-
-  it('reads the numbers once when the button is clicked and opens the sheet „Konto löschen?“', async () => {
-    const page = await mount()
-
-    await openSheet(page)
-
-    expect(calls.hosted).toBe(1)
-    expect(sheet()!.querySelector('h2')!.textContent).toBe('Konto löschen?')
-  })
-
-  it('names the five things that go and what stays, and says nothing of Events or a library for a User who hosts and owns nothing', async () => {
-    const page = await mount()
-
-    await openSheet(page)
-
-    await vi.waitFor(() => expect(holdButton().getAttribute('aria-disabled')).toBeNull())
-    const text = sheetText()
-    for (const line of [
-      'Dein Name, deine E-Mail-Adresse, dein Anzeigename und dein Profilbild',
-      'Die Verknüpfung mit Discord, Twitch oder beiden',
-      'Der Text deiner Nachrichten im Chat',
-      'Deine Stimmen und Anmerkungen',
-      'Dein Teamwort',
-      'Was bleibt: ein leerer Eintrag „Gelöschtes Konto“ in den Events anderer Hosts.',
-      'Das gilt sofort und lässt sich nicht rückgängig machen.',
-    ]) expect(text).toContain(line)
-    expect(text).not.toContain('Du hostest')
-    expect(text).not.toContain('Bibliothek')
-    expect(sheet()!.querySelectorAll('ul li')).toHaveLength(5)
-  })
-
-  it.each([
-    [1, 'Du hostest ein Event. Es verschwindet für alle Mitglieder, auch wenn es schon abgeschlossen ist.'],
-    [2, 'Du hostest 2 Events. Sie verschwinden für alle Mitglieder, auch die abgeschlossenen.'],
-    [12, 'Du hostest 12 Events. Sie verschwinden für alle Mitglieder, auch die abgeschlossenen.'],
-  ])('says how many Events a Host with %i Event(s) loses', async (events, line) => {
-    hostedAnswer = () => ({ events, games: 0 })
-    const page = await mount()
-
-    await openSheet(page)
-
-    await vi.waitFor(() => expect(sheetText()).toContain(line))
-    expect(sheetText()).not.toContain('Bibliothek')
-  })
-
-  it('names the library on its own line for a User with games and no Events', async () => {
-    hostedAnswer = () => ({ events: 0, games: 2 })
-    const page = await mount()
-
-    await openSheet(page)
-
-    await vi.waitFor(() => expect(sheetText()).toContain('Deine Bibliothek mit allen Spielen verschwindet mit.'))
-    expect(sheetText()).not.toContain('Du hostest')
-  })
-
-  it('names both the Events and the library for a Host with games', async () => {
-    hostedAnswer = () => ({ events: 2, games: 5 })
-    const page = await mount()
-
-    await openSheet(page)
-
-    await vi.waitFor(() => expect(sheetText()).toContain('Deine Bibliothek mit allen Spielen verschwindet mit.'))
-    expect(sheetText()).toContain('Du hostest 2 Events.')
-  })
-
   it('does nothing on a full hold until the numbers are known, and shows why', async () => {
     let answer!: (counts: HostedCounts) => void
     hostedAnswer = () => new Promise<HostedCounts>((resolve) => {
@@ -186,21 +110,6 @@ describe('„Konto löschen“ on the Profil page', () => {
     expect(sheetText()).not.toContain('Das Nachsehen hat nicht geklappt')
   })
 
-  it('never shows the number of the earlier opening while the next read is open', async () => {
-    hostedAnswer = () => ({ events: 4, games: 0 })
-    const page = await mount()
-    await openSheet(page)
-    await vi.waitFor(() => expect(sheetText()).toContain('Du hostest 4 Events.'))
-    ;[...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Abbrechen')!.click()
-    await vi.waitFor(() => expect(sheet()).toBeNull())
-
-    hostedAnswer = () => new Promise<HostedCounts>(() => {})
-    await openSheet(page)
-
-    expect(sheetText()).not.toContain('Du hostest')
-    expect(holdButton().getAttribute('aria-disabled')).toBe('true')
-  })
-
   it('sends nothing for a hold released after half a second', async () => {
     const page = await mount()
     await openSheet(page)
@@ -229,34 +138,6 @@ describe('„Konto löschen“ on the Profil page', () => {
     expect(homeEvents.data.value).toBeFalsy()
     expect(archive.data.value).toBeFalsy()
     expect(calls.signOuts).toBe(0)
-  })
-
-  it.each([
-    ['a 409 account_games_held', () => {
-      throw createError({ statusCode: 409, statusMessage: 'account_games_held' })
-    }],
-    ['a 500', () => {
-      throw createError({ statusCode: 500 })
-    }],
-  ])('keeps the sheet open with its notice after %s, with the route and the User unchanged and the hold idle again', async (_name, refuse) => {
-    deleteAnswer = refuse
-    const page = await mount()
-    await openSheet(page)
-    await vi.waitFor(() => expect(holdButton().getAttribute('aria-disabled')).toBeNull())
-
-    await hold(holdButton())
-
-    expect(sheet()!.querySelector('[role="alert"]')!.textContent).toContain('Das Löschen hat nicht geklappt. Versuch’s nochmal.')
-    expect(useRouter().currentRoute.value.path).toBe('/profil')
-    expect(useAuthUser().value).not.toBeNull()
-    await hold(holdButton())
-    expect(calls.deletes).toBe(2)
-
-    // Opening the sheet again starts clean.
-    ;[...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Abbrechen')!.click()
-    await vi.waitFor(() => expect(sheet()).toBeNull())
-    await openSheet(page)
-    expect(sheet()!.querySelector('[role="alert"]')).toBeNull()
   })
 
   it('closes with Esc and with „Abbrechen“, the focus back on the button, and never starts the deletion', async () => {

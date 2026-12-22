@@ -79,11 +79,13 @@ Edit `server/db/schema.ts`, then run `pnpm db:generate` and commit the generated
 | `pnpm knip` | Unused files, exports and dependencies (`knip.jsonc`); an export only a test uses counts as unused |
 | `pnpm test` | All Vitest projects; `pnpm vitest --project unit` (or `integration`, `nuxt`) runs one |
 
-The test projects:
+Tests guard the core only (ADR 0024); what gets a test and what doesn't: `CODING_STANDARDS.md` § Tests. The test projects:
 
-- `unit` (`test/unit/`): pure domain rules from `server/domain/`.
+- `unit` (`test/unit/`): logic with real branches from `shared/`, `server/` and `app/utils/`, as plain functions.
 - `integration` (`test/integration/`): server handlers called over HTTP against an in-memory PGlite with the committed migrations applied, via `test/integration/harness.ts`. No Neon needed. Server code imports `h3` and its own modules explicitly instead of relying on Nitro auto-imports, so these tests can load it.
-- `nuxt` (`test/nuxt/`): pages and components in a Nuxt runtime.
+- `nuxt` (`test/nuxt/`): client logic that needs a Nuxt runtime: the stores and composables, the queues and reconnects, and the guards that live only in the client (ADR 0024 lists them).
+
+`pnpm test:guards` runs what a change can break far from its own files. `pnpm test:build` builds the app and checks the built server (`test/build/`). There are no browser tests.
 
 CI runs all three checks on pull requests into and pushes to `staging` and `main`, and the Worker's typecheck and tests (`realtime/`) after them.
 

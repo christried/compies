@@ -4,8 +4,8 @@ import { ENTER_MS, FADE_REDUCED_MS, LEAVE_MS, mascotBox, mascotMoments, type Mas
 // Compibert's way in and out at the wheel (#526, 04-motion § Lucky Wheel · Compibert, ADR 0015): one paused GSAP timeline of transform and opacity on
 // his box, which the component moves with the server's clock as `ceremony-run.ts` does the Pokal-Lauf: the time put in is the clock minus the
 // spin's start, so a late joiner or a returning tab lands where the clock says and nothing is replayed. His state is not on the timeline:
-// `mascotPhase` says it from the time. The eases are GSAP's names as 04-motion writes them (CODING_STANDARDS § Motion); `wheel-mascot-run.test.ts`
-// reads them off the timeline. Client only: it works on an element.
+// `mascotPhase` says it from the time. The eases are GSAP's names as 04-motion writes them (CODING_STANDARDS § Motion).
+// Client only: it works on an element.
 
 // The phase's times (`wheel-mascot.ts`, ms) are the only ones; the tweens run in seconds (#584).
 const ENTER_S = ENTER_MS / 1000

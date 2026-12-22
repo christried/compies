@@ -50,7 +50,7 @@ export interface BootParts {
 
 /**
  * The run-in as one paused GSAP timeline (ADR 0015), the numbers of 04-motion § Boot and `SC['3b']`: the eases are GSAP's names (CODING_STANDARDS
- * § Motion; `boot-motion-tweens.test.ts` reads them off the timeline). Building it sets the start poses, a cut from the still frame the first byte
+ * § Motion). Building it sets the start poses, a cut from the still frame the first byte
  * showed. `setState` is the rig's `state`; `onDone` fires when the fade has ended, which `progress(1)` (a tap or a key) reaches at once.
  */
 export function bootTimeline(

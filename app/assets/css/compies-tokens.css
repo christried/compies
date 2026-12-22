@@ -99,7 +99,7 @@
 }
 
 /* System (#402): the dark set again, for a device that asks for dark. A selector cannot join a media
-   query, so the block is a copy; test/unit/system-appearance.test.ts keeps it equal to the one above. */
+   query, so the block is a copy; keep it equal to the one above by hand. */
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
     color-scheme: dark;

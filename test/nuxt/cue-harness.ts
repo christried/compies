@@ -1,13 +1,10 @@
-import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { expect, vi } from 'vitest'
-import { defineComponent } from 'vue'
-import { useRoute, useRuntimeConfig, useSound, useState } from '#imports'
+import { useRuntimeConfig, useState } from '#imports'
 import type { CueLogEntry } from '~/utils/sound/cue-player'
-import { reducedMotion } from '~/utils/common/motion'
-import { CUE_GROUPS, CUE_IDS, cueFilesOf, wheelCuePlan, wheelVoicePlan, type CueGroup, type CueId } from '~/utils/sound/sound-cues'
-import type { SpinView } from '~~/shared/stage'
-import { VOLUME_DEFAULTS, VOLUME_KEYS, type VolumeKey } from '~/utils/sound/volume'
+import { CUE_GROUPS, CUE_IDS, cueFilesOf, type CueGroup, type CueId } from '~/utils/sound/sound-cues'
+import { VOLUME_DEFAULTS, VOLUME_KEYS } from '~/utils/sound/volume'
 import { FakeAudioContext } from '../fake-audio'
 import { kitty, signInAs } from './auth'
 
@@ -95,38 +92,15 @@ export function tearDownCuePage() {
   Reflect.deleteProperty(globalThis, '__compiesCueLog')
 }
 
-/** The page has asked for the group's files and decoded them: the player is ready to play, with no sleep to guess it. */
-export async function filesReady(group: CueGroup) {
-  const files = cueFilesOf([group])
-  await vi.waitFor(() => expect(files.filter(id => decoded.has(id))).toEqual(files))
-  await flushPromises()
-}
-
 /**
  * Time for a sound that must NOT come to have come: an absence is the one thing a test cannot wait on, so this is a real-clock wait. A slow runner
  * can only make it too short (a missed extra sound), never make a test fail, so it is the one kind of sleep that stays.
  */
 export const quiet = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms))
 
-/**
- * What the plan of a spin is on the Event page: the wheel's cues and Compibert's voice (#671). It mirrors `planOf` of useCuePlayer.ts for a viewer who
- * is not the Host and has no Hidden wheel, because how many ticks the wheel has is the plan's own thinning (`thinTicks`), which a fixture cannot
- * state without the function. A test compares only its length and its outcomes with it, never an instant.
- */
-export const wheelPlanOf = (spin: SpinView) => [
-  ...wheelCuePlan({ spin, hiddenWheel: false, isHost: false, reducedMotion: reducedMotion() }),
-  ...wheelVoicePlan({ spin: { spinStartAt: spin.spinStartAt, stopAt: spin.stopAt }, hiddenWheel: false, reducedMotion: reducedMotion() }),
-]
-
-/** Moves one level of the Volume as the Sound panel will (#1024): through `useSound`, in a component of its own, mounted on the route the page is on. */
-export async function setLevel(key: VolumeKey, value: number) {
-  const Setter = defineComponent({
-    setup() {
-      useSound().setVolume(key, value)
-      return () => null
-    },
-  })
-  const setter = await mountSuspended(Setter, { route: useRoute().fullPath })
-  setter.unmount()
+/** The page has asked for the group's files and decoded them: the player is ready to play, with no sleep to guess it. */
+export async function filesReady(group: CueGroup) {
+  const files = cueFilesOf([group])
+  await vi.waitFor(() => expect(files.filter(id => decoded.has(id))).toEqual(files))
   await flushPromises()
 }
