@@ -15,6 +15,7 @@
 
 ### Behoben
 
+- Die Siegerehrung passt bei Gleichstand auf jeden Bildschirm ([#1140](https://github.com/christried/compies/issues/1140))
 - „Profil“ läuft auf sehr schmalen Handys nicht mehr seitlich über ([#1140](https://github.com/christried/compies/issues/1140))
 
 ## [0.36.3] - 2026-12-22 – Feinschliff
