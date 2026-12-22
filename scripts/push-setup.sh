@@ -1,27 +1,19 @@
 #!/usr/bin/env bash
 #
-# Push's keys and secrets, per environment (#1086, release 0.34 "Push"). A guided script for the operator: it walks you
-# through staging, then production. It prints no private value: keys and secrets go from a 0700 temp directory to your
-# clipboard, to `wrangler secret put` through stdin, and nowhere else. Nothing is written to the repo.
+# Push's keys, per environment (#1086, release 0.34 "Push"). A guided script for the operator: it walks you
+# through staging, then production. It prints no private value: the private key goes from a 0700 temp directory to your
+# clipboard and nowhere else. Nothing is written to the repo.
 #
-#   scripts/push-setup.sh                 both environments: keys, Vercel, Worker secrets, checks
+#   scripts/push-setup.sh                 both environments: keys, Vercel, check
 #   scripts/push-setup.sh staging         one environment only (or: production)
-#   scripts/push-setup.sh --checks        only the checks, for when 0.34 is on the environment (or: --checks staging)
+#   scripts/push-setup.sh --checks        only the check, for when 0.34 is on the environment (or: --checks staging)
 #
-# Where each variable lives (the repo-side lines are added by #672 and #1088, not by this script):
+# Where each variable lives (the repo-side lines are added by #672, not by this script):
 #
 #   VAPID_PUBLIC_KEY      Vercel: Production, and Preview limited to the branch `staging` (read at build time).
 #                         Repo: .env.example, README (env table), nuxt.config.ts runtimeConfig.public.vapidPublicKey.
 #   VAPID_PRIVATE_KEY     Vercel only (same two scopes), sensitive. Repo: .env.example, README (env table).
-#   PUSH_REMINDER_SECRET  Vercel (same two scopes) and a Worker secret per Worker, the same value on both sides.
-#                         Repo: .env.example, README (env table and Realtime section), realtime/.dev.vars.example,
-#                         realtime/src/env.d.ts, realtime/vitest.config.ts (miniflare bindings), the secrets list in the
-#                         header comment of realtime/wrangler.jsonc.
-#   VERCEL_PROTECTION_BYPASS  Worker secret of the staging Worker only (staging sits behind Vercel Authentication).
-#                         Repo: realtime/src/env.d.ts (optional), the secrets list in realtime/wrangler.jsonc, README.
-#   APP_URL               Not a secret and not set here: a committed `vars` entry per environment in
-#                         realtime/wrangler.jsonc (#1088), plus realtime/src/env.d.ts, realtime/vitest.config.ts and README.
-#   Not involved: GitHub Actions (ci.yml runs without secrets; realtime-deploy.yml has only the Cloudflare token).
+#   Not involved: GitHub Actions and the realtime Worker.
 #
 # Push stays off until the variables are set, so the order of the stages does not matter for a build (decision 1 of 0.34).
 #
@@ -217,24 +209,20 @@ finish() {
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: Push's keys and secrets (#1086). Helpers first, then run_wizard.
+# STAGES: Push's keys (#1086). Helpers first, then run_wizard.
 # ──────────────────────────────────────────────────────────────────────────
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ISSUE_URL="https://github.com/christried/compies/issues/1086"
 VERCEL_URL="https://vercel.com/dashboard"
 
 WORK_DIR=""          # 0700 temp directory for the key files; wiped on exit
-WRANGLER_MODE=""     # local | npx, set by ensure_wrangler
-WR_ARGV=()           # the command that runs wrangler, set by ensure_wrangler
 CLIP_USED=0          # set once a value was copied, so the clipboard is cleared at the end
-BYPASS_VALUE=""      # staging's Protection Bypass secret, kept in memory for the checks only
+BYPASS_VALUE=""      # staging's Protection Bypass secret, kept in memory for the check only
 REPORT=()            # one line per environment and step, for the comment on #1086 (no values)
 PAGE_BODY=""         # the HTML of /datenschutz, set by runs_push_release (only when it answered 200)
 
 # The origins are the ones in realtime/wrangler.jsonc (ALLOWED_ORIGINS), public in the repo.
 app_url() { case "$1" in staging) echo "https://staging.compies.christried.me" ;; *) echo "https://compies.christried.me" ;; esac; }
-worker_name() { case "$1" in staging) echo "compies-rt-staging" ;; *) echo "compies-rt" ;; esac; }
 
 wipe() {
   local f="$1"
@@ -281,42 +269,6 @@ copy_value() {
   fi
 }
 
-ensure_wrangler() {
-  local version
-  [[ -n "$WRANGLER_MODE" ]] && return 0
-  if [[ ! -x "$REPO_ROOT/realtime/node_modules/.bin/wrangler" ]] && command -v pnpm >/dev/null 2>&1 \
-     && confirm "wrangler is not installed in realtime/. Run 'pnpm --dir realtime install --frozen-lockfile'?"; then
-    pnpm --dir "$REPO_ROOT/realtime" install --frozen-lockfile
-  fi
-  if [[ -x "$REPO_ROOT/realtime/node_modules/.bin/wrangler" ]]; then
-    WRANGLER_MODE=local; WR_ARGV=(./node_modules/.bin/wrangler); return 0
-  fi
-  command -v npx >/dev/null 2>&1 || { warn "need pnpm or npx to run wrangler"; return 1; }
-  # The version the Worker pins in realtime/package.json.
-  version=$(sed -n 's/.*"wrangler": "\([^"]*\)".*/\1/p' "$REPO_ROOT/realtime/package.json" | head -n1)
-  WRANGLER_MODE=npx; WR_ARGV=(npx --yes "wrangler@${version:-latest}")
-}
-
-# wrangler ARGS... runs wrangler from realtime/, so it finds wrangler.jsonc.
-wrangler() {
-  ( cd "$REPO_ROOT/realtime" && "${WR_ARGV[@]}" "$@" )
-}
-
-# worker_secret_put ENV NAME FILE sets a Worker secret from a file through stdin: the value is never printed.
-worker_secret_put() {
-  wrangler secret put "$2" --env "$1" < "$3"
-}
-
-# require_wrangler_login makes sure wrangler can reach the Cloudflare account (login, or CLOUDFLARE_API_TOKEN).
-require_wrangler_login() {
-  ensure_wrangler || return 1
-  if wrangler whoami >/dev/null 2>&1; then return 0; fi
-  say "wrangler is not signed in to Cloudflare."
-  confirm "Run 'wrangler login' (opens the browser)?" || return 1
-  wrangler login
-  wrangler whoami >/dev/null 2>&1
-}
-
 # curl_env ENV CURL_ARGS... is curl against the environment. Staging sits behind Vercel Authentication, so with the
 # Protection Bypass secret known the header goes in through a config on stdin, not on the command line.
 curl_env() {
@@ -353,14 +305,9 @@ stage_places() {
   printf '\n'
   step "VAPID_PUBLIC_KEY       Vercel (Production; Preview for branch staging). Read at build time."
   step "VAPID_PRIVATE_KEY      Vercel only (same scopes), sensitive."
-  step "PUSH_REMINDER_SECRET   Vercel (same scopes) and the Worker's secret, the same value on both sides."
-  step "VERCEL_PROTECTION_BYPASS  The staging Worker's secret only (staging is behind Vercel Authentication)."
-  step "APP_URL                Not set here: a committed var per environment in realtime/wrangler.jsonc (#1088)."
   printf '\n'
-  say "The repo-side lines are added by the tickets that read the variables (#672, #1088), not by this script:"
-  note "  .env.example, README (env table, Realtime section), nuxt.config.ts runtimeConfig.public.vapidPublicKey,"
-  note "  realtime/.dev.vars.example, realtime/src/env.d.ts, realtime/vitest.config.ts, realtime/wrangler.jsonc"
-  note "  (header comment listing the secrets, and the APP_URL var). GitHub Actions needs none of them."
+  say "The repo-side lines are added by the tickets that read the variables (#672), not by this script:"
+  note "  .env.example, README (env table), nuxt.config.ts runtimeConfig.public.vapidPublicKey."
   printf '\n'
   warn "A new key pair replaces the old one: devices registered with the old public key must register again."
   pause "Press Enter to continue"
@@ -381,8 +328,7 @@ stage_tools() {
       warn "no clipboard tool (pbcopy, clip.exe, wl-copy, xclip, xsel). The script will name a 0600 file to copy from instead."
     fi
   fi
-  if command -v curl >/dev/null 2>&1; then printf '  %s✓%s curl\n' "$GREEN" "$RESET"; else warn "curl is missing (the checks need it)"; missing=1; fi
-  if ensure_wrangler; then printf '  %s✓%s wrangler (%s)\n' "$GREEN" "$RESET" "$WRANGLER_MODE"; else missing=1; fi
+  if command -v curl >/dev/null 2>&1; then printf '  %s✓%s curl\n' "$GREEN" "$RESET"; else warn "curl is missing (the check needs it)"; missing=1; fi
   if (( missing )); then
     warn "Fix what is marked above, then run the script again."
     exit 1
@@ -391,17 +337,16 @@ stage_tools() {
   pause "Press Enter to continue"
 }
 
-# keys ENV makes the key pair and the reminder secret in WORK_DIR/ENV. Returns 1 when the operator keeps the old ones.
+# keys ENV makes the key pair in WORK_DIR/ENV. Returns 1 when the operator keeps the old ones.
 stage_keys() {
   local env="$1" dir pub
   stage "$env: make the keys"
   dir="$WORK_DIR/$env"; (umask 077 && mkdir -p "$dir")
-  say "One VAPID key pair and one reminder secret, made on this machine, only for $env."
-  say "The private half and the secret go to files in a private temp directory (wiped when the script ends)"
-  say "and are never printed."
+  say "One VAPID key pair, made on this machine, only for $env."
+  say "The private half goes to a file in a private temp directory (wiped when the script ends) and is never printed."
   printf '\n'
   warn "If $env already has push keys in Vercel from an earlier run, new ones make every registered device there"
-  warn "register again. Answer n to keep the old ones: this environment's setup is skipped, the checks still run."
+  warn "register again. Answer n to keep the old ones: this environment's setup is skipped, the check still runs."
   confirm "Make a new pair for $env?" || return 1
   pub=$(cd "$dir" && node --input-type=module -e '
     import { writeFileSync } from "node:fs"
@@ -412,32 +357,30 @@ stage_keys() {
     process.stdout.write(pub)
   ')
   printf '%s' "$pub" > "$dir/vapid-public.txt"
-  node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64"))' > "$dir/push-reminder-secret.txt"
   chmod 600 "$dir"/*.txt
   if [[ ${#pub} -ne 87 || "$(wc -c < "$dir/vapid-private.txt" | tr -d ' ')" -ne 43 ]]; then
     warn "the key pair has an unexpected size (public ${#pub} chars, want 87). Stopping."
     exit 1
   fi
   printf -v "PUBLIC_KEY_$env" '%s' "$pub"
-  printf '  %s✓ made%s the key pair and the reminder secret for %s\n' "$GREEN" "$RESET" "$env"
+  printf '  %s✓ made%s the key pair for %s\n' "$GREEN" "$RESET" "$env"
   say "Public key (public, safe to see): $pub"
   pause "Press Enter to continue"
 }
 
 stage_vercel() {
   local env="$1" dir="$WORK_DIR/$1" name scope
-  stage "$env: the three variables in Vercel"
+  stage "$env: the two variables in Vercel"
   if [[ "$env" == staging ]]; then scope="Preview only, limited to the git branch  staging"; else scope="Production only"; fi
-  say "Scope for all three: $scope"
+  say "Scope for both: $scope"
   open_url "$VERCEL_URL"
   step "Open the compies project → Settings → Environment Variables → Add New."
   step "Environments: $scope. (Like the R2 variables, README.)"
   printf '\n'
-  for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY PUSH_REMINDER_SECRET; do
+  for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
     case "$name" in
       VAPID_PUBLIC_KEY)     copy_value "$name" "$dir/vapid-public.txt" ;;
       VAPID_PRIVATE_KEY)    copy_value "$name" "$dir/vapid-private.txt" ;;
-      PUSH_REMINDER_SECRET) copy_value "$name" "$dir/push-reminder-secret.txt" ;;
     esac
     step "Key  $name , paste the value."
     [[ "$name" == VAPID_PUBLIC_KEY ]] || step "Switch on 'Sensitive' for it, so it cannot be read back."
@@ -458,58 +401,21 @@ stage_vercel() {
   pause "Redeployed, or nothing to redeploy yet? Press Enter"
 }
 
-stage_worker_secret() {
-  local env="$1" dir="$WORK_DIR/$1"
-  stage "$env: the Worker's secret PUSH_REMINDER_SECRET"
-  say "Same value as in Vercel, set on the Worker $(worker_name "$env") through stdin (nothing is printed)."
-  if require_wrangler_login && confirm "Set PUSH_REMINDER_SECRET on $(worker_name "$env") now?"; then
-    worker_secret_put "$env" PUSH_REMINDER_SECRET "$dir/push-reminder-secret.txt"
-    REPORT+=("$env: PUSH_REMINDER_SECRET set on Vercel and as Worker secret")
-  else
-    SKIPPED+=("Worker secret on $env: from realtime/, run  wrangler secret put PUSH_REMINDER_SECRET --env $env  and paste the value you set in Vercel (the temp file is already wiped; set a new value in both places)")
-    REPORT+=("$env: PUSH_REMINDER_SECRET set on Vercel; Worker secret still to do")
-  fi
-  wipe "$dir/push-reminder-secret.txt"
-  pause "Press Enter to continue"
-}
-
-stage_bypass() {
-  stage "staging: let the Worker through Vercel Authentication"
-  say "Staging sits behind Vercel Authentication, which answers the Worker's call with a 401 unless it carries the"
-  say "project's 'Protection Bypass for Automation' secret. The Worker sends it when VERCEL_PROTECTION_BYPASS is set."
-  open_url "$VERCEL_URL"
-  step "compies project → Settings → Deployment Protection → Protection Bypass for Automation."
-  step "No secret there yet: Add Secret (Vercel makes one). Copy the secret's value."
-  ask_secret BYPASS_VALUE "Paste the Protection Bypass secret (hidden):"
-  if [[ -z "$BYPASS_VALUE" ]]; then
-    warn "Nothing entered: skipped."
-    SKIPPED+=("staging: VERCEL_PROTECTION_BYPASS (Vercel → Deployment Protection → Protection Bypass for Automation, then  wrangler secret put VERCEL_PROTECTION_BYPASS --env staging  from realtime/)")
-    REPORT+=("staging: Protection Bypass secret not set on the Worker yet")
-  elif require_wrangler_login && confirm "Set VERCEL_PROTECTION_BYPASS on $(worker_name staging) now?"; then
-    printf '%s' "$BYPASS_VALUE" | wrangler secret put VERCEL_PROTECTION_BYPASS --env staging
-    REPORT+=("staging: VERCEL_PROTECTION_BYPASS set as Worker secret")
-  else
-    SKIPPED+=("staging: wrangler secret put VERCEL_PROTECTION_BYPASS --env staging (from realtime/)")
-    REPORT+=("staging: Protection Bypass secret not set on the Worker yet")
-  fi
-  pause "Press Enter to continue"
-}
-
 stage_checks() {
-  local env="$1" url pub pubvar code page tail_limit rc=0
+  local env="$1" url pub pubvar page rc=0
   url=$(app_url "$env")
-  stage "$env: the checks"
+  stage "$env: the check"
   say "$url"
-  say "These need 0.34 on $env: the route POST /api/push/reminders arrives with #1088, the key on the page with #672."
+  say "It needs 0.34 on $env: the key on the page arrives with #672."
   # Staging sends a request without the bypass secret to the Vercel login (302), so nothing can be learned from the page without it.
   if [[ "$env" == staging && -z "$BYPASS_VALUE" ]]; then
-    ask_secret BYPASS_VALUE "Staging's Protection Bypass secret (hidden; Enter to skip, then the HTTP checks mean nothing):" || true
+    ask_secret BYPASS_VALUE "Staging's Protection Bypass secret (hidden; Enter to skip, then the check means nothing):" || true
   fi
   runs_push_release "$env" || rc=$?
   case "$rc" in
     0) printf '  %s✓%s the page of %s names vapidPublicKey: it runs 0.34\n' "$GREEN" "$RESET" "$env" ;;
     1) warn "$env does not run 0.34 yet: its page ($url/datenschutz) has no vapidPublicKey."
-       [[ "$env" == production ]] && warn "0.34 reaches production, the app and the Worker's timer alike, only with the Release PR from staging into main."
+       [[ "$env" == production ]] && warn "0.34 reaches production only with the Release PR from staging into main."
        warn "Skipped. Once 0.34 is on $env, run:  scripts/push-setup.sh --checks $env"
        SKIPPED+=("checks on $env: run  scripts/push-setup.sh --checks $env  once 0.34 is deployed there")
        REPORT+=("$env: checks still to run (not on 0.34 yet)")
@@ -526,78 +432,18 @@ stage_checks() {
   if [[ -z "$pub" ]]; then ask pub "Public key of $env (public; Enter to skip that check):" || pub=""; fi
   printf '\n'
 
-  # 1. The page carries the public key (the /datenschutz page fetched above; public, unlike the home page).
-  step "1. The page carries the public key"
+  # The page carries the public key (the /datenschutz page fetched above; public, unlike the home page).
+  step "The page carries the public key"
   page="$PAGE_BODY"
   if [[ -n "$pub" && "$page" == *"$pub"* ]]; then
     printf '     %s✓%s the page source holds this environment'"'"'s public key\n' "$GREEN" "$RESET"
-    REPORT+=("$env: check 1 (page carries the public key): ok")
+    REPORT+=("$env: the page carries the public key: ok")
   elif [[ "$page" == *vapidPublicKey* ]]; then
     warn "   the page names vapidPublicKey but not this key: redeploy after setting the variable"
-    REPORT+=("$env: check 1 (page carries the public key): FAILED, key differs or empty")
+    REPORT+=("$env: the page carries the public key: FAILED, key differs or empty")
   else
     warn "   not found in the HTML (behind a login? no key?). By hand: view-source of $url/datenschutz, search vapidPublicKey"
-    REPORT+=("$env: check 1 (page carries the public key): not confirmed")
-  fi
-
-  # 2. The reminder route refuses an unsigned call.
-  step "2. The reminder route refuses a call without the secret"
-  code=$(curl_env "$env" -sS -o /dev/null -w '%{http_code}' --max-time 25 -X POST "$url/api/push/reminders" 2>/dev/null || true)
-  if [[ "$env" == staging && -z "$BYPASS_VALUE" ]]; then
-    warn "   without the bypass secret Vercel Authentication answers first (HTTP ${code:-none}): nothing learned"
-    REPORT+=("$env: check 2 (unsigned call refused): not run, no bypass secret")
-  else
-    case "$code" in
-      401|403) printf '     %s✓%s refused with HTTP %s\n' "$GREEN" "$RESET" "$code"
-               REPORT+=("$env: check 2 (unsigned call refused): ok, HTTP $code") ;;
-      404)     warn "   HTTP 404: refused, or the route is not on $env yet. Check 3 settles it"
-               REPORT+=("$env: check 2 (unsigned call refused): HTTP 404") ;;
-      2??)     warn "   HTTP $code: THE ROUTE ANSWERED A CALL WITHOUT THE SECRET. Do not leave this: tell the agent on #1086"
-               REPORT+=("$env: check 2 (unsigned call refused): FAILED, HTTP $code") ;;
-      *)       warn "   HTTP ${code:-none}: not a clear refusal; look at the Vercel logs for POST /api/push/reminders"
-               REPORT+=("$env: check 2 (unsigned call refused): unclear, HTTP ${code:-none}") ;;
-    esac
-  fi
-
-  # 3. The Worker's timer calls the app (ADR 0013, amendment of 2026-12-10: it calls only when a reminder is due, so the check wakes it).
-  step "3. A wake makes the Worker's timer call the app, and wrangler tail shows the call go through"
-  say "   Sends $(worker_name "$env") a wake for now, signed with its ROOM_INTERNAL_SECRET (the same value as in Vercel), and tails it for up to"
-  say "   2 minutes. It works when 'The reminder call went through' shows; 'The reminder call was answered with HTTP' or 'The reminder call failed' means not."
-  local worker_url="" internal="" ts body sig
-  if confirm "Wake the timer and start the tail now?" && require_wrangler_login \
-    && ask worker_url "The Worker's address on $env (REALTIME_URL in Vercel, https://….workers.dev):" && [[ -n "$worker_url" ]] \
-    && ask_secret internal "ROOM_INTERNAL_SECRET of $env (hidden):" && [[ -n "$internal" ]]; then
-    tail_limit=$(command -v timeout || command -v gtimeout || true)
-    trap ':' INT   # Ctrl-C ends the tail, not the script
-    if [[ -n "$tail_limit" ]]; then
-      ( cd "$REPO_ROOT/realtime" && "$tail_limit" 120 "${WR_ARGV[@]}" tail --env "$env" ) &
-    else
-      ( cd "$REPO_ROOT/realtime" && "${WR_ARGV[@]}" tail --env "$env" ) &
-    fi
-    sleep 8   # the tail connects before the wake goes out
-    ts=$(( $(date +%s) * 1000 )); body="{\"at\":$ts}"
-    # The secret goes to node over stdin, never as an argument. The signature is signRoomCall's (shared/room-auth.ts): HMAC-SHA256, hex, of "timestamp.body".
-    sig=$(printf '%s\n%s' "$internal" "$ts.$body" | node -e '
-      const [secret, ...rest] = require("node:fs").readFileSync(0, "utf8").split("\n")
-      process.stdout.write(require("node:crypto").createHmac("sha256", secret).update(rest.join("\n")).digest("hex"))')
-    internal=""
-    code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 -X POST "${worker_url%/}/reminders" \
-      -H "x-room-timestamp: $ts" -H "x-room-signature: $sig" -H 'content-type: application/json' --data "$body" 2>/dev/null || true)
-    if [[ "$code" == 204 ]]; then note "The Worker took the wake (HTTP 204); its call shows in the tail."
-    else warn "The Worker answered the wake with HTTP ${code:-none}: 401 is a wrong secret, 404 a Worker without the timer (deploy it first)."; fi
-    wait || true
-    trap - INT
-    printf '\n'
-    if confirm "Did 'The reminder call went through' show up?"; then
-      REPORT+=("$env: check 3 (the Worker's timer calls the app): ok")
-    else
-      warn "Not confirmed. Typical causes: the Worker is not deployed with its timer, PUSH_REMINDER_SECRET differs between Vercel and the Worker, staging's bypass secret is missing."
-      SKIPPED+=("$env: check 3, the Worker's timer, did not show a call that went through")
-      REPORT+=("$env: check 3 (the Worker's timer calls the app): NOT confirmed")
-    fi
-  else
-    SKIPPED+=("$env: check 3, from the repo: scripts/push-setup.sh --checks $env (wakes the Worker's timer and tails it)")
-    REPORT+=("$env: check 3 (the Worker's timer calls the app): not run")
+    REPORT+=("$env: the page carries the public key: not confirmed")
   fi
   pause "Press Enter to continue"
 }
@@ -607,7 +453,7 @@ stage_confirm() {
   stage "Confirm on #1086, without a value"
   say "Post this on the issue. It names no value:"
   printf '\n'
-  note "  Push keys and secrets, ${ENVS[*]}:"
+  note "  Push keys, ${ENVS[*]}:"
   for line in ${REPORT[@]+"${REPORT[@]}"}; do note "  - $line"; done
   printf '\n'
   open_url "$ISSUE_URL"
@@ -618,7 +464,7 @@ stage_confirm() {
 
 usage() {
   say "Usage: scripts/push-setup.sh [--checks] [staging|production]"
-  say "  no argument: both environments, staging first; --checks: only the checks; an environment name: only that one"
+  say "  no argument: both environments, staging first; --checks: only the check; an environment name: only that one"
 }
 
 run_wizard() {
@@ -636,33 +482,29 @@ run_wizard() {
   done
   (( ${#ENVS[@]} )) || ENVS=(staging production)
 
-  # tools + one confirm stage, plus per environment: keys, Vercel, Worker secret, (staging: bypass), checks.
+  # tools + one confirm stage, plus per environment: keys, Vercel, check.
   TOTAL_STAGES=2
   (( SETUP )) && TOTAL_STAGES=$((TOTAL_STAGES + 1))
   local e
   for e in "${ENVS[@]}"; do
     TOTAL_STAGES=$((TOTAL_STAGES + 1))
     if (( SETUP )); then
-      TOTAL_STAGES=$((TOTAL_STAGES + 3))
-      [[ "$e" == staging ]] && TOTAL_STAGES=$((TOTAL_STAGES + 1))
+      TOTAL_STAGES=$((TOTAL_STAGES + 2))
     fi
   done
 
-  if (( SETUP )); then banner "Push: keys and secrets (#1086)"; else banner "Push: the checks (#1086)"; fi
+  if (( SETUP )); then banner "Push: the keys (#1086)"; else banner "Push: the check (#1086)"; fi
   (( SETUP )) && stage_places
   stage_tools
 
   for e in "${ENVS[@]}"; do
     if (( SETUP )); then
       if stage_keys "$e"; then
-        REPORT+=("$e: its own key pair and reminder secret, set in Vercel")
+        REPORT+=("$e: its own key pair, set in Vercel")
         stage_vercel "$e"
-        stage_worker_secret "$e"
-        [[ "$e" == staging ]] && stage_bypass
       else
-        # Old keys kept: the three setup stages are not shown.
-        _STAGE_INDEX=$((_STAGE_INDEX + 2))
-        [[ "$e" == staging ]] && _STAGE_INDEX=$((_STAGE_INDEX + 1))
+        # Old keys kept: the Vercel stage is not shown.
+        _STAGE_INDEX=$((_STAGE_INDEX + 1))
         REPORT+=("$e: kept the existing keys")
       fi
     fi

@@ -1333,7 +1333,7 @@
     "confirm": "Termin fixieren: {slot}",
     "confirmed": "Termin steht",
     "confirmedBanner": "Termin steht: {slot} Uhr",
-    "confirmedText": "Alle wurden benachrichtigt. Erinnerung 1 Stunde vorher. Die Teamwahl ist jetzt offen.",
+    "confirmedText": "Alle wurden benachrichtigt. Die Teamwahl ist jetzt offen.",
     "ics": "In den Kalender",
     "reschedule": "Verschieben",
     "propose": "Termin vorschlagen"
@@ -1342,8 +1342,7 @@
     "dateSet": "Termin steht: {day} um {time} Uhr.",
     "dateRescheduled": "Neuer Termin: {day} um {time} Uhr.",
     "dateReopened": "Neue Terminsuche: Der Termin ist wieder offen.",
-    "sessionStarted": "Die Session hat begonnen.",
-    "reminder": "Bald geht’s los: {day} um {time} Uhr."
+    "sessionStarted": "Die Session hat begonnen."
   },
   "admin": {
     "title": "Admin",
@@ -1501,7 +1500,6 @@
   "pushAsk": {
     "title": "Danke fürs Abstimmen! Sollen wir Bescheid sagen?",
     "whatDate": "Wenn der Termin steht, sich verschiebt oder neu gesucht wird",
-    "whatReminder": "Eine Stunde vor dem Start",
     "whatStart": "Wenn die Session losgeht",
     "note": "Für alle deine Events, auf diesem Gerät. Abstellen geht jederzeit unter „Profil“.",
     "yes": "Ja, gern",
@@ -1919,7 +1917,7 @@
     "title": "Einstellungen",
     "soundHelp": "Rad, Fanfare, Emotes und Clip auf diesem Gerät.",
     "push": "Push",
-    "pushHelp": "Termin, Erinnerung und Start deiner Events, nur auf diesem Gerät.",
+    "pushHelp": "Termin und Start deiner Events, nur auf diesem Gerät.",
     "pushBlocked": "Dein Browser blockiert Push für Compies. Erlaube „Benachrichtigungen“ in den Website-Einstellungen deines Browsers, meist hinter dem Symbol links neben der Adresse, und lade die Seite neu.",
     "pushUnavailable": "Push geht in diesem Browser nicht.",
     "pushGuide": "Anleitung",
@@ -2270,7 +2268,7 @@
       },
       "recipients": {
         "heading": "14. Empfänger",
-        "text": "Deine Daten werden nicht verkauft und nicht zu Werbezwecken weitergegeben. Empfänger sind ausschließlich die in dieser Erklärung genannten Dienstleister im jeweils beschriebenen Umfang sowie die Mitglieder der Events, denen du angehörst, und die Hosts, die einen Link öffnen, mit dem du Spiele teilst (Abschnitt 11). Eine Weitergabe an Behörden erfolgt nur, wenn eine gesetzliche Pflicht dazu besteht.\n\nSchaltest du Push-Nachrichten ein, gehen sie über den Push-Dienst des Herstellers deines Browsers: Google (Chrome, Android), Apple (Safari, installierte App auf iPhone und iPad), Mozilla (Firefox) oder Microsoft (Edge). Dieser Dienst ist Empfänger der Nachricht: Er erfährt die Adresse deines Geräts und den Zeitpunkt, den Inhalt erhält er nur verschlüsselt, und nur dein Gerät kann ihn lesen. Eine Push-Nachricht nennt den Namen des Events, so wie der Host ihn eingegeben hat, die Adresse der Event-Seite, die sich beim Antippen öffnet, und eine technische Kennung der Session, mit der eine neuere Nachricht zur selben Session eine ältere ersetzt. Die Nachrichten zu einem festgelegten oder verschobenen Termin und die Erinnerung nennen außerdem den Tag und die Uhrzeit des Termins (Europe/Berlin). Den Namen eines Mitglieds oder des Hosts fügt Compies nie ein. Wir schicken sie, wenn der Host den Termin einer Session festlegt, verschiebt oder neu suchen lässt, wenn der Host eine Session startet und etwa eine Stunde vor ihrem Start. Die Person, die den Anlass auslöst, bekommt dazu keine Nachricht, die Erinnerung ausgenommen. Für Mitglieder, die der Host entfernt hat, und für gelöschte oder abgeschlossene Events gibt es keine. Wir signieren die Nachrichten mit einem eigenen Schlüsselpaar; die Kontaktadresse in der Signatur ist die aus Abschnitt 1.\n\nSchickst du Feedback (Abschnitt 22), ist der Feedback-Dienst des Betreibers, der bei Vercel läuft (Abschnitt 3), Empfänger und über ihn Resend, Inc. (USA), die es als E-Mail zustellt, sowie, für einen Fehler oder eine Idee, solange das Code-Repository von Compies privat ist, die GitHub, Inc. (USA), bei der es als Issue angelegt wird. Eine Antwortadresse, die du bei einer Nachricht angibst, geht mit ihr an diese Empfänger."
+        "text": "Deine Daten werden nicht verkauft und nicht zu Werbezwecken weitergegeben. Empfänger sind ausschließlich die in dieser Erklärung genannten Dienstleister im jeweils beschriebenen Umfang sowie die Mitglieder der Events, denen du angehörst, und die Hosts, die einen Link öffnen, mit dem du Spiele teilst (Abschnitt 11). Eine Weitergabe an Behörden erfolgt nur, wenn eine gesetzliche Pflicht dazu besteht.\n\nSchaltest du Push-Nachrichten ein, gehen sie über den Push-Dienst des Herstellers deines Browsers: Google (Chrome, Android), Apple (Safari, installierte App auf iPhone und iPad), Mozilla (Firefox) oder Microsoft (Edge). Dieser Dienst ist Empfänger der Nachricht: Er erfährt die Adresse deines Geräts und den Zeitpunkt, den Inhalt erhält er nur verschlüsselt, und nur dein Gerät kann ihn lesen. Eine Push-Nachricht nennt den Namen des Events, so wie der Host ihn eingegeben hat, die Adresse der Event-Seite, die sich beim Antippen öffnet, und eine technische Kennung der Session, mit der eine neuere Nachricht zur selben Session eine ältere ersetzt. Die Nachrichten zu einem festgelegten oder verschobenen Termin nennen außerdem den Tag und die Uhrzeit des Termins (Europe/Berlin). Den Namen eines Mitglieds oder des Hosts fügt Compies nie ein. Wir schicken sie, wenn der Host den Termin einer Session festlegt, verschiebt oder neu suchen lässt und wenn der Host eine Session startet. Die Person, die den Anlass auslöst, bekommt dazu keine Nachricht. Für Mitglieder, die der Host entfernt hat, und für gelöschte oder abgeschlossene Events gibt es keine. Wir signieren die Nachrichten mit einem eigenen Schlüsselpaar; die Kontaktadresse in der Signatur ist die aus Abschnitt 1.\n\nSchickst du Feedback (Abschnitt 22), ist der Feedback-Dienst des Betreibers, der bei Vercel läuft (Abschnitt 3), Empfänger und über ihn Resend, Inc. (USA), die es als E-Mail zustellt, sowie, für einen Fehler oder eine Idee, solange das Code-Repository von Compies privat ist, die GitHub, Inc. (USA), bei der es als Issue angelegt wird. Eine Antwortadresse, die du bei einer Nachricht angibst, geht mit ihr an diese Empfänger."
       },
       "transfer": {
         "heading": "15. Übermittlung in Drittländer",
@@ -2306,7 +2304,7 @@
       },
       "changes": {
         "heading": "23. Änderungen und Stand",
-        "text": "Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: 21. Dezember 2026."
+        "text": "Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: 22. Dezember 2026."
       }
     }
   },

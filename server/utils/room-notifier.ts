@@ -24,7 +24,7 @@ declare module 'h3' {
   }
 }
 
-/** How long a call of Nuxt to the Worker (a publish, a close, a wake of the reminders' timer) waits before it gives up (#202: after the response). */
+/** How long a call of Nuxt to the Worker (a publish, a close) waits before it gives up (#202: after the response). */
 export const WORKER_CALL_TIMEOUT_MS = 2000
 
 /** One call of the notifier: the messages, and the named Users they went to (null: every socket of the Event). */
@@ -80,9 +80,9 @@ export interface WorkerCallOptions {
 
 /**
  * One call of Nuxt to the Worker: signs the JSON body with the internal secret and posts it to `path`. Logs a refusal or a failure under `what` and
- * never throws. Every call of Nuxt to the Worker goes through here: a publish, a close, a wake of the reminders' timer.
+ * never throws. Every call of Nuxt to the Worker goes through here: a publish and a close.
  */
-export async function postToWorker({ url, secret, timeoutMs = WORKER_CALL_TIMEOUT_MS, fetch: send = fetch, now = Date.now }: WorkerCallOptions, path: string, body: unknown, what: string): Promise<void> {
+async function postToWorker({ url, secret, timeoutMs = WORKER_CALL_TIMEOUT_MS, fetch: send = fetch, now = Date.now }: WorkerCallOptions, path: string, body: unknown, what: string): Promise<void> {
   try {
     const text = JSON.stringify(body)
     const call = await signRoomCall(text, secret, now())

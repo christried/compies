@@ -8,7 +8,7 @@ import { device, ENDPOINT, IPHONE_UA, noPushBrowser, pushBrowser, pushServer, re
 // The Profil card's row „Push“ (#1089, spec #1085 stories 4, 5, 6, 9, 23; screen 25): a switch for this device, or a line where the browser blocks push or
 // cannot do it. Checked through the switch's role and state, the texts, and the fake server's registrations.
 
-const DESCRIPTION = 'Termin, Erinnerung und Start deiner Events, nur auf diesem Gerät.'
+const DESCRIPTION = 'Termin und Start deiner Events, nur auf diesem Gerät.'
 const BLOCKED = 'Dein Browser blockiert Push für Compies.'
 const UNAVAILABLE = 'Push geht in diesem Browser nicht.'
 const IOS = 'Auf iPhone und iPad geht Push nur mit installierter App.'

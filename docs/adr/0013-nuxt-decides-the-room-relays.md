@@ -50,3 +50,11 @@ Rejected: Vercel Cron (ADR 0005: no Vercel-only feature, and its free plan runs 
 - The alarm holds an instant, never a Session or Event state: Nuxt still decides what is due, and Postgres stays the one record of it. That is why this alarm is not the one rejected above for the room: a lost or early alarm costs one call that finds nothing, or a reminder that goes out late or not at all, never a wrong one or a second one. A wake that comes while the alarm calls the app is kept, since the app may have read the Sessions before that write. A wake that never reaches the Worker (it was down or slow for the two seconds Nuxt waits) is made up only by the next daily call, so a Date set for later that same day can miss its reminder; that is accepted for a reminder.
 
 Rejected: a longer interval (every fifteen minutes still keeps Neon awake a third of the time, and the reminder gets later), and the timer polling its own storage every five minutes for an instant Nuxt wrote there (the same alarm, plus a tick that does nothing).
+
+## The reminder and its timer are gone (amendment, 2026-12-22)
+
+- The reminder an hour before a Session is removed (#1156), with the `ReminderTimer`, the Cron Trigger, the reminder route and PUSH_REMINDER_SECRET. The amendments of 2026-12-01 and 2026-12-10 no longer hold; „No timer runs anywhere“ above holds again, without an exception.
+- It was the only thing that called the app with nobody using it, and it cost more than it gave: first the call every five minutes kept the app and its database awake, then, while the database did not answer, the retry every fifteen minutes did it to the app. A Push message is now sent only after a write by a User.
+- The Worker calls Nuxt for nothing any more: every call between the two starts in Nuxt.
+
+Rejected: keeping the reminder with longer waits between the retries (still a timer that runs with nobody there), and a setting to turn it off (the timer would have to run for whoever leaves it on).

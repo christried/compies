@@ -10,6 +10,12 @@
 
 - Wird ein Pick-&-Ban-Zug abgebrochen, weil sich die Begegnung geändert hat, steht das jetzt auch so auf der Bühne ([#694](https://github.com/christried/compies/issues/694))
 
+## [0.39.1] - 2026-12-22 – Funkstille
+
+### Geändert
+
+- Keine Push-Nachricht mehr eine Stunde vor einer Session ([#1156](https://github.com/christried/compies/issues/1156))
+
 ## [0.39.0] - 2026-12-22 – K.-o.-Nacht
 
 ### Neu

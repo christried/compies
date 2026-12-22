@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inReminderWindow, pushMessageOf, reminderDueAt, pushRecipients, type PushMoment, type PushRegistrationRow } from '../../server/domain/push'
+import { pushMessageOf, pushRecipients, type PushMoment, type PushRegistrationRow } from '../../server/domain/push'
 
 // What a Push message says and who gets it (#1087, spec #1085 § Sending, stories 10 to 12, 14 to 18, 20 to 22).
 
@@ -30,10 +30,6 @@ describe('the text of a Push message', () => {
 
   it('says that the Session has begun on a start', () => {
     expect(pushMessageOf(moment({ kind: 'session_started' }), event).body).toBe('Die Session hat begonnen.')
-  })
-
-  it('says that the Session begins soon, with its Date, an hour before (#1088)', () => {
-    expect(pushMessageOf(moment({ kind: 'reminder', causedBy: null }), event).body).toBe('Bald geht’s los: Sa 24.10. um 20:30 Uhr.')
   })
 
   it('keeps the same tag for every message of one Session, so a newer one replaces the older on the device', () => {
@@ -75,11 +71,6 @@ describe('who gets a Push message', () => {
     expect(endpoints(pushRecipients(event, rows, 'host'))).toEqual([rows[1]!.endpoint, rows[2]!.endpoint, rows[3]!.endpoint])
   })
 
-  it('sends to the Host like anyone else when nobody caused it', () => {
-    const rows = [registration('host'), registration('kim')]
-    expect(endpoints(pushRecipients(event, rows, null))).toEqual(endpoints(rows))
-  })
-
   it('sends nothing when only the Member who caused it has a device', () => {
     expect(pushRecipients(event, [registration('host'), registration('host', 2)], 'host')).toEqual([])
   })
@@ -94,41 +85,5 @@ describe('who gets a Push message', () => {
 
   it('sends nothing for a finished Event', () => {
     expect(pushRecipients({ ...event, phase: 'finished' }, [registration('kim')], 'host')).toEqual([])
-  })
-})
-
-describe('the reminder\'s window (#1088)', () => {
-  const startsAt = new Date('2026-10-24T18:30:00Z')
-  const before = (minutes: number) => new Date(startsAt.getTime() - minutes * 60_000)
-
-  it('holds a Date at most an hour ahead and later than now', () => {
-    expect(inReminderWindow(startsAt, before(60))).toBe(true)
-    expect(inReminderWindow(startsAt, before(1))).toBe(true)
-  })
-
-  it('holds neither a Date more than an hour ahead nor one that has come', () => {
-    expect(inReminderWindow(startsAt, before(61))).toBe(false)
-    expect(inReminderWindow(startsAt, before(0))).toBe(false)
-    expect(inReminderWindow(startsAt, before(-5))).toBe(false)
-  })
-})
-
-describe('when the reminder of new Dates is due, which the Worker\'s timer waits for', () => {
-  const now = new Date('2026-10-24T12:00:00Z')
-  const hoursAhead = (hours: number) => new Date(now.getTime() + hours * 60 * 60_000)
-
-  it('is an hour before the earliest Date', () => {
-    expect(reminderDueAt([hoursAhead(5), hoursAhead(3), null], now)).toEqual(hoursAhead(2))
-  })
-
-  it('is never for a Date in the window, which a write marks as reminded at once, nor for none', () => {
-    expect(reminderDueAt([hoursAhead(0.5)], now)).toBeNull()
-    expect(reminderDueAt([hoursAhead(1)], now)).toBeNull()
-    expect(reminderDueAt([null], now)).toBeNull()
-    expect(reminderDueAt([], now)).toBeNull()
-  })
-
-  it('leaves a Date in the window out and takes the next', () => {
-    expect(reminderDueAt([hoursAhead(0.5), hoursAhead(4)], now)).toEqual(hoursAhead(3))
   })
 })

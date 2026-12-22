@@ -95,7 +95,7 @@ async function yes() {
     </div>
     <ul class="m-0 flex list-none flex-col gap-2 p-0 text-ui">
       <li
-        v-for="what in ['pushAsk.whatDate', 'pushAsk.whatReminder', 'pushAsk.whatStart']"
+        v-for="what in ['pushAsk.whatDate', 'pushAsk.whatStart']"
         :key="what"
         class="flex items-center gap-2"
       >

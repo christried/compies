@@ -39,7 +39,7 @@ What holds no game yet gives way to the Host's Walkover or Correction: a running
 | corrects a Score only, or decides any other Pairing | goes on | goes on | goes on |
 | sets another game for the Pairing | not possible while it runs | its game is open again | takes the game |
 
-- A cancelled turn shows and counts nothing, as after „Zug abbrechen“. The Activity feed says why, in an entry of its own beside the Host's: „Der laufende Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert“. The stage and the toast give the same reason, not „Du hast den Pick-Zug abgebrochen“ (the turn's outcome `dropped`, migration 0061).
+- A cancelled turn shows and counts nothing, as after „Zug abbrechen“. The Activity feed says why, in an entry of its own beside the Host's: „Der laufende Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert“. The stage and the toast give the same reason, not „Du hast den Pick-Zug abgebrochen“ (the turn's outcome `dropped`, migration 0062).
 - A Round that is put back keeps its Vetoes spent and its vetoed games gone.
 - Whether a pick waits is worked out from the Pairings of now, so it waits again when the Host undoes the change. Then two picks can wait: each is played by its own Pairing, whichever the Host starts first.
 - In a League no Pairing leads to another, so only a Walkover for the turn's own Pairing ends the turn. An earlier Pairing that needs a game again waits until the turn's has its game.

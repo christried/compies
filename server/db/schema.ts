@@ -199,7 +199,6 @@ export const events = pgTable('events', {
 // Session's own calendar SEQUENCE. `removedAt` is set when the Host removed a Session that has, or had, a
 // Date (#65): the row stays only for its notice and counts nowhere else. `startedAt` and `endedAt` (#164) are the
 // Host's start and end: a Session with `startedAt` and no `endedAt` is the Running Session, at most one per Event.
-// `remindedFor` is the Date whose reminder went out (#1088): the Session is due again only once its Date differs, so a Reschedule needs no clearing.
 export const sessions = pgTable('sessions', {
   id: uuid('id').defaultRandom().primaryKey(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
@@ -210,12 +209,9 @@ export const sessions = pgTable('sessions', {
   removedAt: timestamp('removed_at', { withTimezone: true }),
   startedAt: timestamp('started_at', { withTimezone: true }),
   endedAt: timestamp('ended_at', { withTimezone: true }),
-  remindedFor: timestamp('reminded_for', { withTimezone: true }),
 }, table => [
   check('sessions_ended_after_started_check', sql`${table.endedAt} IS NULL OR ${table.startedAt} IS NOT NULL`),
   uniqueIndex('sessions_one_running_per_event_idx').on(table.eventId).where(sql`${table.startedAt} IS NOT NULL AND ${table.endedAt} IS NULL AND ${table.removedAt} IS NULL`),
-  // The reminder's search (#1088): the Dates of the Sessions that have not started.
-  index('sessions_reminder_due_idx').on(table.startsAt).where(sql`${table.startedAt} IS NULL AND ${table.removedAt} IS NULL`),
 ])
 
 // The names the first Session start froze (#164), read only in an Event finished before 0.12 (#438): one row per team
@@ -648,7 +644,7 @@ export const countdowns = pgTable('countdowns', {
 // A turn of Pick & Ban (GLOSSARY: Ban turn, Pick turn; 0053, #1068): the Host starts it in the Running Session (`sessionId`), and it runs from `startedAt` to
 // `endsAt`, the Event's turn time later. `parties` are the Parties that count in it: those with a Player when it started. `outcome` and `settledAt` are null while it
 // runs: it is revealed when every counted Party that still has a Player has chosen or at `endsAt` (the first read or write after it settles it, stamped with
-// `endsAt`), cancelled by the Host, discarded by its Session's end or the Finish, or dropped when its Pairing changed (0061, #694). A pick turn's reveal stores the `places` it counted, and `drawn` when there
+// `endsAt`), cancelled by the Host, discarded by its Session's end or the Finish, or dropped when its Pairing changed (0062, #694). A pick turn's reveal stores the `places` it counted, and `drawn` when there
 // were more different picks than places: the games the server drew, in order, so every device shows the same draw. Only one turn per Event runs at a time
 // (the partial unique index, which also serves the search for the running turn). `pairing` (0060, #693) is the number of the Pairing the turn is for, null without
 // a Pairing plan: the turn and the pick that waits from it stay that Pairing's.

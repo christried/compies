@@ -1,5 +1,5 @@
 {
-  "id": "b34c10f0-36b3-4f1a-88d5-b3b2e4b79bc6",
+  "id": "451e8868-5242-4673-9e77-9419275b9c36",
   "prevId": "8215cc7c-f14e-4e04-b9ae-06599bd85ca4",
   "version": "7",
   "dialect": "postgresql",
@@ -2691,7 +2691,7 @@
         },
         "pickban_turns_outcome_check": {
           "name": "pickban_turns_outcome_check",
-          "value": "\"pickban_turns\".\"outcome\" IS NULL OR \"pickban_turns\".\"outcome\" IN ('revealed', 'cancelled', 'discarded', 'dropped')"
+          "value": "\"pickban_turns\".\"outcome\" IS NULL OR \"pickban_turns\".\"outcome\" IN ('revealed', 'cancelled', 'discarded')"
         },
         "pickban_turns_settled_check": {
           "name": "pickban_turns_settled_check",
@@ -3288,12 +3288,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "reminded_for": {
-          "name": "reminded_for",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -3309,22 +3303,6 @@
           ],
           "isUnique": true,
           "where": "\"sessions\".\"started_at\" IS NOT NULL AND \"sessions\".\"ended_at\" IS NULL AND \"sessions\".\"removed_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sessions_reminder_due_idx": {
-          "name": "sessions_reminder_due_idx",
-          "columns": [
-            {
-              "expression": "starts_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"sessions\".\"started_at\" IS NULL AND \"sessions\".\"removed_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -89,7 +89,7 @@ describe('migration: the Pairing plan (0.39)', () => {
     await expect(turn(0)).rejects.toThrow(/pickban_turns_pairing_check/)
   })
 
-  it('takes a turn that its Pairing\'s change ended (0061, #694)', async () => {
+  it('takes a turn that its Pairing\'s change ended (0062, #694)', async () => {
     const dropped = (outcome: string) => client.query(`INSERT INTO pickban_turns (event_id, session_id, kind, started_at, ends_at, parties, outcome, settled_at, pairing) SELECT event_id, id, 'pick', $2, $2::timestamptz + interval '45 seconds', '{1,2}', $3, $2, 1 FROM sessions WHERE event_id = $1 LIMIT 1 RETURNING outcome`, [BRACKET, AT, outcome])
     expect((await dropped('dropped')).rows).toEqual([{ outcome: 'dropped' }])
     await expect(dropped('gone')).rejects.toThrow(/pickban_turns_outcome_check/)
