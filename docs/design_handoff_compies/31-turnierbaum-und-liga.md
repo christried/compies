@@ -8,13 +8,13 @@ What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #
 |---|---|
 | Who is a Party | Teams or free-for-all, as today. The Host picks „Turnierbaum“ or „Liga“ in the setup and then who plays: Teams or Einzelne |
 | Pairing | two Parties, one Round, one game. No best of three: a longer duel is played inside the game and noted as its Score |
-| Next Pairing | the first in the plan's order that has no Round yet and whose two Parties are known. The Host does not choose |
+| Next Pairing | the first in the plan's order that has no Round yet and whose two Parties are known. The Host does not choose. A Round that waits for a respin comes first, then the Pairing a turn of Pick & Ban or its Waiting pick is for |
 | Open Rounds | several at once, as today: while one Pairing plays, the Host sets the game of the next |
 | When Parties are missing | the remaining Pairings wait for a Result: no game can be set until it is in |
 | Equal teams | asked of the two Parties of the Pairing only. The first Session start asks all Parties, a later one those that still have a Pairing to play |
 | Selection mode | finds each Pairing's game from the one Game pool; a played, vetoed or banned game is gone for the whole Event |
 | Vetoes | only the two Parties of the Pairing cast one. The Veto allowance and the Bonus Vetoes are for the whole Event and are not refilled per Pairing: who goes far has to budget. A window opens only while one of the two has a Veto left. COMPIES has no Joker; the Bonus Veto is what comes closest |
-| Pick & Ban | a turn is the next Pairing's: its two Parties ban or pick. There is one place, so two different picks are drawn as today. A Waiting pick goes to the next Pairing, and no turn starts while one waits |
+| Pick & Ban | a turn is the next Pairing's: its two Parties ban or pick. There is one place, so two different picks are drawn as today. A Waiting pick is played by the Pairing it was picked for, and no turn starts while one waits ([A turn and its Pairing](#a-turn-and-its-pairing)) |
 | Result | the two Parties of the Pairing and nobody else, Score optional |
 | Several Sessions | the plan goes on where it stopped, over as many Sessions as it takes. The seeding stays |
 | Locked | the plan and the number of Parties, from the first Session start |
@@ -25,6 +25,26 @@ What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #
 - **The Host swaps two seated Players** in free-for-all (#1120): each keeps their own place in the plan, with their Results and Walkovers. Only somebody from the Stands takes a place over.
 - **Nobody can take over:** the Host gives the other Party a **Walkover** (UI: kampflos). It decides the Pairing without a Round, goes into the Activity feed and counts no game as won in the Standings of a bracket. It is possible while the Event runs, between two Sessions too, once both Parties are known and as long as the Pairing has no Round. A Round that waits for a respin goes with it; an open one the Host puts back or gives a Result.
 - The Host can give it to the other Party or take it back until the next Pairing it leads to has begun; in a League, whose Pairings lead nowhere, any time until the Finish.
+
+### A turn and its Pairing
+
+A turn of Pick & Ban is for one Pairing from its start to its end, and so is the pick that waits from it, whatever Results come in meanwhile. The turn stores the Pairing's number.
+
+What holds no game yet gives way to the Host's Walkover or Correction: a running turn, a Waiting pick and a Round that waits for a respin. Nothing is refused for them. A Round that has a game, or whose game is being drawn, does not give way: the Host puts it back first.
+
+| The Host | Running turn | Waiting pick | Round that waits for a respin |
+|---|---|---|---|
+| gives the turn's own Pairing a Walkover | cancelled | its game is open again | put back |
+| corrects the winner, or gives, changes or takes back a Walkover, of a Pairing that leads to it | cancelled | its game is open again, when a Party that picked is not in the Pairing any more | put back |
+| corrects a Score only, or decides any other Pairing | goes on | goes on | goes on |
+| sets another game for the Pairing | not possible while it runs | its game is open again | takes the game |
+
+- A cancelled turn shows and counts nothing, as after „Zug abbrechen“. The Activity feed says why, in an entry of its own beside the Host's: „Der laufende Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert“. The stage and the toast give the same reason, not „Du hast den Pick-Zug abgebrochen“ (the turn's outcome `dropped`, migration 0061).
+- A Round that is put back keeps its Vetoes spent and its vetoed games gone.
+- Whether a pick waits is worked out from the Pairings of now, so it waits again when the Host undoes the change. Then two picks can wait: each is played by its own Pairing, whichever the Host starts first.
+- In a League no Pairing leads to another, so only a Walkover for the turn's own Pairing ends the turn. An earlier Pairing that needs a game again waits until the turn's has its game.
+- A ban of Loser's Advantage is the coming Round's, not a Pairing's: it counts and stays when a Walkover changes which Pairing that Round plays.
+- A Player who leaves or changes Seats cancels nothing: whoever takes the Seat over chooses for the Party.
 
 ## Turnierbaum
 
@@ -51,7 +71,7 @@ Seeds 1 and 2 meet in the final at the earliest. The Pairings are numbered in th
 
 **Result.** Place 1 and 2. A Shared place is refused: two Parties that are level play on until one has won, or the Host says who goes through.
 
-**Correction.** The Score any time until the Finish. The winner only until the Pairing they went on to, or for a semi-final's loser the match for third place, has begun: from then on it is refused. When the later Round is still open the Host can put it back, correct, and set the game again.
+**Correction.** The Score any time until the Finish. The winner only until the Pairing they went on to, or for a semi-final's loser the match for third place, has begun: from then on it is refused. When the later Round is still open the Host can put it back, correct, and set the game again. A later Round that only waits for a respin is no obstacle: the Correction puts it back ([A turn and its Pairing](#a-turn-and-its-pairing)).
 
 **Standings.** Winner 1, loser of the final 2, then the match for third place 3 and 4. Without that match both losers of the semi-finals are third, and all who lost in the quarter-finals are fifth. A Party gets its rank when it is out. Who is still in shares the first rank until the final is decided: nobody leads, nobody wears the party hat, nobody trails. In place of points the Standings count the games won.
 
@@ -76,7 +96,9 @@ Built with #693. The reference shows one wide tree with names and lines; everyth
 | The tree, narrow | a list by stage, no lines: the stage with the next Pairing first, then what comes later, then what is over. The same cards, so 8 Parties read at 320 px |
 | One Pairing | a lying card (`border-edge`): its number, both Parties, the Scores, a check at the winner, the loser in `ink-2`. The running one has the strong border, the yellow chip „Läuft“ and `shadow-now`; the next one the strong border and an outlined chip „Als Nächstes“. „Kampflos“ is an outlined chip. An empty place says who comes („Wer Halbfinale 1 gewinnt“), before the draw „Wird ausgelost“ |
 | A Bye | no card of its own: the Party stands in the semi-final with a small „Freilos“ beside its name |
-| The stage | the running or the next Pairing by its name and its two Parties („gegen“), above the game. The wheel's Veto tiles and the Pick & Ban tiles are only theirs; everybody else reads who plays |
+| The stage | the running or the next Pairing by its name and its two Parties („gegen“), above the game. The wheel's Veto tiles and the Pick & Ban tiles are only theirs; everybody else reads who plays. The wheel's Pairing stands above it while it spins and in the Veto window from the stop on |
+| Pick & Ban between two turns | the free places of the whole plan. While a pick waits: „Ein Pick wartet“ with its Pairing and its game; while the Pairings left wait for a Result: „Erst fehlt ein Ergebnis“. „Alle Plätze sind belegt“ only once every Pairing has its game |
+| The board between two Sessions | the notice about uneven Teams or free Slots counts only the Parties that still have a Pairing, as the start does. Swapping Players speaks of „Siege“ and the place in the Turnierbaum in place of points |
 | Before the first start | the tree with empty places, and the start's dialog says that the draw happens now |
 | Result | a sheet for two: who won (two radio cards), the Scores optional and without weight. In a Correction the winner is locked once the next Pairing has begun, and the sheet says so |
 | Kampflos | a quiet button in the Pairing's card, the Host's only. The dialog asks who wins without a game; on a decided one it offers „Doch spielen“ and the other Party. In free-for-all it sends whom the Host saw on the two Seats (#1120) |

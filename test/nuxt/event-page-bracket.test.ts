@@ -112,6 +112,27 @@ describe('the running Pairing on the stage', () => {
     expect(text(block('wheel').get('[data-matchup]'))).toBe('Als Nächstes: Halbfinale 2 Blau gegen Grün')
   })
 
+  it('names the Pairing above the wheel while it spins, and in the Veto window from the stop on', async () => {
+    const read = bracketRead({ names: FOUR, rounds: [[1, null]] })
+    const now = Date.now()
+    const at = (offset: number) => new Date(now + offset).toISOString()
+    const slices = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]
+    const wheelAt = (stop: number, vetoEndsAt: string | null, game: unknown) => {
+      const draw = { drawId: 'd1', kind: 'spin' as const, team: null, stopAt: at(stop), vetoEndsAt, game }
+      return { wheel: { count: 2, slices, spin: { drawId: 'd1', resultIndex: 0, startAt: at(stop - 8000), stopAt: at(stop) } }, vetoes: { left: [1, 1, 1, 1], own: null, revealed: null, draw } } as unknown as EventOverrides
+    }
+
+    // A Member learns the end of the window and the game at the stop (#505).
+    await mount({ ...read, rounds: [] }, wheelAt(4000, null, null))
+    await flushPromises()
+    expect(block('wheel').findAll('[data-matchup]').map(text)).toEqual(['Halbfinale 1 Rot gegen Gelb'])
+    page!.unmount()
+
+    await mount({ ...read, rounds: [] }, wheelAt(-1000, at(60_000), read.rounds[0]!.game))
+    await flushPromises()
+    expect(block('wheel').findAll('[data-matchup]').map(text)).toEqual(['Halbfinale 1 Rot gegen Gelb'])
+  })
+
   it('shows only the two Parties in the Veto window, which nobody else may veto in', async () => {
     const read = bracketRead({ names: FOUR, rounds: [[1, null]] })
     const now = Date.now()

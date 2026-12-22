@@ -7,10 +7,12 @@ import { clockTick, revealTile } from '~/utils/common/motion'
 import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { catchupStamp, resultRowIn } from '~/utils/rounds/catchup-motion'
 import { clockText } from '~/utils/rounds/veto-bar'
+import { gamesToPlay, placesFree } from '~/utils/rounds/pick-ban-places'
 import { drawSpins, drawStep, needsLastGame, pickBanFace, revealHoldEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import type { PickBanTileState } from '~/components/rounds/PickBanTile.vue'
 import { leadersOf } from '~~/shared/finish'
 import { msOf } from '~~/shared/instant'
+import { partiesOf as pairingParties } from '~~/shared/pairing-plan'
 import type { EventView } from '~~/shared/event'
 import type { PickBanKind, TurnStartRejection } from '~~/shared/pick-ban'
 import { turnSecondsOf } from '~~/shared/settings'
@@ -49,6 +51,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const { toast } = useToast()
 const { ffa, faceOf, nameOf } = useParties(() => props.view.teams)
+const pairingTitle = usePairingTitle()
 
 const pb = computed(() => props.view.pickBan!)
 const turn = computed(() => pb.value.turn)
@@ -56,10 +59,12 @@ const last = computed(() => pb.value.last)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
 const turnSeconds = computed(() => turnSecondsOf(props.view.settings ?? {}))
-/** Under a Pairing plan (#693) the Rounds there are to play: a Walkover takes one away. */
-const gameCount = computed(() => (props.view.pairingPlan ? props.view.end?.gameCount : props.view.settings?.gameCount) ?? 0)
-/** The Pairing the turns are for, named above them; a reveal's is the one that follows from its choices, so it is not named again, nor one that a League's `upNext` block names. */
-const pairing = computed(() => ((face.value === 'calm' || face.value === 'turn') && !leagueUpNext(props.view) ? pairingOnStage(props.view.pairingPlan, props.view.rounds) : null))
+const gameCount = computed(() => gamesToPlay(props.view))
+const places = computed(() => placesFree(props.view))
+/** The Pairing the turns are for; a reveal's is the one that follows from its choices, so there is none then. */
+const pairing = computed(() => (face.value === 'calm' || face.value === 'turn' ? pairingOnStage(props.view.pairingPlan, props.view.rounds) : null))
+/** The same, named above the tiles, unless a League's `upNext` block names it (#694). */
+const namedPairing = computed(() => (leagueUpNext(props.view) ? null : pairing.value))
 
 // The clock: a turn counts down to its end, a reveal holds until it folds into calm. Read often enough for the timer's bar.
 const holdEnd = computed(() => (turn.value ? msOf(turn.value.endsAt) : revealHoldEnd(pb.value)))
@@ -90,11 +95,26 @@ const parties = computed(() => {
 })
 
 // ---- calm ----
+/** Under a Pairing plan (#693), why no turn can start now although turns may still come: a pick waits for its Pairing, or the Pairings left wait for a Result. */
+const calmPairing = computed(() => {
+  const plan = props.view.pairingPlan
+  if (!plan || pb.value.places > 0) return null
+  const next = plan.pairings.find(entry => entry.number === plan.next)
+  const pick = pb.value.waiting[0]
+  if (next && pick) {
+    const more = plan.pairings.some(entry => entry.number !== next.number && (entry.state === 'ready' || entry.state === 'waiting'))
+    const waits = t('pickBan.calm.waitsText', { pairing: pairingTitle(next, plan.pairings), game: gameOf(pick.gameId).name })
+    return { title: t('pickBan.calm.waitsTitle'), text: more ? `${waits} ${t('pickBan.calm.waitsNext')}` : waits }
+  }
+  return plan.pairings.some(entry => entry.state === 'waiting') ? { title: t('pickBan.calm.resultTitle'), text: t('pickBan.calm.resultText') } : null
+})
 const calmTitle = computed(() => {
+  if (calmPairing.value) return calmPairing.value.title
   if (pb.value.places === 0) return t('pickBan.calm.fullTitle')
   return last.value === null && pb.value.started === 0 ? t('pickBan.calm.firstTitle') : t('pickBan.calm.title')
 })
 const calmText = computed(() => {
+  if (calmPairing.value) return calmPairing.value.text
   if (pb.value.places === 0) return t('pickBan.calm.fullText')
   return last.value === null && pb.value.started === 0 ? hostForm('pickBan.calm.firstText') : hostForm('pickBan.calm.text')
 })
@@ -102,7 +122,7 @@ const counts = computed(() => [
   { key: 'open', value: pb.value.open.length, label: t('pickBan.count.open'), sub: t('pickBan.count.openSub'), strong: false },
   { key: 'banned', value: pb.value.banned.length, label: t('pickBan.count.banned'), sub: t('pickBan.count.bannedSub'), strong: false },
   { key: 'waiting', value: pb.value.waiting.length, label: t('pickBan.count.waiting'), sub: t('pickBan.count.waitingSub'), strong: false },
-  { key: 'places', value: pb.value.places, label: t('pickBan.count.places', pb.value.places), sub: t('pickBan.count.placesSub', { n: gameCount.value }, gameCount.value), strong: true },
+  { key: 'places', value: places.value, label: t('pickBan.count.places', places.value), sub: t('pickBan.count.placesSub', { n: gameCount.value }, gameCount.value), strong: true },
 ])
 
 /** The groups of a reveal: each chosen game once, with the Parties that chose it, ascending. */
@@ -131,6 +151,7 @@ const lastLine = computed(() => {
 const stands = computed(() => !isHost.value && ownTeam.value === null)
 const calmNotice = computed(() => {
   if (last.value?.outcome === 'cancelled') return { icon: X, text: hostForm('pickBan.cancelled', { turn: turnWord(last.value.kind) }) }
+  if (last.value?.outcome === 'dropped') return { icon: X, text: t('pickBan.dropped', { turn: turnWord(last.value.kind) }) }
   return stands.value ? { icon: Eye, text: t('pickBan.noticeStands') } : null
 })
 
@@ -150,9 +171,11 @@ function blockedText(rejection: TurnStartRejection): string {
 const reasonIds = { ban: useId(), pick: useId() }
 const starts = computed(() => (['ban', 'pick'] as const).map((kind) => {
   const rejection = pb.value.start?.[kind] ?? null
-  const help = kind === 'ban'
-    ? t('pickBan.startBanHelp', { s: turnSeconds.value })
-    : t('pickBan.startPickHelp', { n: pb.value.places, s: turnSeconds.value }, pb.value.places)
+  const help = props.view.pairingPlan
+    ? t(kind === 'ban' ? 'pickBan.startBanHelpPairing' : 'pickBan.startPickHelpPairing', { s: turnSeconds.value })
+    : kind === 'ban'
+      ? t('pickBan.startBanHelp', { s: turnSeconds.value })
+      : t('pickBan.startPickHelp', { n: pb.value.places, s: turnSeconds.value }, pb.value.places)
   return { kind, label: t(kind === 'ban' ? 'pickBan.startBan' : 'pickBan.startPick'), icon: kind === 'ban' ? Ban : Check, blocked: rejection !== null, line: rejection === null ? help : blockedText(rejection), id: reasonIds[kind] }
 }))
 const starting = ref(false)
@@ -186,11 +209,17 @@ const turnText = computed(() => {
     case 'open': return `${t(form('pickBan.doText'))} ${t(current.kind === 'ban' ? 'pickBan.effectBan' : 'pickBan.effectPick')}`
     case 'chosen': return t(form('pickBan.choseText'), { game: gameOf(own.value.gameId ?? '').name })
     case 'party_chose': return t(current.kind === 'ban' ? 'pickBan.mateBan' : 'pickBan.matePick')
-    default: return t(current.kind === 'ban' ? 'pickBan.watchBan' : 'pickBan.watchPick')
+    default:
+      if (props.view.pairingPlan) return t(current.kind === 'ban' ? 'pickBan.watchBanPairing' : 'pickBan.watchPickPairing', { parties: partiesOf(current.parties) }, current.parties.length)
+      return t(current.kind === 'ban' ? 'pickBan.watchBan' : 'pickBan.watchPick')
   }
 })
 const turnNotice = computed(() => {
-  if (own.value?.state === 'not_counted') return t(form('pickBan.noticeLater'))
+  if (own.value?.state === 'not_counted') {
+    // Under a Pairing plan (#693) a Party outside the turn's Pairing has no next turn to be promised: it may be out.
+    const outside = pairing.value !== null && !pairingParties(pairing.value)?.includes(own.value.team)
+    return t(form(outside ? 'pickBan.noticeOther' : 'pickBan.noticeLater'))
+  }
   if (own.value !== null) return null
   return isHost.value ? t('pickBan.noticeHostOut') : t('pickBan.noticeStands')
 })
@@ -313,7 +342,7 @@ const shell = computed(() => {
       icon: current.kind === 'ban' ? Ban : Check,
       title: turnTitle.value,
       text: turnText.value,
-      pill: current.kind === 'ban' ? t('pickBan.pillOpen', { n: pb.value.open.length }) : t('pickBan.pillPlaces', { n: pb.value.places }, pb.value.places),
+      pill: current.kind === 'ban' ? t('pickBan.pillOpen', { n: pb.value.open.length }) : t('pickBan.pillPlaces', { n: places.value }, places.value),
       pillTone: 'paper' as const,
       emphasis: acting.value ? 'act' as const : 'wait' as const,
     }
@@ -341,6 +370,7 @@ watch(() => turn.value?.id ?? null, (id) => {
 watch(() => last.value?.id, () => {
   const current = last.value
   if (current?.outcome === 'cancelled' && current.id === watchedTurn.value) toast({ tone: 'info', text: hostForm('pickBan.cancelToast', { turn: turnWord(current.kind) }) })
+  if (current?.outcome === 'dropped' && current.id === watchedTurn.value) toast({ tone: 'info', text: t('pickBan.dropToast', { turn: turnWord(current.kind) }) })
   if (current && current.id === watchedTurn.value) watchedTurn.value = null
 })
 
@@ -371,8 +401,8 @@ watch(face, (next, before) => {
     :tone="face === 'lastGame' ? 'primary' : kind === 'ban' ? 'hot' : 'primary'"
   >
     <PairingMatchup
-      v-if="pairing"
-      :pairing="pairing"
+      v-if="namedPairing"
+      :pairing="namedPairing"
       :teams="view.teams"
       :lead="t('pairing.next')"
     />

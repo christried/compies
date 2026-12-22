@@ -2,6 +2,7 @@
 import { Ban, Check, Hourglass } from '@lucide/vue'
 import { clockText } from '~/utils/rounds/veto-bar'
 import { drawEnd, drawSpins, drawStep, needsLastGame, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
+import { gamesToPlay } from '~/utils/rounds/pick-ban-places'
 import { msOf } from '~~/shared/instant'
 import type { EventView } from '~~/shared/event'
 import { WheelIcon } from '~/utils/common/memphis-icons'
@@ -23,7 +24,7 @@ const hostName = computed(() => props.view.members.find(member => member.isHost)
 const until = computed(() => (pb.value.turn ? msOf(pb.value.turn.endsAt) : drawEnd(pb.value)))
 const ticker = useServerTicker(props.serverNow, { until: () => until.value, every: 250 })
 const now = computed(() => ticker.value ?? props.serverNow())
-const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
+const gameCount = computed(() => gamesToPlay(props.view))
 const hostForm = (key: string) => (isHost.value ? t(`${key}Host`) : t(key, { host: hostName.value }))
 
 const line = computed(() => {

@@ -78,9 +78,11 @@ describe('the Walkover dialog', () => {
 
 describe('the result sheet of a Pairing', () => {
   type Save = (places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean>
-  async function mount(parties: Ref<Parties>, save: Save, { rounds = [[1, null]] as Parameters<typeof bracketRead>[0]['rounds'], correct = false } = {}) {
+  async function mount(parties: Ref<Parties>, save: Save, { rounds = [[1, null]] as Parameters<typeof bracketRead>[0]['rounds'], correct = false, respin = null as number | null } = {}) {
     const read = bracketRead({ names: [null, null, null, null], rounds, settings: ffa })
-    const provide = { ...withPartiesOf(() => parties.value).provide, [pairingPlanKey as symbol]: () => read.pairingPlan }
+    // The next Draw is for the Pairing whose Round waits for a respin.
+    const plan = respin === null ? read.pairingPlan : { ...read.pairingPlan!, next: respin }
+    const provide = { ...withPartiesOf(() => parties.value).provide, [pairingPlanKey as symbol]: () => plan }
     page = await mountSuspended(PairingResultSheet, { props: { open: true, pairing: read.pairingPlan!.pairings[0]!, game: null, teams: read.teams, correction: correct ? read.results[0]! : null, save }, global: { provide } })
     await flushPromises()
   }
@@ -116,6 +118,12 @@ describe('the result sheet of a Pairing', () => {
     expect(dialog()!.textContent).toContain('Spiel 1 korrigieren')
     expect(chosen()).toEqual([false, true])
     expect(scores()).toEqual(['2', '3'])
+    expect(radios().map(radio => radio.disabled)).toEqual([false, false])
+  })
+
+  it('leaves the winner open while the next Pairing only waits for a respin, which the Correction takes along', async () => {
+    await mount(shallowRef(sat), async () => true, { rounds: [[1, 4], [2, 2], [3, null]], correct: true, respin: 3 })
+
     expect(radios().map(radio => radio.disabled)).toEqual([false, false])
   })
 

@@ -5,7 +5,7 @@
 
 import type { Seats } from './board'
 import { msOf, type Instant } from './instant'
-import type { NextPairing } from './pairing-plan'
+import { pickHolds, type NextPairing, type Pairing } from './pairing-plan'
 import { gamesLeft, gameTaken, type DrawFacts, type PoolWarning, type RoundFacts } from './rounds'
 import { runningOf, type SessionTimes } from './session-state'
 import { isPickBan, type EventSettings } from './settings'
@@ -14,8 +14,11 @@ import { isPickBan, type EventSettings } from './settings'
 export const PICK_BAN_KINDS = ['ban', 'pick'] as const
 export type PickBanKind = (typeof PICK_BAN_KINDS)[number]
 
-/** How a turn ended: its choices were revealed, the Host cancelled it, or its Session's end or the Finish discarded it. A running turn has none. */
-export const PICK_BAN_OUTCOMES = ['revealed', 'cancelled', 'discarded'] as const
+/**
+ * How a turn ended: its choices were revealed, the Host cancelled it, its Session's end or the Finish discarded it, or a Walkover or a Correction changed its
+ * Pairing (`dropped`, #694). A running turn has none.
+ */
+export const PICK_BAN_OUTCOMES = ['revealed', 'cancelled', 'discarded', 'dropped'] as const
 export type PickBanOutcome = (typeof PICK_BAN_OUTCOMES)[number]
 
 /**
@@ -32,6 +35,8 @@ export interface TurnFacts {
   startedAt: Instant
   endsAt: Instant
   parties: readonly number[]
+  /** Under a Pairing plan (#693) the number of the Pairing the turn is for, from its start to its end; null in every other Event. */
+  pairing: number | null
   outcome: PickBanOutcome | null
   /** The reveal's, the cancel's or the discard's instant; null while the turn runs. */
   settledAt: Instant | null
@@ -59,16 +64,18 @@ export function runningTurn<T extends Pick<TurnFacts, 'outcome'>>(turns: readonl
   return turns.find(turn => turn.outcome === null)
 }
 
-/** A picked game that waits to be played: the Parties that picked it, ascending, and the instant of the reveal that made it wait. */
-export interface WaitingPick { gameId: string, by: number[], at: Instant }
+/** A picked game that waits to be played: the Parties that picked it, ascending, the instant of the reveal that made it wait, and its turn's Pairing, if any. */
+export interface WaitingPick { gameId: string, by: number[], at: Instant, pairing?: number }
 
 export interface WaitingInput {
-  turns: readonly Pick<TurnFacts, 'id' | 'settledAt'>[]
+  turns: readonly (Pick<TurnFacts, 'id' | 'settledAt'> & Partial<Pick<TurnFacts, 'pairing' | 'parties'>>)[]
   choices: readonly ChoiceFacts[]
   /** The Game pool's games (not Archived, not banned), as the rules count them. */
   pool: readonly string[]
   draws: readonly DrawFacts[]
   rounds: readonly RoundFacts[]
+  /** Under a Pairing plan (#693) the Pairings now, and the Round that waits for a respin, if any. */
+  plan?: { pairings: readonly Pairing[], respinRoundId: string | null }
 }
 
 /**
@@ -76,16 +83,19 @@ export interface WaitingInput {
  * (`gameTaken`). Nothing stores that a pick waits: playing it or setting it directly takes it by its Round, and putting that Round back makes it
  * wait again. An Archived game does not wait while it is Archived. A pick whose game left the Event's Game pool („Herausnehmen“, or the Host's
  * edit of the pool) is gone for good (`leftPoolAt`, decision 10 on #1066): put back into the pool, the game is an open game and takes no place.
+ * Under a Pairing plan (#693) a pick is its turn's Pairing's: it waits while that Pairing has the turn's Parties and no game (`pickHolds`), else its game is open.
  */
-export function waitingPicks({ turns, choices, pool, draws, rounds }: WaitingInput): WaitingPick[] {
-  const revealedAt = new Map(turns.flatMap(turn => (turn.settledAt === null ? [] : [[turn.id, turn.settledAt] as const])))
+export function waitingPicks({ turns, choices, pool, draws, rounds, plan }: WaitingInput): WaitingPick[] {
+  const holds = ({ pairing, parties = [] }: WaitingInput['turns'][number]) => !plan || pairing == null || pickHolds(plan.pairings, plan.respinRoundId, pairing, parties)
+  const revealed = new Map(turns.flatMap(turn => (turn.settledAt === null || !holds(turn) ? [] : [[turn.id, { at: turn.settledAt, pairing: turn.pairing }] as const])))
   const inPool = new Set(pool)
   const waiting = new Map<string, WaitingPick>()
   for (const choice of choices) {
-    const at = revealedAt.get(choice.turnId)
-    if (choice.result !== 'picked' || choice.leftPoolAt !== null || at === undefined || !inPool.has(choice.gameId) || gameTaken(choice.gameId, draws, rounds)) continue
+    const turn = revealed.get(choice.turnId)
+    if (choice.result !== 'picked' || choice.leftPoolAt !== null || turn === undefined || !inPool.has(choice.gameId) || gameTaken(choice.gameId, draws, rounds)) continue
+    const { at, pairing } = turn
     const known = waiting.get(choice.gameId)
-    if (!known) waiting.set(choice.gameId, { gameId: choice.gameId, by: [choice.team], at })
+    if (!known) waiting.set(choice.gameId, { gameId: choice.gameId, by: [choice.team], at, ...(pairing != null && { pairing }) })
     else {
       if (!known.by.includes(choice.team)) known.by.push(choice.team)
       if (msOf(at) > msOf(known.at)) known.at = at
@@ -121,7 +131,7 @@ export function tieGamePending(lastGameAt: Instant | null, rounds: readonly Pick
 }
 
 /** Why the Host cannot start a turn now, in the order they are checked. */
-export type TurnStartRejection = 'not_host' | 'no_running_session' | 'not_set_up' | 'no_pick_ban' | 'turn_running' | 'tie_game_pending' | 'pairing_waits' | 'no_party_playing' | 'places_full' | 'too_few_open_games' | 'no_open_game'
+export type TurnStartRejection = 'not_host' | 'no_running_session' | 'not_set_up' | 'no_pick_ban' | 'turn_running' | 'tie_game_pending' | 'pairing_waits' | 'pick_waits' | 'no_party_playing' | 'places_full' | 'too_few_open_games' | 'no_open_game'
 
 export interface TurnStartInput {
   kind: PickBanKind
@@ -146,7 +156,7 @@ export interface TurnStartInput {
  * The reason a turn of this kind cannot start now, or null when it can (spec #1066 § Turns): the Host asks, a Session runs, the Event plays
  * Pick & Ban, no other turn runs, no Tie's game is pending, a Party has a Player and a place is free. A ban turn then needs one more open game
  * than there are Parties with a Player, so that a game is left when every Party bans another one; a pick turn needs one open game. Under a Pairing plan
- * (#693) the turn is for the next Pairing: without one it is `pairing_waits` or, at the plan's end, `places_full`.
+ * (#693) the turn is for the next Pairing: without one it is `pairing_waits` or, at the plan's end, `places_full`; a pick that waits for it is `pick_waits`.
  */
 export function turnStartRejection({ kind, isHost, settings, sessions, seats, running, tieGame, open, places, next }: TurnStartInput): TurnStartRejection | null {
   if (!isHost) return 'not_host'
@@ -158,7 +168,7 @@ export function turnStartRejection({ kind, isHost, settings, sessions, seats, ru
   if (typeof next === 'string') return next === 'pairing_waits' ? next : 'places_full'
   const parties = seatedParties(seats).filter(team => next === undefined || next.parties.includes(team)).length
   if (parties === 0) return 'no_party_playing'
-  if (places === 0) return 'places_full'
+  if (places === 0) return next === undefined ? 'places_full' : 'pick_waits'
   if (kind === 'ban') return open > parties ? null : 'too_few_open_games'
   return open === 0 ? 'no_open_game' : null
 }

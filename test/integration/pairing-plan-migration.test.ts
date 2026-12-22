@@ -3,8 +3,8 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createTestDbBefore, migrateTo } from './harness'
 
-// Migration 0060 of Release 0.39 (#693, ADR 0022): an Event gets its Pairing plan, the seeding and the Walkovers, a Round the Pairing it plays, and the
-// Activity enum the Release's three types. Every row written before stays as it is, and the code that serves while this runs knows none of the new things (ADR 0007).
+// Migration 0060 of Release 0.39 (#693, ADR 0022): an Event gets its Pairing plan, the seeding and the Walkovers, a Round and a turn of
+// Pick & Ban their Pairing, and the Activity enum the Release's four types. Every row written before stays as it is, and the code that serves while this runs knows none of the new things (ADR 0007).
 
 const MIGRATION = '0060_pairing_plan'
 
@@ -78,9 +78,26 @@ describe('migration: the Pairing plan (0.39)', () => {
     await expect(round(BRACKET, 0)).rejects.toThrow(/rounds_pairing_check/)
   })
 
-  it('takes the Release\'s three Activity types', async () => {
-    await client.query(`INSERT INTO activity (event_id, type, params) VALUES ($1, 'pairings_drawn', '{}'::jsonb), ($1, 'walkover_given', '{}'::jsonb), ($1, 'walkover_revoked', '{}'::jsonb)`, [BRACKET])
+  it('keeps the Pairing of a turn of Pick & Ban, and takes a turn without one from the code before 0.39', async () => {
+    const session = await client.query<{ id: string }>(`INSERT INTO sessions (event_id, started_at) VALUES ($1, $2) RETURNING id`, [BRACKET, AT])
+    const turn = (pairing?: number) => client.query(
+      `INSERT INTO pickban_turns (event_id, session_id, kind, started_at, ends_at, parties, outcome, settled_at${pairing === undefined ? '' : ', pairing'}) VALUES ($1, $2, 'pick', $3, $3::timestamptz + interval '45 seconds', '{1,2}', 'cancelled', $3${pairing === undefined ? '' : `, ${pairing}`}) RETURNING pairing`,
+      [BRACKET, session.rows[0]!.id, AT],
+    )
+    expect((await turn()).rows).toEqual([{ pairing: null }])
+    expect((await turn(3)).rows).toEqual([{ pairing: 3 }])
+    await expect(turn(0)).rejects.toThrow(/pickban_turns_pairing_check/)
+  })
+
+  it('takes a turn that its Pairing\'s change ended (0061, #694)', async () => {
+    const dropped = (outcome: string) => client.query(`INSERT INTO pickban_turns (event_id, session_id, kind, started_at, ends_at, parties, outcome, settled_at, pairing) SELECT event_id, id, 'pick', $2, $2::timestamptz + interval '45 seconds', '{1,2}', $3, $2, 1 FROM sessions WHERE event_id = $1 LIMIT 1 RETURNING outcome`, [BRACKET, AT, outcome])
+    expect((await dropped('dropped')).rows).toEqual([{ outcome: 'dropped' }])
+    await expect(dropped('gone')).rejects.toThrow(/pickban_turns_outcome_check/)
+  })
+
+  it('takes the Release\'s four Activity types', async () => {
+    await client.query(`INSERT INTO activity (event_id, type, params) VALUES ($1, 'pairings_drawn', '{}'::jsonb), ($1, 'walkover_given', '{}'::jsonb), ($1, 'walkover_revoked', '{}'::jsonb), ($1, 'turn_dropped', '{}'::jsonb)`, [BRACKET])
     const { rows } = await client.query<{ count: number }>(`SELECT count(*)::int AS count FROM activity WHERE event_id = $1`, [BRACKET])
-    expect(rows).toEqual([{ count: 3 }])
+    expect(rows).toEqual([{ count: 4 }])
   })
 })

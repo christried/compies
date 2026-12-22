@@ -55,6 +55,11 @@ describe('winnerFixed', () => {
     expect(winnerFixed(five({ 1: 4, 2: 1, 3: 2, 4: null }), 1)).toBe(true)
     expect(winnerFixed(five({ 1: 4, 2: 1, 3: 2 }), 2)).toBe(false)
   })
+
+  it('does not count a next Pairing whose Round waits for a respin', () => {
+    expect(winnerFixed(five({ 1: 4, 2: null }), 1, 'r2')).toBe(false)
+    expect(winnerFixed(five({ 1: 4, 2: null }), 1, 'r3')).toBe(true)
+  })
 })
 
 describe('walkoverRejection', () => {

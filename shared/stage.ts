@@ -260,7 +260,7 @@ export interface PickBanDrawView { places: number, games: string[], order: strin
 /**
  * The Event's latest turn that has ended (#1068): what the stage shows until the next turn starts. `at` is the instant it ended (ISO).
  * `revealed`: `choices` holds every Party that counted in it, ascending, and `draw` the draw of a Pick turn, null without one. `cancelled` (the
- * Host) and `discarded` (its Session's end or the Finish): nothing of it counts, `choices` is empty, and the stage says so.
+ * Host), `discarded` (its Session's end or the Finish) and `dropped` (its Pairing changed, #694): nothing of it counts, `choices` is empty, and the stage says so.
  */
 export interface PickBanLastView {
   id: string

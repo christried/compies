@@ -2,7 +2,7 @@ import type { KnockoutStage, PairingSource } from '~~/shared/pairing-plan'
 import type { PairingPlanView, PairingView } from '~~/shared/stage'
 import { byNews } from './pairing-view'
 
-// Where the bracket's Pairings stand on the page (#693, docs/design_handoff_compies/31-turnierbaum-und-liga.md § What the screens show): the tree of a wide stage, and the order of
+// Where the bracket's Pairings stand on the page (#693, docs/design_handoff_compies/31-turnierbaum-und-liga.md § The screens of the Turnierbaum): the tree of a wide stage, and the order of
 // the stages where there is no room for one. Pure, so BracketTree only draws it.
 
 /** What the layout reads of a Pairing; the shape's and the read's Pairings both have it. */

@@ -1,4 +1,4 @@
-import { Armchair, Ban, Check, ChevronsRight, CircleCheck, Hand, Pencil, RotateCcw, ShieldX, SlidersHorizontal, Swords, Undo2, UserMinus } from '@lucide/vue'
+import { Armchair, Ban, Check, ChevronsRight, CircleCheck, Hand, Pencil, RotateCcw, ShieldX, SlidersHorizontal, Swords, Undo2, UserMinus, X } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -122,6 +122,7 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'pairings_drawn': return { icon: Swords, tone: 'primary' }
     case 'walkover_given': return { icon: ChevronsRight, tone: 'surface' }
     case 'walkover_revoked': return { icon: Undo2, tone: 'surface' }
+    case 'turn_dropped': return { icon: X, tone: 'surface' }
   }
 }
 
@@ -256,6 +257,8 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       return t('activity.walkoverGiven', { name, team: team(entry.params.team) })
     case 'walkover_revoked':
       return t('activity.walkoverRevoked', { name })
+    case 'turn_dropped':
+      return t('activity.turnDropped', { turn: t(entry.params.kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick') })
   }
 }
 

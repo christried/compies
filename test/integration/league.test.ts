@@ -361,6 +361,59 @@ describe('the League (#694)', () => {
       pass()
       expect((await read(ev)).pickBan).toMatchObject({ places: 1, parties: [1, 3], start: { ban: null, pick: null } })
     })
+
+    // 31-turnierbaum-und-liga.md § A turn and its Pairing. Four Parties: 1–4, 2–3 · 1–3, 2–4 · 1–2, 3–4.
+    describe('Pick & Ban: a turn and its pick stay their Pairing\'s', () => {
+      const pickBan = { selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 45 }
+      const startTurn = async (ev: Ev) => (await (await send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' })).json() as { turnId: string }).turnId
+      const choose = (ev: Ev, turnId: string, who: Signed, game: Game) => send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, who.cookie, { gameId: ev.games[game].id })
+      const next = async (ev: Ev) => (await plan(ev)).next
+
+      it('ends the running turn with a Walkover for its Pairing, says why, and goes on with the Matchday\'s next one', async () => {
+        const ev = await running(4, pickBan)
+        const turnId = await startTurn(ev)
+        expect((await walkover(ev, 1, 4)).status).toBe(200)
+
+        expect((await read(ev)).pickBan).toMatchObject({ turn: null, last: { id: turnId, outcome: 'dropped' }, parties: [2, 3], start: { pick: null } })
+        expect(await next(ev)).toBe(2)
+        expect(await feed(ev)).toContain('turn_dropped')
+      })
+
+      it('keeps the turn when any other Pairing is decided, corrected or open again', async () => {
+        const ev = await running(4, pickBan)
+        const first = await play(ev, 'g1', wins(1, 4))
+        expect((await walkover(ev, 2, 2)).status).toBe(200)
+        const turnId = await startTurn(ev)
+        // The Pairing before it needs a game again, another winner stands in the table, and the one after it is given away.
+        expect((await takeBack(ev, 2)).status).toBe(200)
+        expect((await enter(ev, first, level(1, 4))).status).toBe(200)
+        expect((await walkover(ev, 4, 2)).status).toBe(200)
+
+        expect((await read(ev)).pickBan!.turn).toMatchObject({ id: turnId, parties: [1, 3] })
+        expect(await next(ev)).toBe(3)
+        expect((await choose(ev, turnId, ev.players.p1, 'g2')).status).toBe(200)
+        expect(await (await choose(ev, turnId, ev.players.p3, 'g2')).json()).toMatchObject({ revealed: true })
+        pass()
+        expect(await next(ev)).toBe(3)
+        const roundId = await hostSets(rig, ev, ev.games.g2.id)
+        expect((await plan(ev)).pairings[2]).toMatchObject({ roundId })
+        expect(await next(ev)).toBe(2)
+      })
+
+      it('opens the game of a waiting pick again when its Pairing gets a Walkover', async () => {
+        const ev = await running(4, pickBan)
+        const turnId = await startTurn(ev)
+        await choose(ev, turnId, ev.players.p1, 'g2')
+        await choose(ev, turnId, ev.players.p4, 'g2')
+        pass()
+        expect((await read(ev)).pickBan).toMatchObject({ places: 0, start: { pick: 'pick_waits' } })
+
+        expect((await walkover(ev, 1, 1)).status).toBe(200)
+        const { pickBan: now } = await read(ev)
+        expect(now).toMatchObject({ waiting: [], places: 1, parties: [2, 3], start: { pick: null } })
+        expect(now!.open).toContain(ev.games.g2.id)
+      })
+    })
   })
 
   describe('the pool warning', () => {

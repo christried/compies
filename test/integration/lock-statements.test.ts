@@ -343,6 +343,13 @@ describe('statements under the Event row lock (#416)', () => {
       const { pairingPlan } = await (await send('GET', `/api/e/${ev.slug}`, ev.host.cookie)).json() as EventView
       return () => send('PUT', `/api/e/${ev.slug}/pairings/1/walkover`, ev.host.cookie, { team: pairingPlan!.pairings[0]!.sides[0].team })
     }],
+    // In Pick & Ban a Walkover ends the turn that runs for its Pairing, with an entry of its own.
+    ['PUT pairings/:number/walkover (its turn runs)', async () => {
+      const ev = await startRunningEvent(rig, { ...bracketOf(), settings: { ...bracketOf().settings, selectionMode: 'pick_ban', vetoAllowance: null } })
+      const { pairingPlan } = await (await send('GET', `/api/e/${ev.slug}`, ev.host.cookie)).json() as EventView
+      await ok(send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' }))
+      return () => send('PUT', `/api/e/${ev.slug}/pairings/1/walkover`, ev.host.cookie, { team: pairingPlan!.pairings[0]!.sides[0].team })
+    }],
     ['POST ceremony', async () => {
       const ev = await twoResults(false)
       await ok(send('POST', `/api/e/${ev.slug}/finish`, ev.host.cookie, { outcome: 'winner', winners: [1] }))

@@ -93,12 +93,19 @@ export function pairingState(pairing: Pairing): PairingState {
 /** The Pairing the next Round plays, with its two Parties; or why there is none now: the Pairings left wait for a Result, or none is left. */
 export type NextPairing = { number: number, parties: [number, number] } | 'pairing_waits' | 'game_count_reached'
 
+/** Whether a game can still be found for the Pairing: it can be played, or its Round waits for a respin (`respinRoundId`). */
+function wantsGame(pairing: Pairing, respinRoundId: string | null): boolean {
+  return pairingState(pairing) === 'ready' || (respinRoundId !== null && pairing.roundId === respinRoundId)
+}
+
 /**
- * The Pairing the next Draw goes to: the one whose Round waits for a respin (`respinRoundId`), else the first in the plan's order that can be played.
- * The Host does not choose it (ADR 0022).
+ * The Pairing the next Draw goes to: the one whose Round waits for a respin (`respinRoundId`), else the one a turn of Pick & Ban or its Waiting pick is
+ * for (`held`), else the first in the plan's order that can be played. The Host does not choose it (ADR 0022).
  */
-export function nextPairing(pairings: readonly Pairing[], respinRoundId: string | null = null): NextPairing {
-  const next = pairings.find(pairing => respinRoundId !== null && pairing.roundId === respinRoundId) ?? pairings.find(pairing => pairingState(pairing) === 'ready')
+export function nextPairing(pairings: readonly Pairing[], respinRoundId: string | null = null, held: number | null = null): NextPairing {
+  const next = pairings.find(pairing => respinRoundId !== null && pairing.roundId === respinRoundId)
+    ?? pairings.find(pairing => pairing.number === held && wantsGame(pairing, respinRoundId))
+    ?? pairings.find(pairing => pairingState(pairing) === 'ready')
   if (next) return { number: next.number, parties: partiesOf(next)! }
   return pairings.some(pairing => pairingState(pairing) === 'waiting') ? 'pairing_waits' : 'game_count_reached'
 }
@@ -109,12 +116,25 @@ export function partiesLeft(pairings: readonly Pairing[]): number[] {
   return [...new Set(teams)].sort((a, b) => a - b)
 }
 
+/** Whether a pick made for the Pairing `number` by these Parties still waits for it: a game can be found for it, and they all play in it. */
+export function pickHolds(pairings: readonly Pairing[], respinRoundId: string | null, number: number, by: readonly number[]): boolean {
+  const pairing = pairings.find(entry => entry.number === number)
+  return pairing !== undefined && wantsGame(pairing, respinRoundId) && by.every(team => partiesOf(pairing)?.includes(team))
+}
+
+/** The Pairings the winner or the loser of this one goes on to. */
+export function leadsTo(pairings: readonly Pairing[], number: number): number[] {
+  return pairings.filter(({ sides }) => sides.some(({ from }) => from?.pairing === number)).map(pairing => pairing.number)
+}
+
 /**
  * Whether a Pairing this one leads to has begun: its Round stands, or a Walkover has decided it. From then on this one's winner stays
- * (`pairing_begun`), since another Party would have to be taken out of a game.
+ * (`pairing_begun`), since another Party would have to be taken out of a game. A Round that waits for a respin (`respinRoundId`) holds no game, so it
+ * does not count: it goes with the change, as a running turn does (`releasePairings` on the server).
  */
-export function winnerFixed(pairings: readonly Pairing[], number: number): boolean {
-  return pairings.some(({ sides, roundId, walkover }) => (roundId !== null || walkover) && sides.some(({ from }) => from?.pairing === number))
+export function winnerFixed(pairings: readonly Pairing[], number: number, respinRoundId: string | null = null): boolean {
+  const later = leadsTo(pairings, number)
+  return pairings.some(({ number: other, roundId, walkover }) => later.includes(other) && (walkover || (roundId !== null && roundId !== respinRoundId)))
 }
 
 /**
@@ -155,5 +175,5 @@ export function walkoverRejection({ isHost, phase, pairings, number, winner, res
   if (parties === null) return 'pairing_waits'
   if (winner !== null && !parties.includes(winner)) return 'invalid_value'
   if (pairing.roundId !== null && pairing.roundId !== respinRoundId) return 'pairing_begun'
-  return winnerFixed(pairings, number) ? 'pairing_begun' : null
+  return winnerFixed(pairings, number, respinRoundId) ? 'pairing_begun' : null
 }

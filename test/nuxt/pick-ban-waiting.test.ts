@@ -7,6 +7,7 @@ import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PoolGameFace } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
 import type { PickBanLastView, PickBanView } from '~~/shared/stage'
+import { bracketRead } from './bracket-view'
 import { memberView, viewWithSessions } from './event-page'
 import { ffaParties, LONG_NAME, withParties } from './ffa-parties'
 
@@ -104,6 +105,15 @@ describe('the waiting picks', () => {
     expect(player.get('[data-pill="waiting"]').text()).toBe('0 warten')
     const host = await mount(pickBan({ waiting: [] }), { viewer: 'host' })
     expect(host.get('[data-empty]').text()).toBe('Noch wartet kein Pick. Starte einen Pick-Zug, dann landen die Picks hier.')
+  })
+
+  it('counts the places of a Tournament bracket without the game a Walkover took (#693)', async () => {
+    const read = bracketRead({ names: ['Rot', 'Blau', 'Grün', 'Gelb', 'Pink'], walkovers: { 1: 4 }, rounds: [[2, 1]], settings: { selectionMode: 'pick_ban', vetoAllowance: null } })
+    const page = await mount(pickBan({ waiting: [pick('g1', [2])], started: 1, places: 0 }), { fields: read as Partial<EventView> })
+
+    // Five Parties play four games, three after the Walkover: one is played, one waits.
+    expect(page.get('[data-pill="places"]').text()).toBe('1 Platz frei')
+    expect(page.find('[data-over]').exists()).toBe(false)
   })
 
   it('marks a pick „Neu“ for ten seconds after its reveal, and after its place in a draw', async () => {

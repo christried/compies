@@ -648,9 +648,10 @@ export const countdowns = pgTable('countdowns', {
 // A turn of Pick & Ban (GLOSSARY: Ban turn, Pick turn; 0053, #1068): the Host starts it in the Running Session (`sessionId`), and it runs from `startedAt` to
 // `endsAt`, the Event's turn time later. `parties` are the Parties that count in it: those with a Player when it started. `outcome` and `settledAt` are null while it
 // runs: it is revealed when every counted Party that still has a Player has chosen or at `endsAt` (the first read or write after it settles it, stamped with
-// `endsAt`), cancelled by the Host, or discarded by its Session's end or the Finish. A pick turn's reveal stores the `places` it counted, and `drawn` when there
+// `endsAt`), cancelled by the Host, discarded by its Session's end or the Finish, or dropped when its Pairing changed (0061, #694). A pick turn's reveal stores the `places` it counted, and `drawn` when there
 // were more different picks than places: the games the server drew, in order, so every device shows the same draw. Only one turn per Event runs at a time
-// (the partial unique index, which also serves the search for the running turn).
+// (the partial unique index, which also serves the search for the running turn). `pairing` (0060, #693) is the number of the Pairing the turn is for, null without
+// a Pairing plan: the turn and the pick that waits from it stay that Pairing's.
 export const pickbanTurns = pgTable('pickban_turns', {
   id: uuid('id').defaultRandom().primaryKey(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
@@ -663,6 +664,7 @@ export const pickbanTurns = pgTable('pickban_turns', {
   settledAt: timestamp('settled_at', { withTimezone: true }),
   places: integer('places'),
   drawn: uuid('drawn').array(),
+  pairing: integer('pairing'),
 }, table => [
   check('pickban_turns_kind_check', sql`${table.kind} IN (${literals(PICK_BAN_KINDS)})`),
   check('pickban_turns_outcome_check', sql`${table.outcome} IS NULL OR ${table.outcome} IN (${literals(PICK_BAN_OUTCOMES)})`),
@@ -671,6 +673,7 @@ export const pickbanTurns = pgTable('pickban_turns', {
   // Only a revealed pick turn counted places, and only one with places drew.
   check('pickban_turns_places_check', sql`${table.places} IS NULL OR (${table.places} >= 0 AND ${table.kind} = 'pick' AND ${table.outcome} = 'revealed')`),
   check('pickban_turns_drawn_check', sql`${table.drawn} IS NULL OR ${table.places} IS NOT NULL`),
+  check('pickban_turns_pairing_check', sql`${table.pairing} IS NULL OR ${table.pairing} >= 1`),
   uniqueIndex('pickban_turns_one_running_per_event_idx').on(table.eventId).where(sql`${table.outcome} IS NULL`),
   // The Event state reads an Event's turns in start order.
   index('pickban_turns_event_id_started_at_idx').on(table.eventId, table.startedAt),

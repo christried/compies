@@ -56,6 +56,7 @@ const NAMED: Record<ActivityType, { params: unknown, people: string[], games: st
   pairings_drawn: { params: {}, people: [], games: [], teams: [] },
   walkover_given: { params: { pairing: 2, team: 3, teamNames: {} }, people: [], games: [], teams: [3] },
   walkover_revoked: { params: { pairing: 2 }, people: [], games: [], teams: [] },
+  turn_dropped: { params: { turnId: 'turn-1', kind: 'pick', pairing: 2 }, people: [], games: [], teams: [] },
 }
 
 describe('ACTIVITY_NAMES', () => {

@@ -49,6 +49,7 @@ export const ACTIVITY_TYPES = [
   'pairings_drawn',
   'walkover_given',
   'walkover_revoked',
+  'turn_dropped',
 ] as const
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
@@ -196,6 +197,9 @@ export type ActivityParams = CheckedParams<{
   pairings_drawn: Record<string, never>
   walkover_given: { pairing: number } & OneParty
   walkover_revoked: { pairing: number }
+  // `turn_dropped`: a running turn of Pick & Ban ended because the Host's Walkover or Correction took its Pairing or one of its Parties away (no actor: the entry
+  // beside it names the Host).
+  turn_dropped: { turnId: string, kind: 'ban' | 'pick', pairing: number }
 }>
 
 /**

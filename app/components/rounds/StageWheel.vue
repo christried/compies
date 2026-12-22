@@ -39,11 +39,13 @@ const wheelStatus = computed(() => {
   if (!bans.value) return null
   return waiting.value > 0 ? { text: t('wheel.waitBan', waiting.value), waiting: true } : { text: t('wheel.readyBan'), waiting: false }
 })
-// Under a Pairing plan (#693) the wheel turns for one Pairing: it is named above it, unless the Veto window below or a League's `upNext` block names the same one.
+// Under a Pairing plan (#693) the wheel turns for one Pairing: it is named above it, unless the Veto window below, from the stop on, or a League's `upNext` block names the same one.
+const { open: windowOpen, ended: windowEnded } = useVetoClock(() => vetoes.value?.draw ?? null, props.serverNow)
+const windowNames = computed(() => (windowOpen.value || windowEnded.value ? windowPairing.value?.number : undefined))
 const windowPairing = computed(() => pairingOfDraw(props.view))
 const wheelPairing = computed(() => {
   const pairing = pairingOnStage(props.view.pairingPlan, props.view.rounds)
-  return wheelShown.value && pairing?.number !== windowPairing.value?.number && !leagueUpNext(props.view) ? pairing : null
+  return wheelShown.value && pairing?.number !== windowNames.value && !leagueUpNext(props.view) ? pairing : null
 })
 const refused = () => Promise.resolve(false)
 </script>
