@@ -39,7 +39,7 @@ _Avoid_: Deleted account, deactivated User, banned User, anonymous User
 ## Events
 
 **Event**:
-One competition of a group, from its Date poll to its Finish, played over one or more Sessions.
+One competition of a group, from its Date poll to its Finish, played over one or more Sessions. Its name has 1 to 60 characters, an emoji counting as one.
 _Avoid_: Tournament, game night, lobby, match
 
 **Session**:
@@ -434,6 +434,10 @@ _Avoid_: Onboarding, tutorial, walkthrough, guide
 **Host tour**:
 The Tour for a Host on the first Event they host, after its setup: Compibert points at the Host's controls, and the Host never has to act. Every Host gets it once and can ask for it again (UI: Rundgang).
 _Avoid_: Host onboarding, admin tour, tutorial
+
+**Game**:
+Something a group plays outside the app, kept with its facts (name, picture, player count, Clip) in a Host's Game library. Its name has 1 to 60 characters, an emoji counting as one (UI: Spiel).
+_Avoid_: Title, match (what an Event plays is a Round)
 
 **Game library**:
 A User's own collection of games that they fill their Events from. Every User with the Host permission has one, and nobody else sees it, the Platform admin included, except the games its owner offers in a Game share (ADR 0018; UI: Bibliothek).

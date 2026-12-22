@@ -49,6 +49,16 @@ function closedEntry(overrides: Partial<ArchiveEntry> = {}): ArchiveEntry {
 }
 const mountClosed = (overrides: Partial<ArchiveEntry> = {}) => mountEntry(closedEntry(overrides))
 
+describe('the Event\'s name', () => {
+  it('shows a name of 60 characters without a space whole: it wraps anywhere and is not cut (#1107)', async () => {
+    const name = (await mountCard({ name: 'W'.repeat(60) })).get('b')
+
+    expect(name.text()).toBe('W'.repeat(60))
+    expect(name.classes()).toContain('[overflow-wrap:anywhere]')
+    expect(name.classes()).not.toContain('truncate')
+  })
+})
+
 describe('the Winner strip', () => {
   it('shows one strip in the Winner\'s Team colour and pattern, with its mark, its Team name and a trophy', async () => {
     const card = await mountCard()
