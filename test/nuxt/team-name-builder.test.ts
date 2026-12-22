@@ -543,6 +543,16 @@ describe('the folded team name (#439)', () => {
     expect(words).toEqual(['Flinke'])
   })
 
+  it('lets the reset wrap below the name, which keeps the width of a word (jsdom lays nothing out, so the classes stand for it)', async () => {
+    const members = [member(SANNE, 'Sanne', { zone: 'stands' }, null, true), ...wilde]
+    const { page } = await mountBoard({ members, teams: teamsNamed('Wilde Gurken'), viewerId: SANNE, isHost: true })
+
+    const reset = zone(page, 'Wilde Gurken').findAll('button').find(button => button.text() === 'Name zurücksetzen')!
+    const row = reset.element.parentElement!
+    expect([...row.classList]).toContain('flex-wrap')
+    expect([...row.querySelector('p')!.parentElement!.classList]).toContain('flex-[1_1_9rem]')
+  })
+
   it('gives the Host seated in one team the pencil there only, and the reset on every named team (#948)', async () => {
     const members = [member(SANNE, 'Sanne', team(2), 'Flinke', true), ...wilde]
     const { page } = await mountBoard({ members, teams: teamsNamed('Wilde Gurken', 'Flinke'), viewerId: SANNE, isHost: true })
