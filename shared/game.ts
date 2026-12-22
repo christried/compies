@@ -1,7 +1,7 @@
 import { notesLength, parseNotes, type NotesDoc } from './notes-doc'
 import { asRecord, isRecord } from './record'
 import type { EventSettings } from './settings'
-import { characterCount } from './text'
+import { fitsCharacters, nameProblem } from './text'
 import { utcToBerlin } from './time'
 import { parseYouTubeId } from './youtube'
 
@@ -237,9 +237,7 @@ export function sortGames(games: GameView[], sort: GameSort, lastPlayed: Record<
 
 /** What is wrong with a game name: empty after trimming, or longer than GAME_NAME_MAX characters (an emoji counts as one). Null when fine. */
 export function gameNameProblem(raw: string): 'empty' | 'too_long' | null {
-  const length = characterCount(raw.trim())
-  if (length === 0) return 'empty'
-  return length > GAME_NAME_MAX ? 'too_long' : null
+  return nameProblem(raw, GAME_NAME_MAX)
 }
 
 /**
@@ -289,7 +287,7 @@ export function sortTagsByLabel<T extends GameTag>(tags: readonly T[]): T[] {
 export function tagProblem(raw: string): 'empty' | 'too_long' | null {
   const tag = normaliseTag(raw)
   if (!tag) return 'empty'
-  return characterCount(tag.label) > TAG_MAX ? 'too_long' : null
+  return fitsCharacters(tag.label, TAG_MAX) ? null : 'too_long'
 }
 
 /** The Tags of a game (#335): a list of up to TAGS_PER_GAME_MAX strings that are no problem and no key twice, in the order sent. Undefined for anything else. */

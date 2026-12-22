@@ -198,8 +198,7 @@ function resend(entry: Outgoing) {
 
 function onInput(event: Event) {
   const el = event.target as HTMLInputElement
-  let value = normaliseMessageLineBreaks(el.value)
-  if (characterCount(value) > MESSAGE_MAX) value = cutToCharacters(value, MESSAGE_MAX)
+  const value = cutToCharacters(normaliseMessageLineBreaks(el.value), MESSAGE_MAX)
   // Written back directly, as `NoteEditor` does: when the cut value equals the draft, Vue would not patch the field.
   if (value !== el.value) {
     const caret = Math.min(el.selectionStart ?? value.length, value.length)

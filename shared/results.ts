@@ -3,7 +3,7 @@
 // the next Round number, and the reason a Result cannot be entered now. The finish and last-game rules are in finish.ts (review 0.8 Q12);
 // this file imports neither event.ts nor stage.ts. The Worker does not import this file.
 
-import { characterCount } from './text'
+import { fitsCharacters } from './text'
 import type { Phase } from './phase'
 import { pairingResultValid } from './pairing-plan'
 import type { PointsTable } from './settings'
@@ -24,7 +24,7 @@ export function normalizeScore(raw: string): string | null {
 /** Whether a stored Score is valid: null, or trimmed, not empty and at most SCORE_MAX graphemes. */
 export function scoreValid(score: string | null): boolean {
   if (score === null) return true
-  return score === score.trim() && score !== '' && characterCount(score) <= SCORE_MAX
+  return score === score.trim() && score !== '' && fitsCharacters(score, SCORE_MAX)
 }
 
 /**

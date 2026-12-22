@@ -4,14 +4,14 @@
 // its remaining time (paused); the end of a running one is `startedAt + remainingMs` (ADR 0013: the instants come from Nuxt).
 
 import { msOf, type Instant } from './instant'
-import { characterCount } from './text'
+import { fitsCharacters } from './text'
 
 /** The shortest Countdown the Host can set, in seconds (spec #218: 5 s). */
 export const COUNTDOWN_MIN_S = 5
 /** The longest one, in seconds: 99:59. */
 export const COUNTDOWN_MAX_S = 5999
 
-/** The longest Countdown title, in characters as the User sees them (spec #1029 § Countdown title; `characterCount`). */
+/** The longest Countdown title, in characters as the User sees them (spec #1029 § Countdown title; `fitsCharacters`). */
 export const COUNTDOWN_TITLE_MAX = 40
 
 /** Whitespace of any kind, line breaks and tabs included: a run of it becomes one space. */
@@ -26,7 +26,7 @@ const CONTROL = /\p{Cc}/u
  */
 export function countdownTitle(text: string): { ok: true, title: string | null } | { ok: false } {
   const title = text.replace(WHITESPACE_RUN, ' ').trim()
-  if (CONTROL.test(title) || characterCount(title) > COUNTDOWN_TITLE_MAX) return { ok: false }
+  if (CONTROL.test(title) || !fitsCharacters(title, COUNTDOWN_TITLE_MAX)) return { ok: false }
   return { ok: true, title: title === '' ? null : title }
 }
 

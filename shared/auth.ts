@@ -1,6 +1,6 @@
 import type { Appearance } from './appearance'
 import { IMAGE_PATH } from './image'
-import { characterCount } from './text'
+import { nameProblem } from './text'
 
 // Sign-in facts the app and the server share.
 
@@ -34,10 +34,8 @@ export const DISPLAY_NAME_MAX = 32
 
 /** The Display name to store: trimmed, 1–32 characters (emoji count as one). Null when invalid. */
 export function parseDisplayName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
-  const name = raw.trim()
-  const length = characterCount(name)
-  return length >= 1 && length <= DISPLAY_NAME_MAX ? name : null
+  if (typeof raw !== 'string' || nameProblem(raw, DISPLAY_NAME_MAX) !== null) return null
+  return raw.trim()
 }
 
 /**

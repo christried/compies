@@ -23,7 +23,7 @@ Each concern below has one home. New code calls it and never keeps a second copy
 | Deleting a User (the database in one transaction, then the Profile picture's object) | `deleteUser` and `removeImages` in `server/utils/delete-user.ts`: `server/api/me.delete.ts`, the Platform admin's `server/api/admin/users/[id].delete.ts` and `deleteAccount` in `server/utils/delete-account.ts` all call them, so none keeps its own list of what a deletion removes; what follows the commit is `afterUserDeletion` in `server/utils/after-user-deletion.ts`, and the Admin page's counts (`deletion.get.ts`) are the dry run of `deleteAccount` |
 | Whether a read no longer lists a Member the read before listed | `membershipEnded` in `app/utils/chat/members.ts`: `ChatPanel` and `ActivityFeed` call it |
 | What an Appearance is (the list, the guard, the cookie's name and value rule); the users table's CHECK is built from the list | `shared/appearance.ts` |
-| Text length | `characterCount` in `shared/text.ts` |
+| Text length: how many characters a text has, whether it keeps its limit (characters and size), and the cut to it | `characterCount`, `fitsCharacters`, `cutToCharacters` in `shared/text.ts` |
 | Dates and times shown to Users | `app/utils/common/berlin-time.ts`, `shared/time.ts` |
 | An API error shown to Users | `reasonKey` / `apiErrorKey` and their table in `app/utils/common/api-error.ts` (a screen's own words are a screen entry there, not an override at the call site; `test/unit/api-error.test.ts` checks every code × screen); Event page actions through `useEventMutation` |
 | A notice, hint or error line in a page | `NoticeBanner` with its tone |
