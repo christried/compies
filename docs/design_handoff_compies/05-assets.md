@@ -6,15 +6,31 @@ All files are in `reference/assets/`. Serve static files from `public/` in Nuxt 
 
 | File | Use |
 |---|---|
-| `compibert/compibert-full.svg` | Production rig, full body (viewBox `0 36 404 344`). Every part has `id` + `data-pivot`. Fills are CSS vars with fallbacks (`--cb-body`, `--cb-spike`, `--cb-cheek`, `--cb-ink`). |
+| `compibert/compibert-full.svg` | Production rig, full body (viewBox `0 36 404 344`), drawn in three quarters with two eyes since 0.41 (#1159). Every part has `id` + `data-pivot`. Fills are CSS vars with fallbacks (`--cb-body`, `--cb-spike`, `--cb-cheek`, `--cb-ink`). |
 | `compibert/compibert-bust.svg` | Bust crop (`150 36 254 254`) |
 | `compibert/compibert-head.svg` | Head crop (`212 40 192 192`), header logo |
-| `baustelle/bauhelm.svg` **[MVP]** | Hard hat (160 × 80). In the rig: child `compibert-hat` of `compibert-head`, `transform="translate(236 6) scale(.95) rotate(-7 80 66)"` |
-| `compibert/partyhut.svg` (#341, 2026-11-09) | Party hat (80 × 100, pivot `40 86`; cone `#ff4f4f`, spiral and pompom `#ffd23f`, ink `#151515`). In the rig: last child `compibert-hat` of `compibert-head` (the hard hat's slot, one accessory at a time), `transform="translate(324.4 56) scale(.7) rotate(15 40 86)"`, with an inner `<g class="compibert-hat-art">` that holds the SVG contents so the entrance can scale without touching the mount. The pompom stays inside the head crop in every pose (confused −12° touches the top edge by 0.6 units). Entrance when the hat appears on an open page: `.compibert-hat-art` scale 0 → 1, rotation −12 → 0, `svgOrigin "40 86"`, 0.22 s `--cp-dur-base`, `--cp-ease-pop`; on load, hydration, route change and reconnect set without motion; removal in the same frame; reduced motion sets the end state. Reference `../Partyhut.dc.html` (sizes 30/34/56/120 px, light and dark, full rig, § 05 Übergabe) |
+| `baustelle/bauhelm.svg` **[MVP]** | Hard hat (160 × 80). In the rig: child `compibert-hat` of `compibert-head`, `transform="translate(229 22) scale(.92) rotate(-5 80 66)"` |
+| `compibert/partyhut.svg` (#341, 2026-11-09) | Party hat (80 × 100, pivot `40 86`; cone `#ff4f4f`, spiral and pompom `#ffd23f`, ink `#151515`). In the rig: last child `compibert-hat` of `compibert-head` (the hard hat's slot, one accessory at a time), `transform="translate(284 38) scale(.56) rotate(10 40 86)"`, with an inner `<g class="compibert-hat-art">` that holds the SVG contents so the entrance can scale without touching the mount. Entrance when the hat appears on an open page: `.compibert-hat-art` scale 0 → 1, rotation −12 → 0, `svgOrigin "40 86"`, 0.22 s `--cp-dur-base`, `--cp-ease-pop`; on load, hydration, route change and reconnect set without motion; removal in the same frame; reduced motion sets the end state. Reference `../Partyhut.dc.html` (sizes 30/34/56/120 px, light and dark, full rig, § 05 Übergabe) |
 | `../compibert-options.js` | Reference builder: mount, states, eye-follow, outline treatments. Port to `useCompibert` |
 | `../CompibertRig.dc.html`, `../Compibert Rig.dc.html` | Live rig + parts/state documentation |
 
 Variants: head · bust · full · emote · tail (coin). Outline: light = hard shadow, dark = cream sticker rim. Rig docs and state machine: [04-motion.md § Compibert](04-motion.md#compibert).
+
+### The 3D figure (0.41, #1159)
+
+ADR 0023: what moves, and every head on its own, is the flat rig; a body or a bust that stands still is a picture rendered from the 3D model. The files are in `reference/assets/compibert/3d/`, transparent, without outline or shadow; the app adds neither, in Hell and in Dunkel.
+
+| Place | File | Shown |
+|---|---|---|
+| Sign-in page, desktop panel | `compibert-idle-1024.webp` (1051 × 1024) | 300 px wide, cut off by the panel's bottom edge as before |
+| Sign-in page, phone | `compibert-bust-512.webp` (512 × 512) | 120 px in the round Sticker frame |
+| Construction page | `compibert-hardhat-1024.webp` (894 × 1024) | 250 px wide, 170 on a phone; the hat is part of the picture, so the app no longer draws `bauhelm.svg` on the rig |
+| Neuigkeiten | `compibert-bust-512.webp` | 168 px, 104 on a phone, in the round Sticker frame |
+| „Was ist neu“ | `compibert-bust-512.webp` | 64 px, in the round Sticker frame |
+| The end of „Event erstellen“ | `compibert-bust-512.webp` | 120 px, in the round Sticker frame |
+| Share image, beside the Winner | `compibert-share-808x688.png` | in the old figure's box, same aspect; a PNG, as tried with the real renderer. The head beside the brand stays flat |
+
+Not used yet: `wave`, `cheer`, `cheer-pokal`, `run`, `front` and the heads. `compibert.glb` is the model the pictures were rendered from.
 
 ## Coin (Pick & Ban)
 
@@ -34,8 +50,8 @@ Variants: head · bust · full · emote · tail (coin). Outline: light = hard sh
 
 | File | What |
 |---|---|
-| `icons/icon.svg` → `icon-512.png`, `icon-192.png` | 1c „Sonnenkopf“, `purpose: any`, rounded sticker tile |
-| `icons/icon-maskable.svg` → `icon-maskable-512.png` | full-bleed sunburst, head inside the 80 % safe circle |
+| `icons/icon-512.png`, `icon-192.png` | 1c „Sonnenkopf“ with the 3D head (0.41, #1159), `purpose: any`, rounded sticker tile |
+| `icons/icon-maskable-512.png` | full-bleed sunburst, 3D head inside the 80 % safe circle |
 | `icons/apple-touch-icon.png` | 180 × 180, full bleed |
 | `icons/favicon.svg`, `favicon-32.png`, `favicon-16.png` | simplified head with cream rim (reads on light and dark tabs) |
 | `icons/monochrome.svg` | silhouette for Android themed icons |

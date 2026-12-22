@@ -235,7 +235,7 @@ Components never set states directly; they emit events. Each `<Compibert>` subsc
 | full | `0 36 404 344` | none | light: hard shadow 7/8 px ink · dark: sticker (cream rim + shadow) |
 | bust | `150 36 254 254` | shadow | same |
 | head | `212 40 192 192` | body, limbs, tail, neck, shadow | none |
-| emote | `172 -4 270 270` (sticker: `158 −10 296 296`) | as head + clap mitts | none |
+| emote | `184 4 250 250` (sticker: `158 −10 296 296`) | as head + clap mitts | none |
 Below 40 px: no filter. Below 24 px: no blink, no fx.
 
 ### Parts (IDs and pivots)
@@ -255,21 +255,21 @@ Every part is a `<g>` with `id="compibert-<part>"`, class of the same name and `
 | `compibert-arm-right` | Far arm at the shoulder, negative = up |
 | `compibert-neck` | Cursor head turn ±6° |
 | `compibert-head` | Nods, tilts, shakes, laughs back |
-| `compibert-eye-left` | Eye group: eyeball, pupil, lid, happy arc |
+| `compibert-eye-left`, `-right` | Eye group: eyeball, pupil, lid, happy arc |
 | `compibert-jaw` | Holds the mouth shapes |
-| `compibert-brow-left` | Rotates around its centre: angry, sad, curious |
+| `compibert-brow-left`, `-right` | Rotates around its centre: angry, sad, curious |
 | `compibert-body` | Breathing scale from the belly bottom |
 | `compibert-arm-left` | Near arm: waves, pumps, taps the chin |
 | `compibert-leg-left` | Near thigh at the hip |
 | `compibert-shin-left` | Near shin and foot at the knee |
-| `compibert-pupil-left` | translate only, clipped by the eye; cursor follow |
-| `compibert-lid-left` | translate only: `y = −(2·ry + 10)·(1 − closed)`, ry = 24 |
+| `compibert-pupil-left`, `-right` | translate only, clipped by the eye; cursor follow |
+| `compibert-lid-left`, `-right` | translate only: `y = −(2·ry + 10)·(1 − closed)`, ry = 24 |
 | `compibert-mouth-*` | smile, grin, frown, flat, wobble, o, roar; crossfade 0.1 s |
 | `compibert-fx-*` | z ×3, tear, anger, sweat, question, dots ×3; hidden at rest |
-| `compibert-hat` **[MVP, new]** | hard hat accessory, child of `compibert-head` (moves with it). Art: `assets/baustelle/bauhelm.svg`, placed with `transform="translate(236 6) scale(.95) rotate(-7 80 66)"` in rig units. Shown only when `accessory="hardhat"`. |
-| `compibert-hat` (party hat, #38) | party hat accessory, the same slot as the hard hat (one accessory at a time), child of `compibert-head`. Art: `assets/compibert/partyhut.svg`, placed with `transform="translate(324.4 56) scale(.7) rotate(15 40 86)"` in rig units, the art in an inner `compibert-hat-art` group. Shown only when `accessory="partyhat"`, on the Event page's header head only (05-assets). |
+| `compibert-hat` **[MVP, new]** | hard hat accessory, child of `compibert-head` (moves with it). Art: `assets/baustelle/bauhelm.svg`, placed with `transform="translate(229 22) scale(.92) rotate(-5 80 66)"` in rig units. Shown only when `accessory="hardhat"`. |
+| `compibert-hat` (party hat, #38) | party hat accessory, the same slot as the hard hat (one accessory at a time), child of `compibert-head`. Art: `assets/compibert/partyhut.svg`, placed with `transform="translate(284 38) scale(.56) rotate(10 40 86)"` in rig units, the art in an inner `compibert-hat-art` group. Shown only when `accessory="partyhat"`, on the Event page's header head only (05-assets). |
 
-Hierarchy (outer → inner): root › torso › neck › head › (eye-left, brow-left, jaw, fx, hat). Legs, shins, arms, tail-1…3, body, shadow hang off root/torso as in `compibert-full.svg`. Profile face: only `-left` eye parts exist („left“ = screen-left/near side).
+Hierarchy (outer → inner): root › torso › neck › head › (eye-left, brow-left, jaw, fx, hat). Legs, shins, arms, tail-1…3, body, shadow hang off root/torso as in `compibert-full.svg`. The face is drawn in three quarters (0.41, #1159): `-left` is the near eye, brow, pupil and lid, `-right` the far one („left“ = screen-left/near side), and both sides move.
 
 **Party hat entrance** (#38): `.compibert-hat-art` in a translate sandwich (`translate(40 86)` around it, `translate(-40 -86)` inside), so its origin is the hat base (hat units `40 86`, the design's `svgOrigin`). Scale 0 → 1 and rotation −12° → 0 from there, `--cp-dur-base` (0.22 s), `--cp-ease-pop`, overshoot allowed (a physical object). It plays only when the hat appears while the page is open (the flag flips false → true); none on load, hydration or a route change, none under reduced motion (the hat is set at once). Built with the Web Animations API in `motion.ts` (`hatPop`), not GSAP: the head crop is a still v-html string (ADR 0015).
 

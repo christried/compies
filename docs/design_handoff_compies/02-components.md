@@ -1204,7 +1204,7 @@ Past Events you played in; read-only detail.
 The mascot: inline SVG rig + GSAP + state machine.
 
 - **Props / variants:** `variant: head | bust | full | emote | tail`, `size`, `state`, `still?: boolean`, `accessory?: "hardhat" | "partyhat"` (MVP; the party hat is the Event page's header head only, #38)
-- **Framed pose:** the bust is a framed upper-body pose with a round sticker frame, and the frame is part of the pose, so every use shows it (empty states, the set Date, sign-in). Head and full have no frame.
+- **Framed pose:** the bust is a framed upper-body pose with a round sticker frame, and the frame is part of the pose, so every use shows it (empty states, the set Date, sign-in). Head and full have no frame. The still bust and the still full figure are pictures of the 3D figure (0.41, #1159, 05-assets § The 3D figure); the rig stays flat.
 - **States:** 16 states (see 04-motion)
 - **Slots:** —
 - **Desktop / mobile:** Max one animated full body at a time.
