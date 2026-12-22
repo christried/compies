@@ -1,4 +1,5 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
+import { eventRequestPath } from '~~/shared/links'
 import type { ShareFormat, ShareLook } from '~~/shared/share-image'
 
 // The real PNG of the Share image for the sheet (#313): one request per format and version (#686) while the sheet is open, kept for as long
@@ -44,7 +45,7 @@ export function useShareImage(slug: MaybeRefOrGetter<string>, format: Ref<ShareF
     loading = mine
     entries.value[key] = { status: 'loading', url: null, blob: null }
     try {
-      const blob = await $fetch<Blob>(`/api/e/${toValue(slug)}/share-image`, { query: { ...choice }, responseType: 'blob', retry: 0, signal: controller.signal })
+      const blob = await $fetch<Blob>(eventRequestPath(toValue(slug), 'share-image'), { query: { ...choice }, responseType: 'blob', retry: 0, signal: controller.signal })
       if (loading !== mine) return
       entries.value[key] = { status: 'ready', url: URL.createObjectURL(blob), blob }
     }

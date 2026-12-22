@@ -4,6 +4,7 @@ import { formatActivityTime } from '~/utils/common/berlin-time'
 import { membershipEnded } from '~/utils/chat/members'
 import type { ActivityEntry, ActivityPage } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
+import { eventRequestPath } from '~~/shared/links'
 
 // The Activity feed (#159, GLOSSARY: Activity feed, 11-event-seite § SidePanel): what happened in the Event, oldest
 // at the top and the newest at the bottom, scrolled to the end on load. It reads the first page from the feed
@@ -66,7 +67,7 @@ const scrollToEnd = () => void nextTick(() => scroller.value?.scrollTo({ top: sc
 
 async function loadFirst() {
   try {
-    const page = await $fetch<ActivityPage>(`/api/e/${props.slug}/activity`)
+    const page = await $fetch<ActivityPage>(eventRequestPath(props.slug, 'activity'))
     const first = status.value !== 'ready'
     merge(pageEntries(page))
     if (first) next.value = page.next
@@ -83,7 +84,7 @@ async function loadOlder() {
   if (!next.value || loadingOlder.value) return
   loadingOlder.value = true
   try {
-    const page = await $fetch<ActivityPage>(`/api/e/${props.slug}/activity`, { query: { before: next.value } })
+    const page = await $fetch<ActivityPage>(eventRequestPath(props.slug, 'activity'), { query: { before: next.value } })
     // The list grows above what is read: keep what the reader looks at where it is.
     const before = scroller.value?.scrollHeight ?? 0
     merge(pageEntries(page))

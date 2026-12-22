@@ -3,7 +3,7 @@ import { ExternalLink } from '@lucide/vue'
 import { formatSlotDay } from '~/utils/common/berlin-time'
 import { calendarLinks } from '~~/shared/calendar-links'
 import type { DatedSessionView, EventView } from '~~/shared/event'
-import { eventPath } from '~~/shared/links'
+import { eventPath, eventRequestPath } from '~~/shared/links'
 
 // The sheet behind „In den Kalender“ (#81, 02-components § CalendarSheet). No website can tell which calendar a
 // Member uses, so they pick it here: Google and Outlook open a new, pre-filled event in a new tab, and the calendar
@@ -21,7 +21,7 @@ const { t } = useI18n()
 const rowId = useId()
 const origin = useRequestURL().origin
 
-const fileUrl = computed(() => `/api/e/${props.view.event.slug}/ics`)
+const fileUrl = computed(() => eventRequestPath(props.view.event.slug, 'ics'))
 
 /** One entry per dated Session, in Date order, with its Google and Outlook addresses. */
 const entries = computed(() => {

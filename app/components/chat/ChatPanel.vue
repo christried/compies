@@ -11,6 +11,7 @@ import { MESSAGE_MAX, normaliseMessageLineBreaks, parseMessageText } from '~~/sh
 import { characterCount, cutToCharacters } from '~~/shared/text'
 import type { Message, MessageDeleter, MessagePage, WriterView } from '~~/shared/chat'
 import type { BoardTeam, MemberView } from '~~/shared/event'
+import { eventRequestPath } from '~~/shared/links'
 import { NOTES_LINK_REL } from '~~/shared/notes-doc'
 import { CrownIcon } from '~/utils/common/memphis-icons'
 
@@ -76,7 +77,7 @@ function topBubble() {
 
 async function loadFirst() {
   try {
-    const page = await $fetch<MessagePage>(`/api/e/${props.slug}/messages`)
+    const page = await $fetch<MessagePage>(eventRequestPath(props.slug, 'messages'))
     mergeWriters(page)
     const first = status.value !== 'ready'
     // Read before the list changes, as the `chat.added` handler does: a re-read (the room's connection opened again) follows to the end only for a reader who is there (#881).
@@ -100,7 +101,7 @@ async function loadOlder() {
   if (!next.value || loadingOlder.value) return
   loadingOlder.value = true
   try {
-    const page = await $fetch<MessagePage>(`/api/e/${props.slug}/messages`, { query: { before: next.value } })
+    const page = await $fetch<MessagePage>(eventRequestPath(props.slug, 'messages'), { query: { before: next.value } })
     // The list grows above what is read: keep what the reader looks at where it is. The scroller opts out of the browser's scroll anchoring (`overflow-anchor: none`), so this
     // correction is the only one: Chrome's anchoring had moved `scrollTop` by the same growth when the log was not at its top, and the log moved twice (#881).
     // The row is kept where it is on the screen, not by the growth of `scrollHeight`: the last page also removes the button above the log, which grows the log upwards (#881).
@@ -159,7 +160,7 @@ function riseOf(id: string) {
 
 async function post(id: string, text: string) {
   try {
-    const answer = await $fetch<Message>(`/api/e/${props.slug}/messages`, { method: 'POST', body: { id, text } })
+    const answer = await $fetch<Message>(eventRequestPath(props.slug, 'messages'), { method: 'POST', body: { id, text } })
     // No refetch of anything: the answer is the Message as stored (a deleted one shows as its line, never its text).
     messages.value = mergeMessages(messages.value, [answer], deleted)
     outgoing.value = outgoing.value.filter(entry => entry.id !== id)
@@ -231,7 +232,7 @@ async function flush(id: string) {
   if (!pending.delete(id)) return
   try {
     // `keepalive` lets the call outlive a page that is being left.
-    const answer = await $fetch<Message>(`/api/e/${props.slug}/messages/${id}`, { method: 'DELETE', keepalive: true })
+    const answer = await $fetch<Message>(eventRequestPath(props.slug, `messages/${id}`), { method: 'DELETE', keepalive: true })
     messages.value = mergeMessages(messages.value, [answer], deleted)
     unhide(id)
   }
