@@ -12,7 +12,7 @@ in the app's Impressum.
 
 Parts of this repository that keep their own licence:
 
-- The font files in server/assets/share/fonts/ (Bricolage Grotesque, Bungee,
+- The font files in server/assets/share/fonts/ (Gabarito, Bungee,
   Lilita One) are under the SIL Open Font License 1.1; the LICENSE-*.txt
   files beside them hold the texts.
 

@@ -2127,7 +2127,7 @@
       },
       "fonts": {
         "heading": "13. Schriftarten, Symbole und Tracking",
-        "text": "Die Schriftarten (Lilita One, Bricolage Grotesque, Bungee, JetBrains Mono) werden selbst gehostet ausgeliefert; es wird keine Verbindung zu Google Fonts hergestellt. Symbole und Illustrationen sind fest in die Anwendung eingebunden und werden nicht von externen Diensten nachgeladen; Ausnahme sind die Videos und Vorschaubilder von YouTube (Abschnitt 8). Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz und es findet kein Profiling statt. Ein Cookie-Banner ist daher nicht erforderlich."
+        "text": "Die Schriftarten (Lilita One, Gabarito, Bungee, JetBrains Mono) werden selbst gehostet ausgeliefert; es wird keine Verbindung zu Google Fonts hergestellt. Symbole und Illustrationen sind fest in die Anwendung eingebunden und werden nicht von externen Diensten nachgeladen; Ausnahme sind die Videos und Vorschaubilder von YouTube (Abschnitt 8). Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz und es findet kein Profiling statt. Ein Cookie-Banner ist daher nicht erforderlich."
       },
       "recipients": {
         "heading": "14. Empfänger",

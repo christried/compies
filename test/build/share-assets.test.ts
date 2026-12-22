@@ -26,7 +26,7 @@ describe('the Share image assets in the production build', () => {
 
   it('carries the licence text of each font family', () => {
     const licences = readdirSync(RAW).filter(file => file.startsWith('LICENSE-') && file.endsWith('.mjs'))
-    expect(licences.sort()).toEqual(['LICENSE-bricolage-grotesque.mjs', 'LICENSE-bungee.mjs', 'LICENSE-lilita-one.mjs'])
+    expect(licences.sort()).toEqual(['LICENSE-bungee.mjs', 'LICENSE-gabarito.mjs', 'LICENSE-lilita-one.mjs'])
   })
 
   it.each(['satori', '@resvg/resvg-wasm'])('has the package %s next to the server', (name) => {

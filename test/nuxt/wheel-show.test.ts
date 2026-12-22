@@ -117,7 +117,7 @@ describe('the rim at rest', () => {
 
     expect(all('[data-testid="wheel-pin"]')).toHaveLength(30)
     expect(one('wheel-label-0').text()).toBe(`${'A'.repeat(21)}…`)
-    expect(one('wheel-label-0').attributes('font-size')).toBe('9')
+    expect(one('wheel-label-0').attributes('font-size')).toBe('10')
     expect(Number(one('wheel-label-1').attributes('font-size'))).toBeCloseTo(230 / 30 + 6, 5)
   })
 

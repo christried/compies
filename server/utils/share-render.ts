@@ -14,9 +14,9 @@ import { SHARE_FONTS, type ShareAssets } from './share-assets'
 // one tree with other hex values. Each edge is a `line` (on the paper) or a `seam` (between colour fields), as the note sorts them.
 
 // Each family names its Latin-ext file as a second family (share-assets.ts), so a „Ł“ or „ğ“ in a free-text Team name has a glyph.
-const LILITA = 'Lilita One, Lilita One Ext, Bricolage Grotesque Ext'
-const BUNGEE = 'Bungee, Bungee Ext, Bricolage Grotesque Ext'
-const BRICOLAGE = 'Bricolage Grotesque, Bricolage Grotesque Ext'
+const LILITA = 'Lilita One, Lilita One Ext, Gabarito Ext'
+const BUNGEE = 'Bungee, Bungee Ext, Gabarito Ext'
+const GABARITO = 'Gabarito, Gabarito Ext'
 
 /** The numbers of the note, per format. */
 const LAYOUT = {
@@ -286,7 +286,7 @@ export function shareTree(model: ShareImageModel, pictures: Pictures): Node {
   const { format, panel, standings } = model
   const layout = LAYOUT[format]
   const palette = SHARE_PALETTES[model.look]
-  const frame = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', width: model.width, height: model.height, border: `${layout.border}px solid ${palette.line}`, overflow: 'hidden', background: palette.paper, fontFamily: BRICOLAGE, color: palette.ink } as const
+  const frame = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', width: model.width, height: model.height, border: `${layout.border}px solid ${palette.line}`, overflow: 'hidden', background: palette.paper, fontFamily: GABARITO, color: palette.ink } as const
   const panelNode = panel.kind === 'winner' ? winnerPanel(panel, format, pictures, palette) : tiePanel(panel, format, palette)
 
   if (format === 'wide') {

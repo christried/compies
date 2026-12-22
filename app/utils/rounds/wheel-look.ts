@@ -48,9 +48,9 @@ export const HUB_RADIUS = 22
 
 /** How many characters a label shows before it is cut with „…“. */
 const LABEL_MAX = 22
-/** The run a label has from its end (WHEEL_RADIUS - 12) to the hub's rim plus 4 units (#263), and the width of a glyph at weight 800 in em (an estimate). */
+/** The run a label has from its end (WHEEL_RADIUS - 12) to the hub's rim plus 4 units (#263), and the width of a glyph at weight 800 in em (Gabarito: the widest of the names we measured is .597). */
 const LABEL_RUN = WHEEL_RADIUS - 12 - HUB_RADIUS - 4
-const GLYPH_EM = 0.66
+const GLYPH_EM = 0.6
 
 /** A slice's label as drawn: the name, cut at `LABEL_MAX` with „…“. */
 export const wheelLabelText = (text: string) => (characterCount(text) > LABEL_MAX ? `${cutToCharacters(text, LABEL_MAX - 1)}…` : text)
