@@ -2,7 +2,7 @@ import { isSignInProvider } from '../../shared/auth'
 
 // The Platform admin role comes from an env allowlist of provider account ids (ADR 0002), e.g.
 // ADMIN_PROVIDER_IDS=discord:80351110224678912,twitch:141981764. The Host permission is stored and
-// granted in the app (ADR 0002, amendment of 2026-11-20); the sign-in only adds it for a Platform admin.
+// granted in the app (ADR 0002, amendment of 2026-11-20); the role only adds it for a Platform admin.
 
 export interface ProviderAccount {
   providerId: string
@@ -22,7 +22,7 @@ export function parseAllowlist(raw: string | undefined): Set<string> {
 }
 
 /**
- * The columns a sign-in sets, from all of a User's linked accounts. The role is recomputed every time; the Host permission
+ * The columns a sign-in or a deployment sets, from all of a User's linked accounts. The role is recomputed every time; the Host permission
  * is only ever switched on, for a Platform admin (who always hosts), and otherwise left as stored.
  */
 export function permissionsFor(accounts: ProviderAccount[], admins: Set<string>): { isAdmin: boolean, canHost?: true } {

@@ -21,7 +21,8 @@
     "test:guards": "vitest run test/unit/ secrecy hidden-wheel-draw finished-readonly test-app sends-nothing",
     "test:build":"nuxt build && vitest run -c vitest.build.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:admins": "node scripts/apply-admin-role.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",

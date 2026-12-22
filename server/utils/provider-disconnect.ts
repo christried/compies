@@ -1,10 +1,10 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { authAccounts, authSessions, users } from '../db/schema'
 import { canDisconnect, pictureProvider, profilePicture, providersOf, type RemainingProviderAccounts, type SignInProvider } from '../../shared/auth'
-import { syncPermissions } from './auth'
 import type { Db } from './db'
 import { apiError, apiNotFound } from './errors'
 import { liveUser } from './live-user'
+import { syncPermissions } from './permissions'
 import { signInRequired } from './user'
 
 /**
