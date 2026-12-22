@@ -2,12 +2,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The two baked poses the Share image renders (#313 reads them from the Nitro server assets). The files are committed; this test checks their shape.
+// The baked stills of the head: the idle one is the Share image's (#313 reads it from the Nitro server assets). The files are committed; this test checks their shape.
 const DIR = resolve(import.meta.dirname, '../../server/assets/compibert')
 const read = (file: string) => readFileSync(resolve(DIR, file), 'utf8')
 
 const FILES = [
-  { file: 'compibert-dance.svg', viewBox: '0 36 404 344' },
   { file: 'compibert-head-idle.svg', viewBox: '212 40 192 192' },
   // The head moods of the empty and full-page states (#819): stills of the rig's `confused` and `sad`, the head's crop.
   { file: 'compibert-head-confused.svg', viewBox: '212 40 192 192' },
@@ -37,14 +36,6 @@ describe.each(FILES)('baked $file', ({ file, viewBox }) => {
 
   it('stays small', () => {
     expect(Buffer.byteLength(read(file))).toBeLessThan(40 * 1024)
-  })
-})
-
-describe('baked pose', () => {
-  it('the dance frame has the grin and no other mouth (the hidden ones are left out), the head idle keeps its smile', () => {
-    // The grin's inside and the "o" mouth share one fill colour; the smile has none, and its fang is white.
-    expect(read('compibert-dance.svg').match(/#5e1631/g)).toHaveLength(1)
-    expect(read('compibert-head-idle.svg')).not.toContain('#5e1631')
   })
 })
 

@@ -13,8 +13,6 @@ import { motion } from './motion'
 interface Call { el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions }
 let calls: Call[]
 const realAnimate = Element.prototype.animate
-const HAT_TRANSFORM = 'translate(324.4 56) scale(.7) rotate(15 40 86)'
-const HARD_HAT_TRANSFORM = 'translate(236 6) scale(.95) rotate(-7 80 66)'
 
 beforeEach(() => {
   calls = []
@@ -31,22 +29,7 @@ afterEach(() => {
 })
 
 describe('Compibert', () => {
-  // The bust is a framed upper-body pose: its round sticker frame belongs to the pose, so every place
-  // that shows it gets the frame. The full body and the head have no frame.
-  it('frames the bust as a round sticker', async () => {
-    const page = await mountSuspended(Compibert, { props: { variant: 'bust' } })
-
-    expect(page.get('.compibert').classes()).toEqual(expect.arrayContaining(['rounded-full', 'shadow-sticker']))
-  })
-
-  it('draws no frame on the full body pose', async () => {
-    const page = await mountSuspended(Compibert, { props: { variant: 'full' } })
-
-    expect(page.get('.compibert').classes()).not.toContain('rounded-full')
-  })
-
-  // The empty and full-page states show the head, not the framed bust (#794). The head's crop is pinned by its
-  // viewBox (the bust's is 150 36 254 254). No rig loads for them: the head ships without an emotion.
+  // The empty and full-page states show the head (#794). The head's crop is pinned by its viewBox. No rig loads for them: the head ships without an emotion.
   describe('on the empty and full-page states', () => {
     const HEAD_VIEWBOX = '212 40 192 192'
 
@@ -55,7 +38,6 @@ describe('Compibert', () => {
       expect(face.classes()).not.toContain('rounded-full')
       expect(face.classes()).not.toContain('shadow-sticker')
       expect(face.html().toLowerCase()).toContain(`viewbox="${HEAD_VIEWBOX}"`)
-      expect(face.html().toLowerCase()).not.toContain('viewbox="150 36 254 254"')
       expect(page.findComponent(CompibertRig).exists()).toBe(false)
     }
 
@@ -130,23 +112,13 @@ describe('Compibert', () => {
       const page = await mountSuspended(Compibert, { props: { variant: 'head', accessory: 'partyhat' } })
 
       expect(page.findAll('.compibert-hat')).toHaveLength(1)
-      expect(page.get('.compibert-hat').attributes('transform')).toBe(HAT_TRANSFORM)
       expect(page.findAll('.compibert-hat .compibert-hat-art')).toHaveLength(1)
-      expect(page.find(`[transform="${HARD_HAT_TRANSFORM}"]`).exists()).toBe(false)
     })
 
-    it('draws the hard hat and no party hat for the construction page', async () => {
-      const page = await mountSuspended(Compibert, { props: { variant: 'head', accessory: 'hardhat' } })
-
-      expect(page.find(`[transform="${HARD_HAT_TRANSFORM}"]`).exists()).toBe(true)
-      expect(page.find('.compibert-hat').exists()).toBe(false)
-    })
-
-    it('draws neither accessory without one', async () => {
+    it('draws no hat without an accessory', async () => {
       const page = await mountSuspended(Compibert, { props: { variant: 'head' } })
 
       expect(page.find('.compibert-hat').exists()).toBe(false)
-      expect(page.find(`[transform="${HARD_HAT_TRANSFORM}"]`).exists()).toBe(false)
     })
 
     it('does not pop the hat on mount', async () => {

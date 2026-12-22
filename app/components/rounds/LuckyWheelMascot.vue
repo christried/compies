@@ -84,10 +84,12 @@ onBeforeUnmount(release)
     :data-width="width"
     :data-ready="ready ? 'true' : 'false'"
   >
+    <!-- The bust clips at its edge by default; above and right of it stay open, so a jump cuts off neither spikes nor snout. The body ends at the other edges. -->
     <CompibertRig
       variant="bust"
       :size="placement.size"
       :state="phase.state"
+      class="overflow-visible! [clip-path:inset(-60px_-8px_0_0)]"
     />
   </div>
 </template>
