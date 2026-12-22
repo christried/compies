@@ -580,6 +580,17 @@ describe('a game without a video', () => {
     expect(text()).not.toContain('Ton aktivieren')
   })
 
+  // The ink is cream in Dunkel, and the ground shows until the player paints and beside the video on a phone held sideways (review of 0.37).
+  it('lies the video on a ground that is dark in both looks', async () => {
+    await mount(clipOf())
+    const box = boxOf()
+
+    for (const ground of [box, box.parentElement!]) {
+      expect(ground.classList).toContain('bg-edge')
+      expect(ground.classList).not.toContain('bg-ink')
+    }
+  })
+
   it('shows the card when the player cannot play the video', async () => {
     await mount(clipOf())
     players[0]!.options.events.onError?.()
@@ -604,7 +615,7 @@ describe('a game without a video', () => {
     // The card is taller than a 16:9 box on a phone, so the box takes its height from the card and its padding.
     expect(classes).not.toContain('aspect-video')
     expect(classes.filter(token => token.includes('100dvh') || token.includes('--clip-video-h') || token.startsWith('w-['))).toEqual([])
-    expect(classes).not.toContain('bg-ink')
+    expect(classes).not.toContain('bg-edge')
     for (const token of ['grid', 'place-items-center', 'p-4', 'bg-paper-2']) expect(classes).toContain(token)
     expect(box.children).toHaveLength(1)
     expect(box.children[0]!.textContent).toContain(name)
@@ -850,7 +861,7 @@ describe('a low viewport (#549)', () => {
     expect(width).toContain('min(100%')
     expect(width).toContain('max(calc(200px*16/9)')
     // The whole list, as it was before #555: the video's box stays the same element with the same classes (#509, #549).
-    expect(classes).toEqual(['relative', 'mx-auto', 'aspect-video', 'w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))]', 'bg-ink'])
+    expect(classes).toEqual(['relative', 'mx-auto', 'aspect-video', 'w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))]', 'bg-edge'])
   })
 
   it('becomes the left column beside the Veto bar on a phone held sideways, and the video box keeps its classes (#550)', async () => {
@@ -860,12 +871,12 @@ describe('a low viewport (#549)', () => {
     expect(classes).toEqual(expect.arrayContaining(['sideways:inset-x-auto', 'sideways:left-2.5', 'sideways:mx-0', 'sideways:w-[calc(100%-30px-var(--cp-veto-side-w))]']))
     // The upright and desktop placement stays as it was.
     expect(classes).toEqual(expect.arrayContaining(['inset-x-0', 'mx-auto', 'w-[min(720px,calc(100%-1.75rem))]']))
-    expect(classesOf(wrapperOf())).toEqual(['relative', 'mx-auto', 'aspect-video', 'w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))]', 'bg-ink'])
+    expect(classesOf(wrapperOf())).toEqual(['relative', 'mx-auto', 'aspect-video', 'w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))]', 'bg-edge'])
   })
 
   // #584: no bar, no left column. The Clip stays centred (as before #550), and the box inside keeps its classes.
   it.each([
-    ['a game with a video', clipOf(), 'bg-ink'],
+    ['a game with a video', clipOf(), 'bg-edge'],
     ['a game without a video', clipOf(kart), 'bg-paper-2'],
   ])('stays centred on a phone held sideways when no Veto bar shows, with no left-column token on the section: %s (#584)', async (_what, clip, background) => {
     await mount(clip, { vetoBarShown: false })
@@ -925,7 +936,7 @@ describe('a low viewport (#549)', () => {
   })
 
   it.each([
-    ['a game with a video', clipOf(), 'bg-ink'],
+    ['a game with a video', clipOf(), 'bg-edge'],
     ['a game without a video', clipOf(kart), 'bg-paper-2'],
   ])('fills the sides of the capped box with the box\'s own background: %s', async (_what, clip, background) => {
     await mount(clip)

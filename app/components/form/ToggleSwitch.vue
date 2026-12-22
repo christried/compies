@@ -46,7 +46,7 @@ const helpId = `${uid}-help`
     >
       <span
         class="absolute top-[3px] left-[3px] size-[19px] rounded-pill transition-transform dur-base ease-snap motion-reduce:transition-none reduced:transition-none"
-        :class="[modelValue ? 'translate-x-[22px]' : '', disabled ? 'bg-ink-3' : modelValue ? 'bg-ink' : 'bg-surface']"
+        :class="[modelValue ? 'translate-x-[22px]' : '', disabled ? 'bg-ink-3' : modelValue ? 'bg-on-primary' : 'bg-surface']"
       />
     </span>
     <span

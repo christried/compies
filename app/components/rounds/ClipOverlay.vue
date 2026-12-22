@@ -272,17 +272,18 @@ onBeforeUnmount(() => {
     >
       <!-- Phone held sideways (#549): the video is as wide as the height left under the header allows, 16:9 kept and never lower than
            YouTube's 200 px, so the bar below it stays on screen. --clip-bar-h is that bar: the 10 px progress line and a row of
-           44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour.
+           44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour, the edge's ink, which is
+           dark in both looks (`ink` is cream in Dunkel): what shows until the player paints.
            Without a video (#555) there is no 16:9 box and no cap: the card is taller than that box on a phone, so the box takes the
            card's height with its padding, and a viewport too low for it scrolls the section as above. -->
       <!-- The Host's bar below 560 px has two rows (#1034): the video's height is worked out again here, where the container query can reach. -->
       <div
         class="shrink-0"
-        :class="[showsPlayer ? 'bg-ink' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
+        :class="[showsPlayer ? 'bg-edge' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
       >
         <div
           :class="showsPlayer
-            ? 'relative mx-auto aspect-video w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))] bg-ink'
+            ? 'relative mx-auto aspect-video w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))] bg-edge'
             : 'grid place-items-center bg-paper-2 p-4'"
         >
           <div
