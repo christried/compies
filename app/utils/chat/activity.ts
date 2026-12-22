@@ -21,7 +21,7 @@ const OPEN = '\u0001'
 const CLOSE = '\u0002'
 const TEAM_OPEN = '\u0003'
 const TEAM_SEPARATOR = '\u0004'
-const STRONG = new Set(['name', 'actor', 'date', 'game'])
+const STRONG = new Set(['name', 'actor', 'other', 'date', 'game'])
 const PIECES = new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}|${TEAM_OPEN}(\\d+)${TEAM_SEPARATOR}([^${CLOSE}]*)${CLOSE}`, 'g')
 
 /** One piece of a sentence: plain, or `strong` (bold); a team's name is strong and carries the team's `position`, so the feed sets its mark before it (#440). */
@@ -270,7 +270,8 @@ function gameSentence(entry: Extract<ActivityEntry, { type: 'game_set' | 'game_p
  * the Team name the entry stored (#440): a name that changes later must not rewrite history (#161); an entry from before 0.12 stored none
  * and names the colour (teamNameOf). Every place that is no team reads as the Tribüne (#437): the entries the Bench wrote before 0.12 still
  * hold `{ zone: 'bench' }`, which the `Place` type no longer has, and they are not rewritten. In free-for-all (#1057) the place is a Seat: the
- * sentence says „Slot“ and the Seat's colour name, which is what `teamOf` gives for the Seat the Player goes to (nobody was on it).
+ * sentence says „Slot“ and the Seat's colour name. An entry whose Seat had its Player is the Host's swap (#1120) and names both: the two changed
+ * Slots, or somebody came from the Tribüne for the Seat's Player. A Host who is one of the two reads as the one who did it.
  */
 function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: Translate, teamOf: (position: number) => string): string {
   const { userId, to } = entry.params
@@ -278,8 +279,16 @@ function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: T
   const own = entry.actor?.id === userId
   const actor = actorName(entry, t)
   if (to.zone === 'team') {
-    const team = teamOf(to.team)
-    if (entry.params.partyPlayers !== undefined) return own ? t('activity.moveTeamFfa', { name, team }) : t('activity.movedTeamFfa', { actor, name, team })
+    const { partyPlayers, from } = entry.params
+    const team = partyPlayers === undefined ? teamOf(to.team) : teamPiece(to.team, colourName(to.team, t))
+    const occupant = partyPlayers?.[String(to.team)]
+    if (typeof occupant === 'string') {
+      const other = entryName(entry, occupant, entry.people[occupant] ?? '', t)
+      const byOccupant = entry.actor?.id === occupant
+      if (from.zone === 'team') return own ? t('activity.swapFfa', { name, other }) : byOccupant ? t('activity.swapFfa', { name: other, other: name }) : t('activity.swappedFfa', { actor, name, other })
+      return own ? t('activity.replaceFfa', { name, other, team }) : byOccupant ? t('activity.handedSeatFfa', { name, other, team }) : t('activity.replacedFfa', { actor, name, other, team })
+    }
+    if (partyPlayers !== undefined) return own ? t('activity.moveTeamFfa', { name, team }) : t('activity.movedTeamFfa', { actor, name, team })
     return own ? t('activity.moveTeam', { name, team }) : t('activity.movedTeam', { actor, name, team })
   }
   return own ? t('activity.moveStands', { name }) : t('activity.movedStands', { actor, name })

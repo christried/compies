@@ -251,6 +251,14 @@
     "seatFree": "Slot {color}, frei",
     "moveToSeat": "Auf Slot {color}",
     "seatOccupied": "Besetzt: {name}",
+    "dropSwap": "Tauschen",
+    "dropReplace": "Auswechseln",
+    "swapNote": "Tauscht mit {name}",
+    "swapNoteStarted": "Tauscht mit {name}, beide behalten ihre Punkte",
+    "replaceNote": "{name} geht auf die Tribüne",
+    "replaceNoteStarted": "Schickt {name} auf die Tribüne und übernimmt die Punkte",
+    "dropSwapPoints": "beide behalten ihre Punkte",
+    "dropReplacePoints": "übernimmt die Punkte",
     "remove": {
       "entry": "Aus dem Event entfernen",
       "title": "{name} aus dem Event entfernen?",
@@ -265,6 +273,10 @@
     "movedTeam": "{name} ist jetzt in {team}.",
     "movedStands": "{name} ist jetzt auf der Tribüne.",
     "movedSeat": "{name} sitzt jetzt auf Slot {color}.",
+    "swapped": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}.",
+    "swappedStarted": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}. Beide behalten ihre Punkte.",
+    "replaced": "{name} sitzt jetzt auf Slot {color}, {other} auf der Tribüne.",
+    "replacedStarted": "{name} sitzt jetzt auf Slot {color} und übernimmt die Punkte. {other} ist auf der Tribüne.",
     "dragHint": "Ziehen oder Enter zum Verschieben",
     "cancelled": "Abgebrochen.",
     "reason": {
@@ -276,6 +288,7 @@
       "leaveRunning": "Nur der Host kann dich aus dem Team holen.",
       "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg.",
       "lostSeat": "{name} war schneller. {team} ist weg.",
+      "seatChanged": "Auf dem Spielbrett hat sich gerade etwas geändert. Schau es dir nochmal an.",
       "pollLockedFfa": "Die Slotwahl öffnet, sobald der Termin steht.",
       "runningLockedFfa": "Die Slots sind gesperrt, das Event läuft.",
       "fullFfa": "Auf dem Slot sitzt schon jemand."
@@ -1129,6 +1142,11 @@
     "moveStands": "{name} ist jetzt auf der Tribüne",
     "movedTeam": "{actor} hat {name} nach {team} verschoben",
     "movedTeamFfa": "{actor} hat {name} auf Slot {team} gesetzt",
+    "swapFfa": "{name} hat mit {other} den Slot getauscht",
+    "swappedFfa": "{actor} hat {name} und {other} die Slots tauschen lassen",
+    "replaceFfa": "{name} sitzt jetzt für {other} auf Slot {team}",
+    "replacedFfa": "{actor} hat {name} für {other} auf Slot {team} gesetzt",
+    "handedSeatFfa": "{other} hat Slot {team} an {name} abgegeben",
     "movedStands": "{actor} hat {name} auf die Tribüne verschoben",
     "date": "Termin steht: {date}",
     "start": "{name} hat die Session gestartet",
@@ -1804,7 +1822,8 @@
     "saved": "Gespeichert.",
     "locked": "Gesperrt, seit die erste Session läuft: Schon gespielte Spiele behalten ihre Regeln.",
     "lockedDrawing": "Gesperrt, solange ein Spiel gezogen wird: Pseudo-Games und Vetos lassen sich wieder ändern, sobald das Spiel feststeht.",
-    "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern."
+    "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern.",
+    "seatChanged": "Auf dem Spielbrett hat sich gerade etwas geändert. Schau dir das Handicap nochmal an."
   },
   "connectionG": {
     "lostTitle": "Wir hören nichts mehr vom Server.",

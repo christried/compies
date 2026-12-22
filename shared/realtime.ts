@@ -21,8 +21,11 @@ export type RoomMessage
   = | { type: 'event.changed' }
   /** A new entry of the Activity feed (#159); the feed adds it at once. */
     | { type: 'activity.added', entry: ActivityEntry }
-  /** A Member took a new place on the Game board; `by` moved them (#160). The board glides the avatar from `from` to `to`. */
-    | { type: 'member.moved', userId: string, from: Place, to: Place, by: string }
+  /**
+   * A Member took a new place on the Game board; `by` moved them (#160). The board glides the avatar from `from` to `to`. `swapped` is the Player whose
+   * free-for-all Seat they took and where that Player went (#1120), in the one message, so no page draws two people on a Seat.
+   */
+    | { type: 'member.moved', userId: string, from: Place, to: Place, by: string, swapped?: { userId: string, to: Place } }
   /** Sent to a socket that just connected: every user who is online right now, the newcomer included (#162). */
     | { type: 'presence.sync', userIds: string[] }
   /** A user's first socket opened (#162). */

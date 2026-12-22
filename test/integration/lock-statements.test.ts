@@ -200,6 +200,13 @@ describe('statements under the Event row lock (#416)', () => {
       await ok(send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.players.a.id, to: { zone: 'stands' } }))
       return () => send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.players.e.id, to: { zone: 'team', team: 1 } })
     }],
+    // A swap of two free-for-all Players (#1120): two Seats, one entry, and two statements that move everything stored under the two positions.
+    ['POST move (a swap)', async () => {
+      const ev = await startRunningEvent(rig, {
+        host, players, seats: [['a', 1], ['b', 2], ['c', 'stands'], ['d', 'stands'], ['e', 'stands']], settings: { ...wheel, format: 'ffa', teamSize: 1, handicap: [1, 2] }, games: [...pool, library],
+      })
+      return () => send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.players.a.id, to: { zone: 'team', team: 2 }, from: { zone: 'team', team: 1 }, swapWith: ev.players.b.id })
+    }],
     ['POST sessions/end', async () => {
       const { ev } = await rich()
       return () => send('POST', `/api/e/${ev.slug}/sessions/end`, ev.host.cookie)

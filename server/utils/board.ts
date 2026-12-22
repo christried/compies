@@ -1,10 +1,14 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
-import { eventMembers } from '../db/schema'
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
+import { bans, bonusVetoes, catchupTurns, draws, eventMembers, events, pickbanChoices, pickbanTurns, roundPlaces, rounds, vetoes } from '../db/schema'
 import { activityTeams } from '../../shared/activity'
-import type { Place } from '../../shared/board'
+import { seatsChanged, type Place } from '../../shared/board'
+import { isFfa, settingsFromRow } from '../../shared/settings'
+import { parseSeenSeats } from '../domain/seen-seats'
 import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
+import { apiError } from './errors'
 import type { EventChange } from './event-access'
+import { readEventState } from './event-state'
 
 // The seats of the Game board (#160, GLOSSARY: Game board). One home: every change of a seat goes through seatMember,
 // so a rule that follows a seat change (#161: a seat change clears the Team word; #163: removed teams send their Players
@@ -41,6 +45,73 @@ export async function moveMember(tx: Db, publish: EventChange['publish'], now: D
   await seatMember(tx, eventId, userId, to)
   await recordActivity(tx, publish, eventId, { type: 'member_moved', actorId, params: { ...params, ...parties }, now: now })
   publish({ type: 'member.moved', userId, from, to, by: actorId })
+}
+
+/** What a swap is about (#1120): the Member who moves, the Player on the Seat they go to, and where the first came from. */
+export interface SeatSwap { userId: string, from: Place, to: Extract<Place, { zone: 'team' }>, other: string }
+
+/**
+ * The Host's swap in a free-for-all Event (#1120): `userId` takes `other`'s Seat and `other` goes where `userId` was. From Seat to Seat the two Parties
+ * change places with their Players (`swapParties`), so nobody's points, Vetoes, bans or picks change hands. From the Stands it is a Seat that changes
+ * hands, as the two moves it replaces were: the new Player takes over the Party (ADR 0021). One feed entry and one `member.moved` tell of both people:
+ * the entry's `partyPlayers` holds who was on the Seat. The rule that allows it is the caller's.
+ */
+export async function swapMembers(tx: Db, publish: EventChange['publish'], now: Date, eventRow: { id: string, handicap: number[] | null }, actorId: string, { userId, from, to, other }: SeatSwap): Promise<void> {
+  const params = { userId, from, to }
+  const parties = await feedParties(tx, eventRow.id, activityTeams('member_moved', params))
+  if (from.zone === 'team') await swapParties(tx, eventRow, from.team, to.team)
+  await seatMember(tx, eventRow.id, other, from)
+  await seatMember(tx, eventRow.id, userId, to)
+  await recordActivity(tx, publish, eventRow.id, { type: 'member_moved', actorId, params: { ...params, ...parties }, now })
+  publish({ type: 'member.moved', userId, from, to, by: actorId, swapped: { userId: other, to: from } })
+}
+
+/**
+ * Refuses a Host's change that names Parties by position when other Players sit there by now than the body says the Host saw (`seen`, #1120): a Result, a
+ * Bonus Veto or a Handicap decided on a board that is gone would reach somebody else. Only free-for-all asks: in Teams a Party is its team, whoever is in
+ * it. A body without `seen` passes and reads nothing.
+ */
+export async function assertSeatsSeen({ tx, eventRow, now, body }: Pick<EventChange, 'tx' | 'eventRow' | 'now' | 'body'>): Promise<void> {
+  const seen = parseSeenSeats(body)
+  if (seen === 'invalid') throw apiError('invalid_value')
+  if (seen === null || !isFfa(settingsFromRow(eventRow))) return
+  const { members } = await readEventState(tx, eventRow, now, ['members'])
+  if (seatsChanged(seen, members)) throw apiError('seat_changed')
+}
+
+/** Added to a Party's position while two Parties change places: far above the most Parties an Event has. */
+const PARKED = 100
+
+/**
+ * Two Parties of an Event change their positions (#1120), and everything stored under a position goes with them: the Places of the Results, the Vetoes cast
+ * and granted, a Handicap's numbers, the bans, the picks, the announced catch-up turns, and the turns of Pick & Ban with their choices, a running one too.
+ * A new table that names a Party by its position gets its row here; test/integration/swap-seats.test.ts reads the schema for one that is missing. The Activity
+ * feed stays as it is: an entry keeps the Seat and the Player of its moment (ADR 0016). In two statements over all tables, for the budget under the lock:
+ * most have a unique index on the position, so both Parties are parked above every position first and land in the second.
+ */
+async function swapParties(tx: Db, eventRow: { id: string, handicap: number[] | null }, a: number, b: number): Promise<void> {
+  const ofEvent = sql`event_id = ${eventRow.id}`
+  const roundIds = sql`select ${rounds.id} from ${rounds} where ${rounds.eventId} = ${eventRow.id}`
+  const byParty: [SQL, SQL][] = [
+    [sql`${roundPlaces}`, sql`round_id in (${roundIds})`],
+    [sql`${draws}`, sql`round_id in (${roundIds})`],
+    [sql`${vetoes}`, sql`draw_id in (select ${draws.id} from ${draws} where ${draws.roundId} in (${roundIds}))`],
+    [sql`${pickbanChoices}`, sql`turn_id in (select ${pickbanTurns.id} from ${pickbanTurns} where ${pickbanTurns.eventId} = ${eventRow.id})`],
+    [sql`${bans}`, ofEvent],
+    [sql`${catchupTurns}`, ofEvent],
+    [sql`${bonusVetoes}`, ofEvent],
+  ]
+  const inOneStatement = (updates: SQL[]) => tx.execute(sql`with ${sql.join(updates.map((update, index) => sql`${sql.raw(`t${index}`)} as (${update})`), sql`, `)} select 1`)
+  await inOneStatement([
+    ...byParty.map(([table, where]) => sql`update ${table} set team = case team when ${a}::int then ${b + PARKED}::int else ${a + PARKED}::int end where team in (${a}, ${b}) and ${where}`),
+    sql`update ${pickbanTurns} set parties = (select array_agg(moved order by moved) from (select case party when ${a}::int then ${b}::int when ${b}::int then ${a}::int else party end as moved from unnest(parties) as party) as parties_moved) where parties && array[${a}::int, ${b}::int] and ${ofEvent}`,
+  ])
+  await inOneStatement(byParty.map(([table, where]) => sql`update ${table} set team = team - ${PARKED}::int where team > ${PARKED} and ${where}`))
+  if (eventRow.handicap) {
+    const moved = new Map([[a, b], [b, a]])
+    const handicap = eventRow.handicap.map((own, index) => eventRow.handicap![(moved.get(index + 1) ?? index + 1) - 1] ?? own)
+    await tx.update(events).set({ handicap }).where(eq(events.id, eventRow.id))
+  }
 }
 
 /** The Player who took a seat in the team most recently, or null for an empty team: the winner of a lost race. */

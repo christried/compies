@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composedTeamName, moveRejection, parsePlace, placeOf, teamChoiceOpen, composeTeamName, composeTeamNames, seatedPlayers, teamWords, type MoveCheck, type Place } from '../../shared/board'
+import { composedTeamName, moveRejection, parsePlace, placeOf, teamChoiceOpen, composeTeamName, composeTeamNames, movesBySwap, seatedPlayers, seatsChanged, seatsNow, swapRejection, teamWords, type MoveCheck, type Place, type SwapCheck } from '../../shared/board'
 import type { EventSettings } from '../../shared/settings'
 import { defaultSettings } from '../../shared/settings'
 
@@ -124,6 +124,44 @@ describe('moveRejection', () => {
 
   it('does not count the other teams against the target team', () => {
     expect(check({ seats: { 2: 2, 3: 2 } })).toBeNull()
+  })
+})
+
+// A swap (#1120): the Host puts somebody onto a taken Seat of a free-for-all Event, on the board they saw.
+describe('swapRejection', () => {
+  const swap = (over: Partial<SwapCheck> = {}) => swapRejection({
+    actorId: 'host', actorIsHost: true, userId: 'p1', from: team(1), to: team(2), settings: { teamCount: 3, teamSize: 1 }, teamChoiceOpen: true, started: false,
+    seats: { 1: 1, 2: 1 }, ffa: true, seen: { from: team(1), swapWith: 'p2' }, occupant: 'p2', ...over,
+  })
+
+  it('takes a swap before and after the start, from a Seat and from the Stands', () => {
+    expect(swap()).toBeNull()
+    expect(swap({ started: true, teamChoiceOpen: false })).toBeNull()
+    expect(swap({ from: stands, seats: { 2: 1 }, seen: { from: stands, swapWith: 'p2' } })).toBeNull()
+  })
+
+  it('refuses it when either person is not where the Host saw them, or the Seat is free by now', () => {
+    expect(swap({ occupant: 'p3' })).toBe('seat_changed')
+    expect(swap({ occupant: null, seats: { 1: 1 } })).toBe('seat_changed')
+    expect(swap({ from: team(3), seats: { 2: 1, 3: 1 } })).toBe('seat_changed')
+  })
+
+  it('keeps a move\'s own refusals: the place it is in, a Seat the Event lacks, a full team in Teams, and everybody but the Host', () => {
+    expect(swap({ from: team(2) })).toBe('already_there')
+    expect(swap({ to: team(4) })).toBe('no_such_team')
+    expect(swap({ ffa: false })).toBe('team_full')
+    expect(swap({ actorIsHost: false })).toBe('host_only')
+    expect(swap({ actorIsHost: false, actorId: 'p1' })).toBe('team_full')
+  })
+})
+
+describe('movesBySwap', () => {
+  it('is the Host\'s move onto a taken Seat of a free-for-all Event, and no other', () => {
+    expect(movesBySwap({ actorIsHost: true, ffa: true }, 'team_full')).toBe(true)
+    expect(movesBySwap({ actorIsHost: false, ffa: true }, 'team_full')).toBe(false)
+    expect(movesBySwap({ actorIsHost: true, ffa: false }, 'team_full')).toBe(false)
+    expect(movesBySwap({ actorIsHost: true, ffa: true }, null)).toBe(false)
+    expect(movesBySwap({ actorIsHost: true, ffa: true }, 'already_there')).toBe(false)
   })
 })
 
@@ -268,5 +306,26 @@ describe('seatedPlayers (#1058)', () => {
 
   it('takes no legacy Bench row and no Seat beyond the number of Players', () => {
     expect(seatedPlayers([row('Alt', 'bench', 2), row('Weit', 'team', 5)], 4)).toEqual([])
+  })
+})
+
+// #1120: what the Host's sheets send along with a position, and the rule that finds a board that is gone.
+describe('the Seats the Host saw', () => {
+  const row = (id: string, zone: 'team' | 'stands' | 'bench', on: number | null) => ({ id, zone, team: on })
+  const members = [row('bo', 'team', 3), row('ole', 'stands', null), row('kiki', 'team', 1)]
+
+  it('names every Seat with its Player, a free one with null', () => {
+    expect(seatsNow(members, 3)).toEqual([{ team: 1, userId: 'kiki' }, { team: 2, userId: null }, { team: 3, userId: 'bo' }])
+  })
+
+  it.each([
+    ['nothing changed', [{ team: 1, userId: 'kiki' }, { team: 2, userId: null }, { team: 3, userId: 'bo' }], false],
+    ['another Player sits there', [{ team: 1, userId: 'bo' }], true],
+    ['a Seat seen taken is free', [{ team: 2, userId: 'kiki' }], true],
+    ['a Seat seen free is taken', [{ team: 3, userId: null }], true],
+    ['only a Seat changed that the Host did not name', [{ team: 3, userId: 'bo' }], false],
+    ['no Seat is named', [], false],
+  ])('%s', (_name, seen, changed) => {
+    expect(seatsChanged(seen, members)).toBe(changed)
   })
 })

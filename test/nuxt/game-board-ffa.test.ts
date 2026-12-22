@@ -37,6 +37,8 @@ interface Options {
   viewerId?: string
   isHost?: boolean
   answer?: (body: { userId: string, to: Place }) => unknown
+  /** In the document, where an element can have the focus. */
+  attach?: boolean
 }
 
 async function mountBoard(options: Options = {}) {
@@ -53,6 +55,7 @@ async function mountBoard(options: Options = {}) {
   })
   const n = options.players ?? 3
   const page = await mountSuspended(GameBoard, {
+    ...(options.attach && { attachTo: document.body }),
     props: {
       slug,
       members: options.members ?? [kittyAt(), larsiAt(seat(2)), sanneAt()],
@@ -297,15 +300,6 @@ describe('GameBoard in free-for-all', () => {
       await vi.waitFor(() => expect(posted).toContainEqual({ userId: kitty.id, to: seat(3) }))
     })
 
-    it('cannot put a Member on a taken Seat: it names who sits there', async () => {
-      const { page } = await mountBoard({ isHost: true, viewerId: SANNE, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
-
-      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
-
-      expect(menuItem('Slot Orange').getAttribute('aria-disabled')).toBe('true')
-      expect(menuItem('Slot Orange').textContent).toContain('Besetzt: Larsi')
-    })
-
     it('tells the Host how many Seats are free while some are taken: the start waits for them', async () => {
       const { page } = await mountBoard({ isHost: true, viewerId: SANNE })
 
@@ -318,6 +312,183 @@ describe('GameBoard in free-for-all', () => {
       const { page } = await mountBoard({ members: [kittyAt(), larsiAt(seat(1)), member('m-3', 'Mo', seat(2))] })
 
       expect(page.text()).toContain('Slot Gelb ist noch frei. Für dich vielleicht?')
+    })
+  })
+
+  // #1120: the Host puts somebody onto a taken Seat. From another Seat the two change places, from the Tribüne the Seat's Player goes there.
+  describe('the Host swaps two Players', () => {
+    const asHost = (options: Options = {}) => mountBoard({ isHost: true, viewerId: SANNE, members: [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()], ...options })
+    const status = (page: Board) => page.get('.sr-only[role="status"]').text()
+    const seatedOn = (page: Board, n: number) => seatAt(page, n).find('[data-user-id]').attributes('data-user-id')
+    const swapOf = (from: Place) => ({ userId: kitty.id, to: seat(2), from, swapWith: LARSI })
+
+    /** The Seats stand side by side and the Tribüne right of them; the pointer holds Kitty over Slot Orange. */
+    async function holdOverOrange(page: Board, pointerType: 'mouse' | 'touch' = 'mouse') {
+      const at: Record<string, number> = { 'team-1': 0, 'team-2': 200, 'team-3': 400, 'stands': 600 }
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const key = this.getAttribute('data-drop-zone') ?? this.closest('[data-drop-zone]')?.getAttribute('data-drop-zone') ?? ''
+        const left = at[key] ?? -1000
+        return { left, top: 0, right: left + 150, bottom: 150, x: left, y: 0, width: 150, height: 150, toJSON: () => ({}) }
+      })
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('pointerdown', { button: 0, pointerId: 1, pointerType, clientX: 20, clientY: 20 })
+      if (pointerType === 'touch') await new Promise(resolve => setTimeout(resolve, 450))
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType, clientX: 250, clientY: 50, bubbles: true }))
+      await nextTick()
+    }
+    const letGo = () => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 250, clientY: 50, bubbles: true }))
+
+    it.each([
+      ['before the start', false, 'Tauscht mit Larsi', 'Kitty sitzt jetzt auf Slot Orange, Larsi auf Slot Rot.'],
+      ['in a running Event, where both keep their points', true, 'Tauscht mit Larsi, beide behalten ihre Punkte', 'Kitty sitzt jetzt auf Slot Orange, Larsi auf Slot Rot. Beide behalten ihre Punkte.'],
+    ])('swaps through the menu, %s: the entry says with whom, and the board says where both sit', async (_name, started, note, said) => {
+      const { page, posted } = await asHost({ started })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItems().map(item => item.textContent?.trim())).toEqual(['Slot RotIst schon hier.', `Auf Slot Orange${note}`, 'Auf Slot Gelb', 'Auf die Tribüne', 'Aus dem Event entfernen'])
+      expect(menuItem('Auf Slot Orange').getAttribute('aria-disabled')).toBeNull()
+      menuItem('Auf Slot Orange').click()
+
+      await vi.waitFor(() => expect(posted).toEqual([swapOf(seat(1))]))
+      await vi.waitFor(() => expect(status(page)).toBe(said))
+    })
+
+    it('sends the Seat\'s Player to the Tribüne when the other comes from there', async () => {
+      const { page, posted } = await asHost({ members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf Slot Orange').textContent).toContain('Larsi geht auf die Tribüne')
+      menuItem('Auf Slot Orange').click()
+
+      await vi.waitFor(() => expect(posted).toEqual([swapOf(STANDS)]))
+      await vi.waitFor(() => expect(status(page)).toBe('Kitty sitzt jetzt auf Slot Orange, Larsi auf der Tribüne.'))
+    })
+
+    // A Party's points stay with its Seat (ADR 0021), so somebody from the Tribüne takes them over: the Host reads it before letting go, and after.
+    it('says once the Event has started that somebody from the Tribüne takes over the points, in the menu and after the move', async () => {
+      const { page } = await asHost({ started: true, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf Slot Orange').textContent).toContain('Schickt Larsi auf die Tribüne und übernimmt die Punkte')
+      menuItem('Auf Slot Orange').click()
+
+      await vi.waitFor(() => expect(status(page)).toBe('Kitty sitzt jetzt auf Slot Orange und übernimmt die Punkte. Larsi ist auf der Tribüne.'))
+    })
+
+    it('says so on the Seat too while somebody is held over it, and of a swap that both keep theirs', async () => {
+      const takeover = await asHost({ started: true, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+      await holdOverOrange(takeover.page)
+      expect(seatAt(takeover.page, 2).text()).toContain('Auswechseln')
+      expect(seatAt(takeover.page, 2).text()).toContain('übernimmt die Punkte')
+      expect(status(takeover.page)).toBe('Slot Orange: Schickt Larsi auf die Tribüne und übernimmt die Punkte')
+      letGo()
+      vi.restoreAllMocks()
+
+      const swap = await asHost({ started: true })
+      await holdOverOrange(swap.page)
+      expect(seatAt(swap.page, 2).text()).toContain('Tauschen')
+      expect(seatAt(swap.page, 2).text()).toContain('beide behalten ihre Punkte')
+      expect(status(swap.page)).toBe('Slot Orange: Tauscht mit Larsi, beide behalten ihre Punkte')
+      letGo()
+    })
+
+    it('says nothing of points before the start', async () => {
+      const { page } = await asHost({ members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+      await holdOverOrange(page)
+
+      expect(seatAt(page, 2).text()).not.toContain('Punkte')
+      letGo()
+    })
+
+    // The person's button is drawn anew in the other zone, and with it the focus was gone.
+    describe('from the keyboard', () => {
+      const focused = () => document.activeElement?.getAttribute('data-user-id')
+
+      it.each([
+        ['a swap', [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()], 'Auf Slot Orange'],
+        ['a takeover from the Tribüne', [kittyAt(), larsiAt(seat(2)), sanneAt()], 'Auf Slot Orange'],
+        ['a move onto a free Seat', [kittyAt(), larsiAt(seat(2)), sanneAt()], 'Auf Slot Gelb'],
+        ['a move to the Tribüne', [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()], 'Auf die Tribüne'],
+      ])('keeps the focus on who was moved after %s', async (_name, members, entry) => {
+        const { page, posted } = await asHost({ members, attach: true })
+        await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+        menuItem(entry).focus()
+        menuItem(entry).click()
+
+        await vi.waitFor(() => expect(posted).toHaveLength(1))
+        await vi.waitFor(() => expect(focused()).toBe(kitty.id))
+      })
+
+      it('puts it on them again when the move was refused and they went back', async () => {
+        const { page } = await asHost({
+          attach: true,
+          answer: () => {
+            throw createError({ statusCode: 409, statusMessage: 'seat_changed' })
+          },
+        })
+        await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+        menuItem('Auf Slot Orange').focus()
+        menuItem('Auf Slot Orange').click()
+
+        await vi.waitFor(() => expect(shownToasts()).not.toHaveLength(0))
+        await vi.waitFor(() => expect(seatedOn(page, 1)).toBe(kitty.id))
+        await vi.waitFor(() => expect(focused()).toBe(kitty.id))
+      })
+    })
+
+    it.each(['mouse', 'touch'] as const)('swaps by dragging with %s: the taken Seat lights up, keeps its Player in sight and says what letting go does', async (pointerType) => {
+      const { page, posted } = await asHost()
+      await holdOverOrange(page, pointerType)
+
+      expect(seatAt(page, 2).classes()).toContain('bg-primary')
+      expect(seatAt(page, 2).text()).toContain('Larsi')
+      expect(seatAt(page, 2).text()).toContain('Tauschen')
+      expect(status(page)).toBe('Slot Orange: Tauscht mit Larsi')
+      letGo()
+
+      await vi.waitFor(() => expect(posted).toEqual([swapOf(seat(1))]))
+    })
+
+    it('says „Auswechseln“ on the Seat while somebody from the Tribüne is held over it', async () => {
+      const { page, posted } = await asHost({ members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+      await holdOverOrange(page)
+
+      expect(seatAt(page, 2).text()).toContain('Auswechseln')
+      expect(status(page)).toBe('Slot Orange: Larsi geht auf die Tribüne')
+      letGo()
+
+      await vi.waitFor(() => expect(posted).toEqual([swapOf(STANDS)]))
+    })
+
+    it('draws both in their new places before the server answered, and both back when the board had changed', async () => {
+      let answer!: () => void
+      const { page } = await asHost({
+        answer: async () => {
+          await new Promise<void>((resolve) => {
+            answer = resolve
+          })
+          throw createError({ statusCode: 409, statusMessage: 'seat_changed' })
+        },
+      })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      menuItem('Auf Slot Orange').click()
+      await vi.waitFor(() => expect([seatedOn(page, 1), seatedOn(page, 2)]).toEqual([LARSI, kitty.id]))
+      await vi.waitFor(() => expect(answer).toBeDefined())
+      answer()
+
+      await vi.waitFor(() => expect([seatedOn(page, 1), seatedOn(page, 2)]).toEqual([kitty.id, LARSI]))
+      await vi.waitFor(() => expect(shownToasts().map(toast => toast.text)).toContain('Auf dem Spielbrett hat sich gerade etwas geändert. Schau es dir nochmal an.'))
+    })
+
+    it('stays the Host\'s: over a taken Seat a Player\'s drag does nothing', async () => {
+      const { page, posted } = await mountBoard({ members: [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()] })
+      await holdOverOrange(page)
+
+      expect(seatAt(page, 2).classes()).not.toContain('bg-primary')
+      letGo()
+      await nextTick()
+
+      expect(posted).toEqual([])
     })
   })
 })

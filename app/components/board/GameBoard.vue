@@ -7,7 +7,7 @@ import { startedIn, unevenNoticeIn, type EventPageState } from '~/utils/event/ev
 import { fade, glide, pop } from '~/utils/common/motion'
 import { shownPerson } from '~/utils/common/shown-person'
 import { teamsText } from '~/utils/setup/settings-summary'
-import { countSeats, moveRejection, type Place } from '~~/shared/board'
+import { countSeats, movesBySwap, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
 import { isFfa, type EventSettings } from '~~/shared/settings'
@@ -22,6 +22,7 @@ import { PadlockIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 // Players, their Team word stays open (#438), the Stands stay free, the Host moves anyone). Avatars are keyed by user id, so the refetch that follows a move keeps the
 // glide going. The room comes from the Event page: one socket per page. In free-for-all (#1056, ADR 0021) the same rules hold with one Seat per Party: the Seats
 // stand in one zone (SeatZone) beside the Stands, each named by its colour („Slot Rot“), there is no Team word, and the texts take their free-for-all form.
+// There the Host puts somebody onto a taken Seat too (#1120): the two change Seats, or the Seat's Player goes to the Stands.
 const props = withDefaults(defineProps<{
   slug: string
   members: MemberView[]
@@ -77,8 +78,18 @@ const currentPlace = (userId: string): Place => places.placeOf(userId)
 const inPlace = (place: Place) => people.value.filter(person => placeKey(person.place) === placeKey(place))
 const whereText = (place: Place) => (place.zone === 'team' ? nameOfTeam(place.team) : t('board.stands'))
 
-/** Why the viewer cannot put this Member there (`moveRejection`, the server's rule), or null. */
+/** Why the viewer cannot put this Member there (`moveRejection`, the server's rule), or null. A taken Seat the Host may swap into is no reason. */
 function rejectionFor(userId: string, to: Place) {
+  return swapFor(userId, to) ? null : ruleFor(userId, to)
+}
+
+/** The Player a move of this Member to `to` puts in their place (#1120, `movesBySwap`), and where it puts them; null for a move to a free place. */
+function swapFor(userId: string, to: Place) {
+  const player = to.zone === 'team' ? playerOn(to.team) : null
+  return player && movesBySwap({ actorIsHost: props.isHost, ffa: ffa.value }, ruleFor(userId, to)) ? { player, from: currentPlace(userId) } : null
+}
+
+function ruleFor(userId: string, to: Place) {
   return moveRejection({
     actorId: props.viewerId,
     actorIsHost: props.isHost,
@@ -119,12 +130,20 @@ function personEl(userId: string): HTMLElement | null {
 // moves because of somebody else's move or a refetch (the room's `member.moved`, the `members` prop, the layout watch below) asks for nothing.
 const playCue = useImmediateCue()
 
+/** The key of a swap's text: once the Event has started it says what becomes of the points. They go with two Players who swap and stay on the Seat for somebody from the Stands (ADR 0021). */
+const withPoints = (key: 'board.swapped' | 'board.replaced' | 'board.swapNote' | 'board.replaceNote') => (started.value ? `${key}Started` : key)
+
 /** Moves somebody, from a drop or from the menu: drawn at once, announced and heard when the server took it, heard bouncing when it did not. */
 async function requestMove(userId: string, to: Place) {
   if (rejectionFor(userId, to)) return
-  const taken = places.move(userId, to)
+  const swap = swapFor(userId, to)
+  const taken = places.move(userId, to, swap && { from: swap.from, other: swap.player.id })
   if (await taken) {
-    if (ffa.value && to.zone === 'team') announce(t('board.movedSeat', { name: nameOf(userId), color: colourOf(to.team) }))
+    if (swap && to.zone === 'team') {
+      const names = { name: nameOf(userId), color: colourOf(to.team), other: swap.player.name }
+      announce(swap.from.zone === 'team' ? t(withPoints('board.swapped'), { ...names, otherColor: colourOf(swap.from.team) }) : t(withPoints('board.replaced'), names))
+    }
+    else if (ffa.value && to.zone === 'team') announce(t('board.movedSeat', { name: nameOf(userId), color: colourOf(to.team) }))
     else announce(t(to.zone === 'team' ? 'board.movedTeam' : 'board.movedStands', { name: nameOf(userId), team: to.zone === 'team' ? nameOfTeam(to.team) : '' }))
     playCue('drag-snap')
   }
@@ -163,7 +182,7 @@ const drag = useBoardDrag({
 
 watch(drag.overZone, (key) => {
   const place = placeFromKey(key ?? undefined)
-  if (place?.zone === 'team' && ffa.value) announce(seatLabel(place.team))
+  if (place?.zone === 'team' && ffa.value) announce(dropLabel(place))
   else if (place?.zone === 'team') announce(t('board.zoneAria', { name: nameOfTeam(place.team), n: freeIn(place.team), size: props.settings?.teamSize ?? 0 }))
   else if (place) announce(whereText(place))
 })
@@ -241,13 +260,26 @@ const playerOn = (position: number) => inPlace({ zone: 'team', team: position })
 /** A Seat as assistive technology hears it: „Slot Rot, frei“ or „Slot Rot: Kitty“. */
 const seatLabel = (position: number) => seatStateLabel(position, playerOn(position)?.name ?? null, t)
 
-/** A Seat in the MoveToMenu (hand-off 23 § A): a free one „Auf Slot Rot“; a taken one „Slot Rot“, disabled with who sits there. */
+/** A Seat with somebody held over it, for assistive technology: its label, or on a taken one what letting go does (#1120). */
+function dropLabel(place: Extract<Place, { zone: 'team' }>) {
+  const swap = drag.dragging.value ? swapFor(drag.dragging.value.userId, place) : null
+  return swap ? `${t('board.seat', { color: colourOf(place.team) })}: ${swapNote(swap)}` : seatLabel(place.team)
+}
+
+/** What becomes of the Player on the Seat: „Tauscht mit Bo“, or „Bo geht auf die Tribüne“; once the Event has started, of the points too. */
+const swapNote = ({ player, from }: { player: { name: string }, from: Place }) => t(withPoints(from.zone === 'team' ? 'board.swapNote' : 'board.replaceNote'), { name: player.name })
+
+/**
+ * A Seat in the MoveToMenu (hand-off 23 § A): „Auf Slot Rot“, for the Host on a taken one with what becomes of its Player (#1120); for a Player a taken
+ * one is „Slot Rot“, disabled with who sits there.
+ */
 function seatTarget(position: number): MoveTarget {
   const place: Place = { zone: 'team', team: position }
   const player = playerOn(position)
+  const swap = menu.value ? swapFor(menu.value.userId, place) : null
   const rejection = menu.value ? rejectionFor(menu.value.userId, place) : null
   const reason = rejection === 'team_full' && player ? t('board.seatOccupied', { name: player.name }) : rejection ? t(reasonKey(rejection, 'ffa')) : null
-  return { key: placeKey(place), label: t(player ? 'board.seat' : 'board.moveToSeat', { color: colourOf(position) }), reason, team: position }
+  return { key: placeKey(place), label: t(player && !swap ? 'board.seat' : 'board.moveToSeat', { color: colourOf(position) }), reason, note: swap ? swapNote(swap) : undefined, team: position }
 }
 
 // „Aus dem Event entfernen“ (#896): the Host's last row on every Member but the Host, on a Seat and on the Stands, in every Phase before the Finish.
@@ -280,7 +312,24 @@ function pick(key: string) {
     return
   }
   const to = placeFromKey(key)
-  if (to) void requestMove(picked.userId, to)
+  if (to) void moveFromMenu(picked.userId, to)
+}
+
+/** A move from the menu keeps the focus on the person: each zone draws its own button, so the one that had it is gone with the move, and gone again when a refusal sends them home. */
+async function moveFromMenu(userId: string, to: Place) {
+  const answered = requestMove(userId, to)
+  await focusPerson(userId)
+  await answered
+  await nextTick()
+  if (document.activeElement === document.body) await focusPerson(userId)
+}
+
+async function focusPerson(userId: string) {
+  await nextTick()
+  const element = personEl(userId)
+  // They are still gliding in from their old place, so the page scrolls to the zone they land in and not to them.
+  element?.focus({ preventScroll: true })
+  element?.closest('[data-drop-zone]')?.scrollIntoView({ block: 'nearest' })
 }
 
 // The removal: the answer's `inviteUrl` says whether the link was renewed, so the toast follows it and not the switch. A refusal toasts in `send`, and the sheet stays open.
@@ -435,6 +484,8 @@ const meta = computed(() => {
           :lock-reason="lockReason"
           :lock-label="phase === 'running' ? 'locked' : 'closed'"
           :drop-target="drag.overZone.value === `team-${team.position}`"
+          :replaces="drag.dragging.value !== null && currentPlace(drag.dragging.value.userId).zone === 'stands'"
+          :started="started"
           :mine="placeKey(currentPlace(viewerId)) === `team-${team.position}`"
           :origin="drag.dragging.value !== null && drag.dragging.value.userId === playerOn(team.position)?.id"
         >
@@ -443,6 +494,7 @@ const meta = computed(() => {
             :key="person.id"
             v-bind="personBindings(person)"
             seat
+            :on-target="drag.overZone.value === `team-${team.position}`"
           />
         </Seat>
       </SeatZone>

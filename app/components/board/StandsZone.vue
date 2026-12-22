@@ -13,7 +13,7 @@ const { t } = useI18n()
 
 <template>
   <section
-    class="flex min-w-0 flex-col gap-2 rounded-card bg-surface p-3 text-ink transition-[box-shadow,border-color] dur-fast"
+    class="flex min-w-0 scroll-mt-20 scroll-mb-24 flex-col gap-2 md:scroll-mt-[88px] rounded-card bg-surface p-3 text-ink transition-[box-shadow,border-color] dur-fast"
     :class="dropTarget ? 'border-[3px] border-focus shadow-card' : 'border-(length:--cp-bw) border-edge'"
     role="group"
     :aria-label="t('board.stands')"

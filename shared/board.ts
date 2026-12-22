@@ -34,6 +34,9 @@ export function placeOf(row: { zone: Zone, team: number | null }): Place {
 /** Why a move is refused. `teams_locked` needs `started`: the first Session has started (#164). */
 export type MoveRejection = 'host_only' | 'already_there' | 'no_such_team' | 'team_choice_closed' | 'teams_locked' | 'team_full'
 
+/** Why a swap is refused: a move's reasons, or `seat_changed` when the board is no longer the one the Host saw (#1120), which `seatsChanged` asks for the Host's other actions. */
+export type SwapRejection = MoveRejection | 'seat_changed'
+
 /** Players per team position (missing = nobody). */
 export type Seats = Readonly<Record<number, number>>
 
@@ -79,6 +82,32 @@ export function moveRejection({ actorId, actorIsHost, userId, from, to, settings
   }
   if (to.zone === 'team' && settings !== null && (seats[to.team] ?? 0) >= settings.teamSize) return 'team_full'
   return null
+}
+
+/**
+ * Whether a move that `moveRejection` refuses for a taken Seat is a swap instead (#1120): the Host puts somebody onto a Seat of a free-for-all Event
+ * that has its Player. From another Seat the two change places; from the Stands the Seat's Player goes there. A team in Teams is never swapped into.
+ */
+export function movesBySwap({ actorIsHost, ffa }: { actorIsHost: boolean, ffa: boolean }, rejection: string | null): boolean {
+  return ffa && actorIsHost && rejection === 'team_full'
+}
+
+export interface SwapCheck extends MoveCheck {
+  ffa: boolean
+  /** Where the Host saw the Member who moves, and whom they saw on the Seat. */
+  seen: { from: Place, swapWith: string }
+  /** Who sits on the Seat now; null while it is free. */
+  occupant: string | null
+}
+
+/**
+ * The reason a swap is refused, or null when it may happen (#1120). The Host names the two people and where the one who moves stood: when either has
+ * moved, left or lost the Seat meanwhile, nobody moves (`seat_changed`), since the Host decided on a board that is gone.
+ */
+export function swapRejection({ ffa, seen, occupant, ...move }: SwapCheck): SwapRejection | null {
+  const rejection = moveRejection(move)
+  if (rejection !== null && !movesBySwap({ actorIsHost: move.actorIsHost, ffa }, rejection)) return rejection
+  return occupant === seen.swapWith && samePlace(move.from, seen.from) ? null : 'seat_changed'
 }
 
 /** The Players per team position of these places (the Stands count for no team). */
@@ -157,6 +186,27 @@ export function seatedPlayers<M extends { zone: Zone, team: number | null }>(mem
     })
     return member ? [{ position, member }] : []
   })
+}
+
+/** Who sat on a position when the Host decided something about its Party (#1120); null while the Seat was free. */
+export interface SeenSeat { team: number, userId: string | null }
+
+/** Every Seat up to `teamCount` with its Player, as the Host's page shows them: what it sends along with an action that names Parties by position. */
+export function seatsNow(members: readonly { id: string, zone: Zone, team: number | null }[], teamCount: number): SeenSeat[] {
+  const seated = new Map(seatedPlayers(members, teamCount).map(({ position, member }) => [position, member.id]))
+  return Array.from({ length: teamCount }, (_, index) => ({ team: index + 1, userId: seated.get(index + 1) ?? null }))
+}
+
+/**
+ * Whether one of the Seats the Host saw has another Player by now, or none (#1120). In free-for-all a swap carries a Party to another position, so a Result
+ * or a Bonus Veto that names positions would reach somebody the Host did not mean: it is refused with `seat_changed`.
+ */
+export function seatsChanged(seen: readonly SeenSeat[], members: readonly { id: string, zone: Zone, team: number | null }[]): boolean {
+  const onSeat = new Map(members.flatMap((member) => {
+    const place = placeOf(member)
+    return place.zone === 'team' ? [[place.team, member.id] as const] : []
+  }))
+  return seen.some(({ team, userId }) => (onSeat.get(team) ?? null) !== userId)
 }
 
 /** The team position a request names in its path (N5): a whole number from 1, or null. Its range is the Event's team count, checked by the caller. */

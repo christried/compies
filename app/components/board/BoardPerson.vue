@@ -29,6 +29,8 @@ const props = defineProps<{
   draggable: boolean
   /** Sits on a free-for-all Seat (#1056, hand-off 23 § A): the Seat's width, a 48 px picture on a phone and 56 px from md, and the name on up to two lines. */
   seat?: boolean
+  /** Somebody is held over the Seat they sit on (#1120): the name takes the text colour of the Seat's `primary` fill. */
+  onTarget?: boolean
 }>()
 
 const { t } = useI18n()
@@ -40,8 +42,8 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
 <template>
   <button
     type="button"
-    class="relative flex touch-manipulation flex-col items-center rounded-md text-ink select-none [-webkit-touch-callout:none]"
-    :class="[seat ? 'w-full gap-1.5' : 'w-12 gap-1 pt-1 md:w-[60px]', draggable ? 'cursor-grab' : 'cursor-pointer', lifted ? 'layer-sticky cursor-grabbing' : '']"
+    class="relative flex touch-manipulation flex-col items-center rounded-md select-none [-webkit-touch-callout:none]"
+    :class="[onTarget ? 'text-on-primary' : 'text-ink', seat ? 'w-full gap-1.5' : 'w-12 gap-1 pt-1 md:w-[60px]', draggable ? 'cursor-grab' : 'cursor-pointer', lifted ? 'layer-sticky cursor-grabbing' : '']"
     :data-user-id="userId"
     :data-tour-anchor="you ? 'me' : undefined"
     :aria-label="label"

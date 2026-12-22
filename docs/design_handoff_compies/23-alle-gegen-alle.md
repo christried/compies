@@ -18,7 +18,7 @@ The export below is as it was handed over. Where it and this section differ, thi
 
 **Settled from the spec, glossary, coding standards and code:**
 
-- A Seat takeover stays two moves, as in Teams. A taken Seat is no drop target.
+- ~~A Seat takeover stays two moves, as in Teams. A taken Seat is no drop target.~~ Superseded by „The Host's swap“ below (0.38, #1120).
 - Every Seat must be taken before a start, so Result entry never has an empty Seat to skip.
 - Veto texts use the app's counted forms (the allowance is set per Event, 0 to 9, with Handicap and Bonus Vetoes): never a fixed „1 Veto“ or „Session“. No text tells the Player on a Seat that they did something earlier, since a Seat can change hands.
 - The word for a game of the Session stays „Spiel“, not „Runde“.
@@ -52,6 +52,16 @@ The export below is as it was handed over. Where it and this section differ, thi
 - **Tiles and cards** (Seat, Veto tile, Winner card, Share bands) add the **pattern band** on top: `background: var(--cp-team-n-pattern), var(--cp-team-n)`, 2 px `line` under it. Heights: Seat 14, Veto tile 10, Winner card 22 / 18 / 16 (k = 1 / 2 / 3; phone 18 / 14 / 12).
 - **Own** Party: 3 px `focus` border on tiles, `paper-2` row background in the Standings, and the „Du“ tag (20–22 high, `ink` on `paper`, 11–12 / 800) wherever the own name appears.
 - Long Display name: one line + „…“ in every row; up to two lines (`line-clamp: 2`, `overflow-wrap: break-word`) on Seats, desktop Veto tiles and Winner cards. Full name stays in the accessible name.
+
+**The Host's swap (0.38, #1120, answers open question 6).** Where § A says that a taken Seat is no target, this holds. It is free-for-all's alone, before and after the first start: a full team in Teams stays „Team ist voll“, and for a Player a taken Seat stays „Besetzt: {name}“.
+
+- **What it does:** from a Seat, the two Players change Seats and take everything of their Party along (points, Results, Vetoes, bans, picks, a Handicap's number, a choice in a running turn). From the Tribüne, the Seat's Player goes there and the newcomer takes over the Party, as ADR 0021 has it.
+- **Drag:** a taken Seat is a target like a free one (Ziel: 3 px `line`, `primary`, `shadow-sm`), with its Player still in sight and the name in `on-primary`. The colour row gives way to what letting go does: `arrow-left-right` „Tauschen“, or `arrow-down` „Auswechseln“ for somebody from the Tribüne (12 / 800 `on-primary`). Both pictures glide by the drop's Flip.
+- **MoveToMenu:** the taken Seat reads „Auf Slot {color}“, enabled, with „Tauscht mit {name}“ or „{name} geht auf die Tribüne“ in the reason's line. It is the way by keyboard and by a tap.
+- **Words for screen readers:** over the Seat „Slot {color}: Tauscht mit {name}“ / „Slot {color}: {name} geht auf die Tribüne“; after it „{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}.“ / „…, {other} auf der Tribüne.“
+- **A board that changed meanwhile:** nobody moves, both pictures go back, and a toast says „Auf dem Spielbrett hat sich gerade etwas geändert. Schau es dir nochmal an.“
+- **The Activity feed** has one entry that names both. In the Standings each Player's row stays where it is.
+- **The Proberunde** is a Teams Event whose viewer is no Host: nothing changes there.
 
 ## A · Game board
 **Scope:** next · **Ref:** A1–A13
@@ -255,4 +265,4 @@ To file:
 3. **Display name limit.** The reference uses 32 characters; the server limit is not written down. Rows cut with „…“ at any length, Seats and cards at 2 lines. Label: question.
 4. **Rename „Jeder gegen jeden“ → „Alle gegen alle“** in `de.json` (`setup.info.ffa.title` and wherever the Format is named, incl. game library „Spielmodus“ tags). Label: next.
 5. **Should the Share image carry pictures** when a User allows it (a Profile setting)? This hand-off says no. Label: question.
-6. **Seat swap by the Host** onto a taken Seat (swap two Players) instead of „Besetzt“. Not designed. Label: post.
+6. ~~**Seat swap by the Host** onto a taken Seat (swap two Players) instead of „Besetzt“. Not designed. Label: post.~~ Built in 0.38 (#1120), see „The Host's swap“ at the top.

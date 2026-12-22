@@ -15,7 +15,7 @@ import { TrophyIcon } from '~/utils/common/memphis-icons'
 // sorts nothing). A shared rank prints the same text twice („1.“, „1.“, „3.“). A real table, so a screen reader walks it by rank, Party and
 // points; its row layout is the artboard's card-like rows, drawn on the native cells (a border on each cell, rounded at the ends,
 // `border-separate` for the gaps), because `display: flex` on a `tr` would drop the table semantics in some browsers.
-// Rows are keyed by team and carry `data-team`; the `tbody` is a Vue move group, so a row that takes a new place glides (`lb-swap`, #276).
+// Rows are keyed by team, in free-for-all by the Party's Player (two who swap Seats change no rank, #1120), and carry `data-team`; the `tbody` is a Vue move group, so a row that takes a new place glides (`lb-swap`, #276).
 // In motion (#276, 04-motion § Leaderboard): the page's `news` (useStandingsNews, one owner for both Leaderboards) says that a Result is new.
 // Then each Party's points count up from what the page saw, a delta pill pops in the points cell, and on the stage (`celebrate`) the winners get a
 // stamp and 18 sticker confetti from the first winner's row. A Standings change without news does nothing but move the rows. The announcement
@@ -238,7 +238,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
       >
         <tr
           v-for="({ standing, face, pill, shared, lead, fill }, index) in rows"
-          :key="standing.team"
+          :key="face.kind === 'player' ? face.userId : standing.team"
           :data-team="standing.team"
           :style="{ '--lb-delay': `${index * STAGGER_MS}ms` }"
         >

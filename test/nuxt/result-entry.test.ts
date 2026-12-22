@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AppSheet from '~/components/common/AppSheet.vue'
 import ResultEntry from '~/components/rounds/ResultEntry.vue'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import { GAME_NAME_MAX } from '~~/shared/game'
 import type { ResultView } from '~~/shared/stage'
@@ -12,7 +13,7 @@ import type { PointsTable } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
 import { dialog } from './event-page'
 import type { Parties } from '~/utils/board/party-face'
-import { EIGHT, LONG_NAME, ffaParties, teamWording, withParties } from './ffa-parties'
+import { EIGHT, LONG_NAME, ffaParties, playerId, teamWording, withParties, withPartiesOf } from './ffa-parties'
 import { tooltipOf } from './tooltip'
 
 // The result sheet (#273, spec #272, screen 16): the Parties in team order, ordered with the arrow buttons (the drag is the same move), „gleichauf“
@@ -23,7 +24,7 @@ const teams = (names: (string | null)[]): BoardTeam[] => names.map((name, index)
 const three = teams(['Wilde Gurken', 'Die Füchse', null])
 const linear3: PointsTable = { preset: 'linear', values: [2, 1, 0] }
 
-type Props = { open?: boolean, game?: RoundGame, teams?: BoardTeam[], pointsTable?: PointsTable, kicker?: { number: number, total: number } | null, correction?: Pick<ResultView, 'number' | 'places'> | null, save?: (places: ResultPlace[]) => Promise<boolean> }
+type Props = { open?: boolean, game?: RoundGame, teams?: BoardTeam[], pointsTable?: PointsTable, kicker?: { number: number, total: number } | null, correction?: Pick<ResultView, 'number' | 'places'> | null, save?: (places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean> }
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 
 async function mount(props: Props = {}) {
@@ -155,7 +156,7 @@ describe('the result sheet', () => {
         { team: 1, place: 1, score: '16' },
         { team: 2, place: 1, score: null },
         { team: 3, place: 3, score: '8' },
-      ])
+      ], undefined)
     })
 
     it('sends a changed order and a changed Score as changed', async () => {
@@ -170,7 +171,7 @@ describe('the result sheet', () => {
         { team: 1, place: 1, score: '16' },
         { team: 3, place: 2, score: '9' },
         { team: 2, place: 3, score: null },
-      ])
+      ], undefined)
     })
 
     it('stays open with the draft when the server refused, and closes when it took the Correction', async () => {
@@ -377,7 +378,7 @@ describe('the result sheet', () => {
       { team: 2, place: 1, score: null },
       { team: 1, place: 1, score: '16' },
       { team: 3, place: 3, score: '0' },
-    ])
+    ], undefined)
   })
 
   it('sends once when „Ergebnis speichern“ is pressed again while the save is pending, then closes on true', async () => {
@@ -591,7 +592,66 @@ describe('the result sheet in free-for-all', () => {
     expect(save).toHaveBeenCalledWith([
       { team: 1, place: 1, score: null }, { team: 2, place: 1, score: null }, { team: 3, place: 3, score: '1:23' }, { team: 4, place: 4, score: null },
       { team: 5, place: 5, score: null }, { team: 6, place: 6, score: null }, { team: 7, place: 7, score: null }, { team: 8, place: 8, score: null },
-    ])
+    ], EIGHT.map((_, index) => ({ team: index + 1, userId: playerId(index + 1) })))
+  })
+
+  // #1120: a swap in another tab while the sheet is open. The rows name positions, so the save says whom the Host saw there.
+  describe('when Players change Seats while it is open', () => {
+    const sat = ffaParties(['Kiki', 'Bo', 'Dana'])
+    const [kiki, bo, dana] = sat.members
+    /** Kiki and Dana have swapped. */
+    const swapped: Parties = { ...sat, members: [{ ...dana!, team: 1 }, bo!, { ...kiki!, team: 3 }] }
+    const seenAtFirst = [{ team: 1, userId: playerId(1) }, { team: 2, userId: playerId(2) }, { team: 3, userId: playerId(3) }]
+    const seenThen = [{ team: 1, userId: playerId(3) }, { team: 2, userId: playerId(2) }, { team: 3, userId: playerId(1) }]
+
+    async function mountWith(parties: Ref<Parties>, props: Props) {
+      page = await mountSuspended(ResultEntry, { props: { open: true, game, teams: [...sat.teams], pointsTable: linear3, save: async () => true, ...props }, global: withPartiesOf(() => parties.value) })
+      await flushPromises()
+    }
+
+    it('says whom the Host saw at the opening, stays open when it is refused and starts again on the board of now', async () => {
+      const parties = shallowRef(sat)
+      const save = vi.fn(async (_places: ResultPlace[], _seen?: SeenSeat[]) => {
+        parties.value = swapped
+        return save.mock.calls.length > 1
+      })
+      await mountWith(parties, { save })
+      await click(button('Nach oben: Bo'))
+      await type(scoreField('Kiki'), '21')
+
+      await click(saveButton())
+
+      expect(save.mock.calls[0]![1]).toEqual(seenAtFirst)
+      expect(dialog()).not.toBeNull()
+      expect(names()).toEqual(['Dana', 'Bo', 'Kiki'])
+      expect(scoreField('Dana').value).toBe('')
+
+      await click(saveButton())
+      expect(save.mock.calls[1]![1]).toEqual(seenThen)
+    })
+
+    it('says whom the Host saw at the opening also when the names changed before the save', async () => {
+      const parties = shallowRef(sat)
+      const save = vi.fn(async (_places: ResultPlace[], _seen?: SeenSeat[]) => false)
+      await mountWith(parties, { save })
+      parties.value = swapped
+      await flushPromises()
+
+      await click(saveButton())
+
+      expect(save.mock.calls[0]![1]).toEqual(seenAtFirst)
+    })
+
+    it('keeps the order and the Scores when a refusal had another reason', async () => {
+      await mountWith(shallowRef(sat), { save: async () => false })
+      await click(button('Nach oben: Bo'))
+      await type(scoreField('Kiki'), '21')
+
+      await click(saveButton())
+
+      expect(names()).toEqual(['Bo', 'Kiki', 'Dana'])
+      expect(scoreField('Kiki').value).toBe('21')
+    })
   })
 
   it('explains itself without „Parteien“ and calls nobody a team, with two Players too', async () => {
