@@ -78,14 +78,15 @@ const { t } = useI18n()
         class="flex flex-1 flex-col justify-center px-2.5"
         :style="{ gap: `${stage.backGap}px` }"
       >
-        <div class="flex items-center justify-between gap-2">
+        <!-- On a narrow card (a 320 px phone) the stamp wraps under the points; `cardHeight` has the room. -->
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span
             class="font-num leading-none"
             :style="{ fontSize: `${stage.pointsFontSize}px` }"
           >{{ t('ceremony.pts', { n: winner.points }) }}</span>
           <span
             data-part="stamp"
-            class="-rotate-8 rounded-chip border-[2.5px] border-hot bg-surface dark:bg-paper px-[7px] py-px font-num leading-tight text-hot"
+            class="ml-auto -rotate-8 rounded-chip border-[2.5px] border-hot bg-surface dark:bg-paper px-[7px] py-px font-num leading-tight text-hot"
             :style="{ fontSize: `${stage.stampFontSize}px` }"
           >{{ t('ceremony.stamp') }}</span>
         </div>
