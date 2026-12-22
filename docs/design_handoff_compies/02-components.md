@@ -310,6 +310,7 @@ Transient feedback („Link kopiert“, „X war schneller“, vote failed).
 - **Desktop / mobile:** Desktop bottom centre above the dock; mobile above the tab bar. With a Host dock on the page, desktop sits above the dock pill (bottom 96 px) and phones above the crown button (bottom 144 px).
 - **Accessibility:** `role="status"` (errors `role="alert"`); action reachable by keyboard; auto-dismiss pauses on hover/focus.
 - **Motion:** `y 20→0, opacity`, `dur-base ease-out`; leave `dur-fast`. Sound `ui-toast`.
+- **Deviation (0.36.3, #1111):** while the Veto bar shows, during a Clip too, the stack sits 12 px above the bar's measured top edge, for everyone who has the bar. Held sideways, where the bar is a column, it stays at the bottom.
 
 ## NoticeBanner
 **Scope:** [MVP] · **Ref:** DS People, M3
@@ -485,6 +486,7 @@ Host controls, reachable wherever the host sits.
 - **Desktop / mobile:** Desktop floating pill bottom-centre of the stage (`layer-dock`). Mobile: crown button 56 px bottom-right → bottom sheet with the same menu. MVP uses it for „Termin festlegen“, „Verschieben“, „Einladen“.
 - **Accessibility:** `role="toolbar" aria-label="Host-Steuerung"`; shortcut **H** focuses it; arrows move inside.
 - **Motion:** collapse/expand width `dur-slow ease-out`; reduced: instant.
+- **Deviation (0.36.3, #1111):** the dock is not lifted above the Veto bar: in a Host's own Veto window it gives way to it, with its reason bubble, and comes back at the window's end. The Veto bar's „Mehr“ then has the same menu (`HostActionMenu`) or phone sheet (`HostActionSheet`) with what still applies (§ VetoWindow), and H focuses it. A Host without a Veto bar (on the Tribüne) keeps the dock.
 
 ## SidePanel
 **Scope:** [1.0] · **Ref:** AppFrame
@@ -929,6 +931,7 @@ A game in library, pool, wheel lists, pick & ban.
 - **Motion:** see 04-motion § Veto.
 - **Deviation (0.13):** the window is not 60 s: it lasts the game's clip length plus 30 s, 30 s without a Clip, and a skipped Clip ends it 30 s after the skip if that is sooner. The states „clip first 30 s“ and „clip closed (30 s left)“ read accordingly (`GLOSSARY.md` § Veto window).
 - **Deviation (0.13.2, #550):** on a phone held sideways the bar is the right column, 16.5rem wide, beside the Clip, with its bottom offsets as upright (a Host's crown button stays free); its hint line is visually hidden (`sr-only`) and the locked pill's stamp is smaller. Upright and desktop unchanged.
+- **Deviation (0.36.3, #1111):** for the Host the bar stands where the Host dock was and has „Mehr“ after the clock (the word from lg, the „…“ alone below), which lists what the server takes while the window runs, in the dock's groups: „Clip überspringen“ while a Clip runs (it ends the window sooner), „Bonus-Veto geben“, „Münzwurf“, „Countdown“, „Einladen“, the Dates while a Session polls, „Einstellungen“. Spinning, setting a game, ending the Session, finishing and deleting are left out. The menu is 320 px wide, flush with the bar's left edge, 10 px above it. Between md and lg the bar wraps to two rows (radius 20) while it also offers „Zum Video“.
 
 ## CoinFlip
 **Scope:** [1.0] · **Ref:** Coin3D, Game Options 1i

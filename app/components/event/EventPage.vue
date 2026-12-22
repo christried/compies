@@ -175,7 +175,7 @@ const setBlocked = computed(() => {
   return key === null ? null : t(key)
 })
 
-const hostActions = useHostActions(
+const { dock: hostActions, veto: vetoHostActions } = useHostActions(
   () => data.value,
   slug,
   { pollOpen, setBlocked, serverNow: serverClock.now },
@@ -220,6 +220,8 @@ const pill = computed(() => headerPill(pageState.value, data.value?.event.phase,
 const { wide, panelTab, activeView, tabs, panelTabs, selectView } = useEventTabs(room, () => data.value?.viewerId, { demo: !!demo })
 /** The phone shows the Chat view: the Host's crown would cover its send button, so the dock is not shown there (#765). */
 const chatOnPhone = computed(() => wide.value === false && activeView.value === 'chat')
+/** The Host dock is on the page: not on the phone's Chat, and not while the Host's own Veto bar covers its place and carries what still applies (#1111). */
+const dockShown = computed(() => data.value?.event.isHost === true && !chatOnPhone.value && !(vetoBarShown.value && data.value.vetoes))
 /** Where the stage is, for the stage and the smoke behind it (#675): not on a phone's other views, nor in the load and error states. Null elsewhere. */
 const stageShown = computed(() => (data.value && pageState.value && (wide.value !== false || activeView.value === 'event') ? { view: data.value, state: pageState.value } : null))
 
@@ -599,6 +601,7 @@ watch(() => tour.shown.value, (isShown) => {
         :server-now="serverClock.now"
         :cast="actions.castVeto"
         :reopen-clip="reopenClip"
+        :host-actions="data.event.isHost ? vetoHostActions : undefined"
         @shown="vetoBarShown = $event"
       />
 
@@ -613,10 +616,10 @@ watch(() => tour.shown.value, (isShown) => {
         @show="tourShows"
       />
 
-      <!-- The Host has the dock in every Phase; in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). The Host tour points at it and
+      <!-- The Host has the dock in every Phase, less their own Veto window (`dockShown`); in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). The Host tour points at it and
            never asks the Host to act (#462): while a Tour shows the dock is inert, its shortcut H included. -->
       <HostDock
-        v-if="data?.event.isHost && !chatOnPhone"
+        v-if="dockShown"
         :actions="hostActions"
         :inert="tour.shown.value || undefined"
         panel

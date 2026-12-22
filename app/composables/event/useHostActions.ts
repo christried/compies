@@ -1,9 +1,9 @@
-import { Ban, CalendarCheck, CalendarClock, Check, CircleCheckBig, CirclePlus, Coins, Dices, Eye, FerrisWheel, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, Timer, Trash2, Trophy, X } from '@lucide/vue'
+import { Ban, CalendarCheck, CalendarClock, Check, CircleCheckBig, CirclePlus, Coins, Dices, Eye, FerrisWheel, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, SkipForward, Timer, Trash2, Trophy, X } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import { formatScreen, reasonKey, type ReasonScreen } from '~/utils/common/api-error'
 import { partiesOf, partyFace } from '~/utils/board/party-face'
 import { joinNames } from '~/utils/common/list'
-import { ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockKey } from '~/utils/event/host-dock'
+import { ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, vetoWindowKeys, type DockKey } from '~/utils/event/host-dock'
 import type { ApiErrorCode } from '~~/shared/errors'
 import type { EventView } from '~~/shared/event'
 import { settingsPath } from '~~/shared/links'
@@ -21,6 +21,7 @@ import { clockText } from '~/utils/rounds/veto-bar'
 // button beside it; the finish holds send the Parties on Place 1 they showed (review 0.8 S2). „Termin für Session m“ stays while another
 // Session still polls, and „Termine bearbeiten“ while the Date poll is open. „Event löschen“ (#333) is in Mehr in every state; it opens the
 // delete sheet, whose hold deletes, and it is disabled with its reason while a Session runs.
+// `veto` is the short list for the Veto bar's „Mehr“ (#1111, vetoWindowKeys): the bar takes the dock's place while the Host's own Party has a Veto window.
 // Every Phase before the Event finishes has Einstellungen and Einladen (#147). „Termin fixieren“ looks disabled with its reason
 // when no open future Slot can become a Date (#52). What each action does is the stage's change or a dialog the page owns (#283): the page passes `actions` and `dialogs`.
 
@@ -74,6 +75,8 @@ export function useHostActions(
     /** Tosses the Coin flip (#235): no dialog; the send refetches the Event read. */
     coin: () => void actions.toss(),
     bonusVeto: () => toValue(dialogs)?.openBonusVeto(),
+    /** Skips the Clip for everyone (#1111): a tap, as in the Clip's bar. */
+    skipClip: () => void actions.skipClip(),
     /** Starts the Award ceremony of the finished Event (#309): a tap, no dialog; the send refetches the Event read. */
     ceremony: () => void actions.startCeremony(),
     /** Opens the delete sheet (#333): no send here, the sheet's hold sends it. */
@@ -101,9 +104,9 @@ export function useHostActions(
   /** The dock's short words for a start the read refuses (25-pick-und-ban § HostDock „A start blocked“); any other reason in the shared words. */
   const SHORT: Partial<Record<TurnStartRejection, string>> = { places_full: 'pickBan.blockedFullShort', too_few_open_games: 'pickBan.blockedFewShort', no_open_game: 'pickBan.blockedNoneShort' }
 
-  return computed((): DockAction[] => {
+  const lists = computed((): { dock: DockAction[], veto: DockAction[] } => {
     const current = toValue(view)
-    if (!current) return []
+    if (!current) return { dock: [], veto: [] }
     const now = clock.value ?? serverNow()
     const state = hostDockState({ ...current, now })
     // The Bonus Veto is in the dock while the Event's read allows one (#233): a Selection mode that knows Vetoes (#1049: Host pick too), and no Event-level reason refuses it.
@@ -264,6 +267,8 @@ export function useHostActions(
         group: t('dock.group.game'),
         run: handlers.countdown,
       },
+      // The Clip's own bar has it too; here it is in reach for a Host who closed the Clip on this device (#1111). It ends the Veto window sooner (#506).
+      skipClip: { key: 'skipClip', label: t('dock.skipClip'), icon: SkipForward, group: t('dock.group.game'), run: handlers.skipClip },
       // The sheet lists the Parties and holds each grant to confirm (#233); the action only opens it.
       bonusVeto: {
         key: 'bonusVeto',
@@ -278,10 +283,14 @@ export function useHostActions(
 
     // The dock lists the parts in this order; `more` waits behind „Mehr“, the others sit in the pill.
     const part = (keys: DockKey[], fields: Pick<DockAction, 'primary' | 'place'>): DockAction[] => keys.map(key => ({ ...entries[key], ...fields }))
-    return [
-      ...part(layout.primary, { primary: true, place: 'dock' }),
-      ...part(layout.secondary, { place: 'dock' }),
-      ...part(layout.more, { place: 'more' }),
-    ]
+    return {
+      dock: [
+        ...part(layout.primary, { primary: true, place: 'dock' }),
+        ...part(layout.secondary, { place: 'dock' }),
+        ...part(layout.more, { place: 'more' }),
+      ],
+      veto: part(vetoWindowKeys(layout, { clip: current.clip !== null }), { place: 'more' }),
+    }
   })
+  return { dock: computed(() => lists.value.dock), veto: computed(() => lists.value.veto) }
 }

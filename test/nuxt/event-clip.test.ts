@@ -225,6 +225,26 @@ describe('the backdrop behind the clip (#587)', () => {
     expect(inside.some(element => dock().contains(element) && element.tagName === 'BUTTON')).toBe(true)
   })
 
+  // Two bars in one place (#1111): in the Host's own Veto window the dock gives way, and the Veto bar's „Mehr“ holds what the server takes then.
+  it('gives a Host who plays the Veto bar in the dock\'s place, with „Mehr“ for what still applies, also under a Clip', async () => {
+    const { slug } = serveRunning({ host: true, clip: runningClip(), wheel: openWindow() })
+    page = await mountSuspended(EventPage, { route: `/e/${slug}`, attachTo: document.body })
+    await vi.waitFor(() => expect(veto()).not.toBeNull())
+    await vi.waitFor(() => expect(page!.findComponent(HostDock).exists()).toBe(false))
+
+    const more = buttonNamed(veto(), 'Mehr')!
+    expect(covered(more)).toBe(false)
+    more.click()
+    await flushPromises()
+
+    const items = [...document.querySelectorAll('[role="menuitem"], [role="dialog"][aria-modal="true"] [role="group"] button')].map(item => item.textContent!.trim())
+    expect(items).toContain('Clip überspringen')
+    expect(items).toContain('Münzwurf')
+    expect(items).toContain('Einstellungen')
+    for (const gone of ['Rad drehen', 'Nächstes Spiel setzen', 'Event löschen']) expect(items).not.toContain(gone)
+    expect(items.some(item => item.includes('beenden'))).toBe(false)
+  })
+
   it('leaves a Player of a Party the Veto bar and its hold button, and has no skip and no dock', async () => {
     const { slug } = serveRunning({ host: false, clip: runningClip(), wheel: openWindow() })
     page = await mountSuspended(EventPage, { route: `/e/${slug}` })

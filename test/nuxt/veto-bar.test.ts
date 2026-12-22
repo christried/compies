@@ -2,6 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VetoBar from '~/components/rounds/VetoBar.vue'
+import { Coins, Settings2 } from '@lucide/vue'
+import type { DockAction } from '~/components/event/HostDock.vue'
 import { clockTick, revealTile, sealStamp, vetoStamp } from '~/utils/common/motion'
 import type { BoardTeam } from '~~/shared/event'
 import type { OwnVetoView, SpinView, VetoDrawView, VetoView, WheelView } from '~~/shared/stage'
@@ -27,7 +29,7 @@ const wheelOf = (vetoes: Partial<VetoView> = {}): WheelView => ({ count: 3, slic
 let serverMs = STOP
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 
-async function mount(wheel: WheelView, props: { cast?: (drawId: string) => Promise<boolean>, solo?: boolean, teams?: BoardTeam[], reopenClip?: (() => void) | null } = {}) {
+async function mount(wheel: WheelView, props: { cast?: (drawId: string) => Promise<boolean>, solo?: boolean, teams?: BoardTeam[], reopenClip?: (() => void) | null, hostActions?: DockAction[] } = {}) {
   page = await mountSuspended(VetoBar, { props: { vetoes: wheel.vetoes, teams, serverNow: () => serverMs, cast: () => Promise.resolve(true), ...props } })
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
@@ -46,6 +48,61 @@ afterEach(() => {
   page = undefined
   vi.useRealTimers()
   vi.restoreAllMocks()
+})
+
+// The Host dock gives way to the bar in the Host's own Veto window (#1111): what still applies waits behind the bar's „Mehr“.
+describe('the Host\'s „Mehr“ in the bar (#1111)', () => {
+  const hostActions = () => {
+    const ran: string[] = []
+    const action = (key: string, label: string, group: string): DockAction => ({ key, label, icon: group === 'Spiel' ? Coins : Settings2, group, place: 'more', run: () => void ran.push(key) })
+    return { ran, list: [action('coin', 'Münzwurf', 'Spiel'), action('settings', 'Einstellungen', 'Event')] }
+  }
+  const more = () => bar().findAll('button').find((button: DOMWrapper<Element>) => button.text() === 'Mehr')
+  const onWidth = (wide: boolean) => vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: wide && query === '(min-width: 61.25rem)', media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList)
+
+  it('is not there for anyone but a Host', async () => {
+    await mount(wheelOf())
+    expect(more()).toBeUndefined()
+  })
+
+  it('opens the dock\'s menu with the actions it is given, and an item closes it and runs', async () => {
+    onWidth(true)
+    const { ran, list } = hostActions()
+    await mount(wheelOf(), { hostActions: list })
+    await more()!.trigger('click')
+    await flushPromises()
+
+    const menu = bar().get('[role="menu"][aria-label="Host-Steuerung"]')
+    expect(menu.findAll('[role="menuitem"]').map((item: DOMWrapper<Element>) => item.text())).toEqual(['Münzwurf', 'Einstellungen'])
+    await menu.findAll('[role="menuitem"]')[0]!.trigger('click')
+
+    expect(ran).toEqual(['coin'])
+    expect(bar().find('[role="menu"]').exists()).toBe(false)
+  })
+
+  it('opens the sheet on a phone', async () => {
+    onWidth(false)
+    const { ran, list } = hostActions()
+    await mount(wheelOf(), { hostActions: list })
+    await more()!.trigger('click')
+    await flushPromises()
+
+    expect(bar().find('[role="menu"]').exists()).toBe(false)
+    const sheet = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')!
+    const row = [...sheet.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Einstellungen')!
+    row.click()
+    await flushPromises()
+    expect(ran).toEqual(['settings'])
+  })
+
+  it('takes the focus on H, as the dock does', async () => {
+    onWidth(true)
+    page = await mountSuspended(VetoBar, { props: { vetoes: wheelOf().vetoes, teams, serverNow: () => serverMs, cast: () => Promise.resolve(true), hostActions: hostActions().list }, attachTo: document.body })
+    await vi.advanceTimersByTimeAsync(300)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }))
+
+    expect(document.activeElement).toBe(more()!.element)
+  })
 })
 
 describe('who gets the bar and when', () => {
@@ -74,15 +131,29 @@ describe('who gets the bar and when', () => {
     expect(bar().classes()).toEqual(expect.arrayContaining(['fixed', 'layer-veto']))
   })
 
-  it('sits above the Host dock when one is on the page, and near the bottom otherwise', async () => {
+  it('sits near the bottom: the Host dock gives way to it (#1111)', async () => {
     await mount(wheelOf())
     expect(bar().classes()).toEqual(expect.arrayContaining(['bottom-[90px]', 'md:bottom-5']))
-    page!.unmount()
+  })
 
-    const leave = await useNuxtApp().runWithContext(() => useHostDock().attach())
+  it('lifts the toasts above itself while it shows, and lets them down when it leaves (#1111)', async () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(70)
+    const style = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => element === page?.find('[data-testid="veto-bar"]').element || element.getAttribute('data-testid') === 'veto-bar' ? { bottom: '20px' } as CSSStyleDeclaration : style(element, pseudo))
     await mount(wheelOf())
-    expect(bar().classes()).toEqual(expect.arrayContaining(['bottom-[162px]', 'md:bottom-[100px]']))
-    leave()
+    expect(useHostDock().raised.value).toBe(90)
+
+    // Held sideways it is a column over more than half the window: the toasts stay down.
+    height.mockReturnValue(window.innerHeight)
+    window.dispatchEvent(new Event('resize'))
+    expect(useHostDock().raised.value).toBe(0)
+
+    height.mockReturnValue(70)
+    window.dispatchEvent(new Event('resize'))
+    serverMs = END
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(useHostDock().raised.value).toBe(0)
   })
 
   it('keeps the hint in the page for assistive technology, only out of sight when held sideways (#550)', async () => {

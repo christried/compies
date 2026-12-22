@@ -11,7 +11,7 @@ const { t } = useI18n()
 const route = useRoute()
 const user = useAuthUser()
 const { seen } = useNewsSeen()
-const { docked } = useHostDock()
+const { docked, raised } = useHostDock()
 const { shown: pilled } = useStepperPill()
 const { show: showFeedback } = useFeedback()
 
@@ -111,7 +111,7 @@ function toTop() {
     <!-- Room for the dock and for the reason bubble above its disabled primary (#166), or for the stepper's pill (16 px
          from the window's bottom, 72 px high) and a blocked reason of up to three lines above it (#701). -->
     <span
-      v-if="page && (pilled || docked)"
+      v-if="page && (pilled || docked || raised > 0)"
       aria-hidden="true"
       class="flex-none"
       :class="pilled ? 'h-40' : 'h-32'"
