@@ -29,15 +29,6 @@ export interface PushDeviceState {
   registered: boolean
 }
 
-/**
- * The answer of `POST /api/push/reminders` (#1088): how many Sessions this call reminded, and when the next reminder is due (ISO, null when no Date waits
- * for one), which is when the Worker's timer calls again (ADR 0013, amendment of 2026-12-10).
- */
-export interface PushRemindersSent {
-  reminded: number
-  next: string | null
-}
-
 function isPushServiceHost(host: string): boolean {
   return PUSH_SERVICE_HOSTS.includes(host) || PUSH_SERVICE_SUFFIXES.some(suffix => host.endsWith(suffix))
 }

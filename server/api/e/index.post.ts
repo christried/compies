@@ -11,8 +11,6 @@ import { apiError } from '../../utils/errors'
 import { addMember } from '../../utils/invite'
 import { inviteUrl } from '../../utils/links'
 import { assertNoOldPools, assertPoolGames } from '../../utils/pools'
-import { remindedAtOnce } from '../../utils/push-reminders'
-import { wakeRemindersAfterResponse } from '../../utils/reminder-timer'
 import { assertLiveUser, requireUser } from '../../utils/user'
 import type { CreatedEvent } from '../../../shared/event'
 import { asRecord } from '../../../shared/record'
@@ -63,8 +61,7 @@ export default defineEventHandler(async (event): Promise<CreatedEvent> => {
       .insert(events)
       .values({ slug, inviteToken, hostId: user.id, name: input.name, phase, ...settings })
       .returning({ id: events.id })
-    // A Date less than an hour ahead gets no reminder (story 19, #1088), as when the Host sets one later.
-    await tx.insert(sessions).values(startsAt.map(date => ({ eventId: row!.id, startsAt: date, ...remindedAtOnce(date, now) })))
+    await tx.insert(sessions).values(startsAt.map(date => ({ eventId: row!.id, startsAt: date })))
     const poolRows = pool.map(gameId => ({ eventId: row!.id, gameId }))
     if (poolRows.length > 0) await tx.insert(eventPoolGames).values(poolRows)
     await addMember(tx, row!.id, user.id)
@@ -72,8 +69,6 @@ export default defineEventHandler(async (event): Promise<CreatedEvent> => {
       await tx.insert(pollSlots).values(input.slots.map(startsAt => ({ eventId: row!.id, startsAt })))
     }
   })
-  // Committed: the Worker's timer of the reminders learns of the Dates (ADR 0013, amendment of 2026-12-10).
-  wakeRemindersAfterResponse(event, startsAt, now)
 
   return { slug, inviteUrl: inviteUrl(event, slug, inviteToken) }
 })
