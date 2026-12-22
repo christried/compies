@@ -13,9 +13,13 @@ const SIDE = '(?:-(?:[trblse]|[trbl][lr]|[se][se]))?'
 const OFF_SCALE = new RegExp(`${START}(?:${[
   // An absolute size. A colour (text-[#151515]) and a size relative to the text around it (em, inherit) pass.
   String.raw`text-\[(?!#|color:)[^\]\s]*\d(?:px|rem|pt|v[wh]|cq[a-z]+)[^\]\s]*\]`,
+  // A line height behind a type step's slash (text-ui/5). A colour's opacity (text-ink/50) passes.
+  String.raw`text-(?:caption|small|ui|label|body(?:-lg)?|h[2-4]|title|display(?:-xl)?|num-(?:xs|sm|md|lg|xl|hero))\/[^\s!]+`,
   String.raw`leading-\[[^\]\s]+\]`,
   String.raw`rounded${SIDE}-\[[^\]\s]+\]`,
-  String.raw`\[(?:font-size|line-height|border-radius):[^\]\s]+\]`,
+  String.raw`\[(?:font-size|line-height|border-(?:(?:top|bottom)-(?:left|right)-|(?:start|end)-(?:start|end)-)?radius):[^\]\s]+\]`,
+  // Tailwind's looser leadings: a group takes tight, snug or normal.
+  'leading-(?:relaxed|loose)',
   // Tailwind's own names: the theme has none of them, so they would draw nothing.
   String.raw`text-(?:xs|sm|base|lg|[2-9]?xl)`,
   String.raw`rounded${SIDE}-[2-4]xl`,

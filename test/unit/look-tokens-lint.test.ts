@@ -19,6 +19,9 @@ describe('the lint rule for the type scale and the radii', () => {
     'rounded-[12px]', 'rounded-t-[11px]', 'md:rounded-[14px_14px_4px_14px]',
     '[font-size:13px]', '[border-radius:9px]', '[line-height:1.1]',
     'text-sm', 'text-2xl', 'rounded-2xl', 'rounded-t-3xl',
+    // A line height behind the size's slash, Tailwind's looser leadings and one corner's longhand (review of 0.37).
+    'text-ui/[18px]', 'text-ui/5', 'md:text-num-lg/none', 'text-display-xl/(--lh)',
+    'leading-relaxed', 'leading-loose', '[border-top-left-radius:9px]', '[border-end-end-radius:4px]',
   ])('refuses %s in a class', async (name) => {
     expect(await refused(template(`class="flex ${name} font-bold"`))).toEqual([name.replace(/^[a-z]+:/, '')])
   })
@@ -26,6 +29,7 @@ describe('the lint rule for the type scale and the radii', () => {
   it.each([
     'text-ui', 'text-num-lg', 'leading-none', 'leading-5', 'rounded-card', 'rounded-t-xl', 'rounded-full',
     'text-[#151515]', 'text-[color:var(--cp-hot)]', 'text-[.86em]', 'text-[length:inherit]', 'text-(length:--note-fs)', 'h-[18px]', 'tracking-[.08em]',
+    'text-ink/50', 'bg-hot/70', 'text-on-primary/80', 'leading-snug', 'leading-normal', 'aspect-16/9',
   ])('lets %s pass', async (name) => {
     expect(await refused(template(`class="${name}"`))).toEqual([])
   })
