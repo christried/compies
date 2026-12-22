@@ -56,15 +56,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', spy))
             {{ t('news.intro') }}
           </p>
         </div>
-        <Compibert
-          variant="bust"
-          :size="104"
-          class="md:hidden"
-        />
-        <Compibert
-          variant="bust"
-          :size="168"
-          class="max-md:hidden"
+        <CompibertPicture
+          pose="bust"
+          class="w-[104px] md:w-[168px]"
         />
       </div>
 

@@ -89,18 +89,17 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetOnRestore))
         </div>
         <!-- Compibert stands on the bottom edge and is cut off by it, so he peeks up (#32). -->
         <div class="absolute right-8 bottom-0 translate-y-[14%]">
-          <Compibert
-            variant="full"
-            :size="300"
+          <CompibertPicture
+            pose="idle"
+            class="w-[300px]"
           />
         </div>
       </div>
 
       <div class="flex flex-col items-center justify-center gap-[18px] px-[22px] py-6 md:p-10">
-        <Compibert
-          variant="bust"
-          :size="120"
-          class="md:hidden"
+        <CompibertPicture
+          pose="bust"
+          class="w-[120px] md:hidden"
         />
         <SignInCard
           :invited="invited"
