@@ -6,7 +6,7 @@ import type { RouteLocationRaw } from 'vue-router'
 const props = withDefaults(defineProps<{
   /** discord and twitch: the sign-in buttons in their brand's fill (#792). hot: Pick & Ban's „Bannen starten“ (#1069). */
   variant?: 'primary' | 'secondary' | 'hot' | 'discord' | 'twitch'
-  /** card = 48 px, the buttons of the Event page's Session cards and its calendar and invite row (#49). */
+  /** card: the buttons of the Event page's Session cards and its calendar and invite row (#49). */
   size?: 'md' | 'card' | 'lg' | 'xl'
   /** Renders a NuxtLink instead of a button. */
   to?: RouteLocationRaw
@@ -16,9 +16,9 @@ const props = withDefaults(defineProps<{
 
 const NuxtLink = resolveComponent('NuxtLink')
 
-// No 36 px size: it would fall under the 44 px hit-target rule. xl = sign-in buttons. The card size is one
+// No 36 px size: it would fall under the 44 px hit-target rule. Two heights, both on the control tokens (#1140): md is 44 px, the others 52. xl = sign-in buttons, with the larger text. The card size is one
 // set with its siblings on a Session card (#49): same text size and weight whatever the variant.
-const SIZE = { md: 'h-control-md px-4 text-small', card: 'h-12 px-4.5 text-body', lg: 'h-control-lg px-5 text-body', xl: 'h-14 px-6 text-[16px]' }
+const SIZE = { md: 'h-control-md px-4 text-small', card: 'h-control-lg px-4.5 text-body', lg: 'h-control-lg px-5 text-body', xl: 'h-control-lg px-6 text-body-lg' }
 const VARIANT = {
   primary: 'bg-primary text-on-primary',
   secondary: 'bg-surface text-ink',

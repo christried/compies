@@ -301,7 +301,7 @@ watch(timeOpen, async (open) => {
               autocomplete="off"
               :placeholder="t('mvp.dateTime.datePlaceholder')"
               :aria-invalid="message ? 'true' : undefined"
-              class="hit-44 h-12 min-h-11 w-full py-0 pr-10 pl-3 text-[17px] font-semibold text-ink"
+              class="hit-44 h-control-lg w-full py-0 pr-10 pl-3 text-body-lg font-semibold text-ink"
               :class="fieldBox(!!message)"
               @input="onDateInput"
               @blur="touch"
@@ -430,7 +430,7 @@ watch(timeOpen, async (open) => {
               autocomplete="off"
               :placeholder="t('mvp.dateTime.timePlaceholder')"
               :aria-invalid="message || timeInvalid ? 'true' : undefined"
-              class="hit-44 h-12 min-h-11 w-full py-0 pr-10 pl-3 font-num text-[17px] text-ink"
+              class="hit-44 h-control-lg w-full py-0 pr-10 pl-3 font-num text-body-lg text-ink"
               :class="fieldBox(!!message || timeInvalid)"
               @input="onTimeInput"
               @blur="commitTime"
@@ -477,7 +477,7 @@ watch(timeOpen, async (open) => {
                       :key="step"
                       :value="step"
                       :data-time="step"
-                      class="flex h-11 cursor-pointer items-center rounded-md px-3 font-num text-[17px] text-ink data-[highlighted]:bg-surface-2 data-[state=checked]:font-bold"
+                      class="flex h-11 cursor-pointer items-center rounded-md px-3 font-num text-body-lg text-ink data-[highlighted]:bg-surface-2 data-[state=checked]:font-bold"
                     >
                       {{ step }}
                     </ListboxItem>

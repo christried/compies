@@ -112,7 +112,7 @@ const FADE = `transition-opacity dur-fast ease-out ${OFF}`
         :aria-current="item.key === current ? 'page' : undefined"
         :aria-describedby="withContext(item.key) ? descId : undefined"
         :style="withContext(item.key) && floor ? { minWidth: `${floor}px` } : undefined"
-        class="relative flex h-[61px] border-b-3 px-[11px] text-[14px] no-underline hover:tint"
+        class="relative flex h-[61px] border-b-3 px-[11px] text-ui no-underline hover:tint"
         :class="[
           item.key === current ? 'border-hot font-extrabold text-ink' : 'border-transparent font-semibold text-ink-2',
           withContext(item.key) ? 'max-w-[200px] flex-col items-start justify-center gap-[3px] min-[64rem]:max-w-[280px] min-[90rem]:max-w-[340px]' : 'flex-none items-center gap-1.5',
@@ -151,7 +151,7 @@ const FADE = `transition-opacity dur-fast ease-out ${OFF}`
                   :key="context.name"
                   :text="context.name"
                   data-context-name
-                  class="min-w-0 truncate text-[12px] leading-4 font-semibold text-ink-2"
+                  class="min-w-0 truncate text-caption leading-4 font-semibold text-ink-2"
                 />
               </Transition>
               <span

@@ -44,7 +44,7 @@ describe('BackLink look (#353)', () => {
     const page = await mountSuspended(BackLink, { props: { to: '/', label: 'Zurück' } })
     const classes = page.get('a').classes()
 
-    expect(classes).toEqual(expect.arrayContaining(['text-[14px]', 'font-extrabold', 'text-ink', 'underline']))
+    expect(classes).toEqual(expect.arrayContaining(['text-ui', 'font-extrabold', 'text-ink', 'underline']))
     expect(classes).not.toContain('text-ink-2')
   })
 

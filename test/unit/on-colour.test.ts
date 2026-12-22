@@ -141,8 +141,8 @@ const COLOURS = ['line', 'focus', 'surface', 'paper-2', 'ink', 'paper', 'primary
 const pairs = (staticClasses: string, conditional: string[]) =>
   checkCompeting(staticClasses, conditional, COLOURS).map(f => [f.staticClass, f.conditionalClass])
 
-const STANDS_STATIC = 'flex min-w-0 flex-col gap-2 rounded-[18px] border-line bg-surface p-3 text-ink transition-[box-shadow,border-color] dur-fast'
-const TEAM_STATIC = 'flex min-w-0 flex-col rounded-[14px] border-line bg-surface text-ink transition-[box-shadow,border-color] dur-fast'
+const STANDS_STATIC = 'flex min-w-0 flex-col gap-2 rounded-card border-line bg-surface p-3 text-ink transition-[box-shadow,border-color] dur-fast'
+const TEAM_STATIC = 'flex min-w-0 flex-col rounded-lg border-line bg-surface text-ink transition-[box-shadow,border-color] dur-fast'
 
 describe('the competing colours', () => {
   it('fails the Stands zone of #496 before its fix', () => {

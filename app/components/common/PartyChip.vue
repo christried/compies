@@ -19,7 +19,7 @@ defineProps<{ face: PartyFace }>()
       as="b"
       :text="face.name"
       data-party-name
-      class="min-w-0 truncate text-[14px]"
+      class="min-w-0 truncate text-ui"
     />
     <YouTag v-if="isOwn(face)" />
   </span>

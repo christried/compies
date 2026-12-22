@@ -27,7 +27,7 @@ const icon = computed(() => props.icon ?? DEFAULT_ICON[props.tone])
 <template>
   <div
     :role="tone === 'critical' ? 'alert' : 'status'"
-    class="animate-enter flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-[14px] text-ink"
+    class="animate-enter flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-ui text-ink"
     :class="noticeClasses(tone)"
   >
     <span
@@ -44,7 +44,7 @@ const icon = computed(() => props.icon ?? DEFAULT_ICON[props.tone])
       v-if="hostOnly"
       class="flex min-w-0 flex-1 flex-col gap-2"
     >
-      <span class="text-[12px] font-bold">{{ t('common.hostOnly') }}</span>
+      <span class="text-caption font-bold">{{ t('common.hostOnly') }}</span>
       <hr class="border-t-2 border-line-soft">
       <span class="min-w-0 text-pretty">
         <slot />

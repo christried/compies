@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   lockedReason?: string
   /** The id of what describes the value, e.g. the error of a row that rises (PointsTableEditor). */
   describedBy?: string
-  /** lg = the big Game count stepper (56 px buttons, 72 px number). */
+  /** lg = the big Game count stepper (56 px buttons, the number in text-num-xl). */
   size?: 'md' | 'lg'
 }>(), { step: 1, unit: undefined, minReason: undefined, maxReason: undefined, lockedReason: undefined, describedBy: undefined, size: 'md' })
 
@@ -62,7 +62,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 const BUTTON = { md: 'size-11', lg: 'size-14' }
-const VALUE = { md: 'min-w-11 text-[28px]', lg: 'min-w-[90px] text-[72px]' }
+const VALUE = { md: 'min-w-11 text-h2', lg: 'min-w-[90px] text-num-xl' }
 </script>
 
 <template>

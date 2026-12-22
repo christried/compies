@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
         data-tooltip
         aria-hidden="true"
         :data-side="placed?.side ?? 'below'"
-        class="cp-tip layer-popover pointer-events-none fixed inline-flex w-max max-w-[min(20rem,calc(100vw-16px))] items-center gap-2 rounded-[8px] bg-ink px-2.5 py-1.5 text-[13px] leading-5 font-bold text-paper shadow-soft [overflow-wrap:anywhere]"
+        class="cp-tip layer-popover pointer-events-none fixed inline-flex w-max max-w-[min(20rem,calc(100vw-16px))] items-center gap-2 rounded-sm bg-ink px-2.5 py-1.5 text-small leading-5 font-bold text-paper shadow-soft [overflow-wrap:anywhere]"
         :style="{
           top: `${placed?.top ?? 0}px`,
           left: `${placed?.left ?? 0}px`,

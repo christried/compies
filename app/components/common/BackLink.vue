@@ -31,7 +31,7 @@ function onClick(event: MouseEvent, navigate: (event: MouseEvent) => void) {
   >
     <a
       :href="fallback"
-      class="inline-flex min-h-11 items-center gap-1.5 self-start text-[14px] font-extrabold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line focus-visible:focus-ring"
+      class="inline-flex min-h-11 items-center gap-1.5 self-start text-ui font-extrabold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line focus-visible:focus-ring"
       @click="onClick($event, navigate)"
     >
       <AppIcon

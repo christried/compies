@@ -30,17 +30,17 @@ const steps = [
         class="flex items-center gap-3"
       >
         <span
-          class="grid h-[30px] w-[30px] flex-none place-items-center rounded-full border-[2.5px] border-line bg-primary text-[13px] font-extrabold text-on-primary"
+          class="grid h-[30px] w-[30px] flex-none place-items-center rounded-full border-[2.5px] border-line bg-primary text-small font-extrabold text-on-primary"
           aria-hidden="true"
         >{{ index + 1 }}</span>
-        <span class="flex-1 text-[15px] text-pretty">{{ t(step.text) }}</span>
+        <span class="flex-1 text-body text-pretty">{{ t(step.text) }}</span>
         <AppIcon
           :icon="step.icon"
           :size="20"
         />
       </li>
     </ol>
-    <p class="m-0 mt-4 text-[13px] text-pretty text-ink-2">
+    <p class="m-0 mt-4 text-small text-pretty text-ink-2">
       {{ t('pwa.iosNote') }}
     </p>
   </AppSheet>

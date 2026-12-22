@@ -56,7 +56,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
       v-if="open"
       role="menu"
       :aria-label="t('auth.accountMenu', { name })"
-      class="outline-slab absolute top-full right-0 mt-2.5 flex w-[280px] flex-col rounded-[16px] bg-surface p-2 shadow-card max-md:fixed max-md:inset-x-3 max-md:top-16 max-md:mt-0 max-md:w-auto"
+      class="outline-slab absolute top-full right-0 mt-2.5 flex w-[280px] flex-col rounded-card bg-surface p-2 shadow-card max-md:fixed max-md:inset-x-3 max-md:top-16 max-md:mt-0 max-md:w-auto"
     >
       <div
         role="none"
@@ -67,7 +67,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
           :image="user.image"
           :size="40"
         />
-        <span class="min-w-0 truncate text-[16px] font-extrabold">{{ name }}</span>
+        <span class="min-w-0 truncate text-body-lg font-extrabold">{{ name }}</span>
       </div>
       <span class="mx-1 my-1.5 border-t-2 border-line-soft" />
       <!-- Below md the Appearance row (#617); a choice keeps the menu open, it is a control and not a pick list. -->
@@ -77,7 +77,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
       >
         <span
           aria-hidden="true"
-          class="text-[13px] font-bold text-ink-2"
+          class="text-small font-bold text-ink-2"
         >{{ t('settings.appearance') }}</span>
         <SegmentedControl
           :model-value="appearance.appearance.value"
@@ -92,7 +92,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
       <NuxtLink
         to="/profil"
         role="menuitem"
-        class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-[15px] font-bold text-ink hover:bg-paper-2"
+        class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-body font-bold text-ink hover:bg-paper-2"
         @click="open = false"
       >
         <AppIcon :icon="PawnIcon" />
@@ -101,7 +101,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
       <button
         type="button"
         role="menuitem"
-        class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-[15px] font-bold text-ink hover:bg-paper-2"
+        class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-body font-bold text-ink hover:bg-paper-2"
         @click="signOut"
       >
         <AppIcon :icon="LogOut" />

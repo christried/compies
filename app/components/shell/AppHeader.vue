@@ -67,19 +67,19 @@ watch(() => props.accessory, () => (stale.value = look?.reaction.value ?? null))
     class="sticky top-0 layer-header flex-none bg-ink text-paper"
   >
     <div class="mx-auto flex h-14 max-w-shell flex-nowrap items-center gap-3 px-3.5 md:h-header">
-      <span class="flex h-7 flex-none -rotate-3 items-center rounded-[7px] border-2 border-paper bg-primary px-2 font-display text-[17px] leading-none tracking-[.04em] text-on-primary uppercase md:h-[34px] md:rounded-[8px] md:text-[21px]">
+      <span class="flex h-7 flex-none -rotate-3 items-center rounded-sm border-2 border-paper bg-primary px-2 font-display text-body-lg leading-none tracking-[.04em] text-on-primary uppercase md:h-[34px] md:text-h3">
         {{ t('demo.mark.stamp') }}
       </span>
       <span class="flex min-w-0 flex-1 flex-col leading-tight">
-        <b class="truncate text-[15px] font-extrabold md:text-[16px]">{{ t('demo.mark.title') }}</b>
-        <span class="truncate text-[12px] font-semibold md:hidden">{{ t('demo.mark.lineShort', { n: demo.step, total: demo.total }) }}</span>
-        <span class="truncate text-[13px] font-semibold max-md:hidden">{{ t('demo.mark.line') }}</span>
+        <b class="truncate text-body font-extrabold md:text-body-lg">{{ t('demo.mark.title') }}</b>
+        <span class="truncate text-caption font-semibold md:hidden">{{ t('demo.mark.lineShort', { n: demo.step, total: demo.total }) }}</span>
+        <span class="truncate text-small font-semibold max-md:hidden">{{ t('demo.mark.line') }}</span>
       </span>
-      <span class="flex-none text-[13px] font-bold tabular-nums max-md:hidden">{{ t('tour.countLabel', { n: demo.step, total: demo.total }) }}</span>
+      <span class="flex-none text-small font-bold tabular-nums max-md:hidden">{{ t('tour.countLabel', { n: demo.step, total: demo.total }) }}</span>
       <button
         type="button"
         :aria-label="t('demo.mark.exit')"
-        class="inline-flex h-11 flex-none items-center gap-1.5 rounded-pill border-2 border-paper px-3.5 text-[14px] font-extrabold text-paper hover:bg-paper hover:text-ink md:text-[15px]"
+        class="inline-flex h-11 flex-none items-center gap-1.5 rounded-pill border-2 border-paper px-3.5 text-ui font-extrabold text-paper hover:bg-paper hover:text-ink md:text-body"
         @click="demo.leave"
       >
         <X
@@ -122,7 +122,7 @@ watch(() => props.accessory, () => (stale.value = look?.reaction.value ?? null))
           />
         </span>
         <span
-          class="font-display text-[22px] leading-none uppercase"
+          class="font-display text-h3 leading-none uppercase"
           :class="kind === 'event' && 'max-[63.99rem]:hidden'"
           aria-hidden="true"
         >{{ t('app.name') }}</span>

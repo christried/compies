@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   duration?: number
   /** `secondary` is for a hold next to a primary action (#14 "Neue Terminsuche"). */
   variant?: 'hot' | 'primary' | 'secondary'
-  /** card = 48 px, the buttons of a Session card (#55, #49: same text as its siblings); lg = 52 px; dock = 44 px, the HostDock pill's buttons; row = a 56 px row of the phone sheet (#164). */
+  /** card = 52 px, the buttons of a Session card (#55, #49: same text as its siblings); lg = 52 px, heavier; dock = 44 px, the HostDock pill's buttons; row = a 56 px row of the phone sheet (#164). */
   size?: 'card' | 'lg' | 'dock' | 'row'
   /** Where the hint „1 Sekunde halten“ shows: a line `below` the button, a `badge` inside it (#164), or `none`: the `ariaLabel` says it (#1069). */
   hint?: 'below' | 'badge' | 'none'
@@ -145,15 +145,15 @@ const visibleLabel = computed(() => {
       class="hit-44 relative inline-flex cursor-pointer touch-none items-center justify-center gap-2 overflow-hidden whitespace-nowrap transition-[transform,translate,box-shadow] dur-instant ease-snap select-none aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-ink-3 aria-disabled:bg-paper-2 aria-disabled:text-ink-3 aria-disabled:shadow-none aria-disabled:hover:translate-y-0 aria-disabled:hover:shadow-none aria-disabled:hover:bg-none"
       :class="[
         menuitem
-          ? 'min-h-11 rounded-md px-3 py-1.5 text-left text-[15px] font-semibold text-ink hover:bg-surface-2'
+          ? 'min-h-11 rounded-md px-3 py-1.5 text-left text-body font-semibold text-ink hover:bg-surface-2'
           : 'outline-memphis rounded-pill border-(length:--cp-bw) border-line shadow-btn hover:-translate-y-0.5 hover:shadow-card reduced:hover:translate-y-0 reduced:hover:shadow-btn reduced:hover:tint motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-btn motion-reduce:hover:tint active:scale-[0.97] reduced:active:scale-100 motion-reduce:active:scale-100',
         {
           'bg-hot text-on-hot': variant === 'hot' && !menuitem && filled,
           'bg-primary text-on-primary': variant === 'primary' && !menuitem && filled,
           'bg-surface text-ink': (variant === 'secondary' || !filled) && !menuitem,
-          'h-12 px-5 text-body font-bold': size === 'card' && !menuitem,
+          'h-control-lg px-5 text-body font-bold': size === 'card' && !menuitem,
           'h-control-lg px-5 font-extrabold': size === 'lg' && !menuitem,
-          'h-11 px-4 text-[14px] font-bold': size === 'dock' && !menuitem,
+          'h-11 px-4 text-ui font-bold': size === 'dock' && !menuitem,
           'min-h-14 px-5 text-body font-bold': size === 'row' && !menuitem,
           'w-full justify-start': block,
         },
@@ -194,18 +194,18 @@ const visibleLabel = computed(() => {
           :size="iconSize"
         />
         <!-- A block button fills what its bar leaves, on a phone too little for a long label: it takes a second line, a third is cut (#1138). The space parts it from the badge in the button's text. -->
-        <span :class="block && 'line-clamp-2 min-w-0 text-left leading-[1.15] whitespace-normal'">{{ `${visibleLabel} ` }}</span>
+        <span :class="block && 'line-clamp-2 min-w-0 text-left leading-tight whitespace-normal'">{{ `${visibleLabel} ` }}</span>
         <span
           v-if="hint === 'badge' && !disabled"
           aria-hidden="true"
-          class="flex-none rounded-[6px] border-[1.5px] border-current px-1.5 py-px text-[11px] font-extrabold"
+          class="flex-none rounded-chip border-[1.5px] border-current px-1.5 py-px text-caption font-extrabold"
           :class="block ? 'ml-auto' : ''"
         >{{ t('common.holdBadge') }}</span>
       </span>
     </button>
     <span
       v-if="!disabled && hint === 'below'"
-      class="px-1 text-center text-[12px] text-ink-2"
+      class="px-1 text-center text-caption text-ink-2"
     >{{ t('common.holdFor1s') }}</span>
     <span
       v-if="!disabled && hint === 'badge'"
@@ -215,7 +215,7 @@ const visibleLabel = computed(() => {
     <span
       v-if="disabled && disabledReason"
       :id="reasonId"
-      class="px-1 text-center text-[12px] font-bold text-ink-2"
+      class="px-1 text-center text-caption font-bold text-ink-2"
     >{{ disabledReason }}</span>
     <span
       role="status"

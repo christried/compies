@@ -83,7 +83,7 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
       :aria-disabled="option.locked || lockedReason ? 'true' : undefined"
       :aria-describedby="describedBy(option)"
       :tabindex="isTabStop(index) ? 0 : -1"
-      class="flex min-h-[72px] items-center gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-shadow focus-visible:focus-ring dur-base"
+      class="flex min-h-[72px] items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-shadow focus-visible:focus-ring dur-base"
       :class="option.locked || (lockedReason && option.value !== modelValue)
         ? 'border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2 text-ink-2'
         : option.value === modelValue
@@ -93,7 +93,7 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
       @keydown="onKeydown($event, index)"
     >
       <span
-        class="grid size-[42px] flex-none place-items-center rounded-xl border-2"
+        class="grid size-[42px] flex-none place-items-center rounded-pill border-2"
         :class="option.locked
           ? 'border-dashed border-ink-3'
           : option.value === modelValue ? 'border-line bg-primary text-on-primary' : 'border-line bg-paper-2'"
@@ -103,13 +103,13 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
           :size="20"
         />
       </span>
-      <span class="flex min-w-0 flex-1 flex-col leading-[1.3]">
+      <span class="flex min-w-0 flex-1 flex-col leading-tight">
         <!-- Planned options: a bold line under the title, no pill (#350). -->
-        <b class="text-[15px]">{{ option.label }}</b>
+        <b class="text-body">{{ option.label }}</b>
         <span
           v-if="option.locked"
           :id="`${uid}-${option.value}-locked`"
-          class="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink-2"
+          class="inline-flex items-center gap-1.5 text-small font-bold text-ink-2"
         >
           <AppIcon
             :icon="PadlockIcon"
@@ -117,7 +117,7 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
           />
           {{ t('stepper.locked') }}
         </span>
-        <span class="text-[12px] text-ink-2">{{ option.desc }}</span>
+        <span class="text-caption text-ink-2">{{ option.desc }}</span>
       </span>
     </button>
   </div>

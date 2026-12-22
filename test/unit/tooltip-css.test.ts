@@ -18,7 +18,7 @@ describe('the tooltip look (#873)', () => {
   it('wears the Notes toolbar tooltip: ink fill, paper text 13 / 700, radius 8, 32 high, shadow-soft, never in the pointer\'s way', () => {
     const classes = source.match(/class="(cp-tip [^"]+)"/)![1]!.split(' ')
 
-    expect(classes).toEqual(expect.arrayContaining(['bg-ink', 'text-paper', 'text-[13px]', 'font-bold', 'rounded-[8px]', 'py-1.5', 'leading-5', 'shadow-soft', 'pointer-events-none', 'fixed']))
+    expect(classes).toEqual(expect.arrayContaining(['bg-ink', 'text-paper', 'text-small', 'font-bold', 'rounded-sm', 'py-1.5', 'leading-5', 'shadow-soft', 'pointer-events-none', 'fixed']))
   })
 })
 
