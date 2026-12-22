@@ -1,4 +1,5 @@
 import { IO_EASE, REDISTRIBUTE_MS, bezier, finalAngle, sliceSpans, spinTurns, wheelAngle, type WheelTiming } from './wheel'
+import type { EventView } from '~~/shared/event'
 import { msOf, type Instant } from '~~/shared/instant'
 import type { PickBanKind } from '~~/shared/pick-ban'
 import type { PickBanDrawView, PickBanTieSpinView, PickBanView } from '~~/shared/stage'
@@ -136,9 +137,14 @@ export function pickIsNew(pick: { gameId: string, at: string }, pickBan: Pick<Pi
  */
 export type PickBanFace = 'calm' | 'turn' | 'reveal' | 'lastGame'
 
+/** Whether the Standings hold a Tie on place 1 that a last game can decide: a League has none (#694), its Tie ends the Event. */
+export function needsLastGame({ end, pairingPlan }: Pick<EventView, 'end' | 'pairingPlan'>): boolean {
+  return end?.tie != null && pairingPlan?.kind !== 'league'
+}
+
 /**
  * The face at `nowMs`. A reveal holds until `revealHoldEnd`; any Host action ends it at once: a new turn (the turn's face), or a game started after the
- * reveal (a Round set since). `tie`: the Standings hold a Tie on place 1 after the last game (`EndView.tie`).
+ * reveal (a Round set since). `tie`: the Standings hold a Tie on place 1 after the last game (needsLastGame).
  */
 export function pickBanFace(pickBan: Pick<PickBanView, 'turn' | 'last' | 'tieGame'>, rounds: readonly { setAt: string }[], nowMs: number, tie = false): PickBanFace {
   if (pickBan.turn !== null) return 'turn'

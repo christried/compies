@@ -246,10 +246,10 @@ function stateLayout(state: HostDockState, open: { pollOpen: boolean, bonusVetoO
   // The Game count is reached: no game to set or spin, no Session to start (a Host who plays on raises the Game count first, and the start returns).
   if (state.closing === 'finish') return { ...kindLayout, primary: ['finish'] }
   // A Tie (#278): the hold, the last game next to it, and the Session's hold while one runs, so both holds are in the pill's first three. A hold never sits in Mehr
-  // (HostDock lists Mehr without it). Between Sessions the Dates move to Mehr to keep the pill at three; after the last Session nothing polls.
+  // (HostDock lists Mehr without it). A League has no last game (#694), so none is offered there. Between Sessions the Dates move to Mehr to keep the pill at three; after the last Session nothing polls.
   return {
     primary: ['finishTie'],
-    secondary: ['lastGame', ...kindLayout.secondary.filter(key => key !== 'setDate')],
+    secondary: [...(state.lastGameRejection === 'no_last_game' ? [] : ['lastGame' as const]), ...kindLayout.secondary.filter(key => key !== 'setDate')],
     more: [...kindLayout.secondary.filter(key => key === 'setDate'), ...kindLayout.more],
   }
 }

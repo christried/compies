@@ -196,6 +196,8 @@ describe('the League (#694)', () => {
       expect((await read(four)).end).toMatchObject({ finish: { rejection: 'round_waiting' } })
       await hostPutsBack(rig, four, last)
       expect(await hostFinishes(rig, four, { outcome: 'winner', winners: [1] })).toMatchObject({ winners: [1] })
+      // The Pairing that is left is played no more.
+      expect(await plan(four)).toMatchObject({ next: null })
     })
 
     it('ends with several Winners when the first rank is shared, and has no last game', async () => {
@@ -222,7 +224,7 @@ describe('the League (#694)', () => {
       }
       expect((await enter(ev, roundId, [{ team: 1, place: 1, score: '2:2' }, { team: 4, place: 1, score: '2:2' }])).status).toBe(200)
       expect((await read(ev)).results[0]!.places).toEqual([{ team: 1, place: 1, points: 1, score: '2:2' }, { team: 4, place: 1, points: 1, score: '2:2' }])
-      expect((await readFeed(rig, ev.players.p2.cookie, ev.slug))[0]).toMatchObject({ type: 'result_entered', params: { first: [1, 4] } })
+      expect((await readFeed(rig, ev.players.p2.cookie, ev.slug))[0]).toMatchObject({ type: 'result_entered', params: { first: [1, 4], level: true } })
     })
 
     it('is corrected any time until the Finish, however far the League is', async () => {

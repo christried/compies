@@ -60,6 +60,22 @@ describe('a bracket (#693)', () => {
   })
 })
 
+describe('a League (#694)', () => {
+  const league = settings({ teamCount: 4, teamSize: 2, gameCount: 6, selectionMode: 'admin_pick', pairingPlan: { kind: 'league', points: { win: 3, level: 1, lost: 0 } } })
+
+  it('names the Liga with its teams or its Players, and its Matchdays', () => {
+    expect(settingsSentence(league, t)).toBe('Liga mit 4 Teams à 2, Host-Wahl, 6 Spiele an 3 Spieltagen.')
+    expect(settingsSentence({ ...league, format: 'ffa', teamCount: 5, teamSize: 1, gameCount: 10 }, t)).toBe('Liga mit 5 Spielenden, Host-Wahl, 10 Spiele an 5 Spieltagen.')
+  })
+
+  it('says what a game brings, fixed with the plan', () => {
+    const points = summaryRows(league, t).find(row => row.key === 'points')
+
+    expect(points).toMatchObject({ label: 'Punkte', value: 'Sieg 3, Unentschieden 1, Niederlage 0' })
+    expect(lockedWhenRunning(points!.settings)).toBe(true)
+  })
+})
+
 describe('pointsText', () => {
   it('shows the preset with the real values', () => {
     expect(pointsText({ preset: 'linear', values: [3, 2, 1, 0] }, t)).toBe('Linear 3 / 2 / 1 / 0')

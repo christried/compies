@@ -1,3 +1,4 @@
+import { leagueDaysOff } from '~~/shared/league'
 import { hasWheel, isFfa, isPickBan, knowsVetoes, turnSecondsOf, vetoSecondsOf, type EventSettings, type PointsPreset, type PointsTable, type SelectionMode } from '~~/shared/settings'
 
 // The words for an Event's settings (#144): the sentence of the Fertig screen („4 Teams à 2, Glücksrad
@@ -21,7 +22,7 @@ const PRESET_NAME: Record<PointsPreset, string> = {
 
 /**
  * „4 Teams à 2“, or in free-for-all „Alle gegen alle mit 5 Spielenden“ (#1055); under a Pairing plan its name with them, „Turnierbaum mit 4 Teams à 2“ and
- * „Turnierbaum mit 5 Spielenden“ (#693). Without a Format (an Archive entry's) it is Teams' text.
+ * „Turnierbaum mit 5 Spielenden“ (#693), „Liga mit 4 Teams à 2“ (#694). Without a Format (an Archive entry's) it is Teams' text.
  */
 export function teamsText(settings: Pick<EventSettings, 'teamCount' | 'teamSize'> & Partial<Pick<EventSettings, 'format' | 'pairingPlan'>>, t: Translate): string {
   if (settings.pairingPlan) return t(`stepper.summary.${settings.pairingPlan.kind}${isFfa(settings) ? 'Ffa' : ''}`, { n: settings.teamCount, s: settings.teamSize })
@@ -54,9 +55,10 @@ function vetoText(allowance: number, t: Translate): string {
   return allowance === 0 ? t('stepper.summary.vetoNone') : t('stepper.summary.vetoValue', { n: allowance })
 }
 
-/** „6 Spiele“, and in a bracket whether third place is played for: „8 Spiele, mit Spiel um Platz 3“ (#693). */
-function gamesText({ gameCount, pairingPlan }: Pick<EventSettings, 'gameCount' | 'pairingPlan'>, t: Translate): string {
+/** „6 Spiele“, in a bracket whether third place is played for, „8 Spiele, mit Spiel um Platz 3“ (#693), and in a League its Matchdays, „6 Spiele an 3 Spieltagen“ (#694). */
+function gamesText({ gameCount, pairingPlan, teamCount }: Pick<EventSettings, 'gameCount' | 'pairingPlan' | 'teamCount'>, t: Translate): string {
   const games = t('stepper.summary.games', { n: gameCount }, gameCount)
+  if (pairingPlan?.kind === 'league') return t('stepper.summary.onMatchdays', { games, days: leagueDaysOff(teamCount).length })
   return pairingPlan?.kind === 'bracket' && pairingPlan.thirdPlace ? t('stepper.summary.withThirdPlace', { games }) : games
 }
 
@@ -74,7 +76,7 @@ export interface SummaryRow { key: string, label: string, value: string, setting
 
 /**
  * The key/value list that „So wird gespielt“ and the stepper's „Fertig“ both show (#225): Format, Spiele, Auswahl, Vetos and Veto-Zeit
- * in a Selection mode that knows them (#1049, #1123), Punkte without a Pairing plan, then Pool and Termin when the caller has them (Fertig only).
+ * in a Selection mode that knows them (#1049, #1123), Punkte but in a bracket, then Pool and Termin when the caller has them (Fertig only).
  */
 export function summaryRows(
   settings: EventSettings,
@@ -97,7 +99,8 @@ export function summaryRows(
     // The Veto time (#1123) is a setting of the mode, not a secret: every Member reads it, at a Veto allowance of 0 too (a Bonus Veto opens a window).
     rows.push({ key: 'vetoTime', label: t('stepper.summary.vetoTime'), value: t('stepper.summary.vetoTimeValue', { s: vetoSecondsOf(settings) }), settings: ['vetoSeconds'] })
   }
-  // Nobody earns points under a bracket: whoever wins goes on (#693).
+  // Nobody earns points under a bracket: whoever wins goes on (#693). A League's three numbers are the plan's (#694).
+  if (settings.pairingPlan?.kind === 'league') rows.push({ key: 'points', label: t('stepper.summary.points'), value: t('stepper.summary.leaguePoints', { ...settings.pairingPlan.points }), settings: ['pairingPlan'] })
   if (!settings.pairingPlan) rows.push({ key: 'points', label: t('stepper.summary.points'), value: pointsText(settings.pointsTable, t), settings: ['pointsTable'] })
   if (extra.pool !== undefined) rows.push({ key: 'pool', label: t('stepper.summary.pool'), value: t('stepper.summary.poolValue', { n: extra.pool }, extra.pool), settings: [] })
   if (extra.dates) rows.push({ key: 'dates', label: t('stepper.summary.dates'), value: extra.dates, settings: [] })

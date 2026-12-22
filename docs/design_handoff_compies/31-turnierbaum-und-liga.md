@@ -1,6 +1,6 @@
 # 31 Turnierbaum und Liga
 
-What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #694) do, rule by rule. The look: [The screens of the Turnierbaum](#the-screens-of-the-turnierbaum), built from `reference/App Post-1.0.dc.html` `?s=bracket`; the League's come with their own ticket, from `?s=league`. Why it is built on the Rounds: ADR 0022. Words: `GLOSSARY.md` § Pairing plan.
+What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #694) do, rule by rule. The look: [The screens of the Turnierbaum](#the-screens-of-the-turnierbaum), and [The screens of the Liga](#the-screens-of-the-liga), built from `reference/App Post-1.0.dc.html` `?s=bracket` and `?s=league`. Why it is built on the Rounds: ADR 0022. Words: `GLOSSARY.md` § Pairing plan.
 
 ## Both
 
@@ -85,11 +85,11 @@ Built with #693. The reference shows one wide tree with names and lines; everyth
 
 For a screen reader both forms are an ordered list of stages, each a list of its Pairings (only one form is ever shown); the lines are decoration. Each Pairing is named („Halbfinale 1“), its state is text, and a line above the tree says which Pairing runs or comes next.
 
-`BracketTree` draws the bracket only. `PairingCard`, `PairingMatchup`, `PairingWalkoverDialog`, `PairingResultSheet`, `PartyChoice` and `usePairings` know a Pairing and no bracket: the League takes them as they are.
+`BracketTree` draws the bracket only. `PairingCard`, `PairingMatchup`, `PairingWalkoverDialog`, `PairingResultSheet`, `PartyChoice` and `usePairings` know a Pairing and no bracket: the League uses them too.
 
 ## Liga
 
-The rules run on the server (#694). The setup does not offer the League until its screens are built.
+The rules and the screens are #694.
 
 **Plan.** 3 to 8 Parties, everyone meets everyone once. The seeding is drawn at the first Session start and laid out as a circle: seed 1 stays, the others move on by one place per **Matchday** (UI: Spieltag). With an odd number one place in the circle is empty, and the Party facing it has the day off. The Pairings are numbered Matchday by Matchday. A Matchday only orders them: none waits for the one before, so the games of several can stand open at once.
 
@@ -118,6 +118,29 @@ With four Parties: 1–4, 2–3 · 1–3, 2–4 · 1–2, 3–4. With three: 2�
 
 **End.** After the last Pairing, or earlier once the first rank can no longer change and no Round waits. That counts the points a lost game still brings, and the direct meeting where somebody can only just draw level. A first rank that is shared before the last Pairing is never decided. A shared first rank after it is a Tie: several Winners as today, but no „Letztes Spiel“, since it would belong to no Pairing.
 
-**Feed, Archive, Share image.** The bracket's entries for the drawn Pairings and the Walkovers. The Archive and the Share image take the Standings, with „Punkte“.
+**Feed, Archive, Share image.** The bracket's entries for the drawn Pairings and the Walkovers. The Archive and the Share image take the Standings, with „Punkte“. The entry of a level game says „unentschieden“ and names no winner. No Battle replay: a Party's points say little while the others have played more or fewer games.
 
 **Left out on purpose:** a league over several Events, a return leg, promotion and relegation, Matchdays tied to Sessions.
+
+### The screens of the Liga
+
+Built with #694, beside the bracket's and with its cards. The reference shows a round-robin table and a list of games; everything else follows today's look.
+
+| Where | What it shows |
+|---|---|
+| Setup, Bearbeiten, Einstellungen | „Liga“ beside „Turnierbaum“, then „Wer spielt?“ and 3 to 8. A card „Punkte pro Spiel“ with a stepper each for Sieg, Unentschieden and Niederlage, 3 / 1 / 0 suggested: a stepper stops where the server would refuse the three numbers and says why. Below it how many games on how many Matchdays, and that somebody has the day off when the number is odd. Above 10 games a notice says plainly that this is a lot for one evening. No Game count, no Points table. All Selection modes; a line says that only the two of the next Pairing are compared. From the first Session start all of it is locked, except the size of the Teams |
+| The next Pairing | the block `upNext`, on top of the stage while no game is drawn or played: the table rises with every Result, and on a phone the next Pairing would stand below all of it. While it stands, the wheel and Pick & Ban do not name the Pairing a second time |
+| Spieltage | „Spieltag 3 von 7“, a line for the running and one for the next Pairing, then every Matchday as a fold: how many of its Pairings are decided, who has the day off („Zoë hat spielfrei.“), its cards. The Matchdays with the running and the next Pairing are open and come first, then what comes later, then what is over. Before the draw only the count of games and Matchdays |
+| One Pairing | the bracket's card. A level game has the outlined chip „Unentschieden“ and no check |
+| Tabelle, from 480 px of its card | the columns Sp, S, U, N and Punkte, with a legend below |
+| Tabelle, narrower | the four numbers with their letters in a second line below the name, so 320 px show everything without scrolling. The pill with the points just won waits for 380 px, and a catch-up pill shows only its icon below that |
+| Gleich viele Punkte | below the table, only where it decides the order: for two „Emre steht vor Gül: Das direkte Duell ging an Emre.“, for more each one's points among them, and the games won where the direct meeting is level too |
+| Result | the bracket's sheet with a third choice, „Niemand, unentschieden“. A level game brings neither stamp nor confetti |
+| Kampflos | the bracket's dialog; its text says that the points count as for a win |
+| Spielverlauf | the points of each game, and „Unentschieden: A und B“ |
+| Gleichstand | the Host's dock offers „Unentschieden“ alone; Members read that all on Platz 1 win together |
+| Siegerehrung, Archiv, Share image | points as in every other Event, several Winners in a Tie |
+
+For a screen reader the second line of a row is one sentence („7 Spiele, 4 Siege, …“), and each Matchday is a heading in its fold.
+
+`LeagueMatchdays` and `LeagueTieBreaks` draw the League only. `leagueUpNext` (`pairing-view.ts`) is the one place that says when the stage names the next Pairing.

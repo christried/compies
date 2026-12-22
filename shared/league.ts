@@ -100,15 +100,45 @@ function talliesOf(pairings: readonly Pairing[], teams: readonly number[], point
 export function leagueTable(pairings: readonly Pairing[], teamCount: number, points: LeaguePoints): LeagueRow[] {
   const teams = Array.from({ length: teamCount }, (_, index) => index + 1)
   const rows = [...talliesOf(pairings, teams, points).values()]
-  const direct = new Map([...Map.groupBy(rows, row => row.points).values()].flatMap((level) => {
-    const group = level.map(({ team }) => team)
-    const among = talliesOf(pairings.filter(pairing => partiesOf(pairing)?.every(team => group.includes(team))), group, points)
-    return group.map(team => [team, among.get(team)!.points] as const)
-  }))
+  const direct = directPoints(pairings, rows, points)
   const order = (a: (typeof rows)[number], b: (typeof rows)[number]) => b.points - a.points || direct.get(b.team)! - direct.get(a.team)! || b.won - a.won
   return rows
     .map(row => ({ ...row, rank: 1 + rows.filter(other => order(other, row) < 0).length }))
     .sort((a, b) => a.rank - b.rank || a.team - b.team)
+}
+
+/** The entries that share a key, each group in the order it came. The page runs this too, and `Map.groupBy` is missing in Safari before 17.4. */
+function groupsBy<T>(entries: readonly T[], key: (entry: T) => number): T[][] {
+  return [...new Set(entries.map(key))].map(value => entries.filter(entry => key(entry) === value))
+}
+
+/** Each Party's points among all Parties that are level on points with it: the direct meeting. */
+function directPoints(pairings: readonly Pairing[], rows: readonly Pick<LeagueRow, 'team' | 'points'>[], points: LeaguePoints): Map<number, number> {
+  return new Map(groupsBy(rows, row => row.points).flatMap((level) => {
+    const group = level.map(({ team }) => team)
+    const among = talliesOf(pairings.filter(pairing => partiesOf(pairing)?.every(team => group.includes(team))), group, points)
+    return group.map(team => [team, among.get(team)!.points] as const)
+  }))
+}
+
+/** What put Parties with equal points in their order: `count` is each one's points from the direct meetings (`direct`), or its games won (`wins`). */
+export interface TieBreak { by: 'direct' | 'wins', rows: { team: number, count: number }[] }
+
+/**
+ * Where equal points did not decide the order of a `leagueTable`, and what did, first rank first: the direct meeting for all that are level on points, then the games won for those it left
+ * level. Parties that share their rank have no entry of their own.
+ */
+export function tieBreaksOf(pairings: readonly Pairing[], table: readonly LeagueRow[], points: LeaguePoints): TieBreak[] {
+  const direct = directPoints(pairings, table, points)
+  const differ = (counts: number[]) => new Set(counts).size > 1
+  return groupsBy(table, row => row.points).flatMap((level) => {
+    const met = level.map(({ team }) => ({ team, count: direct.get(team)! }))
+    const parted: TieBreak[] = differ(met.map(({ count }) => count)) ? [{ by: 'direct', rows: met }] : []
+    const wins = groupsBy(level, ({ team }) => direct.get(team)!)
+      .map(rows => rows.map(({ team, won }) => ({ team, count: won })))
+      .filter(rows => differ(rows.map(({ count }) => count)))
+    return [...parted, ...wins.map((rows): TieBreak => ({ by: 'wins', rows }))]
+  })
 }
 
 /**

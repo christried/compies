@@ -8,7 +8,7 @@ import EventPage from '~/pages/e/[slug]/index.vue'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import type { SetGameView, SpinView, WheelView } from '~~/shared/stage'
 import type { PoolGame } from '~~/shared/game'
-import { defaultSettings, poolHint, type EventSettings, type SettingsFloors } from '~~/shared/settings'
+import { defaultSettings, plannedSettings, poolHint, type EventSettings, type SettingsFloors } from '~~/shared/settings'
 import { INSTANT_MARGIN_MS } from '~/composables/event/useInstantRefresh'
 import { kitty, signInAs } from './auth'
 import { LARSI, memberView, SANNE, serve, shownToasts, view } from './event-page'
@@ -617,6 +617,16 @@ describe('the settings editor', () => {
       expect(thirdPlace.attributes('aria-disabled')).toBe('true')
       expect(thirdPlace.text()).toContain(LOCKED)
       expect(page.text()).toContain('3 Spiele, los geht’s im Halbfinale.')
+    })
+
+    it('shows the League\'s points locked with the reason (#694)', async () => {
+      const league: EventSettings = { ...defaultSettings(), teamCount: 4, ...plannedSettings({ kind: 'league', points: { win: 5, level: 2, lost: 1 } }, 4), pairingPlan: { kind: 'league', points: { win: 5, level: 2, lost: 1 } } }
+      const { slug } = setUp({ settings: league, phase: 'running' })
+      const page = await mountEditor(slug)
+
+      expect(['Sieg', 'Unentschieden', 'Niederlage'].map(outcome => spin(page, `Punkte: ${outcome}`).attributes('aria-valuenow'))).toEqual(['5', '2', '1'])
+      expect(button(page, 'Punkte: Sieg: mehr').attributes('aria-disabled')).toBe('true')
+      expect(page.text()).toContain('6 Spiele an 3 Spieltagen.')
     })
 
     it('does not change the Format when a locked card is clicked', async () => {

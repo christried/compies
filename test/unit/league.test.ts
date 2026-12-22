@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEAGUE_POINTS_DEFAULT, leagueDaysOff, leagueGames, leaguePairings, leagueShape, leagueTable, standingsAndEndOfLeague, trailingInPairing, type LeagueFacts } from '../../shared/league'
+import { LEAGUE_POINTS_DEFAULT, leagueDaysOff, leagueGames, leaguePairings, leagueShape, leagueTable, standingsAndEndOfLeague, tieBreaksOf, trailingInPairing, type LeagueFacts } from '../../shared/league'
 import { nextPairing, pairingState, partiesLeft, winnerFixed, type LeaguePoints, type Pairing } from '../../shared/pairing-plan'
 
 // The League (#694, GLOSSARY: League, Matchday; the rules in docs/design_handoff_compies/31-turnierbaum-und-liga.md): the Matchdays of 3 to 8 Parties
@@ -228,4 +228,34 @@ describe('the end of a League', () => {
       }
       expect(seen).toEqual(new Set([true, false]))
     })
+})
+
+describe('what puts Parties with equal points in their order', () => {
+  const breaks = (pairings: Pairing[], teamCount: number) => tieBreaksOf(pairings, leagueTable(pairings, teamCount, POINTS), POINTS)
+
+  it('is the direct meeting of two', () => {
+    // 1 and 2 have six points, and 2 beat 1; 3 and 4 have three, and 3 beat 4.
+    expect(breaks(play(4, { '1–2': 2, '1–3': 1, '1–4': 1, '2–3': 3, '2–4': 2, '3–4': 4 }), 4)).toEqual([
+      { by: 'direct', rows: [{ team: 2, count: 3 }, { team: 1, count: 0 }] },
+      { by: 'direct', rows: [{ team: 4, count: 3 }, { team: 3, count: 0 }] },
+    ])
+  })
+
+  it('is the games won where the direct meeting parts nobody, or is still to come', () => {
+    // 1 won once; 2 played level three times and met 1 without a winner.
+    expect(breaks(play(5, { '1–2': 'level', '1–3': 1, '1–4': 4, '1–5': 5, '2–3': 'level', '2–4': 'level', '2–5': 'level', '3–4': 4, '3–5': 5 }), 5).find(({ rows }) => rows.some(({ team }) => team === 1))).toEqual({ by: 'wins', rows: [{ team: 1, count: 1 }, { team: 2, count: 0 }] })
+  })
+
+  it('names both when the direct meeting parts only some of them', () => {
+    const table = [{ team: 1, rank: 1, points: 4, won: 1, level: 1, lost: 0 }, { team: 2, rank: 2, points: 4, won: 1, level: 1, lost: 0 }, { team: 3, rank: 3, points: 4, won: 0, level: 4, lost: 0 }]
+    expect(tieBreaksOf(play(4, { '1–2': 1 }), table, POINTS)).toEqual([
+      { by: 'direct', rows: [{ team: 1, count: 3 }, { team: 2, count: 0 }, { team: 3, count: 0 }] },
+      { by: 'wins', rows: [{ team: 2, count: 1 }, { team: 3, count: 0 }] },
+    ])
+  })
+
+  it('is nothing for Parties that share their rank, nor before the first Result', () => {
+    expect(breaks(play(3, { '1–2': 1, '2–3': 2, '1–3': 3 }), 3)).toEqual([])
+    expect(breaks(play(4), 4)).toEqual([])
+  })
 })

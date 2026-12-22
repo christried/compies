@@ -1,6 +1,7 @@
 import { hasStarted, nextSession, noSessionLeft, runningOf, sessionState, type SessionState } from '~~/shared/session-state'
 import type { EventView, Phase, SessionView } from '~~/shared/event'
 import { leadingTeams } from '~~/shared/finish'
+import { isDecided } from '~~/shared/pairing-plan'
 import { wheelHidden } from '~~/shared/uncover'
 import { stageBlocks, type Block, type PageKind, type StageCounted, type StageInput } from './event-stage'
 import type { Translate } from '../setup/settings-summary'
@@ -148,8 +149,10 @@ export function wearsPartyhat(view: Pick<EventView, 'members' | 'viewerId' | 'st
   const me = view.members.find(member => member.id === view.viewerId)
   if (!me || me.zone !== 'team' || me.team === null) return false
   // In a Tournament bracket nobody leads before the final is decided (#693): until then all who are still in share the first rank.
-  if (view.pairingPlan && !view.end?.decided) return false
-  return leadingTeams(view.standings ?? [], view.event.phase, view.results.length > 0).includes(me.team)
+  if (view.pairingPlan?.kind === 'bracket' && !view.end?.decided) return false
+  // A Walkover brings a League's points without a Result (#694).
+  const hasResults = view.results.length > 0 || (view.pairingPlan?.pairings.some(isDecided) ?? false)
+  return leadingTeams(view.standings ?? [], view.event.phase, hasResults).includes(me.team)
 }
 
 /**

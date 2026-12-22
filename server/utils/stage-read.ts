@@ -259,13 +259,14 @@ export async function pickBanSection({ db, state, viewer }: StageContext): Promi
 export async function pairingsSection({ state, viewer }: { state: EventState<'rounds'>, viewer: Viewer }): Promise<Pick<EventView, 'pairingPlan'>> {
   const { settings, pairings } = state
   if (!settings?.pairingPlan || pairings === null) return { pairingPlan: null }
-  const next = nextPairingOf(state)
+  // A finished Event plays no Pairing any more, also when one was left (the early Finish).
+  const next = state.eventRow.phase === 'finished' ? null : nextPairingOf(state)
   const may = (pairing: Pairing, winner: number | null) => walkoverReason(state, true, pairing.number, winner) === null
   const pairingPlan: PairingPlanView = {
     kind: settings.pairingPlan.kind,
     drawn: state.eventRow.seeding !== null,
     pairings: pairings.map(pairing => ({ ...pairing, state: pairingState(pairing) })),
-    next: typeof next === 'object' ? next.number : null,
+    next: next !== null && typeof next === 'object' ? next.number : null,
     host: viewer.isHost
       ? {
           give: pairings.filter(pairing => !isDecided(pairing) && may(pairing, pairing.sides[0].team)).map(pairing => pairing.number),

@@ -6,6 +6,7 @@ import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/
 import { catchupPills } from '~/utils/standings/catchup-pills'
 import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, stageRoomClass, type StageCounted } from '~/utils/event/event-stage'
 import { catchupBarDue } from '~/utils/rounds/catchup-acting'
+import { leagueUpNext } from '~/utils/pairings/pairing-view'
 import { turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
@@ -274,6 +275,20 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         </NoticeBanner>
 
         <!-- The bracket (#693): listed only for an Event with a Pairing plan. The League (#694) brings its own component for its kind. -->
+        <PairingMatchup
+          v-else-if="block === 'upNext'"
+          class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
+          :pairing="leagueUpNext(view)!"
+          :teams="view.teams"
+          :lead="t('pairing.next')"
+        />
+        <LeagueMatchdays
+          v-else-if="block === 'pairings' && view.pairingPlan?.kind === 'league'"
+          :plan="view.pairingPlan"
+          :teams="view.teams"
+          :results="view.results"
+          :set-walkover="actions.setWalkover"
+        />
         <BracketTree
           v-else-if="block === 'pairings'"
           :plan="view.pairingPlan!"
@@ -361,7 +376,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           v-else-if="block === 'tie'"
           tone="info"
         >
-          {{ t('event.notice.tie') }}
+          {{ t(view.pairingPlan?.kind === 'league' ? 'event.notice.tieLeague' : 'event.notice.tie') }}
         </NoticeBanner>
 
         <!-- The last game needs a Session (#278): the Host's piece, so only the Host's list has it (#415). The sheet is the Sessions card's (`openAdd`). `end` is there whenever the block is. -->

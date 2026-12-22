@@ -187,26 +187,14 @@ describe('the stepper', () => {
       expect(page.text()).not.toContain('schon sichtbar')
     })
 
-    it('offers free-for-all, Teams and the bracket (#693), with the league locked as „Bald verfügbar“ (#1055)', async () => {
+    it('offers free-for-all, Teams, the bracket (#693) and the League (#694)', async () => {
       const page = await mountCreate()
       await stepTo(page, 1)
 
       expect(radios(page).map(radio => radio.get('b').text())).toEqual(['Alle gegen alle (FFA)', 'Teams', 'Turnierbaum', 'Liga'])
-      expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, undefined, 'true'])
+      expect(radios(page).map(radio => radio.attributes('aria-disabled'))).toEqual([undefined, undefined, undefined, undefined])
       expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
-      expect(radios(page)[0]!.text()).not.toContain('Bald verfügbar')
-      expect(radios(page)[3]!.text()).toContain('Bald verfügbar')
-    })
-
-    it('cannot pick a locked Format by click, and the arrow keys skip them', async () => {
-      const page = await mountCreate()
-      await stepTo(page, 1)
-
-      await radios(page)[3]!.trigger('click')
-      expect(radios(page).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
-
-      await radios(page)[0]!.trigger('keydown', { key: 'ArrowUp' })
-      expect(radios(page).slice(0, 4).map(radio => radio.attributes('aria-checked'))).toEqual(['false', 'false', 'true', 'false'])
+      expect(page.text()).not.toContain('Bald verfügbar')
     })
 
     // The Tournament bracket (#693): who plays, from three Parties on, the match for third place and the number of games.
@@ -274,6 +262,74 @@ describe('the stepper', () => {
 
         expect(stepper(page, 'Anzahl Teams').attributes('aria-valuenow')).toBe('2')
         expect(stepItems(page)).toHaveLength(7)
+      })
+    })
+
+    // The League (#694): the three point numbers with their limits, the games on their Matchdays, and every Selection mode.
+    describe('the League', () => {
+      const points = (page: Page) => ['Sieg', 'Unentschieden', 'Niederlage'].map(outcome => page.get(`[role="spinbutton"][aria-label="Punkte: ${outcome}"]`).attributes('aria-valuenow'))
+      async function mountLeague() {
+        const page = await mountCreate()
+        await stepTo(page, 1)
+        await radios(page)[3]!.trigger('click')
+        return page
+      }
+
+      it('suggests 3, 1 and 0 points from three Teams on, and says how many games on how many Matchdays that makes', async () => {
+        const page = await mountLeague()
+
+        expect(points(page)).toEqual(['3', '1', '0'])
+        expect(page.get('[role="spinbutton"][aria-label="Anzahl Teams"]').attributes('aria-valuenow')).toBe('3')
+        expect(page.text()).toContain('3 Spiele an 3 Spieltagen.')
+        expect(page.text()).toContain('An jedem Spieltag hat eine Partei spielfrei.')
+        expect(page.get('aside').text()).toContain('Jede Partei spielt einmal gegen jede andere')
+        expect(page.text()).not.toContain('Spiel um Platz 3')
+      })
+
+      it('says plainly that eight Parties play 28 games, a lot for one evening', async () => {
+        const page = await mountLeague()
+        await radios(page)[4]!.trigger('click')
+        await click(page, 'Anzahl Spielende: mehr', 2)
+        expect(page.text()).toContain('10 Spiele an 5 Spieltagen.')
+        expect(page.text()).not.toContain('viel für einen Abend')
+
+        await click(page, 'Anzahl Spielende: mehr', 3)
+        expect(page.text()).toContain('28 Spiele an 7 Spieltagen.')
+        expect(page.text()).toContain('28 Spiele sind viel für einen Abend.')
+        expect(page.text()).not.toContain('An jedem Spieltag hat eine Partei spielfrei.')
+      })
+
+      it('keeps a win above a level game and a level game no lower than a lost one', async () => {
+        const page = await mountLeague()
+        await click(page, 'Punkte: Sieg: weniger', 3)
+        expect(points(page)).toEqual(['2', '1', '0'])
+
+        await click(page, 'Punkte: Unentschieden: mehr', 1)
+        await click(page, 'Punkte: Niederlage: mehr', 3)
+        expect(points(page)).toEqual(['2', '1', '1'])
+
+        await click(page, 'Punkte: Unentschieden: weniger', 1)
+        expect(points(page)).toEqual(['2', '1', '1'])
+      })
+
+      it('offers every Selection mode, skips the steps for games and points, and sends the League', async () => {
+        const saved = recordPost()
+        const page = await mountLeague()
+        await click(page, 'Punkte: Sieg: weniger', 1)
+        expect(stepItems(page).map(item => item.text())).not.toContainEqual(expect.stringMatching(/Anzahl Spiele|Punkte/))
+
+        await next(page)
+        expect(radios(page).map(radio => radio.get('b').text())).toEqual(['Host-Wahl', 'Glücksrad', 'Pick & Ban', 'Loser’s Pick'])
+        expect(page.text()).not.toContain('In der Liga zählt')
+        await radios(page)[3]!.trigger('click')
+        expect(page.text()).toContain('In der Liga zählt für die nächste Begegnung, wer von den beiden in der Tabelle hinten liegt.')
+
+        await next(page, 2)
+        await page.get('[role="group"]').findAll('input')[0]!.setValue('30.10.2090')
+        await page.get('[role="group"]').findAll('input')[1]!.setValue('2030')
+        await cta(page).trigger('click')
+        await vi.waitFor(() => expect(saved).toHaveBeenCalled())
+        expect(saved.mock.calls[0]![0]).toMatchObject({ settings: { teamCount: 3, gameCount: 3, selectionMode: 'losers_pick', pairingPlan: { kind: 'league', points: { win: 2, level: 1, lost: 0 } } } })
       })
     })
 

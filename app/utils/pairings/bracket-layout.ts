@@ -1,6 +1,6 @@
 import type { KnockoutStage, PairingSource } from '~~/shared/pairing-plan'
 import type { PairingPlanView, PairingView } from '~~/shared/stage'
-import { pairingMark } from './pairing-view'
+import { byNews } from './pairing-view'
 
 // Where the bracket's Pairings stand on the page (#693, docs/design_handoff_compies/31-turnierbaum-und-liga.md § What the screens show): the tree of a wide stage, and the order of
 // the stages where there is no room for one. Pure, so BracketTree only draws it.
@@ -41,20 +41,14 @@ export function bracketLayout<P extends Placed>(pairings: readonly P[]): { rows:
   return { rows, columns, third: pairings.find(pairing => pairing.stage === 'third') ?? null }
 }
 
-const MARK_ORDER = { running: 0, next: 1 } as const
-
 /**
  * The stages one below the other: first the one that is played now and what comes after it, then the decided ones, the latest first. Inside a stage the running
  * Pairing leads, then the next one, the others that are open and the decided ones.
  */
 export function stagesByNews(plan: PairingPlanView): { stage: KnockoutStage, pairings: PairingView[] }[] {
-  const rank = (pairing: PairingView) => {
-    const mark = pairingMark(plan, pairing)
-    return mark ? MARK_ORDER[mark] : pairing.winner === null ? 2 : 3
-  }
   const stages = [...new Set(plan.pairings.map(pairing => pairing.stage))].filter(stage => stage !== null).map(stage => ({
     stage,
-    pairings: plan.pairings.filter(pairing => pairing.stage === stage).sort((a, b) => rank(a) - rank(b) || a.number - b.number),
+    pairings: byNews(plan, plan.pairings.filter(pairing => pairing.stage === stage)),
   }))
   const decided = stages.filter(({ pairings }) => pairings.every(pairing => pairing.winner !== null))
   return [...stages.filter(stage => !decided.includes(stage)), ...decided.reverse()]

@@ -3,7 +3,7 @@ import { Check } from '@lucide/vue'
 import type { PartyFace } from '~/utils/board/party-face'
 
 // The choice between the two Parties of a Pairing (#693): who won, or who goes on without a game. Native radio buttons, so the arrows, the group's name and „1 von 2“ come from the
-// browser; nothing is chosen until the Host chooses. An option without a face is no Party („Doch spielen“).
+// browser; nothing is chosen until the Host chooses. An option without a face is no Party („Doch spielen“, „Niemand, unentschieden“).
 const props = withDefaults(defineProps<{
   options: { value: T, text: string, face?: PartyFace }[]
   /** The group's name, which is shown above it. */

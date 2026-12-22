@@ -23,8 +23,8 @@ export interface LeaguePlan { kind: 'league', points: LeaguePoints }
 export type PairingPlan = BracketPlan | LeaguePlan
 export type PairingPlanKind = PairingPlan['kind']
 
-/** The Pairing plans a Host can choose in the setup. The rules run the League too (#694); it joins the list with its screens. */
-export const PAIRING_PLANS = ['bracket'] as const satisfies readonly PairingPlanKind[]
+/** The Pairing plans a Host can choose in the setup. */
+export const PAIRING_PLANS = ['bracket', 'league'] as const satisfies readonly PairingPlanKind[]
 
 /** What a Pairing of a Tournament bracket is played for (GLOSSARY: Knockout stage). */
 export type KnockoutStage = 'quarter' | 'semi' | 'third' | 'final'

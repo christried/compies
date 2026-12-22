@@ -370,6 +370,11 @@ describe('the sentence of a Result (#273)', () => {
     expect(text(resultOf([1, 2, 6]))).toBe('Spiel 3: Mario Kart, Team Rot, Team Orange und Team Blau gewinnen')
   })
 
+  it('names nobody as the winner of a League\'s level game (#694)', () => {
+    const entry = resultOf([1, 6])
+    expect(text({ ...entry, params: { ...entry.params, level: true } } as ActivityEntry)).toBe('Spiel 3: Mario Kart, unentschieden zwischen Team Rot und Team Blau')
+  })
+
   it('reads the singular form for a Round number of 1 with one winner, and the plural with two', () => {
     expect(text(resultOf([1], { g1: 'Mario Kart' }, 1))).toBe('Spiel 1: Mario Kart, Team Rot gewinnt')
     expect(text(resultOf([1, 6], { g1: 'Mario Kart' }, 1))).toBe('Spiel 1: Mario Kart, Team Rot und Team Blau gewinnen')

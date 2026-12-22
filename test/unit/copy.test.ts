@@ -138,6 +138,7 @@ const NEVER_ONE: Record<string, string> = {
   'stepper.format.total': 'teams is at least TEAM_COUNT_MIN (2), so players is too',
   'stepper.points.head': 'n is the team count, at least TEAM_COUNT_MIN (2)',
   'stepper.summary.bracket': 'n is the team count of a bracket, at least BRACKET_PARTIES_MIN (3) (#693)',
+  'stepper.summary.league': 'n is the team count of a League, at least LEAGUE_PARTIES_MIN (3) (#694)',
   'stepper.summary.teams': 'n is the team count, at least TEAM_COUNT_MIN (2)',
   'board.meta.open': 'places is the team count times the team size, at least 2',
   'mvp.home.datesStanding': 'the Home card shows it only for an Event with several Sessions',

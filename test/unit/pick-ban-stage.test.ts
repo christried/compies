@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRAW_LEAD_MS, NEW_PICK_MS, REVEAL_HOLD_MS, drawFrame, drawRunning, drawSpins, drawStep, miniWheelTiming, pickBanFace, pickIsNew, pickNewWindow, tieDrawSpin, waitingLocked } from '../../app/utils/rounds/pick-ban-stage'
+import { DRAW_LEAD_MS, NEW_PICK_MS, REVEAL_HOLD_MS, drawFrame, drawRunning, drawSpins, drawStep, miniWheelTiming, needsLastGame, pickBanFace, pickIsNew, pickNewWindow, tieDrawSpin, waitingLocked } from '../../app/utils/rounds/pick-ban-stage'
 import { wheelAngle } from '../../app/utils/rounds/wheel'
 import type { PickBanLastView, PickBanView } from '../../shared/stage'
 
@@ -166,5 +166,15 @@ describe('the waiting picks', () => {
     expect(pickIsNew(pick, view({ last: draw }), stop - 1)).toBe(false)
     expect(pickIsNew(pick, view({ last: draw }), stop + NEW_PICK_MS - 1)).toBe(true)
     expect(pickNewWindow(pick, view({ last: draw }))).toEqual({ from: stop, to: stop + NEW_PICK_MS })
+  })
+})
+
+describe('needsLastGame', () => {
+  const end = { played: 3, gameCount: 3, complete: true, tie: [1, 2], decided: false, finish: null, lastGame: null }
+
+  it('is a Tie the Host can decide with a game, which a League has not (#694)', () => {
+    expect(needsLastGame({ end, pairingPlan: null })).toBe(true)
+    expect(needsLastGame({ end: { ...end, tie: null }, pairingPlan: null })).toBe(false)
+    expect(needsLastGame({ end, pairingPlan: { kind: 'league', drawn: true, pairings: [], next: null, host: null } })).toBe(false)
   })
 })

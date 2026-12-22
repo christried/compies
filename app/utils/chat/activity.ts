@@ -192,6 +192,8 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       const game = entry.games[entry.params.gameId]
       if (game === undefined) return null
       const list = joinNames(entry.params.first.map(team))
+      // A League's level game (#694) has nobody who won.
+      if (entry.params.level) return t('activity.resultLevel', { n: entry.params.number, game, list })
       return t('activity.resultEntered', { n: entry.params.number, game, list, count: entry.params.first.length })
     }
     // A Correction (#275) names the actor, the Round's number and its game, from `games` like a Result does: without the game's name there is no sentence.
