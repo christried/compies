@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Calendar, Link as LinkIcon } from '@lucide/vue'
+import { Link as LinkIcon } from '@lucide/vue'
 import type { Release } from '~~/shared/changelog'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { formatReleaseDate } from '~/utils/hub/changelog'
 import { confetti } from '~/utils/common/confetti'
 import { reducedMotion } from '~/utils/common/motion'
+import { CalendarIcon } from '~/utils/common/memphis-icons'
 
 // One Release on Neuigkeiten (09 § ReleaseCard, § CopyLinkButton, § NewStamp). The newest carries the „Neu“
 // stamp. It is always in the markup, so it shows without JS. The first time the card's head is in view on
@@ -121,7 +122,7 @@ onBeforeUnmount(() => observer?.disconnect())
             class="inline-flex items-center gap-1.5 text-[14px] font-bold text-ink-2"
           >
             <AppIcon
-              :icon="Calendar"
+              :icon="CalendarIcon"
               :size="15"
             />
             {{ formatReleaseDate(release.date) }}

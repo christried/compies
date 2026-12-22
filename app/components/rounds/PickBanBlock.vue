@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, Check, Clock, Eye, FerrisWheel, Gamepad2, History, LayoutGrid, Lock, X } from '@lucide/vue'
+import { Ban, Check, Clock, Eye, History, LayoutGrid, X } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile } from '~/utils/common/motion'
@@ -14,6 +14,7 @@ import type { EventView } from '~~/shared/event'
 import type { PickBanKind, TurnStartRejection } from '~~/shared/pick-ban'
 import { turnSecondsOf } from '~~/shared/settings'
 import type { PickBanChoiceView } from '~~/shared/stage'
+import { GamepadIcon, PadlockIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Pick & Ban block of the stage (#1069, spec #1066 stories 7 to 24, 25-pick-und-ban § PickBanBoard, frames A1 to C6, E1 and E2), in the
 // AufholjagdBlock shell. One block with three faces (`pickBanFace`):
@@ -269,7 +270,7 @@ const STATUS = {
   out: { icon: Ban, classes: 'bg-hot text-on-hot' },
   waits: { icon: Check, classes: 'bg-primary text-on-primary' },
   place: { icon: Check, classes: 'bg-primary text-on-primary' },
-  inWheel: { icon: FerrisWheel, classes: 'bg-paper-2 text-ink' },
+  inWheel: { icon: WheelIcon, classes: 'bg-paper-2 text-ink' },
   stays: { icon: LayoutGrid, classes: 'bg-surface text-ink' },
 } as const
 const resultsHead = computed(() => t(last.value?.kind === 'ban' ? 'pickBan.headBan' : last.value?.draw ? 'pickBan.headDraw' : 'pickBan.headPick'))
@@ -295,7 +296,7 @@ const inWheel = computed(() => pb.value.tieSpin?.slices.length ?? pb.value.open.
 // ---- the shell ----
 const shell = computed(() => {
   if (face.value === 'lastGame') {
-    return { kicker: t('pickBan.lastGame.kicker'), icon: FerrisWheel, title: t('pickBan.lastGame.title'), text: lastGameText.value, pill: t('pickBan.lastGame.pill', { n: inWheel.value }, inWheel.value), pillTone: 'paper' as const, emphasis: 'result' as const }
+    return { kicker: t('pickBan.lastGame.kicker'), icon: WheelIcon, title: t('pickBan.lastGame.title'), text: lastGameText.value, pill: t('pickBan.lastGame.pill', { n: inWheel.value }, inWheel.value), pillTone: 'paper' as const, emphasis: 'result' as const }
   }
   if (face.value === 'turn') {
     const current = turn.value!
@@ -313,7 +314,7 @@ const shell = computed(() => {
     const current = last.value!
     return {
       kicker: t('pickBan.kickerTurn', { turn: turnWord(current.kind) }),
-      icon: current.draw ? FerrisWheel : current.kind === 'ban' ? Ban : Check,
+      icon: current.draw ? WheelIcon : current.kind === 'ban' ? Ban : Check,
       title: revealTitle.value,
       text: revealText.value,
       pill: t('pickBan.pillRevealed'),
@@ -434,7 +435,7 @@ watch(face, (next, before) => {
             {{ entry.label }}
             <AppIcon
               v-if="entry.blocked"
-              :icon="Lock"
+              :icon="PadlockIcon"
               :size="15"
             />
           </AppButton>
@@ -469,7 +470,7 @@ watch(face, (next, before) => {
               class="grid size-7 place-items-center rounded-pill border-2 border-edge bg-paper"
             >
               <AppIcon
-                :icon="Gamepad2"
+                :icon="GamepadIcon"
                 :size="13"
               />
             </span>
@@ -570,7 +571,7 @@ watch(face, (next, before) => {
               class="grid h-11 w-full place-items-center rounded-t-[11px] border-b-2 border-edge bg-paper text-ink-2 md:h-[52px]"
             >
               <AppIcon
-                :icon="Gamepad2"
+                :icon="GamepadIcon"
                 :size="20"
               />
             </span>
@@ -687,7 +688,7 @@ watch(face, (next, before) => {
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
               <AppIcon
-                :icon="Gamepad2"
+                :icon="GamepadIcon"
                 :size="18"
               />
             </span>

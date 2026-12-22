@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Crown, Medal, Trophy } from '@lucide/vue'
 import { archiveWinnerName } from '~/utils/board/party-face'
 import { teamSurfaceStyle, teamVar } from '~/utils/common/team-style'
 import { teamsText } from '~/utils/setup/settings-summary'
@@ -7,6 +6,7 @@ import type { ArchiveEntry } from '~~/shared/archive'
 import { eventPath } from '~~/shared/links'
 import { isFfa } from '~~/shared/settings'
 import { berlinDay } from '~~/shared/time'
+import { CrownIcon, MedalIcon, TrophyIcon } from '~/utils/common/memphis-icons'
 
 // One finished Event in the Archive (#882, spec #683; artboard „App Ende & Archiv“): the Winner strip or, until the Award ceremony has run, the
 // sentence that holds it back (#883), the name, the day it was finished with its games and people, and the viewer's own part in one row of
@@ -63,7 +63,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-ed
           :style="{ backgroundColor: teamVar(winner.position), color: teamVar(winner.position, 'ink') }"
         />
         <AppIcon
-          :icon="Trophy"
+          :icon="TrophyIcon"
           :size="18"
           data-part="trophy"
           class="ml-auto"
@@ -92,7 +92,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-ed
         :class="[PILL, 'bg-primary text-on-primary']"
       >
         <AppIcon
-          :icon="Medal"
+          :icon="MedalIcon"
           :size="12"
         />
         {{ t('archiveList.place', { n: entry.rank }) }}
@@ -106,7 +106,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-ed
         :class="PILL"
       >
         <AppIcon
-          :icon="Crown"
+          :icon="CrownIcon"
           :size="12"
         />
         {{ t('common.host') }}

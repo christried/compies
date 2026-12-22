@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Pause, Play, RotateCcw, Timer } from '@lucide/vue'
+import { Pause, RotateCcw } from '@lucide/vue'
 import type { Component } from 'vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { countdownClock, PIP_COUNT, smallerTitleFit, titleFitGuess, type TitleFit, type Tone } from '~/utils/event/countdown-card'
 import type { CountdownCommand } from '~~/shared/countdown'
 import type { CountdownView } from '~~/shared/stage'
+import { PlayIcon, StopwatchIcon } from '~/utils/common/memphis-icons'
 
 // The Countdown on the stage (#236, spec #218 § Countdown; its motion and graphics #340, 13-countdown, 04-motion § Countdown): the time
 // left from the server's clock and the stored facts on every animation frame while it runs, rounded up to whole seconds. Nothing counts
@@ -108,9 +109,9 @@ const timerText = computed(() => {
 /** The Host's controls by state: ready starts, running pauses, paused resumes or resets, at zero only a reset. */
 const actions = computed((): { command: CountdownCommand, label: string, icon: Component }[] => {
   const { view } = frame.value
-  if (view === 'ready') return [{ command: 'start', label: t('countdown.start'), icon: Play }]
+  if (view === 'ready') return [{ command: 'start', label: t('countdown.start'), icon: PlayIcon }]
   if (view === 'running') return [{ command: 'pause', label: t('countdown.pause'), icon: Pause }]
-  if (view === 'paused') return [{ command: 'start', label: t('countdown.resume'), icon: Play }, { command: 'reset', label: t('countdown.reset'), icon: RotateCcw }]
+  if (view === 'paused') return [{ command: 'start', label: t('countdown.resume'), icon: PlayIcon }, { command: 'reset', label: t('countdown.reset'), icon: RotateCcw }]
   // At zero („Zeit ist um“): only a reset.
   return [{ command: 'reset', label: t('countdown.reset'), icon: RotateCcw }]
 })
@@ -157,7 +158,7 @@ watch(actionsKey, () => {
         class="grid size-8 flex-none place-items-center rounded-full border-2 border-line bg-primary text-on-primary"
       >
         <AppIcon
-          :icon="Timer"
+          :icon="StopwatchIcon"
           :size="17"
         />
       </span>

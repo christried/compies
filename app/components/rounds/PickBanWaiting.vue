@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Archive, Check, Gamepad2, Hourglass, Lock, Play } from '@lucide/vue'
+import { Check, Hourglass } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { leaveInPlace, CARD_REFLOW_CLASS, unwatched } from '~/utils/common/motion'
 import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { drawEnd, pickIsNew, pickNewWindow, waitingLocked } from '~/utils/rounds/pick-ban-stage'
 import type { EventView } from '~~/shared/event'
+import { GameBoxIcon, GamepadIcon, PadlockIcon, PlayIcon } from '~/utils/common/memphis-icons'
 
 // „Warten aufs Spielen“ (#1070, spec #1066 stories 25 to 31, 25-pick-und-ban § WaitingPicks, frames A1 to D5): the lasting block under Pick & Ban's
 // block while a Session runs. Every waiting pick with the Parties that picked it („Pick von euch und Rote Socken“), „Neu“ for ten seconds after the
@@ -193,7 +194,7 @@ const played = computed(() => [
             class="grid size-[52px] flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
           >
             <AppIcon
-              :icon="Gamepad2"
+              :icon="GamepadIcon"
               :size="20"
             />
           </span>
@@ -246,7 +247,7 @@ const played = computed(() => [
               @click="playGame(item.id)"
             >
               <AppIcon
-                :icon="Play"
+                :icon="PlayIcon"
                 :size="15"
               />
               {{ t('pickBan.waiting.play') }}
@@ -261,7 +262,7 @@ const played = computed(() => [
               @click="askTakeOut(item)"
             >
               <AppIcon
-                :icon="Archive"
+                :icon="GameBoxIcon"
                 :size="15"
               />
               {{ t('pickBan.waiting.takeOut') }}
@@ -277,7 +278,7 @@ const played = computed(() => [
       class="m-0 flex items-center gap-1.5 text-[12px] font-bold text-ink-2"
     >
       <AppIcon
-        :icon="Lock"
+        :icon="PadlockIcon"
         :size="12"
       />
       {{ lockLine }}
@@ -299,7 +300,7 @@ const played = computed(() => [
         <span class="grid h-6 min-w-6 place-items-center rounded-pill border-2 border-edge bg-surface px-1 font-num text-[11px] text-ink">{{ game.no }}</span>
         <span class="text-[13px] font-extrabold">{{ game.name }}</span>
         <AppIcon
-          :icon="game.running ? Play : Check"
+          :icon="game.running ? PlayIcon : Check"
           :size="13"
         />
       </span>
@@ -308,7 +309,7 @@ const played = computed(() => [
     <ConfirmModal
       :open="outGame !== null"
       :title="t('pickBan.waiting.takeOutDialog.title', { game: outGame?.name ?? '' })"
-      :icon="Archive"
+      :icon="GameBoxIcon"
       tone="hot"
       :confirm-label="t('pickBan.waiting.takeOut')"
       :cancel-label="t('common.back')"

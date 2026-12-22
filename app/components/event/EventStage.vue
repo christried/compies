@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, Volume2 } from '@lucide/vue'
+import { Volume2 } from '@lucide/vue'
 // Imported by name: it is used only in a slot of EventRounds that is there or not, which knip's template reading does not see.
 import PickBanRoundsLine from '~/components/rounds/PickBanRoundsLine.vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
@@ -17,6 +17,7 @@ import type { EventView } from '~~/shared/event'
 import { settingsPath } from '~~/shared/links'
 import { leadersOf } from '~~/shared/finish'
 import { settingsEditable } from '~~/shared/settings'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // The stage of the Event page (#166, A4, #283): the group of blocks `eventPageState(...).blocks` lists, in its order, and the switch that
 // turns each block into its component. The Stage module (event-stage.ts, #415) is the one that lists: a block is there only when its data is, for
@@ -363,7 +364,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <NoticeBanner
           v-else-if="block === 'stay'"
           tone="info"
-          :icon="Lock"
+          :icon="PadlockIcon"
         >
           {{ stay }}
         </NoticeBanner>

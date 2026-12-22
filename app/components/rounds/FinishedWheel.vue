@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { FerrisWheel } from '@lucide/vue'
 import { reducedMotion, wheelLabelFlip } from '~/utils/common/motion'
 import { jumpTo, HISTORY_HEADING_ID } from '~/utils/event/jump'
 import { sliceSpans } from '~/utils/rounds/wheel'
 import { bulbsLit } from '~/utils/rounds/wheel-bulbs'
 import { WHEEL_COLOURS, WHEEL_RADIUS, sliceFill, wheelLabelSize, wheelLabelText } from '~/utils/rounds/wheel-look'
 import type { FinishedWheelView } from '~~/shared/stage'
+import { WheelIcon } from '~/utils/common/memphis-icons'
 
 // The uncovered wheel of a finished Event (#1031, 21-spieleabend § FinishedWheel, frames E2, E4, E5): the Lucky Wheel's disc (WheelDisc), at rest, with the games
 // that were on it at the Finish, the same names as a list for reading, and how many games the Draws took off it. The stage lists the block only while the
@@ -87,7 +87,7 @@ onMounted(() => {
         class="grid size-8 flex-none place-items-center rounded-full border-2 border-line bg-primary text-on-primary"
       >
         <AppIcon
-          :icon="FerrisWheel"
+          :icon="WheelIcon"
           :size="17"
         />
       </span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CalendarCheck } from '@lucide/vue'
 import type { NoteRow } from '~/utils/poll/notes'
+import { CalendarCheckIcon } from '~/utils/common/memphis-icons'
 
 // The Host sets a Date (02-components § DateConfirmDialog, screen M3 confirm, #52). A ConfirmModal with
 // the open future Slots as a radio group. The preselected one is the Best slot, or the earliest future
@@ -55,7 +55,7 @@ function confirm() {
   <ConfirmModal
     :open="open"
     :title="t('mvp.set.confirmTitle')"
-    :icon="CalendarCheck"
+    :icon="CalendarCheckIcon"
     :confirm-label="t('mvp.poll.confirmCta')"
     :cancel-label="t('mvp.poll.cancel')"
     :loading="loading"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Check, Clock, Gamepad2, Hourglass, User } from '@lucide/vue'
+import { Check, Clock, Hourglass } from '@lucide/vue'
 import type { BoardTeam } from '~~/shared/event'
+import { GamepadIcon, PawnIcon } from '~/utils/common/memphis-icons'
 
 // One Party in a turn of Pick & Ban or in its reveal (#1069, 25-pick-und-ban § PickBanTile, frames B1 to C5): its mark and name, „Ihr“ / „Du“ on the
 // viewer's own Party, and what may be said of it. While a turn runs every Party the viewer is not in reads „Geheim“, for everyone: nothing says which
@@ -100,7 +101,7 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
           class="grid size-10 flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
         >
           <AppIcon
-            :icon="Gamepad2"
+            :icon="GamepadIcon"
             :size="18"
           />
         </span>
@@ -111,7 +112,7 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
         :class="state === 'open' ? DISC[kind] : state === 'mate' ? 'bg-success text-on-success' : 'bg-paper-2 text-ink'"
       >
         <AppIcon
-          :icon="state === 'open' ? Hourglass : state === 'mate' ? Check : state === 'none' ? Clock : User"
+          :icon="state === 'open' ? Hourglass : state === 'mate' ? Check : state === 'none' ? Clock : PawnIcon"
           :size="18"
         />
       </span>

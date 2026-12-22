@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Crown } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import { groupActions } from '~/utils/event/dock-groups'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // The open „Mehr“ menu of the Host (02-components § HostDock, #155), from md up: the actions under their headings, a disabled one with its reason. The dock and,
 // in the Veto window, the Veto bar (#1111) mount it while it is open and place it with their classes. Opening moves the focus to the first item; closing
@@ -69,7 +69,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
     <div class="flex items-center gap-2.5">
       <span class="grid size-8 flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary">
         <AppIcon
-          :icon="Crown"
+          :icon="CrownIcon"
           :size="16"
         />
       </span>

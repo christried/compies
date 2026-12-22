@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Shield } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
 import { formatMonthYear } from '~/utils/common/berlin-time'
 import type { AdminUser } from '~~/shared/admin'
+import { ShieldIcon } from '~/utils/common/memphis-icons'
 
 // One User of the Admin page's list (#682, spec #938; artboard screen 26 „Plattform-Admin“): the Profile picture, the Display name (or „Noch nicht eingerichtet“),
 // the services they linked, the month of their first sign-in, a mark for a Platform admin and the switch „Darf hosten“. A Platform admin's switch is on and locked, with a
@@ -59,7 +59,7 @@ function pick(key: string) {
           class="inline-flex items-center gap-1 rounded-pill border-2 border-line bg-ink px-2 text-[12px] font-bold text-paper"
         >
           <AppIcon
-            :icon="Shield"
+            :icon="ShieldIcon"
             :size="12"
           />
           {{ t('admin.platformAdmin') }}

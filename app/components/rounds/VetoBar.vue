@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Lock, Play } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import type { ClipReopen } from '~/composables/rounds/useClipReopen'
 import { clockTick } from '~/utils/common/motion'
 import { clockText, vetoActionShown, vetoBarState } from '~/utils/rounds/veto-bar'
 import type { BoardTeam } from '~~/shared/event'
 import type { VetoView } from '~~/shared/stage'
+import { PadlockIcon, PlayIcon } from '~/utils/common/memphis-icons'
 
 // The Veto bar (review 0.7, F4; 02-components § VetoWindow, 04-motion § Veto window, reference App Spielrunde „Clip + Veto-Fenster“,
 // „Eigenes Veto versiegelt“): the Veto window's action in a fixed layer above the clip, because the stage is long and the hold button
@@ -135,7 +135,7 @@ watch(secondsLeft, () => {
         @click="reopenClip()"
       >
         <AppIcon
-          :icon="Play"
+          :icon="PlayIcon"
           :size="16"
         />
         {{ t('clip.reopen') }}
@@ -150,7 +150,7 @@ watch(secondsLeft, () => {
           class="flex h-control-lg w-full items-center gap-2.5 rounded-pill border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2 px-5 font-extrabold text-ink-2 sideways:gap-1.5 sideways:px-2.5"
         >
           <AppIcon
-            :icon="Lock"
+            :icon="PadlockIcon"
             :size="18"
           />
           <span class="min-w-0 truncate">{{ t(ffa ? 'veto.ownPickFfa' : 'veto.ownPick') }}</span>

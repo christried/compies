@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { CalendarDays, House } from '@lucide/vue'
 import type { ConstructionArea } from '~/utils/construction/construction'
 import { eventPath } from '~~/shared/links'
+import { CalendarIcon, HouseIcon } from '~/utils/common/memphis-icons'
 
 // Full page for every route that is not built yet (M4). The CTA leads to the User's latest open
 // poll when they have one (`latestPollSlug`), otherwise to Home.
@@ -12,8 +12,8 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 const cta = computed(() => props.latestPollSlug
-  ? { to: eventPath(props.latestPollSlug), label: t('mvp.site.toPoll'), icon: CalendarDays }
-  : { to: '/', label: t('mvp.site.toHome'), icon: House })
+  ? { to: eventPath(props.latestPollSlug), label: t('mvp.site.toPoll'), icon: CalendarIcon }
+  : { to: '/', label: t('mvp.site.toHome'), icon: HouseIcon })
 const heading = useTemplateRef('heading')
 const nuxtApp = useNuxtApp()
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, CalendarClock, Download, Plus, Search, Trash2 } from '@lucide/vue'
+import { ArrowDown, Download, Plus, Search, Trash2 } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
 import { formatSessionWhen, formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { sessionMenuKeys, shownSessionNumbers, type SessionMenuKey } from '~/utils/event/event-page'
@@ -8,6 +8,7 @@ import { noteRows } from '~/utils/poll/notes'
 import { voteCountTone } from '~/utils/poll/vote-look'
 import { SESSIONS_MAX, type EventView } from '~~/shared/event'
 import { isStarted, sessionState, type SessionState } from '~~/shared/session-state'
+import { CalendarClockIcon } from '~/utils/common/memphis-icons'
 
 // The Sessions card of the Event page (#49, #55, #166, 11-event-seite § EventSessions): one row per Session with its
 // number, when it is (or who still has to vote), its state and what the viewer can do. Sessions that wait for a Date are
@@ -84,7 +85,7 @@ const rowTargets = computed(() => new Map(rows.value.map((row) => {
   const entry = (key: SessionMenuKey): MoveTarget => {
     switch (key) {
       case 'calendar': return { key, label: row.number === null ? t('event.sessions.calendarSingle') : t('event.sessions.calendar', { n: row.number }), icon: Download, reason: null }
-      case 'reschedule': return { key, label: t('poll.reschedule'), icon: CalendarClock, reason: null }
+      case 'reschedule': return { key, label: t('poll.reschedule'), icon: CalendarClockIcon, reason: null }
       case 'reopen': return { key, label: t('mvp.reopen.cta'), icon: Search, reason: null, hold: () => props.reopen(row.id) }
       case 'remove': return { key, label: t('mvp.sessions.remove'), icon: Trash2, reason: null, hold: () => props.remove(row.id) }
     }

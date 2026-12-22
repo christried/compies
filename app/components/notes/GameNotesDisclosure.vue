@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ChevronDown, Lock, Pencil, StickyNote } from '@lucide/vue'
+import { ChevronDown, Pencil, StickyNote } from '@lucide/vue'
 import type { NotesDoc } from '~~/shared/notes-doc'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // The Game notes of a game (#224, GLOSSARY: Game notes) as a disclosure: collapsed by default, announced as open or
 // closed, and the document formatted by RichNotes (#728). A document without a visible character shows no button; `notes` left at null (the slot's use) shows it. The panel is rendered only while it is open.
@@ -59,7 +60,7 @@ const shown = computed(() => (props.notes === null && props.eventNotes === null)
       <span class="text-[15px] font-extrabold">{{ label ?? t('howWePlay.notes') }}</span>
       <span class="inline-flex min-w-0 items-center gap-1 text-[12px] font-semibold text-ink-2">
         <AppIcon
-          :icon="Lock"
+          :icon="PadlockIcon"
           :size="12"
         />
         {{ t('common.hostOnly') }}

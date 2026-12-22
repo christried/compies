@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { LogOut, User } from '@lucide/vue'
+import { LogOut } from '@lucide/vue'
 import { shownName } from '~~/shared/auth'
+import { PawnIcon } from '~/utils/common/memphis-icons'
 
 // Avatar menu in the header (09 § UserMenu, 10 § UserMenu): who is signed in and „Abmelden“. Below md the
 // page footer's links follow below a divider (PageFooter variant menu); a click on one of them closes the menu. Below md it also
@@ -94,7 +95,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
         class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-[15px] font-bold text-ink hover:bg-paper-2"
         @click="open = false"
       >
-        <AppIcon :icon="User" />
+        <AppIcon :icon="PawnIcon" />
         {{ t('nav.profile') }}
       </NuxtLink>
       <button

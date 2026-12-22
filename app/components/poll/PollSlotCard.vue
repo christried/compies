@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { CalendarCheck } from '@lucide/vue'
 import { VOTE_VALUES, type VoteValue } from '~~/shared/poll'
 import type { NoteRow } from '~/utils/poll/notes'
 import { VOTE_LOOK } from '~/utils/poll/vote-look'
+import { CalendarCheckIcon } from '~/utils/common/memphis-icons'
 
 // One proposed Slot in the poll (02-components § PollSlotCard, screen M3). The three vote options are
 // a radiogroup labelled with the Slot. A past Slot is marked vorbei and cannot be voted on. The
@@ -116,7 +116,7 @@ function choose(value: string) {
     >
       <template #icon>
         <AppIcon
-          :icon="CalendarCheck"
+          :icon="CalendarCheckIcon"
           :size="14"
         />
       </template>

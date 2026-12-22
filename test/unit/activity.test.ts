@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Armchair, Users } from '@lucide/vue'
+import { Armchair } from '@lucide/vue'
 import { activityIcon, activityParts, feedSessions, groupActivity, readEntry } from '../../app/utils/chat/activity'
+import { PawnsIcon } from '../../app/utils/common/memphis-icons'
 import { formatActivityTime } from '../../app/utils/common/berlin-time'
 import de from '../../i18n/locales/de.json'
 import { ACTIVITY_TYPES, type ActivityEntry } from '../../shared/activity'
@@ -148,7 +149,7 @@ describe('the sentence of an entry', () => {
     expect(text({ ...own, type: 'member_moved', params: old({ zone: 'bench' }) })).toBe('Sanne ist jetzt auf der Tribüne')
     expect(text({ ...byHost, type: 'member_moved', params: old({ zone: 'bench' }) })).toBe('Hostess hat Sanne auf die Tribüne verschoben')
     expect(activityIcon({ ...own, type: 'member_moved', params: old({ zone: 'bench' }) }).icon).toBe(Armchair)
-    expect(activityIcon({ ...own, type: 'member_moved', params: old({ zone: 'team', team: 2 }) }).icon).toBe(Users)
+    expect(activityIcon({ ...own, type: 'member_moved', params: old({ zone: 'team', team: 2 }) }).icon).toBe(PawnsIcon)
   })
 
   it('says who moved a Member when the Host did (#160)', () => {

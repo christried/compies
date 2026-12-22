@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Calendar, StickyNote } from '@lucide/vue'
+import { StickyNote } from '@lucide/vue'
+import { CalendarIcon } from '~/utils/common/memphis-icons'
 
 // The disc before a note's label (#729, hand-off 18-notizen.md § NoteEditor, § NoteBlock): 26 px, 2 px `line` border. The game's note is a `surface` disc with a
 // sticky note, the Event's a `primary` one with a calendar; a finished Event's note is `paper-2` in the muted ink (it reads, no more). Decorative: the
@@ -17,7 +18,7 @@ withDefaults(defineProps<{
     aria-hidden="true"
   >
     <AppIcon
-      :icon="kind === 'event' ? Calendar : StickyNote"
+      :icon="kind === 'event' ? CalendarIcon : StickyNote"
       :size="14"
     />
   </span>

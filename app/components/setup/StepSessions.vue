@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarDays, Minus, Plus, X } from '@lucide/vue'
+import { Minus, Plus, X } from '@lucide/vue'
 import type { Component } from 'vue'
 import { reasonKey } from '~/utils/common/api-error'
 import type { EventDraft, SessionsDraft, StepLocks } from '~/utils/setup/event-draft'
 import { SESSIONS_MAX, SLOTS_MAX, slotProblems as slotRuleProblems, type SlotProblem } from '~~/shared/event'
 import { berlinToUtc, utcToBerlin } from '~~/shared/time'
+import { CalendarCheckIcon, CalendarIcon } from '~/utils/common/memphis-icons'
 
 // The Sessions and their Dates (#144; the form of the old create page, moved as it was, #49).
 // The Session count (1 to 8), then a Date poll with up to 16 Slots (at least one per Session) or one direct
@@ -74,8 +75,8 @@ useStepBlocker(blocker, () => {
 })
 
 const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Component }[]>(() => [
-  { value: 'poll', label: t('mvp.create.modePoll'), icon: CalendarDays },
-  { value: 'direct', label: t('mvp.create.modeDirect'), icon: CalendarCheck },
+  { value: 'poll', label: t('mvp.create.modePoll'), icon: CalendarIcon },
+  { value: 'direct', label: t('mvp.create.modeDirect'), icon: CalendarCheckIcon },
 ])
 </script>
 

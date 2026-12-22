@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock } from '@lucide/vue'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // One option of a Selection mode as a card (25-pick-und-ban § ModeStep, frames G1, G2, G4): the title and its help on the left, the control in the
 // default slot on the right. `locked` is the option the mode does not offer or fixes: dashed `ink-3` on `paper-2`, `aria-disabled`, and a lock before
@@ -33,7 +33,7 @@ const helpId = `${uid}-help`
       >
         <AppIcon
           v-if="locked"
-          :icon="Lock"
+          :icon="PadlockIcon"
           :size="13"
           class="mt-0.5 flex-none text-ink"
         />

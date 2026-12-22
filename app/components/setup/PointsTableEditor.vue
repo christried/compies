@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { CircleAlert, ListOrdered, Pencil, Trophy } from '@lucide/vue'
+import { CircleAlert, ListOrdered, Pencil } from '@lucide/vue'
 import type { Component } from 'vue'
 import { POINTS_MAX, isFlat, pointsFor, risingPlace, type Format, type PointsPreset, type PointsTable } from '~~/shared/settings'
+import { TrophyIcon } from '~/utils/common/memphis-icons'
 
 // Points per place (02-components § PointsTableEditor): the three presets as cards with the values they
 // really have at this team count, one row per team, and for a custom table a NumberStepper per row. A place
@@ -26,7 +27,7 @@ const errorId = useId()
 const join = (values: number[]) => values.join(' / ')
 const options = computed<{ value: PointsPreset, label: string, desc: string, icon: Component }[]>(() => [
   { value: 'linear', label: t('setup.points.linear.name'), desc: t('setup.points.linear.desc', { example: join(pointsFor('linear', props.teamCount)) }), icon: ListOrdered },
-  { value: 'winner_takes_all', label: t('setup.points.wta.name'), desc: t('setup.points.wta.desc', { values: join(pointsFor('winner_takes_all', props.teamCount)) }), icon: Trophy },
+  { value: 'winner_takes_all', label: t('setup.points.wta.name'), desc: t('setup.points.wta.desc', { values: join(pointsFor('winner_takes_all', props.teamCount)) }), icon: TrophyIcon },
   { value: 'custom', label: t('setup.points.custom.name'), desc: t('setup.points.custom.desc'), icon: Pencil },
 ])
 

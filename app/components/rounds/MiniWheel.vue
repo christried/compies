@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { FerrisWheel } from '@lucide/vue'
 import { WHEEL_COLOURS, WHEEL_RADIUS, miniSliceFill, wheelPoint } from '~/utils/rounds/wheel-look'
+import { WheelIcon } from '~/utils/common/memphis-icons'
 
 // The mini Glücksrad of Pick & Ban (#1069, 25-pick-und-ban § GameWheel / WheelStage `size: mini`, frames C4, C5, F4): 190 px from md and 160 on a
 // phone, a 3 px rim, the slices in the four fills without labels (the chips beside it name the games in their slices' fills), the pointer on top and
@@ -104,7 +104,7 @@ function pathOf({ start, end }: { start: number, end: number }): string {
     </div>
     <span class="absolute top-2.5 left-3 inline-flex h-[26px] items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-2.5 text-[12px] font-extrabold">
       <AppIcon
-        :icon="FerrisWheel"
+        :icon="WheelIcon"
         :size="13"
       />
       {{ caption }}

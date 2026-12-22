@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pause, Play } from '@lucide/vue'
+import { Pause } from '@lucide/vue'
 import { teamSurfaceStyle } from '~/utils/common/team-style'
 import type { Gsap } from '~/utils/common/gsap'
 import { crossfadeFrame } from '~/utils/common/motion'
@@ -7,6 +7,7 @@ import { raceAt, raceBeats, raceGames, raceLanes, raceLeft, raceSpeech, raceToke
 import { buildRace, CROWN_RISE, crownShift, labelRace, nextRaceLabel, poseRace, raceFrameAt, type Race, type RaceOptions, type RaceRig } from '~/utils/replay/race-timeline'
 import type { BoardTeam } from '~~/shared/event'
 import type { ResultView } from '~~/shared/stage'
+import { PlayIcon } from '~/utils/common/memphis-icons'
 
 // The Battle replay (#684, spec #1073 § The replay; 05-assets.md § Battle replay storyboard, reference/BattleReplay.dc.html): one lane per Party
 // that moves on game by game to the final Standings, the Winner in front (every Winner in a Tie). Purely on this device: nothing is sent or
@@ -451,7 +452,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
           @click="toggle"
         >
           <AppIcon
-            :icon="state === 'playing' ? Pause : Play"
+            :icon="state === 'playing' ? Pause : PlayIcon"
             :size="14"
           />
           {{ playLabel }}

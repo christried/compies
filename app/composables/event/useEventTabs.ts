@@ -1,10 +1,10 @@
-import { History, LayoutGrid, MessageSquare, Trophy } from '@lucide/vue'
 import type { Component } from 'vue'
 import type { useEventRoom } from '~/composables/event/useEventRoom'
 import type { ActivityType } from '~~/shared/activity'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import type { TabBarItem } from '~/components/shell/TabBar.vue'
 import type { PanelTab } from '~/components/event/SidePanel.vue'
+import { MegaphoneIcon, SpeechIcon, TicketIcon, TrophyIcon } from '~/utils/common/memphis-icons'
 
 // The Event page's tabs (11-event-seite § TabBar and § SidePanel, #166): the Event page, the Standings („Tabelle“), the Activity feed or the Chat (#761, #765). One table says
 // which tabs exist and where they show: a phone's tab bar (`phone`), the side panel from md up (`panel`). A tab added to the
@@ -28,10 +28,10 @@ export interface EventTabRow {
 }
 
 export const TABS = [
-  { key: 'event', labelKey: 'event.tabs.event', icon: LayoutGrid, place: { phone: 0, panel: null }, demo: true },
-  { key: 'standings', labelKey: 'nav.tabs.table', icon: Trophy, place: { phone: 1, panel: 2 }, demo: true },
-  { key: 'activity', labelKey: 'nav.tabs.activity', icon: History, place: { phone: 3, panel: 1 }, demo: false },
-  { key: 'chat', labelKey: 'nav.tabs.chat', icon: MessageSquare, place: { phone: 2, panel: 0 }, demo: false },
+  { key: 'event', labelKey: 'event.tabs.event', icon: TicketIcon, place: { phone: 0, panel: null }, demo: true },
+  { key: 'standings', labelKey: 'nav.tabs.table', icon: TrophyIcon, place: { phone: 1, panel: 2 }, demo: true },
+  { key: 'activity', labelKey: 'nav.tabs.activity', icon: MegaphoneIcon, place: { phone: 3, panel: 1 }, demo: false },
+  { key: 'chat', labelKey: 'nav.tabs.chat', icon: SpeechIcon, place: { phone: 2, panel: 0 }, demo: false },
 ] as const satisfies readonly EventTabRow[]
 
 /** The tabs of one surface, in the order of their places there (#756); on the demo only the demo's (#624). */

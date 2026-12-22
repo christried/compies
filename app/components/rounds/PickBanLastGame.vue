@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Clock, FerrisWheel, Gamepad2, Lock } from '@lucide/vue'
+import { Clock } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { reducedMotion } from '~/utils/common/motion'
 import { drawFrame, tieDrawSpin } from '~/utils/rounds/pick-ban-stage'
 import { sliceSpans } from '~/utils/rounds/wheel'
 import { miniSliceFill } from '~/utils/rounds/wheel-look'
 import type { EventView } from '~~/shared/event'
+import { GamepadIcon, PadlockIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The face `lastGame` of Pick & Ban's block (#1070, spec #1066 story 32, decision 4, 25-pick-und-ban § face `lastGame`, frames F4 and F5): after the last
 // game the Standings hold a Tie on place 1, and the game that decides it comes from the Glücksrad over the open and the waiting games, with no turn and no
@@ -136,7 +137,7 @@ watch(stopped, (now, before) => {
       <NoticeBanner
         v-if="notice"
         data-notice
-        :icon="drawn || setGame ? Gamepad2 : Clock"
+        :icon="drawn || setGame ? GamepadIcon : Clock"
       >
         {{ notice }}
       </NoticeBanner>
@@ -153,13 +154,13 @@ watch(stopped, (now, before) => {
           @click="run"
         >
           <AppIcon
-            :icon="FerrisWheel"
+            :icon="WheelIcon"
             :size="18"
           />
           {{ action.label }}
           <AppIcon
             v-if="action.blocked"
-            :icon="Lock"
+            :icon="PadlockIcon"
             :size="15"
           />
         </AppButton>

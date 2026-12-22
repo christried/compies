@@ -328,6 +328,8 @@ Inline notices (team selection locked, uneven teams, pool warning).
 ## AppIcon
 **Scope:** [MVP] · **Ref:** Icon
 
+> **Superseded in parts by [30-eigene-icons.md](30-eigene-icons.md) (0.37):** the prop is `icon`, a component: one of our own or Lucide's. The stroke is 2.75 with square caps and miter joins for both, set for the whole app and no prop. The offset stands.
+
 Lucide wrapper.
 
 - **Props / variants:** `name`, `size`, `strokeWidth = 2.5`, `offset?: colour` (active-state colour shadow)

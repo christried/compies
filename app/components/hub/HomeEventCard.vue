@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { CalendarCheck, ChevronRight, CircleAlert, CircleCheck } from '@lucide/vue'
+import { ChevronRight, CircleAlert, CircleCheck } from '@lucide/vue'
 import { formatSlotWhen } from '~/utils/common/berlin-time'
 import { pagePill } from '~/utils/event/event-page'
 import { datePollOpen, type HomeEvent } from '~~/shared/event'
 import { eventPath } from '~~/shared/links'
+import { CalendarCheckIcon } from '~/utils/common/memphis-icons'
 
 // One Event on Home (screen M1, 02-components). Shows the name and the Host, the phase, the Best
 // slot so far while Dates are missing (or the Date of an open poll) or the next Session once all
@@ -94,7 +95,7 @@ const showsDates = computed(() => hasSeveralSessions.value && datesMissing.value
       class="flex items-center gap-3 rounded-[12px] bg-paper-2 px-3 py-2.5"
     >
       <AppIcon
-        :icon="CalendarCheck"
+        :icon="CalendarCheckIcon"
         :size="18"
       />
       <div class="flex min-w-0 flex-1 flex-col leading-[1.3]">

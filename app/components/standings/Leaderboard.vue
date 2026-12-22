@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Ban, Check, Equal, Hand, Minus, Trophy } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Ban, Check, Equal, Hand, Minus } from '@lucide/vue'
 import { isOwn } from '~/utils/board/party-face'
 import { countDurationMs, deltaPop, highlightRow, reducedMotion, STAMP_DELAY_MS, unwatched, winnerStamp } from '~/utils/common/motion'
 import { claimCues, standingsCues } from '~/utils/sound/sound-cues'
@@ -8,6 +8,7 @@ import { CATCHUP_PILL_TRANSITION } from '~/utils/rounds/catchup-motion'
 import { pointsDelta, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
+import { TrophyIcon } from '~/utils/common/memphis-icons'
 
 // The Standings (#274, GLOSSARY: Standings, Shared place; 02-components § Leaderboard, 03-screens 17): every Party's
 // rank and points, in the order the Event read gives (points descending, then team; `standingsOf` is the only place that ranks, so this
@@ -304,7 +305,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary shadow-[2px_2px_0_var(--cp-shadow-ink)]"
               >
                 <AppIcon
-                  :icon="Trophy"
+                  :icon="TrophyIcon"
                   :size="14"
                 />
                 <span class="sr-only">{{ t('table.lead') }}</span>

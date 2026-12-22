@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Link as LinkIcon } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
 import { formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { feedSessions } from '~/utils/chat/activity'
@@ -17,6 +16,7 @@ import type { EmoteId } from '~~/shared/emote'
 import { DEMO_TOUR, tourMayGoOn, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
+import { InviteIcon } from '~/utils/common/memphis-icons'
 
 // The Event link (`/e/<slug>`, ADR 0006) in the event shell (screen M3): useEventView loads the Event (live, #156), the stage is the
 // Head and the blocks of `eventPageState(...).blocks` in its order (#166, A4), and the page holds the Host's dialogs and the error
@@ -315,13 +315,13 @@ watch(() => tour.shown.value, (isShown) => {
         @click="inviteOpen = true"
       >
         <AppIcon
-          :icon="LinkIcon"
+          :icon="InviteIcon"
           :size="16"
         />
         {{ t('common.invite') }}
       </AppButton>
       <IconButton
-        :icon="LinkIcon"
+        :icon="InviteIcon"
         :label="t('common.invite')"
         aria-haspopup="dialog"
         class="max-md:hidden min-[64rem]:hidden"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Gamepad2, Users } from '@lucide/vue'
+import { GamepadIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
 // A game's face on a card of the pick panel (#1064, 24-aufholjagd § LoserPickPanel „we pick“): its cover, 74 px high from md and 64 on a phone (the
 // placeholder without one), its name and its players as a game card counts them (none without a count). The card around it (LoserPickPanel) is the radio, or the stamped card of a game that left the pool.
@@ -19,7 +19,7 @@ defineProps<{ card: { name: string, cover: string | null, players: string | null
     class="grid h-16 w-full place-items-center border-b-2 border-edge bg-paper text-ink-2 md:h-[74px]"
   >
     <AppIcon
-      :icon="Gamepad2"
+      :icon="GamepadIcon"
       :size="26"
     />
   </span>
@@ -30,7 +30,7 @@ defineProps<{ card: { name: string, cover: string | null, players: string | null
       data-players
       class="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-2"
     ><AppIcon
-      :icon="Users"
+      :icon="PawnsIcon"
       :size="13"
     />{{ card.players }}</span>
   </span>

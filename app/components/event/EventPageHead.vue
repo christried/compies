@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowDown, Calendar } from '@lucide/vue'
+import { ArrowDown } from '@lucide/vue'
 import { formatSessionWhen, formatSlotTime } from '~/utils/common/berlin-time'
 import type { EventPageState } from '~/utils/event/event-page'
 import { jumpTo, pollHeadingId } from '~/utils/event/jump'
 import type { BoardTeam } from '~~/shared/event'
+import { CalendarIcon } from '~/utils/common/memphis-icons'
 
 // The Head of the Event page (#166, 11-event-seite § EventPageHead): the one `<h1>` says what is on now, and the kicker
 // above it only says what the heading does not (which Session of how many, a start time), so a single-Session poll, teams and finished Event have none (#798). While another Session still polls, a link jumps to that poll. The copy follows the
@@ -114,7 +115,7 @@ const jump = computed(() => {
       @click.prevent="jumpTo(jump.id)"
     >
       <AppIcon
-        :icon="Calendar"
+        :icon="CalendarIcon"
         :size="16"
       />
       {{ jump.label }}

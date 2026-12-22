@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { CircleCheck, Gamepad2 } from '@lucide/vue'
+import { CircleCheck } from '@lucide/vue'
 import { reducedMotion } from '~/utils/common/motion'
 import { drawFrame, drawSpins, drawStep } from '~/utils/rounds/pick-ban-stage'
 import { miniSliceFill } from '~/utils/rounds/wheel-look'
 import type { PickBanDrawView } from '~~/shared/stage'
+import { GamepadIcon } from '~/utils/common/memphis-icons'
 
 // The draw of a Pick turn's reveal (#1069, 25-pick-und-ban § PickBanBoard face `reveal`, „Draw“, frames C4 and C5): the mini Glücksrad beside one row
 // per place, and the games still in the wheel as chips in their slices' fills. It plays the server's draw from the reveal's instant (`drawSpins`), one
@@ -89,7 +90,7 @@ watch(() => step.value.placed, (placed, before) => {
           >
             <AppIcon
               v-if="row.game"
-              :icon="Gamepad2"
+              :icon="GamepadIcon"
               :size="14"
             />
           </span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Lock, Pencil } from '@lucide/vue'
+import { Pencil } from '@lucide/vue'
 import { notesHasText, type NotesDoc } from '~~/shared/notes-doc'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // One note read-only with its header (#729, hand-off 18-notizen.md § NoteBlock): the disc, the title (13 / 800, a real heading), the optional sub under it, for
 // a finished Event the lock chip, then the panel with the document (RichNotes, ADR 0019). An Event note is a framed `surface` panel (dashed when finished), a game
@@ -62,7 +63,7 @@ const padding = computed(() => (props.size === 'sm' ? 'px-3 py-2.5' : 'px-3.5 py
         class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-edge bg-paper-2 px-2 text-[12px] font-bold"
       >
         <AppIcon
-          :icon="Lock"
+          :icon="PadlockIcon"
           :size="12"
         />
         {{ t('notes.finished.chip') }}

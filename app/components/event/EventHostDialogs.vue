@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Dices, Lock, Play, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { teamsText } from '~/utils/setup/settings-summary'
@@ -12,6 +12,7 @@ import { hasStarted } from '~~/shared/session-state'
 import { opensWindow } from '~~/shared/rounds'
 import { eventHasWheel, eventKnowsVetoes } from '~~/shared/settings'
 import type { DatedSessionView, EventView } from '~~/shared/event'
+import { WheelIcon, PadlockIcon, PlayIcon } from '~/utils/common/memphis-icons'
 
 // The Host's dialogs and sheets of the Event page (#52, #55, #164): the Date confirm dialog, the reschedule dialog, the
 // Slot editor, the add-Session sheet, the start dialog and the picker of the next game (#228). The page opens them (from the dock, the poll and the Sessions
@@ -288,7 +289,7 @@ defineExpose({
     v-if="view.settings"
     :open="startOpen"
     :title="t('dock.startDialog.title')"
-    :icon="Play"
+    :icon="PlayIcon"
     :confirm-label="startLabel"
     :loading="starting"
     @confirm="startSession"
@@ -302,7 +303,7 @@ defineExpose({
       class="mt-3 mb-0 flex items-center gap-2 text-[14px] text-ink"
     >
       <AppIcon
-        :icon="Lock"
+        :icon="PadlockIcon"
         :size="16"
       />
       {{ ffa ? teamsText(view.settings, t) : t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
@@ -312,7 +313,7 @@ defineExpose({
   <ConfirmModal
     :open="spinNoBanOpen"
     :title="t('dock.noBan.title')"
-    :icon="Dices"
+    :icon="WheelIcon"
     :confirm-label="t('dock.noBan.ok')"
     :loading="spinningNoBan"
     @confirm="spinNoBan"

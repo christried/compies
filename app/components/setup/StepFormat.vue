@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ListOrdered, Lock, Swords, User, Users } from '@lucide/vue'
+import { ListOrdered, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { colourName } from '~/utils/board/board'
 import { teamVar } from '~/utils/common/team-style'
 import { vetoAllowanceOf, withFormat, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_FORMATS, TEAM_COUNT_MAX, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, TEAM_SIZE_MAX, TEAM_SIZE_MIN, teamSizeFloor, teamsKept, withTeams, type Format } from '~~/shared/settings'
+import { PadlockIcon, PawnIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
 // Format and team layout (#144). Bracket and league show as „Bald verfügbar“. With
 // Teams: how many teams and how many Players per team, at most 24 Players in all; a plus button at the
@@ -26,8 +27,8 @@ useStepBlocker(blocker)
 
 // bracket and league are not a Format yet, so the cards carry more values than Format (#144).
 const options = computed<{ value: Format | 'bracket' | 'league', label: string, desc: string, icon: Component, locked: boolean }[]>(() => ([
-  { value: 'ffa', label: t('stepper.format.ffa.name'), desc: t('stepper.format.ffa.desc'), icon: User },
-  { value: 'teams', label: t('stepper.format.teams.name'), desc: t('stepper.format.teams.desc'), icon: Users },
+  { value: 'ffa', label: t('stepper.format.ffa.name'), desc: t('stepper.format.ffa.desc'), icon: PawnIcon },
+  { value: 'teams', label: t('stepper.format.teams.name'), desc: t('stepper.format.teams.desc'), icon: PawnsIcon },
   { value: 'bracket', label: t('stepper.format.bracket.name'), desc: t('stepper.format.bracket.desc'), icon: Swords },
   { value: 'league', label: t('stepper.format.league.name'), desc: t('stepper.format.league.desc'), icon: ListOrdered },
 ] as const).map(option => ({ ...option, locked: !AVAILABLE_FORMATS.some(format => format === option.value) })))
@@ -80,7 +81,7 @@ const standsLine = computed(() => {
     <NoticeBanner
       v-if="locks?.reason"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ locks.reason }}
     </NoticeBanner>

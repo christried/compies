@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Check, ChevronDown, Minus, Users } from '@lucide/vue'
+import { Check, ChevronDown, Minus } from '@lucide/vue'
 import type { PollSlotView } from '~/components/poll/PollSlotCard.vue'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import { pollHeadingId } from '~/utils/event/jump'
 import { voteCountTone } from '~/utils/poll/vote-look'
 import type { EventView } from '~~/shared/event'
+import { PawnsIcon } from '~/utils/common/memphis-icons'
 
 // The Date poll on the Event page (screen M3, #166, 11-event-seite § EventPoll), while it is open: its title with the vote
 // count, the Dates still missing, the legend, a card per Slot and "Wer kann wann?". The Votes are drawn as the page's
@@ -154,7 +155,7 @@ function removeMissing() {
       @click="matrixOpen = !matrixOpen"
     >
       <AppIcon
-        :icon="Users"
+        :icon="PawnsIcon"
         :size="16"
       />
       {{ t('event.poll.matrixToggle', view.progress) }}

@@ -28,6 +28,8 @@
   --cp-hot: #ff4f4f;       --cp-on-hot: #151515;       /* "Glut": danger, veto, live */
   --cp-mint: #2ec4b6;      --cp-pop: #ff70c3;   --cp-cobalt: #3a86ff;  /* decor + Compibert only */
   --cp-focus: #1f5fe0;     /* focus ring */
+  /* the own icons (30): the flat fill on paper and on a colour, and the mark drawn on that fill */
+  --cp-icon-fill: var(--cp-primary);  --cp-icon-fill-on-colour: #fffdf8;  --cp-icon-mark: currentColor;
   /* semantic: fill (with on-*) + fg (text/icon on paper or surface) */
   --cp-success: #06b46b;   --cp-on-success: #151515;  --cp-success-fg: #04794a;
   --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #8a5300;
@@ -73,6 +75,7 @@
   --cp-primary: #ffd23f;   --cp-on-primary: #151515;
   --cp-hot: #ff5a36;       --cp-on-hot: #151515;
   --cp-mint: #3fd6c6;      --cp-pop: #ff7fc0;   --cp-cobalt: #6b93ff;
+  --cp-icon-mark: #151515;     /* the line is cream here, and on a fill only ink shows */
   --cp-focus: #8fb3ff;
   --cp-success: #45d483;   --cp-on-success: #151515;  --cp-success-fg: #5fe39a;
   --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #ffc552;
@@ -116,6 +119,7 @@
     --cp-primary: #ffd23f;   --cp-on-primary: #151515;
     --cp-hot: #ff5a36;       --cp-on-hot: #151515;
     --cp-mint: #3fd6c6;      --cp-pop: #ff7fc0;   --cp-cobalt: #6b93ff;
+    --cp-icon-mark: #151515;
     --cp-focus: #8fb3ff;
     --cp-success: #45d483;   --cp-on-success: #151515;  --cp-success-fg: #5fe39a;
     --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #ffc552;

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Ban, Check, FerrisWheel, Hourglass } from '@lucide/vue'
+import { Ban, Check, Hourglass } from '@lucide/vue'
 import { clockText } from '~/utils/rounds/veto-bar'
 import { drawEnd, drawSpins, drawStep, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { msOf } from '~~/shared/instant'
 import type { EventView } from '~~/shared/event'
+import { WheelIcon } from '~/utils/common/memphis-icons'
 
 // The status line of „Läuft aktuell“ under Pick & Ban (#1069, 25-pick-und-ban § EventPage „Offene Runden stays thin and in place“, decision 5 on #1066):
 // while a turn runs, its kind and the time to the reveal (and the game that is played on meanwhile); while the places are drawn, the place being drawn;
@@ -37,10 +38,10 @@ const line = computed(() => {
   if (last?.draw && end !== null && now.value < end) {
     const spins = drawSpins(last.draw, last.at)
     const step = drawStep(spins, now.value)
-    return { icon: FerrisWheel, disc: 'bg-paper-2 text-ink', name: t('pickBan.rounds.draw'), text: t('pickBan.rounds.drawLine', { n: step.placed + 1, total: spins.length }) }
+    return { icon: WheelIcon, disc: 'bg-paper-2 text-ink', name: t('pickBan.rounds.draw'), text: t('pickBan.rounds.drawLine', { n: step.placed + 1, total: spins.length }) }
   }
   // The game that decides a Tie (#1070): the Host spins the Glücksrad for it.
-  if (pb.value.tieGame || props.view.end?.tie != null) return { icon: FerrisWheel, disc: 'bg-primary text-on-primary', name: t('pickBan.rounds.lastGame'), text: hostForm('pickBan.rounds.lastGameLine') }
+  if (pb.value.tieGame || props.view.end?.tie != null) return { icon: WheelIcon, disc: 'bg-primary text-on-primary', name: t('pickBan.rounds.lastGame'), text: hostForm('pickBan.rounds.lastGameLine') }
   return {
     icon: Hourglass,
     disc: 'bg-paper-2 text-ink',

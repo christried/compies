@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Armchair, Hand, Hourglass, Lock, UserMinus, Users } from '@lucide/vue'
+import { Armchair, Hand, Hourglass, UserMinus } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
 import { formatScreen, reasonKey } from '~/utils/common/api-error'
 import { colourName, placeFromKey, placeKey, placeNameAt, seatStateLabel, teamName } from '~/utils/board/board'
@@ -11,6 +11,7 @@ import { countSeats, moveRejection, type Place } from '~~/shared/board'
 import type { EmoteId } from '~~/shared/emote'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
 import { isFfa, type EventSettings } from '~~/shared/settings'
+import { PadlockIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
 // The Game board (#160, GLOSSARY: Game board, 02-components § GameBoard, 11-event-seite § GameBoard): the teams and the
 // Stands (one zone, #437), and where everybody sits. A Player moves themselves, the Host anyone: by dragging (pointer events,
@@ -355,14 +356,14 @@ const meta = computed(() => {
     <NoticeBanner
       v-if="pageKind === 'running'"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ t(runningNotice) }}
     </NoticeBanner>
     <NoticeBanner
       v-if="uneven"
       tone="warning"
-      :icon="Users"
+      :icon="PawnsIcon"
       :host-only="isHost"
     >
       <b v-if="isHost">{{ t('board.notice.unevenTitle') }}</b>
@@ -371,7 +372,7 @@ const meta = computed(() => {
     <NoticeBanner
       v-if="emptySeats"
       tone="warning"
-      :icon="Users"
+      :icon="PawnsIcon"
       :host-only="isHost"
     >
       <b v-if="isHost">{{ t('board.notice.emptyTitleFfa', { n: emptySeats.n }) }}</b>
@@ -412,7 +413,7 @@ const meta = computed(() => {
     <NoticeBanner
       v-else-if="phase === 'poll'"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ t(ffa ? 'board.notice.pollFfa' : 'board.notice.poll') }}
     </NoticeBanner>

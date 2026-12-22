@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Crown, Send, Trash2 } from '@lucide/vue'
+import { CircleAlert, Send, Trash2 } from '@lucide/vue'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
 import { placeNameAt } from '~/utils/board/board'
 import { formatActivityTime } from '~/utils/common/berlin-time'
@@ -12,6 +12,7 @@ import { characterCount, cutToCharacters } from '~~/shared/text'
 import type { Message, MessageDeleter, MessagePage, WriterView } from '~~/shared/chat'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import { NOTES_LINK_REL } from '~~/shared/notes-doc'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // The Chat (#761, GLOSSARY: Chat, 02-components § ChatPanel, spec #719 § A): the Event's Messages, oldest at the top and the newest at the bottom, scrolled to the
 // end on load, and the composer at the foot (#667). It follows the Activity feed (`ActivityFeed.vue`): the first page from the Chat's endpoint, what the room sends (`chat.added`) at once, the first page
@@ -433,7 +434,7 @@ const groups = computed(() => groupMessages([
                 class="inline-flex h-[18px] flex-none items-center gap-[3px] rounded-pill border-[1.5px] border-line bg-primary px-1.5 text-[10px] font-bold text-on-primary"
               >
                 <AppIcon
-                  :icon="Crown"
+                  :icon="CrownIcon"
                   :size="10"
                 />{{ t('common.host') }}
               </span>

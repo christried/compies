@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Lock } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { notesHasText, type NotesDoc } from '~~/shared/notes-doc'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // Game notes (#223, #443): the library entry's section and the game dialog's, the document formatted by RichNotes (#728), the look the hand-off's (#729). Notes
 // without a visible character show nothing. The heading level is the place's: the entry's page has an h1 above it (h2, a section of its own: the title in Lilita
@@ -39,7 +39,7 @@ const shown = computed(() => notesHasText(props.notes))
       </h2>
       <span class="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-2">
         <AppIcon
-          :icon="Lock"
+          :icon="PadlockIcon"
           :size="12"
         />
         {{ t('common.hostOnly') }}

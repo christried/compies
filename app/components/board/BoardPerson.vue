@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Crown } from '@lucide/vue'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // One Member on the Game board: avatar and name, a button that opens the MoveToMenu (Enter or click) and that
 // the GameBoard makes draggable through its pointer handlers (#160, 02-components § GameBoard). Everyone's person is
@@ -74,7 +74,7 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
       <AppIcon
         v-if="isHost"
         class="relative"
-        :icon="Crown"
+        :icon="CrownIcon"
         :size="11"
       />
       <span

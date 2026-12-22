@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Gamepad2, Users } from '@lucide/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatShortDayYear } from '~/utils/common/berlin-time'
 import { describeGame } from '~/utils/library/describe-game'
@@ -8,6 +7,7 @@ import type { GameView, PoolGameFace } from '~~/shared/game'
 import { priceLine } from '~/utils/library/price'
 import { notesHasText, type NotesDoc } from '~~/shared/notes-doc'
 import { colorTags } from '~~/shared/tag-colors'
+import { GamepadIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
 // A game as a card or a row (02-components § GameCard, #141). The cover is the uploaded image, else the
 // clip's YouTube thumbnail, else a neutral placeholder. It is decorative: the name is the text. With `to`
@@ -162,7 +162,7 @@ const look = computed(() => LAYOUT[props.layout])
       >
       <AppIcon
         v-else
-        :icon="Gamepad2"
+        :icon="GamepadIcon"
         :size="layout === 'card' ? 32 : layout === 'row' ? 20 : 24"
         class="text-ink-3"
       />
@@ -203,7 +203,7 @@ const look = computed(() => LAYOUT[props.layout])
           class="inline-flex items-center gap-1"
         >
           <AppIcon
-            :icon="Users"
+            :icon="PawnsIcon"
             :size="13"
           />
           {{ players }}

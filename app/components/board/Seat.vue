@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ArrowDown, Lock, Plus } from '@lucide/vue'
+import { ArrowDown, Plus } from '@lucide/vue'
 import { colourName, seatStateLabel } from '~/utils/board/board'
 import { teamVar } from '~/utils/common/team-style'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // One Seat of a free-for-all Party on the Game board (#1056, GLOSSARY: Seat, hand-off 23 § A): the pattern band of its position's Team colour,
 // the Player who sits on it (the board's BoardPerson in the default slot) or a free place, and the colour's mark and name, so the colour is
@@ -62,7 +63,7 @@ const LOOK = {
         <AppTooltip>{{ lockReason }}</AppTooltip>
         <span class="grid size-12 place-items-center rounded-pill border-2 border-dashed border-ink-3 md:size-14">
           <AppIcon
-            :icon="Lock"
+            :icon="PadlockIcon"
             :size="20"
           />
         </span>

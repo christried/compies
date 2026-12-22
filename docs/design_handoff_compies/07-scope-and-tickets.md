@@ -44,7 +44,7 @@
 The MVP is four slices of the planned tickets. Each slice is a real part of that ticket, not a prototype.
 
 **T1 Project setup** (full ticket, unchanged)
-- Nuxt, Tailwind v4 theme from `tokens/`, `@nuxtjs/color-mode`, vue-i18n with `i18n/de.json`, fonts, Lucide (`lucide-vue-next`, stroke 2.5).
+- Nuxt, Tailwind v4 theme from `tokens/`, `@nuxtjs/color-mode`, vue-i18n with `i18n/de.json`, fonts, Lucide (`lucide-vue-next`, stroke 2.5; superseded in 0.37 by [30-eigene-icons.md](30-eigene-icons.md): own icons for the nav, the dock and the main buttons, the rest Lucide at 2.75).
 - PWA shell: manifest + icons from `reference/assets/icons/`, offline fallback page. No push yet.
 - Base components: Button, IconButton, HoldToConfirmButton, TextField, SegmentedControl, Toast, Sheet/Modal, Icon, CpNum, AppShell (header, HubNav with tape marker, mobile tab bar), FullScreenState, **ConstructionPage**, **BaustelleZone**, Compibert (still head in header; full body still pose on the construction page).
 - Route guard: every route not in the MVP renders ConstructionPage (`/archiv`, `/bibliothek`, `/profil`, `/admin`, `/e/:id/brett`, …). See M4.

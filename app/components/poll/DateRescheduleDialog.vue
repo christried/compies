@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CalendarClock } from '@lucide/vue'
 import { utcToBerlin } from '~~/shared/time'
+import { CalendarClockIcon } from '~/utils/common/memphis-icons'
 
 // Reschedule the set Date (02-components § DateConfirmDialog, screen M3 move; #14). The Host picks a
 // new future Berlin time. The Event stays set, and every Member gets the same .ics updated. The
@@ -30,7 +30,7 @@ function confirm() {
   <ConfirmModal
     :open="open"
     :title="t('mvp.reschedule.title')"
-    :icon="CalendarClock"
+    :icon="CalendarClockIcon"
     :confirm-label="t('mvp.reschedule.cta')"
     :cancel-label="t('mvp.poll.cancel')"
     :loading="loading"

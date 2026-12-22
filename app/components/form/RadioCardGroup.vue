@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import type { Component } from 'vue'
-import { Lock } from '@lucide/vue'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // Big choice cards in a radio group (02-components § RadioCardGroup): Format, Selection mode, points preset. The
 // group is typed by its values (T), so a caller gets back the value type it passed in, with no cast (review D1).
@@ -112,7 +112,7 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
           class="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink-2"
         >
           <AppIcon
-            :icon="Lock"
+            :icon="PadlockIcon"
             :size="14"
           />
           {{ t('stepper.locked') }}

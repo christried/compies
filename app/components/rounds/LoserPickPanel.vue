@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, FerrisWheel, Users } from '@lucide/vue'
+import { Check } from '@lucide/vue'
 import { joinNames } from '~/utils/common/list'
 import type { ComponentPublicInstance } from 'vue'
 import { describeGame } from '~/utils/library/describe-game'
@@ -11,6 +11,7 @@ import { pickStage } from '~/utils/rounds/pick-stage'
 import { opensWindow } from '~~/shared/rounds'
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
 import type { PickView, ResultView, StandingView, VetoView } from '~~/shared/stage'
+import { PawnsIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The pick of Loser's Pick on the stage (#1064, spec #1060 stories 25 to 33 and 37, 24-aufholjagd § LoserPickPanel, frames B1 to B10), in the
 // AufholjagdBlock shell. The Event read's pick turn (`picks`, #665) and the Vetoes' window decide its state (`pickStage`):
@@ -189,7 +190,7 @@ watch([vetoedIds, acting], ([ids]) => {
   <AufholjagdBlock
     ref="block"
     :kicker="t('catchup.kicker.pick')"
-    :icon="stage === 'wheel' ? FerrisWheel : Check"
+    :icon="stage === 'wheel' ? WheelIcon : Check"
     :title="title"
     :text="text"
     :pill="pill"
@@ -298,7 +299,7 @@ watch([vetoedIds, acting], ([ids]) => {
               data-players
               class="inline-flex items-center gap-1"
             ><AppIcon
-              :icon="Users"
+              :icon="PawnsIcon"
               :size="13"
             />{{ pickedPlayers }}</span>
             <span aria-hidden="true">·</span>

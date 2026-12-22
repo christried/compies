@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { EyeOff, Lock, Pencil } from '@lucide/vue'
+import { EyeOff, Pencil } from '@lucide/vue'
 import { GAME_GRID } from '~/utils/library/game-grid'
 import { summaryRows } from '~/utils/setup/settings-summary'
 import { isFullPoolGame, type HostGameFacts, type PoolGame, type PoolGameFace } from '~~/shared/game'
 import { hasWheel, isFfa, isPickBan, lockedWhenRunning, type EventSettings } from '~~/shared/settings'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // „So wird gespielt“ on the Event page (#148, #166, 11-event-seite § HowWePlayCard): Format, Spiele, Auswahl (with the Vetos
 // of a Lucky Wheel) and Punkte of the Event's settings for every Member, and the Game pool below them. `pool` is what the server
@@ -95,7 +96,7 @@ const rows = computed(() => (props.settings === null
             >
               <AppTooltip>{{ t('howWePlay.locked') }}</AppTooltip>
               <AppIcon
-                :icon="Lock"
+                :icon="PadlockIcon"
                 :size="14"
               />
               <span class="sr-only">{{ t('howWePlay.locked') }}</span>

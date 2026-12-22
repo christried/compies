@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Crown, Ellipsis } from '@lucide/vue'
+import { Ellipsis } from '@lucide/vue'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // Host controls (02-components § HostDock). Desktop: a floating pill at the bottom centre. Phones: a
 // crown button bottom right, above the tab bar, that opens the same actions in a sheet. Shortcut H focuses the toolbar.
@@ -180,7 +181,7 @@ onBeforeUnmount(() => leaveDock?.())
       @click="sheetOpen = true"
     >
       <AppIcon
-        :icon="Crown"
+        :icon="CrownIcon"
         :size="24"
       />
     </button>

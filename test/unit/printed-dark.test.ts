@@ -46,17 +46,30 @@ describe('the two outlines', () => {
   // Every colour that has an ink of its own is a fill on which cream would glow and the ink shows.
   const fills = [...clean(theme).matchAll(/--color-on-([a-z]+):/g)].map(match => match[1]!)
   it.each([...new Set([...fills, 'mint', 'pop', 'cobalt'])])('bg-%s turns the line into the edge', (fill) => {
-    expect(themeBlock(new RegExp(`@utility bg-${fill}`)) ?? clean(theme)).toContain(`@utility bg-${fill} { --cp-line: var(--cp-edge); }`)
+    expect(themeBlock(new RegExp(`@utility bg-${fill}`)) ?? clean(theme)).toContain(`@utility bg-${fill} { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }`)
   })
 
   it.each(GROUNDS)('bg-%s turns it back', (ground) => {
-    expect(clean(theme)).toContain(`@utility bg-${ground} { --cp-line: var(--cp-line-rest); }`)
+    expect(clean(theme)).toContain(`@utility bg-${ground} { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }`)
   })
 
   it('keeps the colour of a fill beside the line it sets, also under a variant', async () => {
     const css = await build('@theme inline {\n  --color-hot: var(--cp-hot);\n}\n@utility bg-hot { --cp-line: var(--cp-edge); }', ['hover:bg-hot'])
     expect(css).toContain('--cp-line: var(--cp-edge)')
     expect(css).toContain('background-color: var(--cp-hot)')
+  })
+})
+
+// The own icons (#1135, 30-eigene-icons.md): a line in the text's colour, one flat fill, and a mark on the fill that is always ink.
+describe('the own icons', () => {
+  it('have a mark that reads on the fill in both looks, on paper and on a colour', () => {
+    expect(value(light, 'cp-icon-mark')).toBe('currentColor')
+    expect(contrast(colour(dark, 'cp-icon-mark'), colour(dark, 'cp-primary'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(colour(dark, 'cp-icon-mark'), colour(light, 'cp-icon-fill-on-colour'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('are a bare line on a control that is off', () => {
+    expect(clean(theme)).toContain(`:is(:disabled, [aria-disabled="true"]) .lucide { --cp-icon-fill: none; --cp-icon-mark: currentColor; }`)
   })
 })
 

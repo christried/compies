@@ -270,24 +270,25 @@ html[data-theme-reveal="fade"] *::after {
 /* The two outlines (28-gedrucktes-dunkel.md). `outline-slab` and `border-edge`: the printed ink around what lies on the page (cards, bars, sheets,
    popovers, pictures, pills), dark in both looks. `outline-memphis` and `border-line`: the outline that has to be found (a control, a mark, what is yours),
    cream in Dunkel. On a colour the ink never vanishes, so every colour fill turns the line into the edge for itself and what sits on it,
-   and a neutral surface inside it turns it back. In Hell all of it is the same ink. `on-fill` is for a fill that is no class (a Team colour's band). */
+   and a neutral surface inside it turns it back. In Hell all of it is the same ink. `on-fill` is for a fill that is no class (a Team colour's band).
+   The own icons' flat fill follows the same rule (30-eigene-icons.md): yellow on a neutral surface, white on a colour. */
 @utility outline-slab { border: var(--cp-bw) solid var(--cp-edge); }
-@utility on-fill { --cp-line: var(--cp-edge); }
-@utility bg-primary { --cp-line: var(--cp-edge); }
-@utility bg-hot { --cp-line: var(--cp-edge); }
-@utility bg-success { --cp-line: var(--cp-edge); }
-@utility bg-warning { --cp-line: var(--cp-edge); }
-@utility bg-error { --cp-line: var(--cp-edge); }
-@utility bg-info { --cp-line: var(--cp-edge); }
-@utility bg-mint { --cp-line: var(--cp-edge); }
-@utility bg-pop { --cp-line: var(--cp-edge); }
-@utility bg-cobalt { --cp-line: var(--cp-edge); }
-@utility bg-discord { --cp-line: var(--cp-edge); }
-@utility bg-twitch { --cp-line: var(--cp-edge); }
-@utility bg-paper { --cp-line: var(--cp-line-rest); }
-@utility bg-paper-2 { --cp-line: var(--cp-line-rest); }
-@utility bg-surface { --cp-line: var(--cp-line-rest); }
-@utility bg-surface-2 { --cp-line: var(--cp-line-rest); }
+@utility on-fill { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-primary { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-hot { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-success { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-warning { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-error { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-info { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-mint { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-pop { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-cobalt { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-discord { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-twitch { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-paper { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
+@utility bg-paper-2 { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
+@utility bg-surface { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
+@utility bg-surface-2 { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
 @utility tex-paper { background-color: var(--cp-paper); background-image: var(--cp-tex-image); background-size: var(--cp-tex-size); }
 @utility focus-ring { outline: 3px solid var(--cp-focus); outline-offset: 3px; }
 /* MVP construction look: Absperrband (tape) + Bauzaun mesh. Fixed colours on purpose: they are physical objects, same in light and dark. */
@@ -377,6 +378,13 @@ html[data-theme-reveal="fade"] *::after {
   :lang(de) { hyphenate-character: "-"; }
   h1, h2, h3, h4 { font-family: var(--cp-font-display); font-weight: 400; font-synthesis: none; text-wrap: balance; }
   p, li { text-wrap: pretty; }
+  /* Every icon (30-eigene-icons.md): square caps and hard corners, Lucide's as well as our own (app/utils/common/memphis-icons.ts), whose classes follow. */
+  .lucide { stroke-linecap: square; stroke-linejoin: miter; stroke-miterlimit: 6; }
+  .lucide circle[r="1"] { fill: currentColor; } /* a dot: a stroke wider than its radius leaves a hole in Chromium */
+  .icon-fill { fill: var(--cp-icon-fill); }
+  .icon-mark { stroke: var(--cp-icon-mark); }
+  .icon-mark-fill { fill: var(--cp-icon-mark); stroke: none; }
+  :is(:disabled, [aria-disabled="true"]) .lucide { --cp-icon-fill: none; --cp-icon-mark: currentColor; }
   :focus-visible { outline: 3px solid var(--cp-focus); outline-offset: 3px; }
   /* One pointer rule for every clickable element (Tailwind v4 preflight gives buttons no pointer).
      Zero specificity, so a component can still set its own cursor. Controls disabled with a reason

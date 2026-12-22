@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronUp, Crown, FerrisWheel, Hand, Info, Lock, Swords } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Hand, Info, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { vetoAllowanceOf, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, type SelectionMode } from '~~/shared/settings'
+import { CrownIcon, PadlockIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Selection mode (#145). Every mode is open since Pick & Ban (#1071); a mode the setup does not offer would show as „Bald
 // verfügbar“ on its card (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
@@ -32,8 +33,8 @@ useStepBlocker(blocker)
 
 // Every Selection mode is playable since Pick & Ban (#664, #1071): no card is „Bald verfügbar“.
 const options = computed<{ value: SelectionMode, label: string, desc: string, icon: Component }[]>(() => [
-  { value: 'admin_pick', label: t('setup.mode.admin.name'), desc: t('setup.mode.admin.desc'), icon: Crown },
-  { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: FerrisWheel },
+  { value: 'admin_pick', label: t('setup.mode.admin.name'), desc: t('setup.mode.admin.desc'), icon: CrownIcon },
+  { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: WheelIcon },
   { value: 'pick_ban', label: t('setup.mode.pickBan.name'), desc: t('setup.mode.pickBan.desc'), icon: Swords },
   { value: 'losers_pick', label: t('setup.mode.loserPick.name'), desc: t('setup.mode.loserPick.desc'), icon: Hand },
 ])
@@ -91,7 +92,7 @@ function hideWheel(hidden: boolean) {
     <NoticeBanner
       v-if="locks?.reason"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ locks.reason }}
     </NoticeBanner>

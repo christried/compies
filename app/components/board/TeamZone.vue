@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Lock, Plus } from '@lucide/vue'
+import { Plus } from '@lucide/vue'
 import { teamVar } from '~/utils/common/team-style'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // One team on the Game board (#160, 02-components § TeamZone, App Lobby screen 09): one header band in the team's
 // colour and pattern with its mark, its name (a TeamChip, #161) and the count; under it the `builder` slot (the Team
@@ -71,7 +72,7 @@ const free = computed(() => Math.max(props.size - props.taken, 0))
           <AppTooltip>{{ lockReason }}</AppTooltip>
           <span class="grid size-9 place-items-center rounded-pill border-[2.5px] border-dashed border-ink-3 md:size-11">
             <AppIcon
-              :icon="Lock"
+              :icon="PadlockIcon"
               :size="16"
             />
           </span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Play, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import type { Reaction } from '~/utils/compibert/rig-reaction'
+import { PlayIcon } from '~/utils/common/memphis-icons'
 
 // The demo's offer on the Event page (#1098, spec #1095 § The offer, 27-rundgang-2 § DemoOfferCard): „Erster Spieleabend? Kurz erklärt“, right under the
 // Head. The Stage module lists it (the piece `offer`: a Session with a Date, none running, not finished, Members only) and the page says whether the
@@ -66,7 +67,7 @@ function dismiss() {
       class="col-span-2 w-full sm:col-span-1 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:w-auto"
     >
       <template #icon>
-        <AppIcon :icon="Play" />
+        <AppIcon :icon="PlayIcon" />
       </template>
       {{ t('demo.offer.start') }}
     </AppButton>

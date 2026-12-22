@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DateValue } from '@internationalized/date'
 import { parseDate } from '@internationalized/date'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue'
 import {
   CalendarCell,
   CalendarCellTrigger,
@@ -26,6 +26,7 @@ import {
 import type { Ref } from 'vue'
 import { joinBerlinLocal, splitBerlinLocal, utcToBerlin } from '~~/shared/time'
 import { fieldBox } from '~/utils/form/field-chrome'
+import { CalendarIcon } from '~/utils/common/memphis-icons'
 
 // A Berlin date and time in two own fields (ADR 0010, 02-components § DateTimeField). The value is
 // `YYYY-MM-DDTHH:mm` in Europe/Berlin, or empty until both parts are set and valid (ADR 0003).
@@ -315,7 +316,7 @@ watch(timeOpen, async (open) => {
               @click.stop="date.show($event.detail === 0)"
             >
               <AppIcon
-                :icon="CalendarDays"
+                :icon="CalendarIcon"
                 :size="20"
               />
             </button>

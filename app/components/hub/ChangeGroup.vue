@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Check, Minus, Plus, RefreshCw, Shield } from '@lucide/vue'
+import { Check, Minus, Plus, RefreshCw } from '@lucide/vue'
 import type { ChangeGroup } from '~~/shared/changelog'
+import { ShieldIcon } from '~/utils/common/memphis-icons'
 
 // One Keep-a-Changelog group of a Release (09 § ChangeGroup): a tilted label pill, then the list with one
 // nested level. Each group differs in colour, icon and bullet shape, never colour alone.
@@ -11,7 +12,7 @@ const STYLES = {
   geaendert: { icon: RefreshCw, pill: 'bg-info text-on-info rotate-[1.5deg]', bullet: 'mt-2 ml-px size-2.5 rotate-45 rounded-[2px] border-2 bg-info', child: 'mt-[9px] ml-0.5 size-2 rotate-45 rounded-[2px] bg-surface' },
   behoben: { icon: Check, pill: 'bg-success text-on-success rotate-[-1.5deg]', bullet: 'mt-[7px] size-[11px] rounded-[2px] border-2 bg-success', child: 'mt-2 ml-px size-2 rounded-[2px] bg-surface' },
   entfernt: { icon: Minus, pill: 'bg-hot text-on-hot rotate-2', bullet: 'mt-[9px] h-[7px] w-[15px] rounded-pill border-2 bg-hot', child: 'mt-2.5 ml-px h-[5px] w-[11px] rounded-pill bg-surface' },
-  sicherheit: { icon: Shield, pill: 'bg-ink text-paper rotate-[-1deg]', bullet: 'mt-[7px] size-3 rounded-pill border-[3px] bg-surface', child: 'mt-2 ml-px size-[9px] rounded-pill bg-ink' },
+  sicherheit: { icon: ShieldIcon, pill: 'bg-ink text-paper rotate-[-1deg]', bullet: 'mt-[7px] size-3 rounded-pill border-[3px] bg-surface', child: 'mt-2 ml-px size-[9px] rounded-pill bg-ink' },
 }
 
 const style = computed(() => STYLES[props.group.type])

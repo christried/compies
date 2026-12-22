@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Clock, FerrisWheel, Play } from '@lucide/vue'
+import { Clock } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { GAME_GRID } from '~/utils/library/game-grid'
 import { reducedMotion } from '~/utils/common/motion'
@@ -13,6 +13,7 @@ import { clipStartAt, clipStarted, stopReached } from '~~/shared/draw-timeline'
 import type { HostGameFacts } from '~~/shared/game'
 import type { WheelView } from '~~/shared/stage'
 import { refillAt, refillPlan, type RefillPlan, type RestSlice } from '~/utils/rounds/wheel-refill'
+import { PlayIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Lucky Wheel on the stage (#229, 02-components § LuckyWheel, 04-motion § Lucky Wheel, reference App Spielrunde ?s=wheel).
 // It shows the games left on the wheel and, from the server's spin, turns toward a fixed stop: the angle is a function of the
@@ -375,7 +376,7 @@ const headingId = useId()
       class="inline-flex min-h-[30px] items-center gap-1.5 rounded-pill border-2 border-edge bg-paper-2 px-3 py-[3px] text-center text-[13px] font-extrabold text-ink"
     >
       <AppIcon
-        :icon="statusLine.waiting ? Clock : FerrisWheel"
+        :icon="statusLine.waiting ? Clock : WheelIcon"
         :size="14"
       />{{ statusLine.text }}
     </span>
@@ -409,7 +410,7 @@ const headingId = useId()
         @click="reopenClip()"
       >
         <AppIcon
-          :icon="Play"
+          :icon="PlayIcon"
           :size="16"
         />
         {{ t('clip.reopen') }}
