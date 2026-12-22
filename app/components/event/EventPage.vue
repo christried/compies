@@ -599,6 +599,7 @@ watch(() => tour.shown.value, (isShown) => {
         :cast="actions.castVeto"
         :reopen-clip="reopenClip"
         :host-actions="data.event.isHost ? vetoHostActions : undefined"
+        :clip-shown="clipShown"
         @shown="vetoBarShown = $event"
       />
 

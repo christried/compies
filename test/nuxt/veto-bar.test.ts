@@ -80,6 +80,68 @@ describe('the Host\'s „Mehr“ in the bar (#1111)', () => {
     expect(bar().find('[role="menu"]').exists()).toBe(false)
   })
 
+  // jsdom lays nothing out: the Clip's box and the menu's stand in by their offsets, in a window of this width.
+  describe('beside a Clip, whose player it never covers (#509)', () => {
+    function layout(width: number) {
+      const offsets = (of: (el: HTMLElement) => number) => function (this: HTMLElement) {
+        return of(this)
+      }
+      const isClip = (el: HTMLElement) => el.dataset.tour === 'clip'
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(offsets(el => isClip(el) ? 74 : el.getAttribute('role') === 'menu' ? -400 : 680))
+      vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(offsets(el => isClip(el) ? (width - 720) / 2 : 24))
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(486)
+    }
+    function showClip() {
+      const clip = document.createElement('section')
+      clip.dataset.tour = 'clip'
+      clip.innerHTML = '<div data-emote-player></div>'
+      document.body.append(clip)
+    }
+    afterEach(() => {
+      document.querySelector('section[data-tour="clip"]')?.remove()
+    })
+    const menu = () => bar().find('[role="menu"]') as DOMWrapper<HTMLElement>
+    const sheet = () => document.querySelector('[role="dialog"][aria-modal="true"]')
+
+    it('narrows to the room left of the Clip', async () => {
+      onWidth(true)
+      layout(1300)
+      showClip()
+      await mount(wheelOf(), { hostActions: hostActions().list })
+      await more()!.trigger('click')
+      await flushPromises()
+
+      expect(menu().element.style.width).toBe('254px')
+    })
+
+    it('is the sheet where the room is too little', async () => {
+      onWidth(true)
+      layout(1100)
+      showClip()
+      await mount(wheelOf(), { hostActions: hostActions().list })
+      await more()!.trigger('click')
+      await flushPromises()
+
+      expect(menu().exists()).toBe(false)
+      expect(sheet()).not.toBeNull()
+    })
+
+    it('gives way to a Clip that opens while it is open', async () => {
+      onWidth(true)
+      layout(1300)
+      await mount(wheelOf(), { hostActions: hostActions().list })
+      await more()!.trigger('click')
+      await flushPromises()
+      expect(menu().element.style.width).toBe('320px')
+
+      showClip()
+      await page!.setProps({ clipShown: true })
+      await flushPromises()
+
+      expect(menu().element.style.width).toBe('254px')
+    })
+  })
+
   it('opens the sheet on a phone', async () => {
     onWidth(false)
     const { ran, list } = hostActions()

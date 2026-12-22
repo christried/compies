@@ -30,6 +30,8 @@ const props = defineProps<{
   reopenClip?: ClipReopen
   /** The Host's actions that still apply in the window (#1111); none for anyone else, and the bar then has no „Mehr“. */
   hostActions?: DockAction[]
+  /** The Clip shows on this device: „Mehr“ keeps its menu clear of it. */
+  clipShown?: boolean
 }>()
 
 const { t } = useI18n()
@@ -112,6 +114,7 @@ watch(secondsLeft, () => {
       <VetoBarMore
         v-if="hostActions?.length"
         :actions="hostActions"
+        :clip-shown="clipShown"
       />
       <div
         class="flex flex-1 flex-col leading-snug"
