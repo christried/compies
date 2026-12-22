@@ -16,6 +16,8 @@
         // Registered by the inline module in nuxt.config.ts through addServerHandler with a path string; dev server and
         // staging build only (#178, #247).
         "server/dev/sign-in.ts!",
+        // The rule look/on-the-scale, imported by eslint.config.mjs, which knip does not follow in production mode (#1140).
+        "eslint/on-the-scale.mjs!",
         // The push and click handlers of Push messages, imported by the generated service worker through `pwa.workbox.importScripts`
         // in nuxt.config.ts with a path string (#672).
         "public/sw-push.js!",
