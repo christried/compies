@@ -2591,6 +2591,12 @@
           "type": "uuid[]",
           "primaryKey": false,
           "notNull": false
+        },
+        "pairing": {
+          "name": "pairing",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2702,6 +2708,10 @@
         "pickban_turns_drawn_check": {
           "name": "pickban_turns_drawn_check",
           "value": "\"pickban_turns\".\"drawn\" IS NULL OR \"pickban_turns\".\"places\" IS NOT NULL"
+        },
+        "pickban_turns_pairing_check": {
+          "name": "pickban_turns_pairing_check",
+          "value": "\"pickban_turns\".\"pairing\" IS NULL OR \"pickban_turns\".\"pairing\" >= 1"
         }
       },
       "isRLSEnabled": false
@@ -3637,7 +3647,8 @@
         "pick_taken_out",
         "pairings_drawn",
         "walkover_given",
-        "walkover_revoked"
+        "walkover_revoked",
+        "turn_dropped"
       ]
     },
     "public.ceremony_gag": {

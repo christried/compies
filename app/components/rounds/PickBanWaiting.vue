@@ -5,6 +5,7 @@ import { joinNames } from '~/utils/common/list'
 import { leaveInPlace, CARD_REFLOW_CLASS, unwatched } from '~/utils/common/motion'
 import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { drawEnd, pickIsNew, pickNewWindow, waitingLocked } from '~/utils/rounds/pick-ban-stage'
+import { gamesToPlay, placesFree } from '~/utils/rounds/pick-ban-places'
 import type { EventView } from '~~/shared/event'
 import { GamepadIcon, PadlockIcon, PlayIcon, TakeOutIcon } from '~/utils/common/memphis-icons'
 
@@ -31,7 +32,8 @@ const headingId = useId()
 const pb = computed(() => props.view.pickBan!)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
-const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
+const gameCount = computed(() => gamesToPlay(props.view))
+const places = computed(() => placesFree(props.view))
 
 // The clock: the lock while the places are drawn and the „Neu“ pills both end at instants the read names.
 const until = computed(() => Math.max(drawEnd(pb.value) ?? 0, ...pb.value.waiting.map(pick => pickNewWindow(pick, pb.value).to)))
@@ -132,7 +134,7 @@ const played = computed(() => [
           <span
             data-pill="places"
             class="inline-flex h-6 items-center rounded-pill border-2 border-edge bg-surface px-[9px] text-caption font-extrabold whitespace-nowrap"
-          >{{ t('pickBan.pillPlaces', { n: pb.places }, pb.places) }}</span>
+          >{{ t('pickBan.pillPlaces', { n: places }, places) }}</span>
         </div>
         <h2
           :id="headingId"

@@ -229,6 +229,8 @@ export const API_ERROR_STATUS = {
   no_party_playing: 409,
   /** Pick & Ban: every place is filled: the Rounds started and the waiting picks reach the Game count (#1068). */
   places_full: 409,
+  /** Pick & Ban under a Pairing plan: a pick waits for the next Pairing, which is played before the next turn (#693). */
+  pick_waits: 409,
   /** Pick & Ban: a Ban turn needs one more open game than there are Parties with a Player (#1068). */
   too_few_open_games: 409,
   /** Pick & Ban: a Pick turn needs an open game (#1068). */

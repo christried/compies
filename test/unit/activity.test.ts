@@ -271,6 +271,12 @@ describe('the sentence of an entry', () => {
       expect(text(revoked)).toBe('Sanne hat einen kampflosen Sieg zurückgenommen')
     })
 
+    it('says why a running turn of Pick & Ban is over', () => {
+      const dropped = (kind: 'ban' | 'pick') => text({ ...base, actor: null, type: 'turn_dropped', params: { turnId: 't', kind, pairing: 3 } } as ActivityEntry)
+      expect(dropped('pick')).toBe('Der laufende Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert')
+      expect(dropped('ban')).toBe('Der laufende Bann-Zug ist abgebrochen: Seine Begegnung hat sich geändert')
+    })
+
     it('names the Player in free-for-all', () => {
       expect(text({ ...given, people: { k: 'Kiki' }, params: { pairing: 2, team: 1, teamNames: { 1: null }, partyPlayers: { 1: 'k' } } } as ActivityEntry)).toBe('Sanne hat Kiki kampflos gewinnen lassen')
     })

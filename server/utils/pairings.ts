@@ -5,7 +5,9 @@ import type { WalkoverSet } from '../../shared/stage'
 import { feedParties, recordActivity } from './activity'
 import { apiError } from './errors'
 import type { ChangeCore } from './event-access'
-import { readEventState, respinRoundOf, walkoverReason } from './event-state'
+import { readEventState, respinRoundOf, walkoverReason, type EventState } from './event-state'
+import { dropTurnOfPairings } from './pick-ban'
+import { leadsTo } from '../../shared/pairing-plan'
 import { settingsFromRow } from '../../shared/settings'
 
 // The writes of a Pairing plan (#693, ADR 0022): the seeding, drawn once at the first Session start, and the Walkovers the Host gives and takes back.
@@ -26,7 +28,7 @@ export async function drawSeeding({ tx, eventRow, publish, now }: Pick<ChangeCor
 
 /**
  * The Host gives the Pairing a Walkover for the Party `winner`, gives it to the other Party, or takes it back (`null`), in the caller's transaction on the
- * locked Event. A Round of the Pairing that waits for a respin holds no game, so a Walkover puts it back: its Vetoes stay spent and its vetoed games gone.
+ * locked Event. What the Pairing, or one it leads to, has on the way without a game goes with it (`releasePairings`).
  * A request for what stands already writes nothing. Refused with the reason of walkoverReason.
  */
 export async function setWalkover({ tx, eventRow, user, publish, now }: ChangeCore, number: number, winner: number | null): Promise<WalkoverSet> {
@@ -37,13 +39,22 @@ export async function setWalkover({ tx, eventRow, user, publish, now }: ChangeCo
   const stored = eventRow.walkovers ?? []
   if ((stored.find(entry => entry.pairing === number)?.winner ?? null) === winner) return answer
 
-  // The rule let only a Round that waits for a respin pass, and there is one at most.
-  const waiting = respinRoundOf(state)
-  if (winner !== null && waiting?.pairing === number) await tx.update(rounds).set({ putBackAt: now }).where(eq(rounds.id, waiting.id))
   const others = stored.filter(entry => entry.pairing !== number)
   await tx.update(events).set({ walkovers: winner === null ? others : [...others, { pairing: number, winner }] }).where(eq(events.id, eventRow.id))
   await recordActivity(tx, publish, eventRow.id, winner === null
     ? { type: 'walkover_revoked', actorId: user.id, params: { pairing: number }, now }
     : { type: 'walkover_given', actorId: user.id, params: { pairing: number, team: winner, ...await feedParties(tx, eventRow.id, [winner]) }, now })
+  await releasePairings({ tx, eventRow, publish, now }, state, [number, ...leadsTo(state.pairings!, number)])
   return answer
+}
+
+/**
+ * Lets go of what these Pairings, whose Parties or whose need for a game the Host has just changed, had on the way without a game (31-turnierbaum-und-liga.md
+ * § A turn and its Pairing): the Round that waits for a respin is put back, its Vetoes spent and its vetoed games gone, and a running turn ends. A Round with a
+ * game is not touched: the rules refused the change (`winnerFixed`). `state` is the one from before the change; the caller holds the Event's lock.
+ */
+export async function releasePairings(change: Pick<ChangeCore, 'tx' | 'eventRow' | 'publish' | 'now'>, state: EventState<'rounds'>, pairings: number[]): Promise<void> {
+  const waiting = respinRoundOf(state)
+  if (waiting?.pairing != null && pairings.includes(waiting.pairing)) await change.tx.update(rounds).set({ putBackAt: change.now }).where(eq(rounds.id, waiting.id))
+  await dropTurnOfPairings(change, pairings)
 }

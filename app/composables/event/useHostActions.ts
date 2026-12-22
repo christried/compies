@@ -103,7 +103,7 @@ export function useHostActions(
   }
   const clock = useServerTicker(serverNow, { until, every: 250 })
   /** The dock's short words for a start the read refuses (25-pick-und-ban § HostDock „A start blocked“); any other reason in the shared words. */
-  const SHORT: Partial<Record<TurnStartRejection, string>> = { places_full: 'pickBan.blockedFullShort', too_few_open_games: 'pickBan.blockedFewShort', no_open_game: 'pickBan.blockedNoneShort' }
+  const SHORT: Partial<Record<TurnStartRejection, string>> = { places_full: 'pickBan.blockedFullShort', pick_waits: 'pickBan.blockedWaitsShort', too_few_open_games: 'pickBan.blockedFewShort', no_open_game: 'pickBan.blockedNoneShort' }
 
   const lists = computed((): { dock: DockAction[], veto: DockAction[] } => {
     const current = toValue(view)

@@ -8,7 +8,9 @@ import type { BoardTeam, MemberView } from '~~/shared/event'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { defaultSettings, type EventSettings } from '~~/shared/settings'
 import EventPage from '~/pages/e/[slug]/index.vue'
+import { pairingPlanKey } from '~/composables/pairings/usePairings'
 import { kitty, signInAs } from './auth'
+import { bracketRead } from './bracket-view'
 import { LARSI, memberView, SANNE, serve, shownToasts, view } from './event-page'
 
 // The Game board (#160, spec #153 § Game board): the three phases, moving by drag and by keyboard, the MoveToMenu with
@@ -47,6 +49,9 @@ let testNumber = 0
 interface Options {
   members?: MemberView[]
   settings?: EventSettings | null
+  teams?: BoardTeam[]
+  /** The Pairing plan the page hands down (#693). */
+  plan?: ReturnType<typeof bracketRead>['pairingPlan']
   teamChoiceOpen?: boolean
   /** The first Session has started (#164): the board is locked; the Team names stay open (#438). */
   started?: boolean
@@ -90,7 +95,7 @@ async function mountBoard(options: Options = {}) {
     props: {
       slug,
       members: options.members ?? [kittyAt(), larsiAt(), sanneAt()],
-      teams: resolvedSettings ? teams : [],
+      teams: options.teams ?? (resolvedSettings ? teams : []),
       settings: resolvedSettings,
       teamChoiceOpen: options.started ? false : (options.teamChoiceOpen ?? true),
       pageKind: options.pageKind ?? (options.started ? 'running' : 'teams'),
@@ -98,6 +103,7 @@ async function mountBoard(options: Options = {}) {
       isHost: options.isHost ?? false,
       room: live.room,
     },
+    global: options.plan ? { provide: { [pairingPlanKey as symbol]: () => options.plan } } : undefined,
     attachTo: options.attach ? document.body : undefined,
   })
   return { page, posted, removed, ...live }
@@ -1107,6 +1113,26 @@ describe('GameBoard', () => {
       expect(page.text()).not.toContain('Spielbrett im Rohbau')
       expect(page.get('[role="group"][aria-label="Team Rot, 1 von 2 frei"]').text()).toContain('Larsi')
       expect(page.get('[role="group"][aria-label="Tribüne"]').text()).toContain('Sanne')
+    })
+  })
+
+  describe('the uneven notice between two Sessions of a Tournament bracket (#693)', () => {
+    const NAMES = ['Rot', 'Orange', 'Gelb', 'Himmel']
+    const full = (n: number) => [member(`a-${n}`, `A${n}`, team(n)), member(`b-${n}`, `B${n}`, team(n))]
+    /** Pairing 1 (1 against 4) is decided for Team 1, so Team 4 has no Pairing left. */
+    const between = (members: MemberView[]) => {
+      const read = bracketRead({ names: NAMES, rounds: [[1, 1]] })
+      return mountBoard({ members: [...members, sanneAt()], viewerId: SANNE, isHost: true, pageKind: 'between', teams: read.teams, settings: read.settings, plan: read.pairingPlan })
+    }
+
+    it('leaves out a Party that is out: the start does not wait for it', async () => {
+      const { page } = await between([...full(1), ...full(2), ...full(3)])
+      expect(page.text()).not.toContain('Teams sind ungleich')
+    })
+
+    it('still names a Party that has a Pairing to play', async () => {
+      const { page } = await between([...full(1), ...full(2), member('a-3', 'A3', team(3))])
+      expect(page.text()).toContain('Gelb hat 1, andere haben 2. Die Session startet erst, wenn alle Teams, die noch spielen, gleich groß sind.')
     })
   })
 

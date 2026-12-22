@@ -129,6 +129,13 @@ describe('the next Pairing', () => {
     expect(nextPairing(play({ teamCount: 8, open: [1, 2] }), 'r1')).toEqual({ number: 1, parties: [1, 8] })
   })
 
+  it('stays the Pairing a turn or a waiting pick is for, while it can be played', () => {
+    const pairings = play({ teamCount: 5, won: { 1: 5 } })
+    expect(nextPairing(pairings, null, 3)).toEqual({ number: 3, parties: [2, 3] })
+    expect(nextPairing(pairings, null, 4)).toEqual({ number: 2, parties: [1, 5] })
+    expect(nextPairing(play({ teamCount: 5, won: { 1: 5 }, open: [2, 3] }), 'r2', 3)).toEqual({ number: 2, parties: [1, 5] })
+  })
+
   it('comes again after its Round was put back', () => {
     expect(nextPairing(play({ teamCount: 4, putBack: [1] }))).toEqual({ number: 1, parties: [1, 4] })
   })

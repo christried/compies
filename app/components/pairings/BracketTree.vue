@@ -6,7 +6,7 @@ import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { PairingPlanView, PairingView, ResultView } from '~~/shared/stage'
 
-// The Tournament bracket on the stage (#693, GLOSSARY: Tournament bracket, Knockout stage; 31-turnierbaum-und-liga.md § What was built): every Pairing from the first stage to the final,
+// The Tournament bracket on the stage (#693, GLOSSARY: Tournament bracket, Knockout stage; 31-turnierbaum-und-liga.md § The screens of the Turnierbaum): every Pairing from the first stage to the final,
 // before the draw with its empty places. Where the stage is wide enough for the columns it is a tree: a column per stage, each Pairing in the middle of the two it follows from, and
 // lines of plain borders between them (`bracketLayout`). Where it is not, no tree is squeezed in: the stages stand below each other, first the one that is
 // played, with the running and the next Pairing on top (`stagesByNews`). Both are lists of the same cards under headings, so a screen reader reads „Halbfinale,

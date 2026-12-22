@@ -42,8 +42,8 @@ export async function settleBeforeRead(event: H3Event, db: Db, eventRow: EventRo
 
 /**
  * The Round a new draw belongs to (#231, #259): the one that waits for a respin (all its draws vetoed) takes the draw itself, else a new Round
- * starts at `now`, under a Pairing plan for the next Pairing (#693, `nextPairingOf`: the caller's rule has passed, so there is one). `patch` is what
- * the Round takes at once (the set game); `{}` when the draw settles later.
+ * starts at `now`, under a Pairing plan for the next Pairing (#693, `nextPairingOf`: the caller's rule has passed, so there is one; the game of a
+ * Waiting pick goes to the pick's own). `patch` is what the Round takes at once (the set game); `{}` when the draw settles later.
  */
 export async function roundForDraw(tx: Db, state: EventState<'rounds'>, now: Date, patch: { gameId?: string, setAt?: Date }): Promise<string> {
   const waiting = respinRoundOf(state)
@@ -51,7 +51,7 @@ export async function roundForDraw(tx: Db, state: EventState<'rounds'>, now: Dat
     if (Object.keys(patch).length > 0) await tx.update(rounds).set(patch).where(eq(rounds.id, waiting.id))
     return waiting.id
   }
-  const next = nextPairingOf(state)
+  const next = nextPairingOf(state, patch.gameId)
   const [round] = await tx.insert(rounds).values({ eventId: state.eventRow.id, startedAt: now, pairing: typeof next === 'object' ? next.number : null, ...patch }).returning({ id: rounds.id })
   return round!.id
 }

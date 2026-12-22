@@ -136,6 +136,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   tie_game_pending: 'error.tieGamePending',
   no_party_playing: 'error.noPartyPlaying',
   places_full: 'error.placesFull',
+  pick_waits: 'error.pickWaits',
   too_few_open_games: 'error.tooFewOpenGames',
   no_open_game: 'error.noOpenGame',
   turn_over: 'error.turnOver',

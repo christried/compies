@@ -49,7 +49,9 @@ watch(() => props.open, (open) => {
   if (open) reset()
 })
 
-const fixed = computed(() => props.correction !== null && winnerFixed(plan.value?.pairings ?? [], props.pairing.number))
+/** The Round that waits for a respin, if any: the one the next Draw is for already (`nextPairing`). It does not lock the winner. */
+const respinRoundId = computed(() => plan.value?.pairings.find(pairing => pairing.number === plan.value?.next)?.roundId ?? null)
+const fixed = computed(() => props.correction !== null && winnerFixed(plan.value?.pairings ?? [], props.pairing.number, respinRoundId.value))
 const unchosen = computed(() => missing.value && winner.value === null)
 
 function typeScore(team: number, event: Event) {

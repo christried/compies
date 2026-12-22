@@ -367,9 +367,27 @@ export function respinRoundOf(state: EventState<'rounds'>): RoundRow | undefined
   return roundRowsOf(state).find(round => waitsForRespin(round, state.draws))
 }
 
-/** Under a Pairing plan the Pairing the next Draw is for, or why there is none now (shared/pairing-plan.ts nextPairing, #693); undefined in every other Event. Parts: rounds. */
-export function nextPairingOf(state: EventState<'rounds'>): NextPairing | undefined {
-  return state.pairings === null ? undefined : nextPairing(state.pairings, respinRoundOf(state)?.id)
+/**
+ * Under a Pairing plan the Pairing the next Draw is for, or why there is none now (shared/pairing-plan.ts nextPairing, #693); undefined in every other
+ * Event. In Pick & Ban a running turn and a Waiting pick keep the Pairing they are for; `gameId` asks for the Draw of that game, which may be another pick
+ * than the first. Parts: rounds, and under Pick & Ban pool and turns.
+ */
+export function nextPairingOf(state: EventState<'rounds'> & Partial<EventState<'pool' | 'turns'>>, gameId?: string): NextPairing | undefined {
+  if (state.pairings === null) return undefined
+  return nextPairing(state.pairings, respinRoundOf(state)?.id, hasParts(state, ['pool', 'turns']) ? heldPairingOf(state, gameId) : undefined)
+}
+
+/** The Pairing a running turn, else the Waiting pick of `gameId`, else the first Waiting pick is for (#693). Parts: rounds, pool, turns. */
+function heldPairingOf(state: EventState<'rounds' | 'pool' | 'turns'>, gameId?: string): number | null | undefined {
+  const waiting = waitingOf(state)
+  return runningTurn(state.turns)?.pairing ?? (waiting.find(pick => pick.gameId === gameId) ?? waiting[0])?.pairing
+}
+
+/** The Waiting picks of Pick & Ban now (shared/pick-ban.ts waitingPicks). Parts: rounds, pool, turns. */
+function waitingOf(state: EventState<'rounds' | 'pool' | 'turns'>): WaitingPick[] {
+  const { turns, choices, pool, draws, pairings } = state
+  const plan = pairings ? { pairings, respinRoundId: respinRoundOf(state)?.id ?? null } : undefined
+  return waitingPicks({ turns, choices, pool, draws, rounds: roundRowsOf(state), plan })
 }
 
 /** The Pairing a Round plays, with its two Parties; undefined in an Event without a Pairing plan and for a Round that was put back. Parts: rounds. */
@@ -436,7 +454,7 @@ function moveCheckOf(state: EventState<'sessions' | 'members'>, { actorId, userI
  * state of such an Event has its turns here, and one that lacks them is a caller's mistake, not a turn that does not run. Parts: sessions, members,
  * rounds, and under Pick & Ban turns.
  */
-export function setReason(state: EventState<'sessions' | 'members' | 'rounds'> & Partial<EventState<'turns'>>, isHost: boolean): SetRejection | null {
+export function setReason(state: EventState<'sessions' | 'members' | 'rounds'> & Partial<EventState<'pool' | 'turns'>>, isHost: boolean): SetRejection | null {
   if (isPickBan(state.settings) && state.turns === undefined) throw new Error('The Event state lacks the turns: a Pick & Ban Event reads them for the set rule (#1068)')
   return setRejection({ isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, turnRunning: runningTurn(state.turns ?? []) !== undefined, next: nextPairingOf(state) })
 }
@@ -471,7 +489,7 @@ export interface PickBanFacts {
  */
 export function pickBanOf(state: EventState<'members' | 'rounds' | 'pool' | 'turns'>): PickBanFacts {
   const rounds = roundRowsOf(state)
-  const waiting = waitingPicks({ turns: state.turns, choices: state.choices, pool: state.pool, draws: state.draws, rounds })
+  const waiting = waitingOf(state)
   const running = runningTurn(state.turns)
   const started = roundsStarted(rounds)
   const seated = seatedParties(seatsOf(state))
@@ -602,7 +620,7 @@ export function resultReason(state: EventState<'rounds'>, isHost: boolean, round
     round,
     places,
     // Until the Round has its Result there is no winner to keep (#693).
-    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number) ? pairing.winner : null } }),
+    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number, respinRoundOf(state)?.id) ? pairing.winner : null } }),
   })
 }
 

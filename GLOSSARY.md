@@ -190,11 +190,11 @@ The Selection mode in which the Parties ban and pick the Event's games in turns 
 The most seconds a Ban turn or Pick turn runs, set by the Host (UI: Zeit pro Zug).
 
 **Ban turn**:
-A timed turn in which every Party bans one open game at once, unseen until the reveal (UI: Bann-Zug).
+A timed turn in which every Party, under a Pairing plan the two of one Pairing, bans one open game at once, unseen until the reveal (UI: Bann-Zug).
 _Avoid_: Ban round, Runde
 
 **Pick turn**:
-A timed turn in which every Party picks one open game at once, unseen until the reveal (UI: Pick-Zug).
+A timed turn in which every Party, under a Pairing plan the two of one Pairing, picks one open game at once, unseen until the reveal (UI: Pick-Zug).
 _Avoid_: Pick round, Runde
 
 **Pick**:
@@ -202,7 +202,7 @@ A Party's choice of an open game in a Pick turn; a game taken by it waits to be 
 _Avoid_: Draft, selection, Host pick (that is a Selection mode)
 
 **Waiting pick**:
-A picked game that has not been played; the Host chooses which is played next.
+A picked game that has not been played; the Host chooses which is played next. Under a Pairing plan it is played by the Pairing its Pick turn was for.
 _Avoid_: Play order, queue, playlist
 
 **Open game**:

@@ -385,6 +385,31 @@ describe('the Tournament bracket (#693)', () => {
       // Taken back, the Pairing is played after all.
       expect((await takeBack(ev, 1)).status).toBe(200)
     })
+
+    it('leave a final that waits for a respin, which a Correction of the semi-final takes along', async () => {
+      const ev = await running(3, { selectionMode: 'lucky_wheel', vetoAllowance: 1 })
+      const semi = await play(ev, 'g1', 2, 3)
+      const spun = await hostSpins(rig, ev)
+      // While the game is drawn and vetoed, the final has begun.
+      expect(await errorOf(await enter(ev, semi, wins(3, 2)))).toEqual({ status: 409, code: 'pairing_begun' })
+      clock.set(new Date((await read(ev)).wheel!.spin!.stopAt))
+      await playerVetoes(rig, ev, spun.drawId, ev.players.p1)
+      await clockToEnd(rig, spun.drawId)
+      expect(await pairing(ev, 2)).toMatchObject({ roundId: spun.roundId, state: 'running' })
+
+      // The Score alone leaves the Round alone.
+      expect((await enter(ev, semi, [{ team: 2, place: 1, score: '1' }, { team: 3, place: 2 }])).status).toBe(200)
+      expect(await pairing(ev, 2)).toMatchObject({ roundId: spun.roundId })
+      expect((await enter(ev, semi, wins(3, 2))).status).toBe(200)
+      expect(await parties(ev)).toEqual([[2, 3], [1, 3]])
+      expect(await pairing(ev, 2)).toMatchObject({ roundId: null, state: 'ready' })
+      expect((await read(ev)).setGame).toMatchObject({ rejection: null, respin: false })
+      expect((await roundsOf(ev)).find(round => round.id === spun.roundId)!.putBackAt).not.toBeNull()
+      // The vetoed game stays gone and the Veto spent; the final gets a Round of its own.
+      const again = await hostSpins(rig, ev)
+      expect(again.roundId).not.toBe(spun.roundId)
+      expect(await pairing(ev, 2)).toMatchObject({ roundId: again.roundId })
+    })
   })
 
   describe('the Host\'s swap on the Game board (#1120)', () => {
@@ -446,7 +471,7 @@ describe('the Tournament bracket (#693)', () => {
       expect(await (await choose(turnId, ev.players.p3, 'g2')).json()).toMatchObject({ revealed: true })
       const [waiting, ...more] = (await read(ev)).pickBan!.waiting
       expect(more).toEqual([])
-      expect((await read(ev)).pickBan).toMatchObject({ places: 0, start: { pick: 'places_full' } })
+      expect((await read(ev)).pickBan).toMatchObject({ places: 0, start: { ban: 'pick_waits', pick: 'pick_waits' } })
       pass()
 
       // The final waits for its Party, so no turn starts for it before the Result.
@@ -455,6 +480,195 @@ describe('the Tournament bracket (#693)', () => {
       expect((await read(ev)).pickBan).toMatchObject({ places: 0, parties: [], start: { ban: 'pairing_waits', pick: 'pairing_waits' } })
       await hostEntersResult(rig, ev, roundId, wins(3, 2))
       expect((await read(ev)).pickBan).toMatchObject({ places: 1, parties: [1, 3], start: { ban: null, pick: null } })
+    })
+
+    // A turn and the pick that waits from it belong to the Pairing the turn was started for (31-turnierbaum-und-liga.md § A turn and its Pairing).
+    const pickBan = { selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 45 }
+    const startTurn = async (ev: Ev, kind: 'ban' | 'pick' = 'pick') => {
+      const response = await send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind })
+      expect(response.status).toBe(200)
+      return (await response.json() as { turnId: string }).turnId
+    }
+    const choose = (ev: Ev, turnId: string, who: Signed, game: Game) => send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, who.cookie, { gameId: ev.games[game].id })
+    /** Both Parties of the turn pick the same game, so it waits. */
+    async function pickTogether(ev: Ev, game: Game, one: Signed, two: Signed) {
+      const turnId = await startTurn(ev)
+      expect((await choose(ev, turnId, one, game)).status).toBe(200)
+      expect(await (await choose(ev, turnId, two, game)).json()).toMatchObject({ revealed: true })
+      pass()
+      return turnId
+    }
+    /** Five Parties with Pairing 1 (4 against 5) open: the next turn is Pairing 3's (2 against 3). */
+    async function fiveWithFirstOpen() {
+      const ev = await running(5, pickBan)
+      const first = await hostSets(rig, ev, ev.games.g1.id)
+      pass()
+      return { ev, first }
+    }
+
+    it('plays a turn\'s pick in the Pairing the turn was for, although an earlier Pairing can be played meanwhile', async () => {
+      const { ev, first } = await fiveWithFirstOpen()
+      const turnId = await startTurn(ev)
+      expect((await choose(ev, turnId, ev.players.p2, 'g2')).status).toBe(200)
+
+      // Pairing 2 (1 against 5) can be played from now on, but the turn is Pairing 3's to its end, and so is its pick.
+      await hostEntersResult(rig, ev, first, wins(5, 4))
+      expect(await plan(ev, ev.players.p1)).toMatchObject({ next: 3 })
+      expect((await read(ev)).pickBan).toMatchObject({ turn: { id: turnId, parties: [2, 3] } })
+      expect(await (await choose(ev, turnId, ev.players.p3, 'g2')).json()).toMatchObject({ revealed: true })
+      pass()
+      expect(await plan(ev)).toMatchObject({ next: 3 })
+      expect((await read(ev)).pickBan).toMatchObject({ places: 0, waiting: [{ gameId: ev.games.g2.id, by: [2, 3] }] })
+
+      const roundId = await hostSets(rig, ev, ev.games.g2.id)
+      expect(await pairing(ev, 3)).toMatchObject({ roundId, state: 'running' })
+      expect(await plan(ev)).toMatchObject({ next: 2 })
+      // Put back, its game waits for the same Pairing again.
+      await hostPutsBack(rig, ev, roundId)
+      expect(await plan(ev)).toMatchObject({ next: 3 })
+      expect((await read(ev)).pickBan!.waiting).toHaveLength(1)
+    })
+
+    it('gives the Pairing the game the Host sets in place of its pick, which waits no more', async () => {
+      const { ev, first } = await fiveWithFirstOpen()
+      await pickTogether(ev, 'g2', ev.players.p2, ev.players.p3)
+      await hostEntersResult(rig, ev, first, wins(5, 4))
+
+      const roundId = await hostSets(rig, ev, ev.games.g3.id)
+      expect(await pairing(ev, 3)).toMatchObject({ roundId })
+      const { pickBan: now } = await read(ev)
+      expect(now).toMatchObject({ waiting: [], places: 1, parties: [1, 5], start: { pick: null } })
+      expect(now!.open).toContain(ev.games.g2.id)
+    })
+
+    it('ends the running turn when the Host decides its Pairing without a game, and tells the feed', async () => {
+      const { ev } = await fiveWithFirstOpen()
+      const turnId = await startTurn(ev)
+      expect((await choose(ev, turnId, ev.players.p2, 'g2')).status).toBe(200)
+      pass(1000)
+
+      expect((await walkover(ev, 3, 3)).status).toBe(200)
+      expect((await read(ev)).pickBan).toMatchObject({ turn: null, last: { id: turnId, outcome: 'cancelled', choices: [] }, waiting: [] })
+      expect(await errorOf(await choose(ev, turnId, ev.players.p3, 'g3'))).toEqual({ status: 409, code: 'turn_over' })
+      const entries = (await readFeed(rig, ev.players.p1.cookie, ev.slug)).filter(entry => ['walkover_given', 'turn_dropped'].includes(entry.type))
+      expect(entries.map(entry => entry.type).sort()).toEqual(['turn_dropped', 'walkover_given'])
+      expect(entries.find(entry => entry.type === 'turn_dropped')).toMatchObject({ actor: null, params: { turnId, kind: 'pick', pairing: 3 } })
+    })
+
+    it('leaves the turn alone when the Host decides another Pairing', async () => {
+      const ev = await running(5, pickBan)
+      const turnId = await startTurn(ev)
+      expect((await walkover(ev, 3, 3)).status).toBe(200)
+      expect((await read(ev)).pickBan!.turn).toMatchObject({ id: turnId, parties: [4, 5] })
+      expect(await feed(ev)).not.toContain('turn_dropped')
+    })
+
+    it('ends the running turn when a Correction or a changed Walkover gives its Pairing another Party, not when only the Score changes', async () => {
+      const ev = await running(3, pickBan)
+      const semi = await play(ev, 'g1', 2, 3)
+      const turnId = await startTurn(ev, 'ban')
+      expect((await choose(ev, turnId, ev.players.p2, 'g2')).status).toBe(200)
+      pass(1000)
+      expect((await enter(ev, semi, [{ team: 2, place: 1, score: '3' }, { team: 3, place: 2, score: '1' }])).status).toBe(200)
+      expect((await read(ev)).pickBan!.turn).toMatchObject({ id: turnId })
+
+      expect((await enter(ev, semi, wins(3, 2))).status).toBe(200)
+      expect((await read(ev)).pickBan).toMatchObject({ turn: null, banned: [], parties: [1, 3], start: { ban: null } })
+      expect((await readFeed(rig, ev.players.p1.cookie, ev.slug)).find(entry => entry.type === 'turn_dropped')).toMatchObject({ params: { turnId, kind: 'ban', pairing: 2 } })
+
+      const other = await running(3, pickBan)
+      expect((await walkover(other, 1, 2)).status).toBe(200)
+      await startTurn(other)
+      expect((await walkover(other, 1, 3)).status).toBe(200)
+      expect((await read(other)).pickBan).toMatchObject({ turn: null, parties: [1, 3] })
+      await startTurn(other)
+      expect((await takeBack(other, 1)).status).toBe(200)
+      expect((await read(other)).pickBan).toMatchObject({ turn: null, parties: [2, 3] })
+    })
+
+    it('lets a pick wait only while its Pairing has the Parties that made it', async () => {
+      const ev = await running(3, pickBan)
+      const semi = await play(ev, 'g1', 2, 3)
+      await pickTogether(ev, 'g2', ev.players.p1, ev.players.p2)
+
+      expect((await enter(ev, semi, wins(3, 2))).status).toBe(200)
+      const { pickBan: now } = await read(ev)
+      expect(now).toMatchObject({ waiting: [], places: 1, parties: [1, 3], start: { pick: null } })
+      expect(now!.open).toContain(ev.games.g2.id)
+      // The Correction taken back, the final has the Parties of the pick again.
+      expect((await enter(ev, semi, wins(2, 3))).status).toBe(200)
+      expect((await read(ev)).pickBan!.waiting).toHaveLength(1)
+      expect((await walkover(ev, 2, 1)).status).toBe(200)
+      expect((await read(ev)).pickBan!.waiting).toEqual([])
+    })
+
+    it('plays each of two waiting picks in its own Pairing, whichever the Host starts first', async () => {
+      const ev = await running(4, pickBan)
+      await pickTogether(ev, 'g1', ev.players.p1, ev.players.p4)
+      // The Walkover opens the pick's game again and the next Pairing gets its turn; taken back, both picks wait.
+      expect((await walkover(ev, 1, 1)).status).toBe(200)
+      await pickTogether(ev, 'g2', ev.players.p2, ev.players.p3)
+      expect((await takeBack(ev, 1)).status).toBe(200)
+      expect((await read(ev)).pickBan!.waiting.map(pick => pick.gameId)).toEqual([ev.games.g1.id, ev.games.g2.id])
+
+      const second = await hostSets(rig, ev, ev.games.g2.id)
+      expect(await pairing(ev, 2)).toMatchObject({ roundId: second })
+      const first = await hostSets(rig, ev, ev.games.g1.id)
+      expect(await pairing(ev, 1)).toMatchObject({ roundId: first })
+    })
+  })
+
+  describe('a Player who leaves while their Pairing plays', () => {
+    const seat = (team: number) => ({ zone: 'team', team })
+    const leave = (ev: Ev, who: Signed) => send('POST', `/api/e/${ev.slug}/remove-member`, ev.host.cookie, { userId: who.id, rotateInvite: false })
+    const takeSeat = (ev: Ev, team: number) => send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.host.id, from: { zone: 'stands' }, to: seat(team) })
+
+    it('hands the open game, its Result and the place in the final to whoever takes the Seat over', async () => {
+      const ev = await running(4)
+      const roundId = await hostSets(rig, ev, ev.games.g1.id)
+      expect((await leave(ev, ev.players.p4)).status).toBe(200)
+      expect((await read(ev)).setGame).toMatchObject({ rejection: null })
+      expect((await takeSeat(ev, 4)).status).toBe(200)
+      // A sheet the Host opened before names the Player who left.
+      const seen = [{ team: 1, userId: ev.players.p1.id }, { team: 4, userId: ev.players.p4.id }]
+      expect(await errorOf(await send('PUT', `/api/e/${ev.slug}/rounds/${roundId}/result`, ev.host.cookie, { places: wins(4, 1), seen }))).toEqual({ status: 409, code: 'seat_changed' })
+
+      await hostEntersResult(rig, ev, roundId, wins(4, 1))
+      expect(await parties(ev)).toEqual([[1, 4], [2, 3], [4, null]])
+      expect((await readFeed(rig, ev.host.cookie, ev.slug)).find(entry => entry.type === 'result_entered')).toMatchObject({ params: { first: [4], partyPlayers: { 4: ev.host.id } } })
+    })
+
+    it('does not hold up a running turn, and the Player who takes the Seat over chooses for the Party', async () => {
+      const ev = await running(4, { selectionMode: 'pick_ban', vetoAllowance: null, turnSeconds: 45 })
+      const { turnId } = await (await send('POST', `/api/e/${ev.slug}/turns`, ev.host.cookie, { kind: 'pick' })).json() as { turnId: string }
+      expect((await leave(ev, ev.players.p4)).status).toBe(200)
+      expect((await takeSeat(ev, 4)).status).toBe(200)
+      expect((await read(ev)).pickBan!.turn).toMatchObject({ id: turnId, parties: [1, 4], own: { team: 4, state: 'open' } })
+      const choose = (who: Signed) => send('POST', `/api/e/${ev.slug}/turns/${turnId}/choice`, who.cookie, { gameId: ev.games.g1.id })
+      expect((await choose(ev.host)).status).toBe(200)
+      expect(await (await choose(ev.players.p1)).json()).toMatchObject({ revealed: true })
+      const roundId = await hostSets(rig, ev, ev.games.g1.id)
+      expect(await pairing(ev, 1)).toMatchObject({ roundId })
+    })
+  })
+
+  describe('a Correction and the next game at the same moment', () => {
+    it.each([['the Correction', true], ['the game', false]] as const)('never put a Party into a game it is out of (%s first)', async (_name, correctionFirst) => {
+      const ev = await running(3)
+      const semi = await play(ev, 'g1', 2, 3)
+      const correct = () => enter(ev, semi, wins(3, 2))
+      const next = () => set(ev, 'g2')
+      const answers = correctionFirst ? await Promise.all([correct(), next()]) : (await Promise.all([next(), correct()])).reverse()
+      const [corrected, started] = answers as [Response, Response]
+
+      expect(started.status).toBe(200)
+      const final = await pairing(ev, 2)
+      expect(final.state).toBe('running')
+      if (corrected.status === 200) expect(final.sides.map(side => side.team)).toEqual([1, 3])
+      else {
+        expect(await errorOf(corrected)).toEqual({ status: 409, code: 'pairing_begun' })
+        expect(final.sides.map(side => side.team)).toEqual([1, 2])
+      }
     })
   })
 

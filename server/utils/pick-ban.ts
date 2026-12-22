@@ -1,17 +1,17 @@
-import { and, eq, exists, inArray, isNull, not } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNull, not, type SQL } from 'drizzle-orm'
 import { eventMembers, eventPoolGames, pickbanChoices, pickbanTurns } from '../db/schema'
 import { isUuid } from '../domain/uuid'
 import { countSeats, placeOf } from '../../shared/board'
 import { revealChoices, seatedParties, turnComplete, type ChoiceResult, type PickBanKind } from '../../shared/pick-ban'
 import type { RoomMessage } from '../../shared/realtime'
 import { runningOf } from '../../shared/session-state'
-import { turnSecondsOf } from '../../shared/settings'
+import { isPickBan, turnSecondsOf } from '../../shared/settings'
 import type { PickTakenOut, TurnCancelled, TurnChoice, TurnStarted } from '../../shared/stage'
 import { feedParties, recordActivities, recordActivity, type ActivityWrite } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
 import type { ChangeCore, EventChange, EventRow } from './event-access'
-import { choiceReason, partyOf, pickBanOf, readEventState, takeOutReason, turnStartReason, type ChoiceRow, type EventState, type StatePart, type TurnRow } from './event-state'
+import { choiceReason, nextPairingOf, partyOf, pickBanOf, readEventState, takeOutReason, turnStartReason, type ChoiceRow, type EventState, type StatePart, type TurnRow } from './event-state'
 
 // The turns of Pick & Ban on the server (GLOSSARY: Ban turn, Pick turn; spec #1066 § Turns, #1068): the Host starts and cancels a turn, a Player
 // chooses for their Party, and the turn's end reveals every choice at once. The rules are `shared/pick-ban.ts`, their facts the Event state's
@@ -34,7 +34,8 @@ type ChoiceState = EventState<(typeof CHOICE_PARTS)[number]>
 
 /**
  * The Host starts a Ban turn or a Pick turn, in the caller's transaction on the locked Event: it runs from now for the Event's turn time, in the
- * Running Session, and the Parties with a Player now are the ones that count in it. The commit's `event.changed` makes every page read again; the
+ * Running Session, and the Parties with a Player now are the ones that count in it, under a Pairing plan for the next Pairing (#693), which it keeps
+ * to its end. The commit's `event.changed` makes every page read again; the
  * feed gets no entry for a start. Refused with the reason of turnStartReason; the table's partial unique index is the backstop for one turn at a time.
  */
 export async function startTurn({ tx, eventRow, user, now }: ChangeCore, kind: PickBanKind): Promise<TurnStarted> {
@@ -45,7 +46,9 @@ export async function startTurn({ tx, eventRow, user, now }: ChangeCore, kind: P
   // No rejection: a Session runs and the Event is set up.
   const session = runningOf(state.sessions)!
   const endsAt = new Date(now.getTime() + turnSecondsOf(state.settings!) * 1000)
-  const [turn] = await tx.insert(pickbanTurns).values({ eventId: eventRow.id, sessionId: session.id, kind, startedAt: now, endsAt, parties: facts.counted }).returning({ id: pickbanTurns.id })
+  const next = nextPairingOf(state)
+  const pairing = typeof next === 'object' ? next.number : null
+  const [turn] = await tx.insert(pickbanTurns).values({ eventId: eventRow.id, sessionId: session.id, kind, startedAt: now, endsAt, parties: facts.counted, pairing }).returning({ id: pickbanTurns.id })
   return { turnId: turn!.id, kind, startedAt: now.toISOString(), endsAt: endsAt.toISOString() }
 }
 
@@ -85,22 +88,31 @@ export async function makeChoice({ tx, eventRow, user, publish, publishTo, now }
  */
 export async function cancelTurn({ tx, eventRow, now }: Pick<ChangeCore, 'tx' | 'eventRow' | 'now'>, turnId: string): Promise<TurnCancelled> {
   if (!isUuid(turnId)) throw apiError('turn_over')
-  const ended = await dropRunningTurn(tx, eventRow.id, 'cancelled', now, turnId)
+  const ended = await dropRunningTurn(tx, eventRow.id, 'cancelled', now, eq(pickbanTurns.id, turnId))
   if (ended === null) throw apiError('turn_over')
-  return { turnId: ended }
+  return { turnId: ended.id }
 }
 
 /**
  * Ends the Event's running turn as cancelled by the Host or discarded by its Session's end or the Finish (`onSessionEnded`): nothing of it counts, and
- * its choices are deleted, so nobody ever learns what was chosen or by whom. With `turnId` only that turn. Answers the turn's id, or null when none ran.
+ * its choices are deleted, so nobody ever learns what was chosen or by whom. `only` narrows it to a turn it names. Answers the turn, or null when none ran.
  * The caller holds the Event's lock.
  */
-export async function dropRunningTurn(tx: Db, eventId: string, outcome: 'cancelled' | 'discarded', now: Date, turnId?: string): Promise<string | null> {
-  const named = turnId === undefined ? undefined : eq(pickbanTurns.id, turnId)
-  const [turn] = await tx.update(pickbanTurns).set({ outcome, settledAt: now }).where(and(eq(pickbanTurns.eventId, eventId), named, isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id })
+export async function dropRunningTurn(tx: Db, eventId: string, outcome: 'cancelled' | 'discarded', now: Date, only?: SQL): Promise<Pick<TurnRow, 'id' | 'kind' | 'pairing'> | null> {
+  const [turn] = await tx.update(pickbanTurns).set({ outcome, settledAt: now }).where(and(eq(pickbanTurns.eventId, eventId), only, isNull(pickbanTurns.outcome))).returning({ id: pickbanTurns.id, kind: pickbanTurns.kind, pairing: pickbanTurns.pairing })
   if (!turn) return null
   await tx.delete(pickbanChoices).where(eq(pickbanChoices.turnId, turn.id))
-  return turn.id
+  return turn
+}
+
+/**
+ * Ends the running turn as cancelled when it is for one of these Pairings, which the Host has just decided without a game or given another Party (#693): its
+ * Parties would choose for a game they are not in. The feed says so, since the Host did not press „Zug abbrechen“. The caller holds the Event's lock.
+ */
+export async function dropTurnOfPairings({ tx, eventRow, publish, now }: Pick<ChangeCore, 'tx' | 'eventRow' | 'publish' | 'now'>, pairings: number[]): Promise<void> {
+  if (!isPickBan(eventRow) || pairings.length === 0) return
+  const turn = await dropRunningTurn(tx, eventRow.id, 'cancelled', now, inArray(pickbanTurns.pairing, pairings))
+  if (turn) await recordActivity(tx, publish, eventRow.id, { type: 'turn_dropped', actorId: null, params: { turnId: turn.id, kind: turn.kind, pairing: turn.pairing! }, now })
 }
 
 /**
