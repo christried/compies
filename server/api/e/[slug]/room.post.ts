@@ -12,10 +12,10 @@ import { requireUser } from '../../../utils/user'
 // Same answers as the Event link (ADR 0006): a stranger gets the 404 of a missing Event, a signed-out User the 401.
 // A deployment without a Worker answers no_live_connection, which the client takes as "poll instead".
 export default defineEventHandler(async (event): Promise<RoomTicket> => {
-  const user = await requireUser(event)
-  // Taken before the membership is read (#1169): a token's issue time is never later than the read that allowed it, so a removal that commits right after
-  // that read, and the room's close that follows it, cover the token.
+  // Taken before the User and the membership are read (#1169): a token's issue time is never later than a read that allowed it, so a removal or a deletion that
+  // commits right after that read, and the room's close that follows it, cover the token. In a finished Event only the User's read refuses a Deleted User.
   const issuedAt = Date.now()
+  const user = await requireUser(event)
   const eventRow = await loadEvent(useDb(event), getRouterParam(event, 'slug') ?? '', user.id)
 
   const url = realtimeUrl()

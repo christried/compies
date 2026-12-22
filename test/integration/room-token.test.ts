@@ -35,6 +35,8 @@ describe('POST /api/e/:slug/room', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   async function eventWithMember() {
@@ -88,6 +90,25 @@ describe('POST /api/e/:slug/room', () => {
     expect(one.exp * 1000).toBeGreaterThanOrEqual(before + 59_000)
     expect(one.exp * 1000).toBeLessThanOrEqual(Date.now() + 60_000)
     expect(one.jti).not.toBe(two.jti)
+  })
+
+  // The room refuses every token issued up to a User's close, so a token must not be newer than any read that allowed it: the User (a Deleted User stays the
+  // Player of a finished Event) and the membership.
+  it('stamps the token before it reads the User and the membership (#1169)', async () => {
+    const { slug, memberCookie } = await eventWithMember()
+    const start = Date.now()
+    vi.useFakeTimers({ toFake: ['Date'], now: start })
+    const select = testDb.db.select.bind(testDb.db)
+    let reads = 0
+    vi.spyOn(testDb.db, 'select').mockImplementation(((...fields: Parameters<typeof select>) => {
+      vi.setSystemTime(start + ++reads * 5000)
+      return select(...fields)
+    }) as typeof testDb.db.select)
+
+    const { token } = await (await ask(slug, memberCookie)).json() as { token: string }
+
+    expect(reads).toBeGreaterThan(1)
+    expect(await verifyRoomToken(token, { secrets: ['token-secret'], now: start })).toMatchObject({ ok: true, claims: { exp: Math.floor(start / 1000) + 60 } })
   })
 
   it('answers a stranger as it answers a missing Event, and a signed-out User with 401', async () => {
