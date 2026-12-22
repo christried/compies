@@ -193,6 +193,19 @@ describe('resultRejection', () => {
     expect(resultRejection(input())).toBeNull()
   })
 
+  it('takes the two Parties of a Pairing on Places 1 and 2, and keeps a winner who plays on already (#693)', () => {
+    const pairing = { parties: [1, 3], keeps: null }
+    const duel = [place(3, 1), place(1, 2)]
+    expect(resultRejection(input({ places: duel }))).toBe('invalid_result')
+    expect(resultRejection(input({ places: duel, pairing }))).toBeNull()
+    expect(resultRejection(input({ places: good, pairing }))).toBe('invalid_result')
+    expect(resultRejection(input({ places: [place(3, 1), place(1, 1)], pairing }))).toBe('invalid_result')
+    expect(resultRejection(input({ places: null, pairing }))).toBe('invalid_result')
+    const corrected = { round: { ...open, resultAt: new Date('2090-11-07T20:00:00Z') }, places: duel }
+    expect(resultRejection(input({ ...corrected, pairing: { ...pairing, keeps: 3 } }))).toBeNull()
+    expect(resultRejection(input({ ...corrected, pairing: { ...pairing, keeps: 1 } }))).toBe('pairing_begun')
+  })
+
   it('refuses a non-Host first, before the body or the Round', () => {
     expect(resultRejection(input({ isHost: false, round: null, places: null }))).toBe('not_host')
   })

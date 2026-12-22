@@ -195,7 +195,8 @@ describe('Hidden wheel secrecy (#148)', () => {
       // The ban's three (#666: `ban_turn`, `game_banned`, `ban_passed`) need Loser's Advantage, which a Hidden wheel excludes: losers-advantage.test.ts pins
       // them. Loser's Pick's three (`pick_turn`, `game_picked`, `wheel_decides`) are in the enum and written from #665 on.
       // Pick & Ban's three (#1068: `turn_game_banned`, `turn_game_picked`; #1070: `pick_taken_out`) need the mode, which has no wheel: pick-ban-turns.test.ts pins the first two.
-      const elsewhere = ['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'wheel_decides', 'turn_game_banned', 'turn_game_picked', 'pick_taken_out']
+      // The Pairing plan's three (#693: `pairings_drawn`, `walkover_given`, `walkover_revoked`) need a plan, which this flow's Event has not: bracket.test.ts pins them.
+      const elsewhere = ['bonus_veto_granted', 'event_finished', 'member_removed', 'vetoes_changed', 'ban_turn', 'game_banned', 'ban_passed', 'pick_turn', 'game_picked', 'wheel_decides', 'turn_game_banned', 'turn_game_picked', 'pick_taken_out', 'pairings_drawn', 'walkover_given', 'walkover_revoked']
       const written = ACTIVITY_TYPES.filter(type => !elsewhere.includes(type))
       clock.advance(WINDOW_MS + 10_000)
       expect(new Set((await activityOf(playerCookie, slug)).entries.map(entry => entry.type))).toEqual(new Set(written))

@@ -5,6 +5,7 @@ import * as schema from '../../server/db/schema'
 import { testClock } from '../../server/utils/clock'
 import type { Db } from '../../server/utils/db'
 import { memoryRoomNotifier } from '../../server/utils/room-notifier'
+import type { EventView } from '../../shared/event'
 import { notesFromLines } from '../../shared/notes-doc'
 import { createTestApp, sendVia } from './app'
 import { createTestDb, resetDatabase } from './harness'
@@ -76,6 +77,11 @@ describe('statements under the Event row lock (#416)', () => {
   const library = { key: 'LIB' as const, values: { name: 'LIB' }, pool: false } satisfies GameSeed
 
   const running = (settings: Record<string, unknown> = wheel) => startRunningEvent(rig, { host, players, seats: [...seats], settings, games: [...pool, library] })
+  /** A free-for-all bracket of four Parties under the Lucky Wheel (#693); its Game count and Points table follow from the plan and are not sent. */
+  const bracketOf = () => ({
+    host, players, seats: [['a', 1], ['b', 2], ['c', 3], ['d', 4]] as const, games: pool,
+    settings: { ...wheel, format: 'ffa', teamCount: 4, teamSize: 1, gameCount: undefined, pointsTable: undefined, pairingPlan: { kind: 'bracket', thirdPlace: true } },
+  })
   const notStarted = () => setUpEvent(rig, { host, players, seats: [...seats], settings: wheel, games: [...pool, library] })
 
   /** A running Event with history: a Round with a Result, an open Round (G3) and a Bonus Veto for team 1. */
@@ -315,6 +321,20 @@ describe('statements under the Event row lock (#416)', () => {
       // „Letztes Spiel“ comes after the Results: a Round set in its very instant would count as the Tie's game.
       clock.set('2090-10-30T10:01:00.000Z')
       return () => send('POST', `/api/e/${ev.slug}/last-game`, ev.host.cookie)
+    }],
+    // The Pairing plan (#693): the first start draws the seeding and writes its entry; the bracket's Draws and Walkovers read the Rounds they read anyway.
+    ['POST sessions/start (the first, a bracket)', async () => {
+      const ev = await setUpEvent(rig, bracketOf())
+      return () => send('POST', `/api/e/${ev.slug}/sessions/start`, ev.host.cookie)
+    }],
+    ['POST rounds (set with „Veto erlauben“, a bracket)', async () => {
+      const ev = await startRunningEvent(rig, bracketOf())
+      return () => send('POST', `/api/e/${ev.slug}/rounds`, ev.host.cookie, { gameId: ev.games.G4.id, vetoAllowed: true })
+    }],
+    ['PUT pairings/:number/walkover', async () => {
+      const ev = await startRunningEvent(rig, bracketOf())
+      const { pairingPlan } = await (await send('GET', `/api/e/${ev.slug}`, ev.host.cookie)).json() as EventView
+      return () => send('PUT', `/api/e/${ev.slug}/pairings/1/walkover`, ev.host.cookie, { team: pairingPlan!.pairings[0]!.sides[0].team })
     }],
     ['POST ceremony', async () => {
       const ev = await twoResults(false)

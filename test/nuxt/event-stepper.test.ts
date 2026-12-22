@@ -638,6 +638,7 @@ describe('the stepper', () => {
           poolPreview: true,
           turnSeconds: null,
           vetoSeconds: 30,
+          pairingPlan: null,
         },
       })
       expect(page.text()).not.toContain('Geschafft')

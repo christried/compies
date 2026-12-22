@@ -421,6 +421,13 @@
       "when": 1796121823706,
       "tag": "0059_demo_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797925754794,
+      "tag": "0060_pairing_plan",
+      "breakpoints": true
     }
   ]
 }

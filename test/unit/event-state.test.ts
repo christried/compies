@@ -60,8 +60,9 @@ const wheelColumns = {
   handicap: null,
   turnSeconds: null,
   vetoSeconds: null,
+  pairingPlan: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null, pairingPlan: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -72,6 +73,8 @@ function eventRow(fields: Partial<EventRow> = {}): EventRow {
     name: 'Abend',
     phase: 'running',
     ...wheelColumns,
+    seeding: null,
+    walkovers: null,
     lastGameAt: null,
     wheelUncoveredAt: null,
     finishedAt: null,
@@ -91,7 +94,7 @@ const member = (id: string, zone: MemberRow['zone'], team: number | null = null,
 /** Two teams of two, one Member in the Stands. */
 const seated = (): MemberRow[] => [member('host', 'stands'), member('a', 'team', 1), member('b', 'team', 1), member('c', 'team', 2), member('d', 'team', 2)]
 
-const round = (id: string, fields: Partial<RoundRow> = {}): RoundRow => ({ id, eventId: 'e1', gameId: `g-${id}`, startedAt: at(-20), setAt: at(-20), putBackAt: null, number: null, resultAt: null, correctedAt: null, ...fields })
+const round = (id: string, fields: Partial<RoundRow> = {}): RoundRow => ({ id, eventId: 'e1', gameId: `g-${id}`, startedAt: at(-20), setAt: at(-20), putBackAt: null, number: null, resultAt: null, correctedAt: null, pairing: null, ...fields })
 const drawn = (id: string, fields: Partial<RoundRow> = {}) => round(id, { gameId: null, setAt: null, ...fields })
 const draw = (id: string, roundId: string, fields: Partial<DrawRow> = {}): DrawRow => ({
   id,

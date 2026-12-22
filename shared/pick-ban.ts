@@ -5,6 +5,7 @@
 
 import type { Seats } from './board'
 import { msOf, type Instant } from './instant'
+import type { NextPairing } from './pairing-plan'
 import { gamesLeft, gameTaken, type DrawFacts, type PoolWarning, type RoundFacts } from './rounds'
 import { runningOf, type SessionTimes } from './session-state'
 import { isPickBan, type EventSettings } from './settings'
@@ -120,7 +121,7 @@ export function tieGamePending(lastGameAt: Instant | null, rounds: readonly Pick
 }
 
 /** Why the Host cannot start a turn now, in the order they are checked. */
-export type TurnStartRejection = 'not_host' | 'no_running_session' | 'not_set_up' | 'no_pick_ban' | 'turn_running' | 'tie_game_pending' | 'no_party_playing' | 'places_full' | 'too_few_open_games' | 'no_open_game'
+export type TurnStartRejection = 'not_host' | 'no_running_session' | 'not_set_up' | 'no_pick_ban' | 'turn_running' | 'tie_game_pending' | 'pairing_waits' | 'no_party_playing' | 'places_full' | 'too_few_open_games' | 'no_open_game'
 
 export interface TurnStartInput {
   kind: PickBanKind
@@ -137,21 +138,25 @@ export interface TurnStartInput {
   open: number
   /** How many places are free (`freePlaces`). */
   places: number
+  /** Under a Pairing plan (#693): the Pairing the turn is for, whose two Parties alone count, or why there is none now. Absent in every other Event. */
+  next?: NextPairing
 }
 
 /**
  * The reason a turn of this kind cannot start now, or null when it can (spec #1066 § Turns): the Host asks, a Session runs, the Event plays
  * Pick & Ban, no other turn runs, no Tie's game is pending, a Party has a Player and a place is free. A ban turn then needs one more open game
- * than there are Parties with a Player, so that a game is left when every Party bans another one; a pick turn needs one open game.
+ * than there are Parties with a Player, so that a game is left when every Party bans another one; a pick turn needs one open game. Under a Pairing plan
+ * (#693) the turn is for the next Pairing: without one it is `pairing_waits` or, at the plan's end, `places_full`.
  */
-export function turnStartRejection({ kind, isHost, settings, sessions, seats, running, tieGame, open, places }: TurnStartInput): TurnStartRejection | null {
+export function turnStartRejection({ kind, isHost, settings, sessions, seats, running, tieGame, open, places, next }: TurnStartInput): TurnStartRejection | null {
   if (!isHost) return 'not_host'
   if (!runningOf(sessions)) return 'no_running_session'
   if (settings === null) return 'not_set_up'
   if (!isPickBan(settings)) return 'no_pick_ban'
   if (running) return 'turn_running'
   if (tieGame) return 'tie_game_pending'
-  const parties = seatedParties(seats).length
+  if (typeof next === 'string') return next === 'pairing_waits' ? next : 'places_full'
+  const parties = seatedParties(seats).filter(team => next === undefined || next.parties.includes(team)).length
   if (parties === 0) return 'no_party_playing'
   if (places === 0) return 'places_full'
   if (kind === 'ban') return open > parties ? null : 'too_few_open_games'

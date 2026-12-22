@@ -129,6 +129,9 @@ describe('a finished Event is read-only', () => {
       { file: 'turns/[id]/choice.post.ts', name: 'choose in a turn', as: 'player', method: 'POST', path: `/api/e/${slug}/turns/${round}/choice`, body: { gameId: kart } },
       // „Herausnehmen“ (#1070): the game sits in the pool of this wheel Event, so only the Event's refusal can answer wrong_phase.
       { file: 'waiting-picks/[gameId].delete.ts', name: 'take out a waiting pick', as: 'host', method: 'DELETE', path: `/api/e/${slug}/waiting-picks/${kart}` },
+      // The Walkovers (#693): this Event has no Pairing plan, so only the Event's refusal can answer wrong_phase.
+      { file: 'pairings/[number]/walkover.put.ts', name: 'give a Walkover', as: 'host', method: 'PUT', path: `/api/e/${slug}/pairings/1/walkover`, body: { team: 1 } },
+      { file: 'pairings/[number]/walkover.delete.ts', name: 'take a Walkover back', as: 'host', method: 'DELETE', path: `/api/e/${slug}/pairings/1/walkover` },
       { file: 'clip/skip.post.ts', name: 'skip the clip', as: 'host', method: 'POST', path: `/api/e/${slug}/clip/skip` },
       { file: 'coin.post.ts', name: 'toss the coin', as: 'host', method: 'POST', path: `/api/e/${slug}/coin` },
       { file: 'countdown/index.put.ts', name: 'set the Countdown', as: 'host', method: 'PUT', path: `/api/e/${slug}/countdown`, body: { seconds: 60 } },

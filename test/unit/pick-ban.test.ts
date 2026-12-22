@@ -162,6 +162,17 @@ describe('what a turn needs', () => {
     expect(turnStartRejection(input({ kind: 'ban', open: 3, seats: { 1: 1, 3: 2 } }))).toBeNull()
   })
 
+  it('is for the next Pairing under a Pairing plan, whose two Parties alone count (#693)', () => {
+    const next = { number: 2, parties: [1, 3] as [number, number] }
+    expect(turnStartRejection(input({ next }))).toBeNull()
+    expect(turnStartRejection(input({ next, seats: { 2: 1 } }))).toBe('no_party_playing')
+    // Two Parties ban, so three open games are enough, whoever else is seated.
+    expect(turnStartRejection(input({ kind: 'ban', open: 3, next }))).toBeNull()
+    expect(turnStartRejection(input({ next: 'pairing_waits', places: 0 }))).toBe('pairing_waits')
+    expect(turnStartRejection(input({ next: 'game_count_reached', places: 0 }))).toBe('places_full')
+    expect(turnStartRejection(input({ next: 'pairing_waits', running: true }))).toBe('turn_running')
+  })
+
   it('needs a free place for a ban turn too', () => {
     expect(turnStartRejection(input({ kind: 'ban', places: 0, open: 9 }))).toBe('places_full')
   })

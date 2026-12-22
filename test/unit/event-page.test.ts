@@ -220,6 +220,14 @@ describe('wearsPartyhat', () => {
     expect(wearsPartyhat(partyView({ members: [seated(ME, 'team', 2)], points: [1, 3, 2] }))).toBe(true)
   })
 
+  it('is no in a bracket until the final is decided, since all who are still in share the first rank (#693)', () => {
+    const view = { ...partyView({ members: [seated(ME, 'team', 2)], points: [0, 1, 0] }), pairingPlan: { kind: 'bracket' as const, drawn: true, pairings: [], next: null, host: null } }
+    const end = { played: 1, gameCount: 2, complete: false, tie: null, finish: null, lastGame: null }
+    expect(wearsPartyhat({ ...view, end: { ...end, decided: false } })).toBe(false)
+    expect(wearsPartyhat({ ...view, end: { ...end, decided: true } })).toBe(true)
+    expect(wearsPartyhat({ ...view, pairingPlan: null, end: { ...end, decided: false } })).toBe(true)
+  })
+
   it('is no for a Player seated in a trailing Party', () => {
     expect(wearsPartyhat(partyView({ members: [seated(ME, 'team', 1)], points: [1, 3, 2] }))).toBe(false)
   })

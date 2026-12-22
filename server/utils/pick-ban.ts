@@ -45,7 +45,7 @@ export async function startTurn({ tx, eventRow, user, now }: ChangeCore, kind: P
   // No rejection: a Session runs and the Event is set up.
   const session = runningOf(state.sessions)!
   const endsAt = new Date(now.getTime() + turnSecondsOf(state.settings!) * 1000)
-  const [turn] = await tx.insert(pickbanTurns).values({ eventId: eventRow.id, sessionId: session.id, kind, startedAt: now, endsAt, parties: facts.seated }).returning({ id: pickbanTurns.id })
+  const [turn] = await tx.insert(pickbanTurns).values({ eventId: eventRow.id, sessionId: session.id, kind, startedAt: now, endsAt, parties: facts.counted }).returning({ id: pickbanTurns.id })
   return { turnId: turn!.id, kind, startedAt: now.toISOString(), endsAt: endsAt.toISOString() }
 }
 

@@ -9,6 +9,7 @@ import { leadersOf } from './finish'
 import { joinNames } from './list'
 import { berlinDay } from './time'
 import { SHARE_PALETTES } from './share-palette'
+import type { PairingPlanView } from './stage'
 import { teamColor } from './team-colors'
 import { teamDisplayName } from './team-name'
 import { characterCount, graphemesOf } from './text'
@@ -51,8 +52,12 @@ export function sharePlayers(members: readonly { zone: Zone, team: number | null
 /**
  * Exactly the fields of the Event read the model needs, so the server builds them from its section builders and the page passes its EventView.
  * `players` only in free-for-all: the Player on each Seat at the Finish (`seatedPlayers`, shared/board.ts), whom the picture names for their Party.
+ * `pairingPlan` says that the Standings are a Tournament bracket's (#693), whose points are the games won.
  */
-export type ShareImageSource = Pick<EventView, 'event' | 'sessions' | 'standings' | 'teams' | 'results'> & { players?: readonly SharePlayer[] }
+export type ShareImageSource = Pick<EventView, 'event' | 'sessions' | 'standings' | 'teams' | 'results'> & {
+  players?: readonly SharePlayer[]
+  pairingPlan?: Pick<PairingPlanView, 'kind'> | null
+}
 
 /**
  * The strings of `de.json` the model fills: § share (the picture's own copy is `share.image`) and § team. Typed structurally, so the
@@ -67,6 +72,8 @@ export interface ShareImageCopy {
       people: string
       points: string
       pointsLabel: string
+      wins: string
+      winsLabel: string
       games: string
       more: string
       moreParties: string
@@ -333,7 +340,8 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
   }
 
   const points = standings.find(row => row.rank === 1)!.points
-  const pointsOf = { value: String(points), label: pluralCopy(text.pointsLabel, points) }
+  const bracket = source.pairingPlan?.kind === 'bracket'
+  const pointsOf = { value: String(points), label: pluralCopy(bracket ? text.winsLabel : text.pointsLabel, points) }
   const below = standings.filter(row => row.rank >= 2)
 
   const tieBands = (winners: number[]): ShareTieBand[] => {
@@ -383,7 +391,7 @@ export function shareImageModel(source: ShareImageSource, format: ShareFormat, c
 
   // The alt text names the Winner and place 2 (the note); a Tie names its Winners and no place. Names are the Team's own, not stripped.
   const event = source.event.name.trim()
-  const pointsText = `${points} ${pluralCopy(text.points, points)}`
+  const pointsText = `${points} ${pluralCopy(bracket ? text.wins : text.points, points)}`
   const plainNames = joinNames(leaders.map(team => nameOf(team, true)))
   const second = below.filter(row => row.rank === 2).map(row => nameOf(row.team, true))
   const alt = leaders.length === 1

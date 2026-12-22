@@ -1,11 +1,13 @@
 import type { ArchiveEntry, ArchiveWinner } from '../../shared/archive'
 import { composeTeamNames, seatedPlayers, type TeamMember, type Zone } from '../../shared/board'
 import { ceremonyRunning } from '../../shared/ceremony'
-import { leadersOf, standingsAndEnd } from '../../shared/finish'
+import { leadersOf } from '../../shared/finish'
 import type { Instant } from '../../shared/instant'
+import type { Pairing } from '../../shared/pairing-plan'
 import type { ResultPlace } from '../../shared/results'
 import { isFfa, settingsFromRow, type Format } from '../../shared/settings'
 import { ceremonyShownOf, ceremonyViewOf, type CeremonyRow } from './ceremony'
+import { standingOf } from './pairings'
 
 // Archive rules (#882, #883, spec #683). Pure functions: the read loads the rows and passes them in, and the clock with them (ADR 0013).
 
@@ -72,16 +74,18 @@ export function resultOpen({ shown, endsAt, now }: { shown: boolean, endsAt: Ins
 
 /**
  * The result of one entry: null while it is closed, else the Winners (the Parties on rank 1 with their Team names) and the viewer's rank. The
- * Standings are the Event page's own (`standingsAndEnd` from the Rounds' Places, one list per Round with a Result), and the run's end is
+ * Standings are the Event page's own (`standingOf` from the Rounds' Places, one list per Round with a Result, or from the Event's `pairings`, #693), and the run's end is
  * `ceremonyViewOf`'s, from the Winner count of those Standings, so the card opens exactly when the page's ceremony has ended (#883). Nothing is
  * worked out for an Event whose ceremony was never started. With no settings or no Round with a Result there is nothing to show: every Party would
  * lead at 0 points, as the page's `leadingTeams` guards (`hasResults`), so the result is open and empty. `members` and `stored` are the
  * Event's Member rows and `event_teams` rows, for `composeTeamNames`. In free-for-all (#1058) a Winner is also named by its `player`: the Member
  * on its Seat among `people` (`seatedPlayers`), who is whoever was in the Party at the Finish, since a finished Event's rows are frozen.
  */
-export function archiveResult({ row, groups, members, people = [], stored, now }: {
+export function archiveResult({ row, groups, pairings = null, members, people = [], stored, now }: {
   row: ArchiveResultRow
   groups: readonly (readonly Pick<ResultPlace, 'team' | 'place'>[])[]
+  /** The Event's Pairings (`pairingsOf`); null for an Event without a Pairing plan. */
+  pairings?: readonly Pairing[] | null
   members: readonly TeamMember[]
   /** The Members by their shown names, for a free-for-all Event's Winners. */
   people?: readonly ArchivePerson[]
@@ -91,10 +95,11 @@ export function archiveResult({ row, groups, members, people = [], stored, now }
   const shown = ceremonyShownOf(row)
   if (!shown) return null
   const settings = settingsFromRow(row)
-  const standings = settings === null ? [] : standingsAndEnd(groups, settings).standings
+  const standings = settings === null ? [] : standingOf(settings, pairings, groups).standings
   const leaders = leadersOf(standings)
   if (!resultOpen({ shown, endsAt: ceremonyViewOf(row, leaders.length)?.endsAt ?? null, now })) return null
-  if (settings === null || groups.length === 0) return { winners: [], rank: null }
+  // A finished bracket has its winner, even when Walkovers alone decided it.
+  if (settings === null || (groups.length === 0 && pairings === null)) return { winners: [], rank: null }
   const names = composeTeamNames({ members, teamCount: settings.teamCount, stored })
   const players = isFfa(settings) ? seatedPlayers(people, settings.teamCount) : null
   return {

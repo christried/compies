@@ -1,11 +1,13 @@
 import { asc, desc, eq } from 'drizzle-orm'
 import { bans, bonusVetoes, coinTosses, draws, eventMembers, eventTeams, games, pickbanChoices, pickbanTurns, roundPlaces, rounds, users, vetoes } from '../db/schema'
+import { pairingsOf, standingOf } from '../domain/pairings'
 import { numberedSessions } from '../domain/session'
 import { countSeats, composeTeamNames, moveRejection, placeOf, teamChoiceOpen, type MoveRejection, type Place, type Zone } from '../../shared/board'
 import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type BanRejection, type BanTurn, type HostSpinRejection, type PickRejection, type PickTurn, type RoundInput } from '../../shared/catchup'
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
-import { finishRejection, lastGameRejection, standingsAndEnd, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
+import { finishRejection, lastGameRejection, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
+import { nextPairing, partiesLeft, partiesOf, walkoverRejection, winnerFixed, type NextPairing, type Pairing, type WalkoverRejection } from '../../shared/pairing-plan'
 import {
   bonusVetoCounts,
   bonusVetoRejection,
@@ -16,6 +18,7 @@ import {
   setRejection,
   vetoRejection,
   vetoesLeftByParty,
+  waitsForRespin,
   waitsForResult,
   type BonusVetoRejection,
   type SetRejection,
@@ -26,6 +29,7 @@ import { choiceRejection, lastGameSpinRejection, openGames, freePlaces, runningT
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
 import { eventKnowsVetoes, isPickBan, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
+import { resultRejection, type ResultPlace, type ResultRejection } from '../../shared/results'
 import type { LastGameRefusal } from '../../shared/stage'
 import type { CoinRow } from './coin'
 import type { Db } from './db'
@@ -75,7 +79,9 @@ interface PartFacts {
     /** The Rounds with a Result and their Places, by Round number (#274, #288). */
     results: ResultEntry[]
     /** The Standings and the end, composed once here from the Results; null for an Event that is not set up. */
-    standing: ReturnType<typeof standingsAndEnd> | null
+    standing: ReturnType<typeof standingOf> | null
+    /** The Pairings with their Parties, Rounds and winners now (#693, ADR 0022), composed once here too; null for an Event without a Pairing plan. */
+    pairings: Pairing[] | null
   }
   /** Every Veto cast in the Event, on settled and open draws alike, put-back Rounds included: spent stays spent. */
   vetoes: { vetoes: VetoRow[] }
@@ -121,7 +127,14 @@ export function hasParts<S extends BaseState, P extends StatePart>(state: S, par
   return parts.every(part => PART_KEY[part] in state)
 }
 
-function foldRounds(settings: EventSettings | null, rows: PartRows['rounds']): PartFacts['rounds'] {
+/** What the Results make of the Event: its Pairings under a Pairing plan, and its Standings and end. Composed when the Rounds are folded, and again on a changed Event row (withEventRow). */
+function outcomeFacts(eventRow: EventRow, settings: EventSettings | null, roundList: PartFacts['rounds']['rounds'], results: readonly ResultEntry[]): Pick<PartFacts['rounds'], 'pairings' | 'standing'> {
+  const placesOf = new Map(results.map(entry => [entry.round.id, entry.places]))
+  const pairings = pairingsOf(eventRow, settings, roundList.map(({ round }) => ({ id: round.id, pairing: round.pairing, putBackAt: round.putBackAt, places: placesOf.get(round.id) ?? null })))
+  return { pairings, standing: settings === null ? null : standingOf(settings, pairings, results.map(entry => entry.places)) }
+}
+
+function foldRounds(eventRow: EventRow, settings: EventSettings | null, rows: PartRows['rounds']): PartFacts['rounds'] {
   const roundList = new Map<string, PartFacts['rounds']['rounds'][number]>()
   const drawList = new Map<string, DrawRow>()
   // The Places of each Round by team: the primary key is (round, team), so a team's Place is one row however often the join repeats it.
@@ -148,19 +161,19 @@ function foldRounds(settings: EventSettings | null, rows: PartRows['rounds']): P
     rounds: [...roundList.values()],
     draws: [...drawList.values()],
     results,
-    standing: settings === null ? null : standingsAndEnd(results.map(entry => entry.places), settings),
+    ...outcomeFacts(eventRow, settings, [...roundList.values()], results),
   }
 }
 
 type AllFacts = UnionToIntersection<PartFacts[StatePart]>
 
 /** The facts of the parts these rows carry. A part that is not in `rows` leaves no key. */
-function factsOf(settings: EventSettings | null, rows: Partial<PartRows>): Partial<AllFacts> {
+function factsOf(eventRow: EventRow, settings: EventSettings | null, rows: Partial<PartRows>): Partial<AllFacts> {
   const facts: Partial<AllFacts> = {}
   if (rows.sessions) facts.sessions = rows.sessions
   if (rows.members) facts.members = rows.members
   if (rows.teams) facts.teams = rows.teams
-  if (rows.rounds) Object.assign(facts, foldRounds(settings, rows.rounds))
+  if (rows.rounds) Object.assign(facts, foldRounds(eventRow, settings, rows.rounds))
   if (rows.vetoes) facts.vetoes = rows.vetoes
   if (rows.bonus) facts.bonusTeams = rows.bonus
   if (rows.pool) facts.pool = rows.pool
@@ -181,7 +194,7 @@ function factsOf(settings: EventSettings | null, rows: Partial<PartRows>): Parti
 export function eventStateOf<P extends StatePart>(eventRow: EventRow, now: Date, rows: StateRows<P>): EventState<P> {
   const settings = settingsFromRow(eventRow)
   // The one cast of the module: the public signatures carry the parts, and `factsOf` builds exactly the keys of the rows it was given.
-  return { eventRow, settings, now, ...factsOf(settings, rows) } as unknown as EventState<P>
+  return { eventRow, settings, now, ...factsOf(eventRow, settings, rows) } as unknown as EventState<P>
 }
 
 /**
@@ -234,7 +247,7 @@ export async function readEventState<P extends StatePart>(db: Db, eventRow: Even
 export async function withParts<S extends BaseState, P extends StatePart>(db: Db, state: S, parts: readonly P[]): Promise<S & EventState<P>> {
   const missing = parts.filter(part => !(PART_KEY[part] in state))
   const rows = await readRows(db, state.eventRow, missing, hasParts(state, ['sessions']) ? state.sessions : undefined)
-  return { ...state, ...factsOf(state.settings, rows) } as unknown as S & EventState<P>
+  return { ...state, ...factsOf(state.eventRow, state.settings, rows) } as unknown as S & EventState<P>
 }
 
 /**
@@ -243,9 +256,8 @@ export async function withParts<S extends BaseState, P extends StatePart>(db: Db
  */
 export function withEventRow<S extends BaseState>(state: S, eventRow: EventRow): S {
   const settings = settingsFromRow(eventRow)
-  const results = (state as Partial<EventState<'rounds'>>).results
-  const standing = results === undefined ? {} : { standing: settings === null ? null : standingsAndEnd(results.map(entry => entry.places), settings) }
-  return { ...state, eventRow, settings, ...standing }
+  const { rounds: roundList, results } = state as Partial<EventState<'rounds'>>
+  return { ...state, eventRow, settings, ...(roundList && results && outcomeFacts(eventRow, settings, roundList, results)) }
 }
 
 /** One statement for the turns of Pick & Ban and their choices (#1068): a choice is never seen without its turn. A turn without a choice is one row. */
@@ -350,6 +362,22 @@ export function roundRowsOf(state: EventState<'rounds'>): RoundRow[] {
   return state.rounds.map(({ round }) => round)
 }
 
+/** The Round that waits for a respin (shared/rounds.ts waitsForRespin), if any: the next Draw goes into it. Parts: rounds. */
+export function respinRoundOf(state: EventState<'rounds'>): RoundRow | undefined {
+  return roundRowsOf(state).find(round => waitsForRespin(round, state.draws))
+}
+
+/** Under a Pairing plan the Pairing the next Draw is for, or why there is none now (shared/pairing-plan.ts nextPairing, #693); undefined in every other Event. Parts: rounds. */
+export function nextPairingOf(state: EventState<'rounds'>): NextPairing | undefined {
+  return state.pairings === null ? undefined : nextPairing(state.pairings, respinRoundOf(state)?.id)
+}
+
+/** The Pairing a Round plays, with its two Parties; undefined in an Event without a Pairing plan and for a Round that was put back. Parts: rounds. */
+function pairingOfRound(state: EventState<'rounds'>, roundId: string): (Pairing & { parties: number[] }) | undefined {
+  const pairing = state.pairings?.find(entry => entry.roundId === roundId)
+  return pairing && { ...pairing, parties: partiesOf(pairing) ?? [] }
+}
+
 // The rules and their reasons. Each runs a rule of `shared/` on the state's facts, in the rule's own order.
 
 /** Whether Team choice is open for the Event and whether its first Session has started (#164: any Session with `started_at`, also one that has ended). The move and the Event read both ask here. */
@@ -361,13 +389,21 @@ export function teamChoiceOf(state: EventState<'sessions'>) {
 
 /**
  * The start rule for the Event (#164): the Session that would start next (the earliest dated one that has not started), with the number it
- * is shown with, and why it cannot start now, null when it can. Parts: sessions, members.
+ * is shown with, and why it cannot start now, null when it can. Under a Pairing plan (#693) the first start asks every Party, a later one those that still
+ * have a Pairing to play, so an Event with a plan reads its Rounds for it (startPartsOf). Parts: sessions, members, and under a Pairing plan rounds.
  */
-export function startOf(state: EventState<'sessions' | 'members'>): { next: (SessionRow & { number: number | null }) | null, rejection: StartRejection | null } {
+export function startOf(state: EventState<'sessions' | 'members'> & Partial<EventState<'rounds'>>): { next: (SessionRow & { number: number | null }) | null, rejection: StartRejection | null } {
+  if (state.settings?.pairingPlan && state.pairings === undefined) throw new Error('The Event state lacks the Rounds: an Event with a Pairing plan reads them for the start rule (#693)')
+  const parties = state.pairings && hasStarted(state.sessions) ? partiesLeft(state.pairings) : undefined
   return {
     next: nextSession(numberedSessions([...state.sessions])),
-    rejection: startRejection({ settings: state.settings, sessions: state.sessions, seats: seatsOf(state) }),
+    rejection: startRejection({ settings: state.settings, sessions: state.sessions, seats: seatsOf(state), parties }),
   }
+}
+
+/** The parts the start rule runs on for this Event: the Rounds too under a Pairing plan (#693). */
+export function startPartsOf(eventRow: Pick<EventRow, 'pairingPlan'>): ('sessions' | 'members' | 'rounds')[] {
+  return eventRow.pairingPlan ? ['sessions', 'members', 'rounds'] : ['sessions', 'members']
 }
 
 /** Why a User cannot move `userId` to `to` now (shared/board.ts moveRejection), or `member_not_found` for a User the Event does not have. Parts: sessions, members. */
@@ -385,7 +421,7 @@ export function moveReason(state: EventState<'sessions' | 'members'>, { actorId,
  */
 export function setReason(state: EventState<'sessions' | 'members' | 'rounds'> & Partial<EventState<'turns'>>, isHost: boolean): SetRejection | null {
   if (isPickBan(state.settings) && state.turns === undefined) throw new Error('The Event state lacks the turns: a Pick & Ban Event reads them for the set rule (#1068)')
-  return setRejection({ isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, turnRunning: runningTurn(state.turns ?? []) !== undefined })
+  return setRejection({ isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, turnRunning: runningTurn(state.turns ?? []) !== undefined, next: nextPairingOf(state) })
 }
 
 /** The parts the set rule runs on for this Event: the turns too under Pick & Ban, where a running turn refuses a set (#1068). */
@@ -405,6 +441,8 @@ export interface PickBanFacts {
   started: number
   /** The Parties with a Player now, ascending. */
   seated: number[]
+  /** The Parties a turn started now would count: those seated, under a Pairing plan only the next Pairing's (#693). */
+  counted: number[]
   /** Whether the game that decides a Tie is still to be played (`tieGamePending`). */
   tieGame: boolean
 }
@@ -419,21 +457,27 @@ export function pickBanOf(state: EventState<'members' | 'rounds' | 'pool' | 'tur
   const waiting = waitingPicks({ turns: state.turns, choices: state.choices, pool: state.pool, draws: state.draws, rounds })
   const running = runningTurn(state.turns)
   const started = roundsStarted(rounds)
+  const seated = seatedParties(seatsOf(state))
+  const next = nextPairingOf(state)
   return {
     running,
     chosen: running ? state.choices.filter(choice => choice.turnId === running.id).map(choice => choice.team) : [],
     waiting,
     open: openGames({ pool: state.pool, draws: state.draws, rounds, waiting }),
-    places: freePlaces({ gameCount: state.settings?.gameCount ?? 0, roundsStarted: started, waiting: waiting.length }),
+    // Under a Pairing plan the turn is for the next Pairing's one game, and a pick that waits has that place (#693).
+    places: next === undefined
+      ? freePlaces({ gameCount: state.settings?.gameCount ?? 0, roundsStarted: started, waiting: waiting.length })
+      : typeof next === 'string' || waiting.length > 0 ? 0 : 1,
     started,
-    seated: seatedParties(seatsOf(state)),
+    seated,
+    counted: next === undefined ? seated : typeof next === 'string' ? [] : seated.filter(team => next.parties.includes(team)),
     tieGame: tieGamePending(state.eventRow.lastGameAt, rounds),
   }
 }
 
 /** Why the Host cannot start a turn of this kind now, or null (shared/pick-ban.ts turnStartRejection): the rule the route enforces and the Event read shows. Parts: sessions, members, rounds, pool, turns. */
 export function turnStartReason(state: EventState<'sessions' | 'members' | 'rounds' | 'pool' | 'turns'>, isHost: boolean, kind: PickBanKind, facts: PickBanFacts = pickBanOf(state)): TurnStartRejection | null {
-  return turnStartRejection({ kind, isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), running: facts.running !== undefined, tieGame: facts.tieGame, open: facts.open.length, places: facts.places })
+  return turnStartRejection({ kind, isHost, settings: state.settings, sessions: state.sessions, seats: seatsOf(state), running: facts.running !== undefined, tieGame: facts.tieGame, open: facts.open.length, places: facts.places, next: nextPairingOf(state) })
 }
 
 /** Why the Host cannot take `gameId` out of the Event now, or null (shared/pick-ban.ts takeOutRejection, #1070). Parts: members, rounds, pool, turns. */
@@ -453,7 +497,7 @@ export function gamesLeftOf(state: EventState<'rounds' | 'pool'>): string[] {
 
 /** The facts the spin's rule and every catch-up turn run on (shared/catchup.ts RoundInput). Parts: sessions, members, rounds, pool. */
 function roundInputOf(state: EventState<'sessions' | 'members' | 'rounds' | 'pool'>): RoundInput {
-  return { settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, left: gamesLeftOf(state) }
+  return { settings: state.settings, sessions: state.sessions, seats: seatsOf(state), rounds: roundRowsOf(state), draws: state.draws, left: gamesLeftOf(state), next: nextPairingOf(state) }
 }
 
 /**
@@ -470,10 +514,10 @@ export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' |
 /**
  * The Trailing Parties now (shared/finish.ts trailingTeams, GLOSSARY: Trailing Party): the team positions on the last rank of the Standings, none
  * before the first Result, while every Party shares one rank, and for an Event that is not set up. The one place the server asks who trails;
- * a caller asks while a Session runs. Parts: rounds.
+ * a caller asks while a Session runs. Nobody trails in a bracket (#693): who is still in has won everything. Parts: rounds.
  */
 export function trailingOf(state: EventState<'rounds'>): number[] {
-  return state.standing === null ? [] : trailingTeams(state.standing.standings, state.results.length > 0)
+  return state.standing === null || state.pairings !== null ? [] : trailingTeams(state.standing.standings, state.results.length > 0)
 }
 
 /**
@@ -521,17 +565,48 @@ export function vetoesLeftOf(state: EventState<'vetoes' | 'bonus'>): number[] {
 }
 
 /**
+ * Each Party's Vetoes left as far as they count for the next Draw: under a Pairing plan (#693) only the next Pairing's two Parties can veto it, so the others
+ * have none here. Whether a Veto window opens is asked of these. Parts: rounds, vetoes, bonus.
+ */
+export function vetoesForNextDraw(state: EventState<'rounds' | 'vetoes' | 'bonus'>): number[] {
+  const next = nextPairingOf(state)
+  const left = vetoesLeftOf(state)
+  return next === undefined ? left : left.map((vetoes, index) => (typeof next !== 'string' && next.parties.includes(index + 1) ? vetoes : 0))
+}
+
+/** Why a Result cannot be entered on the Round or corrected now, null when it can (`resultRejection`); `places` null = none sent. Parts: rounds. */
+export function resultReason(state: EventState<'rounds'>, isHost: boolean, roundId: string | undefined, places: readonly ResultPlace[] | null): ResultRejection | null {
+  const round = roundRowsOf(state).find(row => row.id === roundId) ?? null
+  const pairing = round ? pairingOfRound(state, round.id) : undefined
+  return resultRejection({
+    isHost,
+    settings: state.settings,
+    phase: state.eventRow.phase,
+    round,
+    places,
+    // Until the Round has its Result there is no winner to keep (#693).
+    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number) ? pairing.winner : null } }),
+  })
+}
+
+/** Why the Host cannot give the Pairing a Walkover for `winner`, or take it back (`null`), now; null when they can (`walkoverRejection`, #693). Parts: rounds. */
+export function walkoverReason(state: EventState<'rounds'>, isHost: boolean, number: number, winner: number | null): WalkoverRejection | null {
+  return walkoverRejection({ isHost, phase: state.eventRow.phase, pairings: state.pairings ?? [], number, winner, respinRoundId: respinRoundOf(state)?.id ?? null })
+}
+
+/**
  * Why `userId` cannot cast a Veto on `draw` now, or null (shared/rounds.ts vetoRejection); `draw` null is a draw the Event does not have.
  * It depends on the User's own Party only (its cast on this draw, its Vetoes left, and whether the draw is its own pick, #665), which the seal
- * never changes: the Event read asks it too. Parts: sessions, members, vetoes, bonus.
+ * never changes: the Event read asks it too. Under a Pairing plan only the two Parties of the draw's Pairing cast (#693). Parts: sessions, members, rounds, vetoes, bonus.
  */
-export function vetoReason(state: EventState<'sessions' | 'members' | 'vetoes' | 'bonus'>, userId: string, draw: Pick<DrawRow, 'id' | 'stopAt' | 'vetoEndsAt' | 'outcome' | 'team'> | null): VetoRejection | null {
+export function vetoReason(state: EventState<'sessions' | 'members' | 'rounds' | 'vetoes' | 'bonus'>, userId: string, draw: Pick<DrawRow, 'id' | 'roundId' | 'stopAt' | 'vetoEndsAt' | 'outcome' | 'team'> | null): VetoRejection | null {
   const viewerTeam = partyOf(state, userId)
   return vetoRejection({
     viewerTeam,
     draw: draw && { stopAt: draw.stopAt, vetoEndsAt: draw.vetoEndsAt, outcome: draw.outcome, team: draw.team },
     now: state.now,
     running: runningOf(state.sessions) !== undefined,
+    parties: draw ? pairingOfRound(state, draw.roundId)?.parties : undefined,
     castTeams: draw ? state.vetoes.filter(row => row.drawId === draw.id).map(row => row.team) : [],
     left: vetoesLeftOf(state)[(viewerTeam ?? 1) - 1] ?? 0,
   })

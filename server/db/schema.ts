@@ -10,6 +10,7 @@ import { COIN_SIDES, DRAW_KINDS, DRAW_OUTCOMES, DRAW_SOURCES } from '../../share
 import { TURN_KINDS } from '../../shared/catchup'
 import { CHOICE_RESULTS, PICK_BAN_KINDS, PICK_BAN_OUTCOMES } from '../../shared/pick-ban'
 import { CEREMONY_GAGS } from '../../shared/ceremony'
+import type { PairingPlan, Walkover } from '../../shared/pairing-plan'
 import { FORMATS, SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, type PointsTable } from '../../shared/settings'
 
 const TURN_SECONDS = { min: TURN_SECONDS_MIN, max: TURN_SECONDS_MAX, step: TURN_SECONDS_STEP }
@@ -156,6 +157,13 @@ export const events = pgTable('events', {
   // 0054 (#1123): the Veto time in seconds (GLOSSARY: Veto time). Null under Pick & Ban, on every row from before 0.31, and what the previous deployment keeps writing
   // (it does not know the column, ADR 0007): settingsFromRow reads a null as 30 in a mode with Vetoes and ignores the column under Pick & Ban.
   vetoSeconds: integer('veto_seconds'),
+  // 0060 (#693, ADR 0022): the Pairing plan, a setting beside the Format. Null = none: every row from before 0.39, and what the previous deployment keeps writing (it does
+  // not know the column, ADR 0007). A bracket's Game count and Points table are in their own columns, so a reader that knows no plan still finds them.
+  pairingPlan: jsonb('pairing_plan').$type<PairingPlan>(),
+  // 0060 (#693): what the plan's Pairings are worked out from besides the Results (shared/bracket.ts): the team positions by Seed, drawn at the first Session start, and the
+  // Walkovers the Host gave. Null = none. Both are written under the Event lock alone.
+  seeding: integer('seeding').array(),
+  walkovers: jsonb('walkovers').$type<Walkover[]>(),
   // 0053 (#1068, for #1070): the instant the Host last took „Letztes Spiel“ in Pick & Ban (the request's clock, ADR 0013); null before the first. The game it brought decides
   // a Tie: until a Round has its Result at or after this instant, no turn starts and no waiting pick is offered (`tieGamePending` in shared/pick-ban.ts). Nothing clears it.
   lastGameAt: timestamp('last_game_at', { withTimezone: true }),
@@ -445,9 +453,14 @@ export const rounds = pgTable('rounds', {
   number: integer('number'),
   resultAt: timestamp('result_at', { withTimezone: true }),
   correctedAt: timestamp('corrected_at', { withTimezone: true }),
+  // 0060 (#693, ADR 0022): the number of the Pairing the Round plays under a Pairing plan, given with its first draw; null in every other Event. One Round stands per Pairing.
+  pairing: integer('pairing'),
 }, table => [
   check('rounds_set_game_check', sql`(${table.setAt} IS NULL) = (${table.gameId} IS NULL)`),
-  check('rounds_put_back_after_set_check', sql`${table.putBackAt} IS NULL OR ${table.setAt} IS NOT NULL`),
+  // Only a Round with its game is put back; a Walkover (#693) also takes along the Pairing's Round that waits for a respin.
+  check('rounds_put_back_after_set_check', sql`${table.putBackAt} IS NULL OR ${table.setAt} IS NOT NULL OR ${table.pairing} IS NOT NULL`),
+  check('rounds_pairing_check', sql`${table.pairing} IS NULL OR ${table.pairing} >= 1`),
+  uniqueIndex('rounds_one_per_pairing_idx').on(table.eventId, table.pairing).where(sql`${table.putBackAt} IS NULL`),
   uniqueIndex('rounds_one_drawn_per_event_idx').on(table.eventId).where(sql`${table.setAt} IS NULL AND ${table.putBackAt} IS NULL`),
   // The Event read lists an Event's Rounds in start order; the image route and the feed look a Round up by its game.
   index('rounds_event_id_started_at_idx').on(table.eventId, table.startedAt),

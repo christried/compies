@@ -72,10 +72,11 @@ export type TeamsRejection = 'teams_empty' | 'teams_uneven'
 
 /**
  * The one equal-teams rule (spec #218 § Rounds): every team has a Player and the teams are equally big. Starting a Session
- * and setting or spinning a game (#228) both ask here; `seats` counts the Players per team.
+ * and setting or spinning a game (#228) both ask here; `seats` counts the Players per team. Under a Pairing plan (#693) only the Parties that play are
+ * asked: `parties` names them, absent it is every team.
  */
-export function teamsRejection(teamCount: number, seats: Seats): TeamsRejection | null {
-  const sizes = Array.from({ length: teamCount }, (_, index) => seats[index + 1] ?? 0)
+export function teamsRejection(teamCount: number, seats: Seats, parties: readonly number[] = Array.from({ length: teamCount }, (_, index) => index + 1)): TeamsRejection | null {
+  const sizes = parties.map(team => seats[team] ?? 0)
   if (sizes.some(size => size === 0)) return 'teams_empty'
   return sizes.every(size => size === sizes[0]) ? null : 'teams_uneven'
 }
@@ -83,15 +84,21 @@ export function teamsRejection(teamCount: number, seats: Seats): TeamsRejection 
 /** Why a Session cannot start now (spec #153 § Game board rules module), in the order they are checked. */
 export type StartRejection = 'not_set_up' | 'session_running' | 'no_dated_session' | TeamsRejection
 
-export interface StartInput { settings: BoardSettings | null, sessions: readonly SessionTimes[], seats: Seats }
+export interface StartInput {
+  settings: BoardSettings | null
+  sessions: readonly SessionTimes[]
+  seats: Seats
+  /** The Parties that have to be ready: those still in under a Pairing plan that has begun (#693); absent, every Party. */
+  parties?: readonly number[]
+}
 
 /**
  * The reason the next Session cannot start, or null when it may (#164): the Event is set up (it has
  * settings: the one home of that rule), no Session is running, a dated Session is left to start, every team has a Player and the teams are equally big.
  */
-export function startRejection({ settings, sessions, seats }: StartInput): StartRejection | null {
+export function startRejection({ settings, sessions, seats, parties }: StartInput): StartRejection | null {
   if (settings === null) return 'not_set_up'
   if (runningOf(sessions)) return 'session_running'
   if (nextSession(sessions) === null) return 'no_dated_session'
-  return teamsRejection(settings.teamCount, seats)
+  return teamsRejection(settings.teamCount, seats, parties)
 }

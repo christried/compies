@@ -106,6 +106,14 @@ describe('startRejection', () => {
     expect(startRejection({ ...ready, sessions: [session('one', { startedAt: at(18), endedAt: at(19) })] })).toBe('no_dated_session')
   })
 
+  it('asks only the Parties it is given, those still in under a Pairing plan (#693)', () => {
+    const seats = { 1: 2, 3: 2 }
+    expect(startRejection({ ...ready, seats })).toBe('teams_empty')
+    expect(startRejection({ ...ready, seats, parties: [1, 3] })).toBeNull()
+    expect(startRejection({ ...ready, seats, parties: [1, 2] })).toBe('teams_empty')
+    expect(startRejection({ ...ready, seats: { 1: 2, 3: 1 }, parties: [1, 3] })).toBe('teams_uneven')
+  })
+
   it('says teams_empty when a team position has no Player, also when the others are full', () => {
     expect(startRejection({ ...ready, seats: { 1: 2, 3: 2 } })).toBe('teams_empty')
     expect(startRejection({ ...ready, seats: {} })).toBe('teams_empty')

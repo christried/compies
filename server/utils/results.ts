@@ -1,12 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { roundPlaces, rounds } from '../db/schema'
-import { nextRoundNumber, resultRejection, sameResult, winnersOf, type ResultPlace } from '../../shared/results'
+import { nextRoundNumber, sameResult, winnersOf, type ResultPlace } from '../../shared/results'
 import type { ResultEntered } from '../../shared/stage'
-import { settingsFromRow } from '../../shared/settings'
 import { feedParties, recordActivity } from './activity'
 import { apiError } from './errors'
 import type { ChangeCore } from './event-access'
-import { readEventState, roundRowsOf } from './event-state'
+import { readEventState, resultReason, roundRowsOf } from './event-state'
 import type { RoundRow } from './rounds'
 
 // The Host enters a Result on an open Round (#273, spec #272, GLOSSARY: Result): the Round gets the next number and its Result's time,
@@ -15,13 +14,13 @@ import type { RoundRow } from './rounds'
 // Result writes nothing. The rules are `shared/results.ts`; the instants come from the request's clock (ADR 0013), never from the
 // database's `now()`.
 
-/** Enters the Result of a Round of the Event, or corrects it (`places` as parseResultBody read them); refused with the reason of resultRejection. */
+/** Enters the Result of a Round of the Event, or corrects it (`places` as parseResultBody read them); refused with the reason of resultReason (the Event state). */
 export async function enterResult({ tx, eventRow, user, publish, now }: ChangeCore, roundId: string | undefined, places: ResultPlace[] | null): Promise<ResultEntered> {
   // One statement for the Rounds and the stored Places (the Event state's Rounds, #416): the Result's Places come from it too.
   const state = await readEventState(tx, eventRow, now, ['rounds'])
   const rows = roundRowsOf(state)
   const round = rows.find(row => row.id === roundId) ?? null
-  const rejection = resultRejection({ isHost: eventRow.hostId === user.id, settings: settingsFromRow(eventRow), phase: eventRow.phase, round, places })
+  const rejection = resultReason(state, eventRow.hostId === user.id, roundId, places)
   if (rejection) throw apiError(rejection)
   // The rules above refused an Event without settings, a Round that is not open or correctable (so it has its game) and a body without Places.
   if (round!.resultAt !== null) return correctResult({ tx, eventRow, user, publish, now }, round!, state.results.find(entry => entry.round.id === round!.id)?.places ?? [], places!)

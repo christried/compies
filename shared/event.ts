@@ -7,7 +7,7 @@ import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
 import type { NotesDoc } from './notes-doc'
 import type { UncoverRejection } from './uncover'
-import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, PickBanView, PickView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
+import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, PairingPlanView, PickBanView, PickView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
 
 // Event limits shared by the create form and the server (#1 § Domain rules).
 
@@ -250,6 +250,8 @@ export interface EventView {
   picks: PickView | null
   /** Pick & Ban (#1068): the turns, the open, banned and waiting games and the places, for every Member of a running Event of the mode, between its Sessions too; null otherwise. */
   pickBan: PickBanView | null
+  /** The Pairing plan (#693): its Pairings from the setup on, for every Member; null in an Event without one. */
+  pairingPlan: PairingPlanView | null
   /**
    * Whether the Host has uncovered the Hidden wheel (#957): from then on it is a visible wheel for everyone (`wheelHidden` in shared/uncover.ts), while
    * `settings.hiddenWheel` keeps the setting. The same for every Member; false for an Event whose wheel was never uncovered.

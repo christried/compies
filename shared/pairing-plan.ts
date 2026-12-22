@@ -1,0 +1,128 @@
+// The Pairing plan (GLOSSARY: Pairing plan, Pairing, Walkover; ADR 0022, #693; the rules in docs/design_handoff_compies/31-turnierbaum-und-liga.md): what
+// every plan shares, whichever way it lays its Pairings out. Which Pairing the next Round plays, which Parties are still in, what a Result of a Pairing
+// is, and why a Walkover or a changed winner is refused. The layout and the Standings are the plan's own: shared/bracket.ts, and the League's later.
+// Pure, so the server enforces the rules and the page shows the same facts. The Worker does not import this file.
+
+import type { Phase } from './phase'
+import type { ResultPlace } from './results'
+
+/** The Pairing plans the rules can run. The League (#694) is the next one. */
+export const PAIRING_PLANS = ['bracket'] as const
+export type PairingPlanKind = (typeof PAIRING_PLANS)[number]
+
+/** An Event's Pairing plan as its settings hold it (`EventSettings.pairingPlan`); an Event without one has every Party in every Round. */
+export interface PairingPlan {
+  kind: PairingPlanKind
+  /** The bracket's match for third place. */
+  thirdPlace: boolean
+}
+
+/** What a Pairing of a Tournament bracket is played for (GLOSSARY: Knockout stage). */
+export type KnockoutStage = 'quarter' | 'semi' | 'third' | 'final'
+
+/** Where a side's Party comes from: the winner or the loser of an earlier Pairing. */
+export interface PairingSource { pairing: number, as: 'winner' | 'loser' }
+
+/** One of the two sides of a Pairing: its Party's team position and Seed, null while they are not known; `from` is null for a Party that starts here. */
+export interface PairingSide {
+  team: number | null
+  seed: number | null
+  from: PairingSource | null
+}
+
+/** A Pairing with what has happened in it so far. */
+export interface Pairing {
+  /** Its number in the plan's order, from 1 (`rounds.pairing`). */
+  number: number
+  stage: KnockoutStage
+  sides: readonly [PairingSide, PairingSide]
+  /** The Round that stands for it (one that was put back does not), null without one. */
+  roundId: string | null
+  /** The Party that won it, by its Round's Result or by a Walkover; null while it is undecided. */
+  winner: number | null
+  /** Whether the Host decided it without a game. */
+  walkover: boolean
+}
+
+/** A Walkover as the Event stores it: the Pairing's number and the Party that goes on. */
+export interface Walkover { pairing: number, winner: number }
+
+/** The two Parties of a Pairing, or null while one of them is not known. */
+export function partiesOf({ sides: [one, two] }: Pick<Pairing, 'sides'>): [number, number] | null {
+  return one.team === null || two.team === null ? null : [one.team, two.team]
+}
+
+/** `waiting`: a Party is not known yet. `ready`: it can be played. `running`: its Round stands without a Result. `decided`: it has its winner. */
+export type PairingState = 'waiting' | 'ready' | 'running' | 'decided'
+
+export function pairingState(pairing: Pairing): PairingState {
+  if (pairing.winner !== null) return 'decided'
+  if (pairing.roundId !== null) return 'running'
+  return partiesOf(pairing) === null ? 'waiting' : 'ready'
+}
+
+/** The Pairing the next Round plays, with its two Parties; or why there is none now: the Pairings left wait for a Result, or none is left. */
+export type NextPairing = { number: number, parties: [number, number] } | 'pairing_waits' | 'game_count_reached'
+
+/**
+ * The Pairing the next Draw goes to: the one whose Round waits for a respin (`respinRoundId`), else the first in the plan's order that can be played.
+ * The Host does not choose it (ADR 0022).
+ */
+export function nextPairing(pairings: readonly Pairing[], respinRoundId: string | null = null): NextPairing {
+  const next = pairings.find(pairing => respinRoundId !== null && pairing.roundId === respinRoundId) ?? pairings.find(pairing => pairingState(pairing) === 'ready')
+  if (next) return { number: next.number, parties: partiesOf(next)! }
+  return pairings.some(pairing => pairingState(pairing) === 'waiting') ? 'pairing_waits' : 'game_count_reached'
+}
+
+/** The Parties that still have a Pairing to play, ascending: the ones a later Session start asks for (the first one asks all). */
+export function partiesLeft(pairings: readonly Pairing[]): number[] {
+  const teams = pairings.filter(pairing => pairing.winner === null).flatMap(({ sides }) => sides.flatMap(({ team }) => (team === null ? [] : [team])))
+  return [...new Set(teams)].sort((a, b) => a - b)
+}
+
+/**
+ * Whether a Pairing this one leads to has begun: its Round stands, or a Walkover has decided it. From then on this one's winner stays
+ * (`pairing_begun`), since another Party would have to be taken out of a game.
+ */
+export function winnerFixed(pairings: readonly Pairing[], number: number): boolean {
+  return pairings.some(({ sides, roundId, walkover }) => (roundId !== null || walkover) && sides.some(({ from }) => from?.pairing === number))
+}
+
+/** Whether the Places are a Result of the Pairing: its two Parties and nobody else, one on Place 1 and one on Place 2. A bracket knows no Shared place. */
+export function pairingResultValid(places: readonly Pick<ResultPlace, 'team' | 'place'>[], parties: readonly number[]): boolean {
+  return places.length === 2
+    && parties.every(team => places.some(entry => entry.team === team))
+    && [1, 2].every(place => places.some(entry => entry.place === place))
+}
+
+/** Why a Walkover is refused now, in the order they are checked. */
+export type WalkoverRejection = 'not_host' | 'wrong_phase' | 'pairing_not_found' | 'pairing_waits' | 'invalid_value' | 'pairing_begun'
+
+export interface WalkoverInput {
+  isHost: boolean
+  phase: Phase
+  /** The Event's Pairings; empty without a Pairing plan. */
+  pairings: readonly Pairing[]
+  number: number
+  /** The Party that goes on; null takes the Walkover back. */
+  winner: number | null
+  /** The Round that waits for a respin, if any: it holds no game, so the Walkover takes it along. */
+  respinRoundId?: string | null
+}
+
+/**
+ * The reason the Host cannot give a Walkover, give it to the other Party or take it back now, or null: the Host asks, the Event runs (a Session need
+ * not), the Pairing's two Parties are known, the winner is one of them, it has no Round with a game (that one is put back or gets its Result) and no
+ * Pairing it leads to has begun.
+ */
+export function walkoverRejection({ isHost, phase, pairings, number, winner, respinRoundId = null }: WalkoverInput): WalkoverRejection | null {
+  if (!isHost) return 'not_host'
+  if (phase !== 'running') return 'wrong_phase'
+  const pairing = pairings.find(entry => entry.number === number)
+  if (!pairing) return 'pairing_not_found'
+  const parties = partiesOf(pairing)
+  if (parties === null) return 'pairing_waits'
+  if (winner !== null && !parties.includes(winner)) return 'invalid_value'
+  if (pairing.roundId !== null && pairing.roundId !== respinRoundId) return 'pairing_begun'
+  return winnerFixed(pairings, number) ? 'pairing_begun' : null
+}

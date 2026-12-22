@@ -87,6 +87,10 @@ export const API_ERROR_STATUS = {
   game_count_range: 400,
   /** The points table has the wrong length, bad values, or values that are not its preset. */
   invalid_points: 400,
+  /** A Tournament bracket with fewer than 3 Parties (#693). */
+  bracket_too_small: 400,
+  /** Loser's Pick or Loser's Advantage together with a Tournament bracket: nobody trails in one (#693). */
+  nobody_trails: 400,
   /** A place earns more points than the place above it. */
   points_rising: 400,
   /** Every place earns the same points, so the table does not rank anyone (#175). */
@@ -155,6 +159,12 @@ export const API_ERROR_STATUS = {
   no_running_session: 409,
   /** The Event has started as many Rounds as its Game count: no game can be set (#228). */
   game_count_reached: 409,
+  /** Under a Pairing plan: the Pairings that are left wait for a Result, or a Pairing's Parties are not known yet (#693). */
+  pairing_waits: 409,
+  /** The Event has no Pairing with this number, or no Pairing plan (#693). */
+  pairing_not_found: 404,
+  /** The Pairing has its Round, or one it leads to has begun: a Walkover or another winner is refused (#693). */
+  pairing_begun: 409,
   /** A Round is being drawn: no game can be set, and that Round cannot be put back (#228). */
   round_being_drawn: 409,
   /** No Result can be entered on the Round: it is being drawn, waits for a respin, was put back, or has its Result already (#273). */
@@ -167,6 +177,8 @@ export const API_ERROR_STATUS = {
   no_veto_window: 409,
   /** The Veto window is not open: it has ended, or the wheel has not stopped yet (#231). */
   veto_window_closed: 409,
+  /** Under a Pairing plan: the Party does not play the Pairing the draw is for, so it casts no Veto (#693). */
+  not_in_pairing: 409,
   /** The Party cast its Veto on this draw already (#231). */
   veto_already_cast: 409,
   /** The Party has no Veto left: the allowance and its Bonus Vetoes are used up (#231). */

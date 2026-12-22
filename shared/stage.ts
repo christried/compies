@@ -8,6 +8,7 @@ import type { Standing } from './results'
 import type { CeremonyGag } from './ceremony'
 import type { BanRejection, BanState, BanTurn, HostSpinRejection, PickRejection, PickTurn } from './catchup'
 import type { ChoiceResult, PickBanKind, PickBanOutcome, TurnStartRejection } from './pick-ban'
+import type { Pairing, PairingPlanKind, PairingState } from './pairing-plan'
 
 /**
  * An open Round on the stage (#228, GLOSSARY: Round): its game is set, it was not put back and it has no Result yet. It has no number:
@@ -273,9 +274,9 @@ export interface PickBanLastView {
  * Pick & Ban on the stage (#1068, spec #1066 § Turns): the same for every Member but `turn.own` and `start`. `open` are the open games in the
  * pool's order (ids: their cards are `EventView.pool`, which every Member of the mode reads); `banned` the games a Ban turn took out for good, in
  * the order of their bans; `waiting` the waiting picks, oldest reveal first, each with the Parties that picked it and its reveal's instant (ISO).
- * `places` are the free places, `started` the Rounds started, `parties` the Parties with a Player now. `tieGame`: the game that decides a Tie is
- * still to be played, so no turn starts and no waiting pick is offered. `turn` is the running turn, `last` the latest ended one. None of these
- * moves when a Party chooses: a choice counts at the reveal alone.
+ * `places` are the free places, `started` the Rounds started, `parties` the Parties a turn started now counts: those with a Player, and under a
+ * Pairing plan (#693) only the next Pairing's two. `tieGame`: the game that decides a Tie is still to be played, so no turn starts and no waiting
+ * pick is offered. `turn` is the running turn, `last` the latest ended one. None of these moves when a Party chooses: a choice counts at the reveal alone.
  * `start` is the Host's part: why a Ban turn and why a Pick turn cannot start now, null when it can; null for every other Member.
  * `tieSpin` (#1070): while the game that decides a Tie is still to be played, the Glücksrad's spin that drew it, as long as its Round stands; null
  * before the spin, after a put-back and otherwise.
@@ -309,6 +310,25 @@ export interface TurnChoice { turnId: string, team: number, gameId: string, reve
 export interface TurnCancelled { turnId: string }
 /** What `DELETE /api/e/:slug/waiting-picks/:gameId` returns (#1070, „Herausnehmen“): the game the Host took out of the Event. */
 export interface PickTakenOut { gameId: string }
+
+/** A Pairing as every Member reads it (#693): the Pairing with its state worked out. Its Round and Result are linked by `roundId` (`rounds`, `results`, `wheel`). */
+export interface PairingView extends Pairing { state: PairingState }
+
+/**
+ * The Pairing plan of an Event (#693, ADR 0022), the same for every Member but for `host`. `drawn`: the seeding is drawn (the first Session has started);
+ * before it every Party is null. `next`: the number of the Pairing the next Draw is for, null while there is none. `host`: the Pairings the Host may give
+ * a Walkover now, and those whose Walkover they may take back or give to the other Party.
+ */
+export interface PairingPlanView {
+  kind: PairingPlanKind
+  drawn: boolean
+  pairings: PairingView[]
+  next: number | null
+  host: { give: number[], takeBack: number[] } | null
+}
+
+/** What `PUT` and `DELETE /api/e/:slug/pairings/:number/walkover` return (#693): the Pairing and the Party that goes on, null after it was taken back. */
+export interface WalkoverSet { pairing: number, winner: number | null }
 
 /** What `POST /api/e/:slug/rounds` returns: the Round that was opened (#228). */
 export interface RoundSet { roundId: string }
