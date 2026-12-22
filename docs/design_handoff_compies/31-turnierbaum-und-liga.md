@@ -24,7 +24,7 @@ What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #
 - **A Player leaves or the Host removes them:** the Host seats another Member, who takes over the Party's place in the plan, as in free-for-all today.
 - **The Host swaps two seated Players** in free-for-all (#1120): each keeps their own place in the plan, with their Results and Walkovers. Only somebody from the Stands takes a place over.
 - **Nobody can take over:** the Host gives the other Party a **Walkover** (UI: kampflos). It decides the Pairing without a Round, goes into the Activity feed and counts no game as won in the Standings of a bracket. It is possible while the Event runs, between two Sessions too, once both Parties are known and as long as the Pairing has no Round. A Round that waits for a respin goes with it; an open one the Host puts back or gives a Result.
-- The Host can give it to the other Party or take it back until the next Pairing it leads to has begun.
+- The Host can give it to the other Party or take it back until the next Pairing it leads to has begun; in a League, whose Pairings lead nowhere, any time until the Finish.
 
 ## Turnierbaum
 
@@ -67,9 +67,9 @@ Seeds 1 and 2 meet in the final at the earliest. The Pairings are numbered in th
 
 ## Liga
 
-Not built yet. What the bracket's ground already does for it is marked (✓).
+The rules run on the server (#694). The setup does not offer the League until its screens are built.
 
-**Plan.** 3 to 8 Parties, everyone meets everyone once (✓ Pairings, next Pairing, Walkovers). The seeding is drawn at the first Session start (✓) and laid out as a circle: seed 1 stays, the others move on by one place per **Matchday** (UI: Spieltag). With an odd number one Party has the day off.
+**Plan.** 3 to 8 Parties, everyone meets everyone once. The seeding is drawn at the first Session start and laid out as a circle: seed 1 stays, the others move on by one place per **Matchday** (UI: Spieltag). With an odd number one place in the circle is empty, and the Party facing it has the day off. The Pairings are numbered Matchday by Matchday. A Matchday only orders them: none waits for the one before, so the games of several can stand open at once.
 
 | Parties | Matchdays | Rounds |
 |---|---|---|
@@ -80,18 +80,22 @@ Not built yet. What the bracket's ground already does for it is marked (✓).
 | 7 | 7 | 21 |
 | 8 | 7 | 28 |
 
-**Points.** Three numbers in the plan's settings: win, level, lost, 3 / 1 / 0 suggested. Editable until the first Session start; a win earns more than a level game, a level game no less than a lost one, 0 to 99 each. No Points table.
+With four Parties: 1–4, 2–3 · 1–3, 2–4 · 1–2, 3–4. With three: 2–3 · 1–3 · 1–2, so seed 1 has the first day off.
+
+**Points.** Three numbers in the plan's settings: win, level, lost, 3 / 1 / 0 suggested. Editable until the first Session start; a win earns more than a level game, a level game no less than a lost one, 0 to 99 each. The Host sets neither a Game count nor a Points table: the row's own table holds win and lost only, and no League is counted by it.
 
 **Result.** Place 1 and 2, or a Shared place: both on Place 1, which the UI calls „unentschieden“.
 
-**Standings.** By points, then the direct meeting, then games won. With more than two level on points the direct meeting is the points among those Parties. Whoever is still level shares the rank; the app draws no lots.
+**Standings.** By points, then the direct meeting, then games won. With more than two level on points the direct meeting is the points among those Parties. It is counted once, among all that are level on points: when it parts some of them, those still level go on to the games won and get no smaller table of their own. Whoever is still level shares the rank; the app draws no lots.
 
-**Selection modes.** All of them. The Trailing Party of a Pairing is the one of its two that stands lower; when they share a rank nobody trails and the Lucky Wheel decides, as at the first game.
+**Selection modes.** All of them. The Trailing Party of a Pairing is the one of its two that stands lower, also when others stand lower still; when they share a rank nobody trails and the Lucky Wheel decides, as at the first game. Under Loser's Advantage at most one Party bans per Pairing.
 
-**A Party that leaves.** Its open Pairings are Walkovers for the others (✓). A Walkover counts as a win with its points, since the others got theirs by playing. What it has played stays.
+**A Party that leaves.** The Host gives a Walkover for each of its open Pairings; until then, or until somebody takes over the Seat, its next Pairing holds the League up. A Walkover counts as a win with its points, among the games won and in the direct meeting too, since the others got theirs by playing; the other side gets what a lost game brings. What the Party has played stays, and it stays in the table.
 
-**Correction.** Any time until the Finish: no Pairing depends on another.
+**Correction.** Any time until the Finish, the winner too: no Pairing depends on another.
 
-**End.** After the last Pairing, or earlier once the first rank can no longer change and no Round waits. A shared first rank is a Tie: several Winners as today, but no „Letztes Spiel“, since it would belong to no Pairing.
+**End.** After the last Pairing, or earlier once the first rank can no longer change and no Round waits. That counts the points a lost game still brings, and the direct meeting where somebody can only just draw level. A first rank that is shared before the last Pairing is never decided. A shared first rank after it is a Tie: several Winners as today, but no „Letztes Spiel“, since it would belong to no Pairing.
+
+**Feed, Archive, Share image.** The bracket's entries for the drawn Pairings and the Walkovers. The Archive and the Share image take the Standings, with „Punkte“.
 
 **Left out on purpose:** a league over several Events, a return leg, promotion and relegation, Matchdays tied to Sessions.

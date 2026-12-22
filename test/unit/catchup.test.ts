@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { banGameRejection, banRejection, banTurn, bansToCome, comingGameNumber, comingRound, hostSpinRejection, newRoundRejection, pickGameRejection, pickRejection, pickTurn, turnRejection, type BanFacts, type BanTurnInput, type PickTurnInput } from '../../shared/catchup'
+import { banGameRejection, banRejection, banTurn, bansToCome, bansToComeInLeague, comingGameNumber, comingRound, hostSpinRejection, newRoundRejection, pickGameRejection, pickRejection, pickTurn, turnRejection, type BanFacts, type BanTurnInput, type PickTurnInput } from '../../shared/catchup'
 import { trailingTeams } from '../../shared/finish'
 import { standingsOf } from '../../shared/results'
 import type { DrawFacts, RoundFacts } from '../../shared/rounds'
@@ -262,6 +262,24 @@ function pickInput(fields: Partial<PickTurnInput> & Partial<PickTurnInput['round
   const { trailing = [3], ...roundFields } = fields
   return { trailing, round: { settings: PICK, sessions, seats: { 1: 1, 2: 1, 3: 1 }, rounds: played, draws: playedDraws, left: wheel, ...roundFields } }
 }
+
+describe('bansToComeInLeague (#694)', () => {
+  const come = (fields: Partial<Parameters<typeof bansToComeInLeague>[0]> = {}) => bansToComeInLeague({ toBegin: 4, trailing: [3], bans: [], forRound: 3, ...fields })
+  const ban = (team: number, forRound: number): BanFacts => ({ team, forRound, gameId: null })
+
+  it('is one for every Pairing not begun yet, the next one\'s only while its Trailing Party still has it', () => {
+    expect(come()).toBe(4)
+    expect(come({ bans: [ban(3, 3)] })).toBe(3)
+    // One of the Round before, and one of a Party whose Pairing became a Walkover meanwhile.
+    expect(come({ bans: [ban(3, 2), ban(4, 3)] })).toBe(4)
+  })
+
+  it('leaves out the next Pairing while its two Parties are level, and none while the next Draw repeats one', () => {
+    expect(come({ trailing: [] })).toBe(3)
+    expect(come({ trailing: null })).toBe(4)
+    expect(come({ toBegin: 0, trailing: null })).toBe(0)
+  })
+})
 
 describe('whose turn it is under Loser\'s Pick', () => {
   it('is the wheel\'s before the first Result: nobody trails yet', () => {

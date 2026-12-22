@@ -7,6 +7,7 @@ import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
 import { finishRejection, lastGameRejection, trailingTeams, type FinishRejection, type FinishRequest } from '../../shared/finish'
+import { trailingInPairing } from '../../shared/league'
 import { nextPairing, partiesLeft, partiesOf, walkoverRejection, winnerFixed, type NextPairing, type Pairing, type WalkoverRejection } from '../../shared/pairing-plan'
 import {
   bonusVetoCounts,
@@ -531,10 +532,14 @@ export function spinReason(state: EventState<'sessions' | 'members' | 'rounds' |
 /**
  * The Trailing Parties now (shared/finish.ts trailingTeams, GLOSSARY: Trailing Party): the team positions on the last rank of the Standings, none
  * before the first Result, while every Party shares one rank, and for an Event that is not set up. The one place the server asks who trails;
- * a caller asks while a Session runs. Nobody trails in a bracket (#693): who is still in has won everything. Parts: rounds.
+ * a caller asks while a Session runs. Nobody trails in a bracket (#693): who is still in has won everything. In a League it is the one of the next Pairing's
+ * two Parties that stands lower (#694, shared/league.ts trailingInPairing), and nobody while they share a rank. Parts: rounds.
  */
 export function trailingOf(state: EventState<'rounds'>): number[] {
-  return state.standing === null || state.pairings !== null ? [] : trailingTeams(state.standing.standings, state.results.length > 0)
+  if (state.standing === null) return []
+  if (state.pairings === null) return trailingTeams(state.standing.standings, state.results.length > 0)
+  const next = nextPairingOf(state)
+  return state.settings?.pairingPlan?.kind === 'league' && typeof next === 'object' ? trailingInPairing(state.standing.standings, next.parties) : []
 }
 
 /**
@@ -602,7 +607,7 @@ export function resultReason(state: EventState<'rounds'>, isHost: boolean, round
     round,
     places,
     // Until the Round has its Result there is no winner to keep (#693).
-    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number) ? pairing.winner : null } }),
+    ...(pairing && { pairing: { parties: pairing.parties, keeps: winnerFixed(state.pairings!, pairing.number) ? pairing.winner : null, mayBeLevel: state.settings?.pairingPlan?.kind === 'league' } }),
   })
 }
 
@@ -660,7 +665,7 @@ export function finishReason(state: EventState<'rounds'>, isHost: boolean, reque
 export function lastGameReason(state: EventState<'rounds'> & Partial<EventState<'sessions' | 'members' | 'pool' | 'turns'>>, isHost: boolean): LastGameRefusal | null {
   const { standing, settings } = state
   if (standing === null || settings === null) return isHost ? 'wrong_phase' : 'not_host'
-  const rejection = lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount })
+  const rejection = lastGameRejection({ isHost, phase: state.eventRow.phase, end: standing.end, gameCount: settings.gameCount, planned: settings.pairingPlan !== null })
   if (rejection || !isPickBan(settings)) return rejection
   if (state.sessions === undefined || state.members === undefined || state.pool === undefined || state.turns === undefined) {
     throw new Error('The Event state lacks the parts of the spin: Pick & Ban\'s last game spins (#1070)')

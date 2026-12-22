@@ -103,7 +103,7 @@ Filed as Idea issues on 2026-11-16: Crews with the founding permission [#692](ht
 | Crews: overview, found, members + host rights, crew invite (rotatable), crew archive | `App Post-1.0.dc.html?s=crews` (5 states) | Dropped on 2026-11-28 (#692). The mockup stays as the record of the design. |
 | Permission to found crews (admin), later „open for everyone“ | same, state „Ohne Gründungsrecht“ | Dropped with crews (#692) |
 | Format: tournament bracket | `?s=bracket` | Rules: [31](31-turnierbaum-und-liga.md), ADR 0022. „Bald verfügbar“ card until its screens are built |
-| Format: league | `?s=league` | Rules: [31](31-turnierbaum-und-liga.md). Suggests 3 / 1 / 0 |
+| Format: league | `?s=league` | Rules: [31](31-turnierbaum-und-liga.md), ADR 0022, on the server. „Bald verfügbar“ card until its screens are built. Suggests 3 / 1 / 0 |
 | Players report results, host confirms, contradictions go to host | `?s=report` (3 states) | |
 | More features for the stands | none yet | brief §7 |
 | English + further languages | `?s=lang` | copy deck already keyed |

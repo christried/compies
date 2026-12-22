@@ -4,7 +4,7 @@
 // shared/pairing-plan.ts. Pure. The Worker does not import this file.
 
 import type { EndFacts } from './finish'
-import type { KnockoutStage, Pairing, PairingSide, PairingSource, Walkover } from './pairing-plan'
+import { pairingOutcome, type KnockoutStage, type Pairing, type PairingSide, type PairingSource, type PlannedRound, type Walkover } from './pairing-plan'
 import type { Standing } from './results'
 
 export const BRACKET_PARTIES_MIN = 3
@@ -57,8 +57,8 @@ export interface BracketFacts {
   /** The team positions by Seed (index 0 = Seed 1), drawn at the first Session start; null before it. */
   seeding: readonly number[] | null
   walkovers: readonly Walkover[]
-  /** The Event's Rounds, put-back ones too: the Pairing each plays and, once it has its Result, the Party on Place 1. */
-  rounds: readonly { id: string, pairing: number | null, putBackAt: unknown, winner: number | null }[]
+  /** The Event's Rounds, put-back ones too. */
+  rounds: readonly PlannedRound[]
 }
 
 /** The Pairings of the bracket with everything known now: their Parties, their Rounds and their winners. */
@@ -72,9 +72,8 @@ export function bracketPairings({ teamCount, thirdPlace, seeding, walkovers, rou
     return { team: side?.team ?? null, seed: side?.seed ?? null, from }
   }
   for (const { number, stage, sides } of bracketShape(teamCount, thirdPlace)) {
-    const round = rounds.find(entry => entry.pairing === number && entry.putBackAt === null)
-    const walkover = round ? undefined : walkovers.find(entry => entry.pairing === number)
-    pairings.push({ number, stage, sides: [sideOf(sides[0]), sideOf(sides[1])], roundId: round?.id ?? null, winner: round?.winner ?? walkover?.winner ?? null, walkover: walkover !== undefined })
+    const { roundId, winner, walkover } = pairingOutcome(number, rounds, walkovers)
+    pairings.push({ number, stage, sides: [sideOf(sides[0]), sideOf(sides[1])], roundId, winner, walkover })
   }
   return pairings
 }
@@ -98,7 +97,7 @@ export function standingsAndEndOfBracket(pairings: readonly Pairing[], teamCount
   const won = new Map<number, number>()
   // In the plan's order: the match for third place comes after the semi-finals and overwrites their losers' shared rank.
   for (const { stage, sides, winner, walkover } of pairings) {
-    if (winner === null) continue
+    if (winner === null || stage === null) continue
     if (!walkover) won.set(winner, (won.get(winner) ?? 0) + 1)
     for (const { team } of sides) {
       const rank = team === winner ? RANKS[stage].winner : RANKS[stage].loser

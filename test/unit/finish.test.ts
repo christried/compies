@@ -326,6 +326,12 @@ describe('lastGameRejection', () => {
     expect(lastGameRejection({ isHost: true, phase: 'running', end: sole, gameCount: GAME_COUNT_MAX })).toBe('no_tie')
   })
 
+  it('refuses every Tie under a Pairing plan with no_last_game (#694), and the other reasons before it', () => {
+    expect(lastGameRejection({ isHost: true, phase: 'running', end: level, gameCount: 3, planned: true })).toBe('no_last_game')
+    expect(lastGameRejection({ isHost: true, phase: 'running', end: sole, gameCount: 3, planned: true })).toBe('no_tie')
+    expect(lastGameRejection({ isHost: true, phase: 'running', end: incomplete, gameCount: 3, planned: true })).toBe('results_missing')
+  })
+
   it('refuses a Tie at the Game count maximum with game_count_range, and allows one below it', () => {
     expect(lastGameRejection({ isHost: true, phase: 'running', end: level, gameCount: GAME_COUNT_MAX })).toBe('game_count_range')
     expect(lastGameRejection({ isHost: true, phase: 'running', end: level, gameCount: GAME_COUNT_MAX - 1 })).toBeNull()

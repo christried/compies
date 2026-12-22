@@ -11,7 +11,7 @@ import { feedParties, recordActivity } from './activity'
 import type { Db } from './db'
 import { apiError } from './errors'
 import { afterCommit, writeBeforeRead, type ChangeCore, type EventRow } from './event-access'
-import { banTurnOf, gamesLeftOf, hasParts, partyOf, pickTurnOf, readEventState, vetoesLeftOf, withParts, type BaseState, type EventState, type StatePart } from './event-state'
+import { banTurnOf, gamesLeftOf, hasParts, partyOf, pickTurnOf, readEventState, vetoesForNextDraw, withParts, type BaseState, type EventState, type StatePart } from './event-state'
 import { drawTiming, insertDraw, roundForDraw } from './rounds'
 
 // The catch-up turn on the server (spec #1060): a Trailing Party's ban or pass under Loser's Advantage (#666), the Trailing Party's pick under
@@ -75,7 +75,7 @@ export async function makePick({ tx, eventRow, user, publish, now }: ChangeCore,
   if (refused) throw apiError(refused)
 
   // The Vetoes and the game's clip are read after the refusals, the clip only for a pick that opens a window (the budget under the lock, #416).
-  const windowOpens = opensWindow(vetoesLeftOf(await withParts(tx, state, ['vetoes', 'bonus'])), party)
+  const windowOpens = opensWindow(vetoesForNextDraw(await withParts(tx, state, ['vetoes', 'bonus'])), party)
   const [picked] = windowOpens ? await tx.select({ youtubeId: games.youtubeId, clipLength: games.clipLength }).from(games).where(eq(games.id, gameId)) : []
   // With a window the Round takes its game when the Draw settles, so it stays without one (and without `setAt`) until then.
   const roundId = await roundForDraw(tx, state, now, windowOpens ? {} : { gameId, setAt: now })
