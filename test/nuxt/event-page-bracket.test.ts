@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createError, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import EventPage from '~/pages/e/[slug]/index.vue'
@@ -16,7 +16,7 @@ const LONG = 'Maximiliane Sonnenschein-Kuckuck und die anderen'
 const FOUR = ['Rot', 'Blau', 'Grün', 'Gelb']
 const STARTED = '2026-10-30T19:30:00.000Z'
 
-let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
+let page: VueWrapper | undefined
 
 type Options = EventOverrides & { host?: boolean, phase?: string, started?: boolean, ended?: boolean }
 async function mount(read: ReturnType<typeof bracketRead>, { host = false, phase = 'running', started = true, ended = false, ...overrides }: Options = {}) {
@@ -179,7 +179,7 @@ describe('the Host’s Walkover', () => {
       return { pairing: 2, winner: 3 }
     } })
     await card(2).get('[data-walkover]').trigger('click')
-    expect(dialog()!.textContent).toContain('Halbfinale 2, Blau gegen Grün. Wer gewinnt ohne Spiel?')
+    expect(dialog()!.textContent).toContain('Halbfinale 2, Blau gegen Grün.')
     await clickButton(dialog(), 'Kampflos entscheiden')
     expect(dialog()!.querySelector('[role="alert"]')!.textContent).toContain('Wähl zuerst aus, wer gewinnt.')
     dialog()!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1]!.click()

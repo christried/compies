@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import { partiesOf, winnerFixed } from '~~/shared/pairing-plan'
 import type { RoundGame } from '~~/shared/game'
@@ -17,14 +18,16 @@ const props = withDefaults(defineProps<{
   kicker?: { number: number, total: number } | null
   correction?: Pick<ResultView, 'number' | 'places'> | null
   teams: BoardTeam[]
-  save: (places: ResultPlace[]) => Promise<boolean>
+  /** Sends the Places, in free-for-all with whom the Host saw on the two Seats (#1120); resolves to whether the server took them. */
+  save: (places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean>
 }>(), { kicker: null, correction: null })
 
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const { plan, titleOf } = usePairingPlan()
-const { faceOf, nameOf } = useParties(() => props.teams)
+const { parties: board, faceOf, nameOf } = useParties(() => props.teams)
+const { seen, look } = useSeenSeats(() => board.value)
 const messageId = useId()
 
 const parties = computed(() => partiesOf(props.pairing) ?? [])
@@ -39,6 +42,7 @@ function reset() {
   scores.value = Object.fromEntries(places.map(line => [line.team, line.score ?? '']))
   missing.value = false
   busy.value = false
+  look()
 }
 reset()
 watch(() => props.open, (open) => {
@@ -67,7 +71,10 @@ async function onSave() {
     .map(team => ({ team, place: team === winner.value ? 1 : 2, score: normalizeScore(scores.value[team] ?? '') }))
     .sort((a, b) => a.place - b.place)
   try {
-    if (await props.save(places)) emit('close')
+    if (await props.save(places, seen()?.filter(seat => places.some(line => line.team === seat.team)))) return emit('close')
+    // The save has refetched the Event: with other Players on the Seats the sheet starts again on the board of now, as ResultEntry does.
+    await nextTick()
+    if (look()) reset()
   }
   finally {
     busy.value = false

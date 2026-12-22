@@ -14,7 +14,6 @@ const props = defineProps<{
   variant: 'side' | 'below' | 'chips'
 }>()
 
-const { t } = useI18n()
 const countOf = useCeremonyCount()
 /** The Player of a free-for-all row; none in Teams, where the swatch shows the Team colour. */
 const player = computed(() => (props.row.face?.kind === 'player' ? props.row.face : null))

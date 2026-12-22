@@ -28,10 +28,10 @@ export function useStageActions(slug: MaybeRefOrGetter<string>, refresh: () => u
   /** Enters an open Round's Result or corrects one, the Host's only (#273, #275), in free-for-all with whom the Host saw on each position (#1120); the sheet learns whether the server took it and closes. */
   const enterResult = (roundId: string, places: ResultPlace[], seen?: SeenSeat[]) => send('PUT', `rounds/${roundId}/result`, { body: { places, seen } })
 
-  /** Decides a Pairing without a game (#693, the Host's Walkover): for a Party, or with null takes it back; the dialog learns whether the server took it and closes. */
-  const setWalkover = (number: number, team: number | null) => (team === null
+  /** Decides a Pairing without a game (#693, the Host's Walkover): for a Party, in free-for-all with whom the Host saw there (#1120), or with null takes it back; the dialog learns whether the server took it and closes. */
+  const setWalkover = (number: number, team: number | null, seen?: SeenSeat[]) => (team === null
     ? send<WalkoverSet>('DELETE', `pairings/${number}/walkover`, { screen: screen() })
-    : send<WalkoverSet>('PUT', `pairings/${number}/walkover`, { body: { team }, screen: screen() }))
+    : send<WalkoverSet>('PUT', `pairings/${number}/walkover`, { body: { team, seen }, screen: screen() }))
 
   /**
    * Saves the Host's notes of one game (#464, route of #731): the Event notes (`notes`) and the Game notes (`gameNotes`, #835), each only when the change carries it; `null`

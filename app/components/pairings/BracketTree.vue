@@ -2,6 +2,7 @@
 import { bracketLayout, stagesByNews } from '~/utils/pairings/bracket-layout'
 import { pairingMark } from '~/utils/pairings/pairing-view'
 import { partiesOf } from '~~/shared/pairing-plan'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { PairingPlanView, PairingView, ResultView } from '~~/shared/stage'
 
@@ -15,7 +16,7 @@ const props = defineProps<{
   teams: readonly BoardTeam[]
   results: readonly ResultView[]
   /** Gives the Walkover of a Pairing to a Party, or takes it back (null); resolves to whether the server took it. */
-  setWalkover: (number: number, team: number | null) => Promise<boolean>
+  setWalkover: (number: number, team: number | null, seen?: SeenSeat[]) => Promise<boolean>
 }>()
 
 const { t } = useI18n()

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { partiesOf } from '~~/shared/pairing-plan'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { PairingPlanView } from '~~/shared/stage'
 import { TrophyIcon } from '~/utils/common/memphis-icons'
@@ -11,14 +12,15 @@ const props = defineProps<{
   number: number | null
   plan: PairingPlanView
   teams: readonly BoardTeam[]
-  /** Gives the Walkover to a Party, or takes it back (null); resolves to whether the server took it. */
-  save: (number: number, team: number | null) => Promise<boolean>
+  /** Gives the Walkover to a Party, in free-for-all with whom the Host saw on the two Seats (#1120), or takes it back (null); resolves to whether the server took it. */
+  save: (number: number, team: number | null, seen?: SeenSeat[]) => Promise<boolean>
 }>()
 
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
-const { faceOf, nameOf } = useParties(() => props.teams)
+const { parties: board, faceOf, nameOf } = useParties(() => props.teams)
+const { seen, look } = useSeenSeats(() => board.value)
 const pairingTitle = usePairingTitle()
 const lineId = useId()
 
@@ -42,6 +44,7 @@ const saving = ref(false)
 watch(() => props.number, () => {
   choice.value = null
   missing.value = false
+  look()
 })
 
 const options = computed(() => {
@@ -65,7 +68,11 @@ async function confirm() {
   }
   saving.value = true
   try {
-    if (await props.save(pairing.value!.number, choice.value === 'play' ? null : choice.value)) emit('close')
+    const seats = seen()?.filter(seat => parties.value?.includes(seat.team))
+    if (await (choice.value === 'play' ? props.save(props.number!, null) : props.save(props.number!, choice.value, seats))) return emit('close')
+    // The save has refetched the Event: when somebody else sits there by now, the choice was about them no more.
+    await nextTick()
+    if (look()) choice.value = null
   }
   finally {
     saving.value = false

@@ -192,7 +192,7 @@ watch(resultFor, async (id, was) => {
     :game="resultRound?.game ?? null"
     :kicker="end ? { number: end.played + 1, total: end.gameCount } : null"
     :teams="teams"
-    :save="places => enterResult(resultFor!, places)"
+    :save="(places, seen) => enterResult(resultFor!, places, seen)"
     @close="resultFor = null"
   />
   <ResultEntry

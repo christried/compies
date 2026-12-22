@@ -1,6 +1,5 @@
 import type { InjectionKey } from 'vue'
 import { pairingOfRound, titleParts } from '~/utils/pairings/pairing-view'
-import { partiesOf } from '~~/shared/pairing-plan'
 import type { PairingPlanView, PairingView } from '~~/shared/stage'
 
 // The Event page's Pairing plan, handed down like its Parties (`useParties`): the blocks that say who plays now (the open Rounds, the wheel, the Veto window,
@@ -33,7 +32,5 @@ export function usePairingPlan() {
     countsWins: computed(() => plan.value?.kind === 'bracket'),
     pairingOf: (roundId: string): PairingView | null => pairingOfRound(plan.value, roundId),
     titleOf: (pairing: PairingView): string => titleOf(pairing, plan.value?.pairings ?? []),
-    /** The two Parties a draw or a turn is about; null without a plan: then it is about every Party. */
-    partiesOf: (pairing: PairingView | null): [number, number] | null => (pairing ? partiesOf(pairing) : null),
   }
 }

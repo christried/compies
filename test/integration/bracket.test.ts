@@ -265,6 +265,22 @@ describe('the Tournament bracket (#693)', () => {
   })
 
   describe('the Walkover', () => {
+    it('is refused when somebody else sits on the Party\'s Seat than the Host saw there (#1120), and writes nothing', async () => {
+      const ev = await running(4)
+      const give = (team: number, seen: unknown) => send('PUT', `/api/e/${ev.slug}/pairings/1/walkover`, ev.host.cookie, { team, seen })
+      const seenBefore = [{ team: 1, userId: ev.players.p1.id }, { team: 4, userId: ev.players.p4.id }]
+      const swapped = await send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.players.p1.id, from: { zone: 'team', team: 1 }, to: { zone: 'team', team: 2 }, swapWith: ev.players.p2.id })
+      expect(swapped.status).toBe(200)
+
+      expect(await errorOf(await give(1, seenBefore))).toEqual({ status: 409, code: 'seat_changed' })
+      expect(await errorOf(await give(1, 'nobody'))).toEqual({ status: 400, code: 'invalid_value' })
+      expect(await pairing(ev, 1)).toMatchObject({ winner: null, walkover: false })
+
+      // The Pairing kept its two Players, so Player 1 is on Seat 2 now.
+      expect((await give(2, [{ team: 2, userId: ev.players.p1.id }, { team: 4, userId: ev.players.p4.id }])).status).toBe(200)
+      expect(await pairing(ev, 1)).toMatchObject({ winner: 2, walkover: true })
+    })
+
     it('lets a Party go on without a game, is the Host\'s, changes sides and goes away again until the next Pairing begins', async () => {
       const ev = await running(4)
       expect((await plan(ev)).host).toEqual({ give: [1, 2], takeBack: [] })

@@ -30,7 +30,7 @@ const { t } = useI18n()
 const ownId = useId()
 const headingId = computed(() => props.jumpId ?? ownId)
 
-const { faceOf, nameOf } = useParties(() => props.teams)
+const { ffa, faceOf, nameOf } = useParties(() => props.teams)
 // Under a Pairing plan (#693) a Round is a Pairing's: the row names it, no line has points, and a Correction opens the sheet for two.
 const { plan, pairingOf, titleOf } = usePairingPlan()
 
@@ -124,7 +124,8 @@ const rows = computed(() => props.results.map((result) => {
               >{{ pairing }}</span>
               <span
                 data-winners
-                class="flex items-start gap-1.5 text-caption font-bold"
+                class="flex gap-1.5 text-caption font-bold"
+                :class="pairing ? ffa ? 'mt-1.5 items-center' : 'items-center' : 'items-start'"
               >
                 <span class="sr-only">{{ t('history.wonBy') }}</span>
                 <span class="flex flex-none -space-x-1.5 pt-px">
@@ -241,7 +242,7 @@ const rows = computed(() => props.results.map((result) => {
       :game="chosen?.game ?? null"
       :correction="chosen"
       :teams="teams"
-      :save="places => corrections!.save(chosen!.roundId, places)"
+      :save="(places, seen) => corrections!.save(chosen!.roundId, places, seen)"
       @close="correctionFor = null"
     />
     <ResultEntry
