@@ -371,6 +371,38 @@ describe('the Tournament bracket (#693)', () => {
     })
   })
 
+  describe('the Host\'s swap on the Game board (#1120)', () => {
+    it('lets each Player keep their place in the bracket, their Results and their Walkover', async () => {
+      const ev = await running(4)
+      await play(ev, 'g1', 1, 4)
+      expect((await walkover(ev, 2, 2)).status).toBe(200)
+      const who = async () => {
+        const { members, pairingPlan, standings } = await read(ev)
+        const nameOf = (team: number | null) => members.find(member => member.zone === 'team' && member.team === team)?.name ?? null
+        return {
+          pairings: pairingPlan!.pairings.map(({ sides, winner, walkover }) => ({ sides: sides.map(({ team, seed }) => [nameOf(team), seed]), winner: nameOf(winner), walkover })),
+          standings: Object.fromEntries(standings!.map(({ team, rank, points }) => [nameOf(team), [rank, points]])),
+        }
+      }
+      const before = await who()
+      expect(before.pairings[2]!.sides).toEqual([['Person 1', 1], ['Person 2', 2]])
+
+      const seat = (team: number) => ({ zone: 'team', team })
+      expect((await send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.players.p2.id, from: seat(2), to: seat(4), swapWith: ev.players.p4.id })).status).toBe(200)
+
+      expect(await parties(ev)).toEqual([[1, 2], [4, 3], [1, 4]])
+      expect(await who()).toEqual(before)
+    })
+
+    it('gives the place to whoever takes over a Seat from the Stands', async () => {
+      const ev = await running(4)
+      await play(ev, 'g1', 1, 4)
+      expect((await send('POST', `/api/e/${ev.slug}/move`, ev.host.cookie, { userId: ev.host.id, from: { zone: 'stands' }, to: { zone: 'team', team: 1 }, swapWith: ev.players.p1.id })).status).toBe(200)
+
+      expect(await parties(ev)).toEqual([[1, 4], [2, 3], [1, null]])
+    })
+  })
+
   describe('the pool warning', () => {
     it('counts the Pairings that are left and the Vetoes of the Parties still in', async () => {
       const ev = await running(4, { selectionMode: 'lucky_wheel', vetoAllowance: 2 }, { thirdPlace: false })

@@ -22,6 +22,7 @@ What the Tournament bracket (Release 0.39, #693) and the League (Release 0.40, #
 ### A Party that cannot play
 
 - **A Player leaves or the Host removes them:** the Host seats another Member, who takes over the Party's place in the plan, as in free-for-all today.
+- **The Host swaps two seated Players** in free-for-all (#1120): each keeps their own place in the plan, with their Results and Walkovers. Only somebody from the Stands takes a place over.
 - **Nobody can take over:** the Host gives the other Party a **Walkover** (UI: kampflos). It decides the Pairing without a Round, goes into the Activity feed and counts no game as won in the Standings of a bracket. It is possible while the Event runs, between two Sessions too, once both Parties are known and as long as the Pairing has no Round. A Round that waits for a respin goes with it; an open one the Host puts back or gives a Result.
 - The Host can give it to the other Party or take it back until the next Pairing it leads to has begun.
 
