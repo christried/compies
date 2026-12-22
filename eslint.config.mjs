@@ -1,4 +1,5 @@
 import pluginVueA11y from 'eslint-plugin-vuejs-accessibility'
+import { onTheScale } from './eslint/on-the-scale.mjs'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
 // One home per concern (CODING_STANDARDS.md): a second copy of these is an error, not a review comment.
@@ -89,6 +90,12 @@ export default withNuxt(
         message: 'Change an Event through changeEvent() in server/utils/event-access.ts (#183).',
       }],
     },
+  },
+  {
+    // Type sizes, line heights and radii are tokens (#1140); the short list of one-offs is in the rule's file.
+    files: ['app/**'],
+    plugins: { look: { rules: { 'on-the-scale': onTheScale } } },
+    rules: { 'look/on-the-scale': 'error' },
   },
   // Accessibility of the Vue templates (a spinbutton that could not take focus reached the 1.3 review).
   ...pluginVueA11y.configs['flat/recommended'],

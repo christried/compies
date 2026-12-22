@@ -186,20 +186,22 @@
   --cp-font-sans: "Gabarito", system-ui, sans-serif;
   --cp-font-num: "Bungee", "Gabarito", system-ui, sans-serif;
   --cp-font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --cp-text-display-xl: clamp(56px, 4vw + 40px, 96px);
-  --cp-text-display: clamp(40px, 2.6vw + 28px, 64px);
-  --cp-text-title: clamp(32px, 1.4vw + 24px, 46px);
-  --cp-text-h2: clamp(26px, .6vw + 22px, 32px);
-  --cp-text-h3: clamp(20px, .4vw + 17px, 24px);
+  /* The headings and the large numbers grow from a phone (390) to the desktop shell (980) and stop there (#1140). */
+  --cp-text-display-xl: clamp(56px, 6.8vw + 29.4px, 96px);
+  --cp-text-display: clamp(40px, 2.72vw + 33.4px, 60px);
+  --cp-text-title: clamp(32px, 2.04vw + 24px, 44px);
+  --cp-text-h2: clamp(24px, .68vw + 21.35px, 28px);
+  --cp-text-h3: clamp(20px, .34vw + 18.67px, 22px);
   --cp-text-h4: 18px;
-  --cp-text-body-lg: 17px;
+  --cp-text-body-lg: 17px;      /* also every field: iOS zooms into one below 16 px */
   --cp-text-body: 15px;
+  --cp-text-ui: 14px;           /* controls, list rows, names */
   --cp-text-small: 13px;
   --cp-text-caption: 12px;      /* floor: nothing readable below 12px */
   --cp-text-label: 12px;        /* caps, 700, +0.08em */
   --cp-num-hero: clamp(96px, 8vw + 40px, 160px);
-  --cp-num-xl: clamp(64px, 4vw + 36px, 96px);
-  --cp-num-lg: clamp(40px, 1.6vw + 28px, 56px);
+  --cp-num-xl: clamp(68px, 4.75vw + 49.5px, 96px);
+  --cp-num-lg: clamp(48px, 2.04vw + 44px, 64px);
   --cp-num-md: 32px;
   --cp-num-sm: 20px;
   --cp-num-xs: 15px;
@@ -217,6 +219,10 @@
   --cp-control-sm: 36px;  --cp-control-md: 44px;  --cp-control-lg: 52px;
   /* radii */
   --cp-r-xs: 4px;  --cp-r-sm: 8px;  --cp-r-md: 12px;  --cp-r-lg: 14px;  --cp-r-xl: 20px;  --cp-r-pill: 999px;
+  /* The shapes that repeat (#1140). chip: a tag or stamp in a line of text. bubble: a Chat message, its tail corner is xs. card: a card, a menu, a popover. */
+  --cp-r-chip: 6px;  --cp-r-bubble: 14px;  --cp-r-card: 16px;
+  /* Inside a box with a border: outer radius minus the border, so the inner edge runs parallel. */
+  --cp-r-md-in: calc(var(--cp-r-md) - var(--cp-bw));  --cp-r-lg-in: calc(var(--cp-r-lg) - var(--cp-bw));
   /* layers · the clip overlay sits UNDER the veto bar, always; the Clip's backdrop (25) lies above the header and below the dock, the Clip and the Veto bar */
   --cp-z-decor: 1;  --cp-z-content: 2;  --cp-z-sticky: 10;  --cp-z-header: 20;  --cp-z-backdrop: 25;  --cp-z-dock: 30;  --cp-z-sheet: 40;
   --cp-z-clip: 44;  --cp-z-veto: 46;  --cp-z-modal: 50;  --cp-z-popover: 55;  --cp-z-emote: 55;  --cp-z-toast: 60;  --cp-z-confetti: 70;

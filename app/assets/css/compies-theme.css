@@ -118,16 +118,20 @@
   --font-timer: var(--cp-font-timer);
   --font-mono: var(--cp-font-mono);
 
+  /* Only the scale: Tailwind's own text-sm, rounded-2xl … draw nothing, and lint refuses them (#1140). The reading sizes (caption to h4) set no line height:
+     it is the page's 1.5, or the leading-* of the group they stand in. */
+  --text-*: initial;
   --text-display-xl: var(--cp-text-display-xl);  --text-display-xl--line-height: .9;   --text-display-xl--letter-spacing: 0;
   --text-display: var(--cp-text-display);        --text-display--line-height: .92;     --text-display--letter-spacing: 0;
   --text-title: var(--cp-text-title);            --text-title--line-height: .95;       --text-title--letter-spacing: 0;
   --text-h2: var(--cp-text-h2);                  --text-h2--line-height: 1.05;         --text-h2--letter-spacing: 0;
   --text-h3: var(--cp-text-h3);                  --text-h3--line-height: 1.15;         --text-h3--letter-spacing: 0;
-  --text-h4: var(--cp-text-h4);                  --text-h4--line-height: 1.25;
-  --text-body-lg: var(--cp-text-body-lg);        --text-body-lg--line-height: 1.5;
-  --text-body: var(--cp-text-body);              --text-body--line-height: 1.45;
-  --text-small: var(--cp-text-small);            --text-small--line-height: 1.4;
-  --text-caption: var(--cp-text-caption);        --text-caption--line-height: 1.35;
+  --text-h4: var(--cp-text-h4);
+  --text-body-lg: var(--cp-text-body-lg);
+  --text-body: var(--cp-text-body);
+  --text-ui: var(--cp-text-ui);
+  --text-small: var(--cp-text-small);
+  --text-caption: var(--cp-text-caption);
   --text-label: var(--cp-text-label);                          --text-label--line-height: 1.2;       --text-label--letter-spacing: .08em;
   --text-num-hero: var(--cp-num-hero);           --text-num-hero--line-height: .9;
   --text-num-xl: var(--cp-num-xl);               --text-num-xl--line-height: .92;
@@ -140,7 +144,9 @@
   --spacing-header: var(--cp-header-h);  --spacing-panel: var(--cp-panel-w);  --spacing-touch: var(--cp-touch);
   --spacing-control-sm: var(--cp-control-sm);  --spacing-control-md: var(--cp-control-md);  --spacing-control-lg: var(--cp-control-lg);
   --container-shell: var(--cp-maxw);
+  --radius-*: initial;
   --radius-xs: var(--cp-r-xs);  --radius-sm: var(--cp-r-sm);  --radius-md: var(--cp-r-md);  --radius-lg: var(--cp-r-lg);  --radius-xl: var(--cp-r-xl);  --radius-pill: var(--cp-r-pill);
+  --radius-chip: var(--cp-r-chip);  --radius-bubble: var(--cp-r-bubble);  --radius-card: var(--cp-r-card);  --radius-md-in: var(--cp-r-md-in);  --radius-lg-in: var(--cp-r-lg-in);
   --border-width-memphis: var(--cp-bw);  --border-width-thin: var(--cp-bw-thin);
 
   /* layer stack: use layer-dock, layer-veto … never raw z-index */
