@@ -231,7 +231,7 @@ const rows = computed(() => props.results.map((result) => {
       :correction="chosen"
       :teams="teams"
       :points-table="corrections.pointsTable"
-      :save="places => corrections!.save(chosen!.roundId, places)"
+      :save="(places, seen) => corrections!.save(chosen!.roundId, places, seen)"
       @close="correctionFor = null"
     />
   </section>

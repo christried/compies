@@ -2,6 +2,7 @@
 import { ChevronDown, ChevronUp, GripVertical } from '@lucide/vue'
 import { isOwn } from '~/utils/board/party-face'
 import { draftFromResult, draftPlaces, draftPoints, moveRow, newResultDraft, setScore, toggleLevel } from '~/utils/rounds/result-draft'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { RoundGame } from '~~/shared/game'
 import { SCORE_MAX, type ResultPlace } from '~~/shared/results'
@@ -19,6 +20,7 @@ import { cutToCharacters } from '~~/shared/text'
 // In free-for-all (#1057, 23-alle-gegen-alle § C) a row is a Player (`useParties`) and one line high, so eight of them fit a phone without scrolling:
 // Place, picture, name, Score and the arrows, with the grip and the points from `md`; „gleichauf“ is a pill on the gap between two rows, „=“ alone on a
 // phone. The draft, the moves and the save are the same.
+// A swap from another tab while it is open puts other Players into its rows (#1120): the server refuses that save, and the sheet starts again on the board of now.
 const props = withDefaults(defineProps<{
   open: boolean
   /** The game of the Round, shown above the rows; null while no Round is chosen. */
@@ -30,13 +32,16 @@ const props = withDefaults(defineProps<{
   /** The Parties, in team order. */
   teams: BoardTeam[]
   pointsTable: PointsTable
-  /** Sends the Places; resolves to whether the server took them. */
-  save: (places: ResultPlace[]) => Promise<boolean>
+  /** Sends the Places, in free-for-all with whom the Host saw on each position (#1120); resolves to whether the server took them. */
+  save: (places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean>
 }>(), { kicker: null, correction: null })
 
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
+
+const { parties, ffa, faceOf, nameOf } = useParties(() => props.teams)
+const { seen, look } = useSeenSeats(() => parties.value)
 
 /** What the sheet opens with: the saved Result in correction mode, else the Parties in team order. */
 const startDraft = () => (props.correction ? draftFromResult(props.correction.places) : newResultDraft(props.teams.length))
@@ -48,12 +53,11 @@ const busy = ref(false)
 
 watch(() => props.open, (open) => {
   if (!open) return
+  look()
   draft.value = startDraft()
   announcement.value = ''
   busy.value = false
 })
-
-const { ffa, faceOf, nameOf } = useParties(() => props.teams)
 
 const places = computed(() => draftPlaces(draft.value))
 const points = computed(() => draftPoints(draft.value, props.pointsTable))
@@ -109,7 +113,10 @@ async function onSave() {
   if (busy.value) return
   busy.value = true
   try {
-    if (await props.save(draftPlaces(draft.value))) emit('close')
+    if (await props.save(draftPlaces(draft.value), seen())) return emit('close')
+    // The save has refetched the Event; its Players and the saved Result are here after the render.
+    await nextTick()
+    if (look()) draft.value = startDraft()
   }
   finally {
     busy.value = false

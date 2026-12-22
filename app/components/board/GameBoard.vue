@@ -130,6 +130,9 @@ function personEl(userId: string): HTMLElement | null {
 // moves because of somebody else's move or a refetch (the room's `member.moved`, the `members` prop, the layout watch below) asks for nothing.
 const playCue = useImmediateCue()
 
+/** The key of a swap's text: once the Event has started it says what becomes of the points. They go with two Players who swap and stay on the Seat for somebody from the Stands (ADR 0021). */
+const withPoints = (key: 'board.swapped' | 'board.replaced' | 'board.swapNote' | 'board.replaceNote') => (started.value ? `${key}Started` : key)
+
 /** Moves somebody, from a drop or from the menu: drawn at once, announced and heard when the server took it, heard bouncing when it did not. */
 async function requestMove(userId: string, to: Place) {
   if (rejectionFor(userId, to)) return
@@ -138,7 +141,7 @@ async function requestMove(userId: string, to: Place) {
   if (await taken) {
     if (swap && to.zone === 'team') {
       const names = { name: nameOf(userId), color: colourOf(to.team), other: swap.player.name }
-      announce(swap.from.zone === 'team' ? t('board.swapped', { ...names, otherColor: colourOf(swap.from.team) }) : t('board.replaced', names))
+      announce(swap.from.zone === 'team' ? t(withPoints('board.swapped'), { ...names, otherColor: colourOf(swap.from.team) }) : t(withPoints('board.replaced'), names))
     }
     else if (ffa.value && to.zone === 'team') announce(t('board.movedSeat', { name: nameOf(userId), color: colourOf(to.team) }))
     else announce(t(to.zone === 'team' ? 'board.movedTeam' : 'board.movedStands', { name: nameOf(userId), team: to.zone === 'team' ? nameOfTeam(to.team) : '' }))
@@ -263,8 +266,8 @@ function dropLabel(place: Extract<Place, { zone: 'team' }>) {
   return swap ? `${t('board.seat', { color: colourOf(place.team) })}: ${swapNote(swap)}` : seatLabel(place.team)
 }
 
-/** What becomes of the Player on the Seat: „Tauscht mit Bo“, or „Bo geht auf die Tribüne“. */
-const swapNote = ({ player, from }: { player: { name: string }, from: Place }) => t(from.zone === 'team' ? 'board.swapNote' : 'board.replaceNote', { name: player.name })
+/** What becomes of the Player on the Seat: „Tauscht mit Bo“, or „Bo geht auf die Tribüne“; once the Event has started, of the points too. */
+const swapNote = ({ player, from }: { player: { name: string }, from: Place }) => t(withPoints(from.zone === 'team' ? 'board.swapNote' : 'board.replaceNote'), { name: player.name })
 
 /**
  * A Seat in the MoveToMenu (hand-off 23 § A): „Auf Slot Rot“, for the Host on a taken one with what becomes of its Player (#1120); for a Player a taken
@@ -309,7 +312,24 @@ function pick(key: string) {
     return
   }
   const to = placeFromKey(key)
-  if (to) void requestMove(picked.userId, to)
+  if (to) void moveFromMenu(picked.userId, to)
+}
+
+/** A move from the menu keeps the focus on the person: each zone draws its own button, so the one that had it is gone with the move, and gone again when a refusal sends them home. */
+async function moveFromMenu(userId: string, to: Place) {
+  const answered = requestMove(userId, to)
+  await focusPerson(userId)
+  await answered
+  await nextTick()
+  if (document.activeElement === document.body) await focusPerson(userId)
+}
+
+async function focusPerson(userId: string) {
+  await nextTick()
+  const element = personEl(userId)
+  // They are still gliding in from their old place, so the page scrolls to the zone they land in and not to them.
+  element?.focus({ preventScroll: true })
+  element?.closest('[data-drop-zone]')?.scrollIntoView({ block: 'nearest' })
 }
 
 // The removal: the answer's `inviteUrl` says whether the link was renewed, so the toast follows it and not the switch. A refusal toasts in `send`, and the sheet stays open.
@@ -465,6 +485,7 @@ const meta = computed(() => {
           :lock-label="phase === 'running' ? 'locked' : 'closed'"
           :drop-target="drag.overZone.value === `team-${team.position}`"
           :replaces="drag.dragging.value !== null && currentPlace(drag.dragging.value.userId).zone === 'stands'"
+          :started="started"
           :mine="placeKey(currentPlace(viewerId)) === `team-${team.position}`"
           :origin="drag.dragging.value !== null && drag.dragging.value.userId === playerOn(team.position)?.id"
         >

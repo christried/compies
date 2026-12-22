@@ -548,6 +548,36 @@ describe('the settings editor', () => {
       expect(patched.mock.calls[0]![0].settings).toMatchObject({ format: 'ffa', teamCount: 2, teamSize: 1, vetoAllowance: 1 })
     })
 
+    // #1120: a Handicap's numbers name positions, so the save says who sat there when the Host set them. A Seat that was free may be taken meanwhile.
+    it('says whom the Host saw beside the Handicap\'s numbers, and after a refusal shows the numbers and Players of now', async () => {
+      const wheelOf3: EventSettings = { ...ffaOf4, selectionMode: 'lucky_wheel', teamCount: 3, pointsTable: { preset: 'linear', values: [2, 1, 0] }, vetoAllowance: 1, handicap: [1, 2, 3] }
+      const setup: Setup = { settings: wheelOf3, teams: seats4.slice(0, 3), pool: [kart], members: [seated(LARSI, 'team', 1), seated(SANNE, 'team', 2)], refuse: { statusCode: 409, statusMessage: 'seat_changed' } }
+      const { slug, patched, set } = setUp(setup)
+      const page = await mountEditor(slug)
+      await goTo(page, 'Spielepool')
+      set(view(slug, [], { event: { isHost: true, phase: 'poll' }, settings: { ...wheelOf3, handicap: [2, 1, 3] }, pool: [kart], teams: setup.teams, members: [seated(SANNE, 'team', 1), seated(LARSI, 'team', 2)] }))
+
+      await cta(page).trigger('click')
+      await vi.waitFor(() => expect(page.text()).toContain('Auf dem Spielbrett hat sich gerade etwas geändert. Schau dir das Handicap nochmal an.'))
+      expect(patched.mock.calls[0]![0]).toMatchObject({ settings: { handicap: [1, 2, 3] }, seen: [{ team: 1, userId: LARSI }, { team: 2, userId: SANNE }] })
+
+      setup.refuse = null
+      await cta(page).trigger('click')
+      await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(2))
+      expect(patched.mock.calls[1]![0]).toMatchObject({ settings: { handicap: [2, 1, 3] }, seen: [{ team: 1, userId: SANNE }, { team: 2, userId: LARSI }] })
+    })
+
+    it('says nothing about the Seats without a Handicap', async () => {
+      const { slug, patched } = setUp({ settings: ffaOf4, teams: seats4, pool: [kart], members: [seated(LARSI, 'team', 1)] })
+      const page = await mountEditor(slug)
+      await goTo(page, 'Spielepool')
+
+      await cta(page).trigger('click')
+
+      await vi.waitFor(() => expect(patched).toHaveBeenCalledTimes(1))
+      expect(patched.mock.calls[0]![0]).not.toHaveProperty('seen')
+    })
+
     it('shows the Format and the number locked with the reason once the Event runs', async () => {
       const { slug } = setUp({ settings: ffaOf4, teams: seats4, phase: 'running' })
       const page = await mountEditor(slug)

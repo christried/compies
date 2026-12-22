@@ -341,7 +341,7 @@ describe('the Host\'s Corrections (#275)', () => {
       { team: 1, place: 1, score: '16' },
       { team: 2, place: 1, score: null },
       { team: 3, place: 3, score: '8' },
-    ])
+    ], undefined)
     expect(sheet()).not.toBeNull()
 
     save.mockResolvedValue(true)
