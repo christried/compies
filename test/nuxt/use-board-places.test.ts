@@ -7,6 +7,7 @@ import { LARSI, memberView } from './event-page'
 
 // useBoardPlaces (#237, review 1.4 A8): „the room says X now, the refetch confirms it or doesn't“, without the board.
 // The composable needs a component to live in (i18n, the mutation); the harness only holds it.
+const KITTY = 'user-kitty'
 const at = (zone: 'stands' | 'team', team: number | null = null) => memberView({ id: LARSI, name: 'Larsi', zone, team })
 
 function harness(initial = at('stands')) {
@@ -31,6 +32,11 @@ function harness(initial = at('stands')) {
     get places() { return places },
     hear(to: Place | { zone: 'bench' }) {
       for (const handler of handlers) handler(envelope({ type: 'member.moved', userId: LARSI, from: { zone: 'stands' }, to: to as Place, by: LARSI } satisfies RoomMessage, Date.now()))
+    },
+    /** Larsi goes from Seat 1 to Seat 2, and its Player to Seat 1. */
+    swap(other: string) {
+      const [from, to]: Place[] = [{ zone: 'team', team: 1 }, { zone: 'team', team: 2 }]
+      for (const handler of handlers) handler(envelope({ type: 'member.moved', userId: LARSI, from: from!, to: to!, by: LARSI, swapped: { userId: other, to: from! } } satisfies RoomMessage, Date.now()))
     },
     where: () => places.placeOf(LARSI),
   }
@@ -60,6 +66,19 @@ describe('useBoardPlaces', () => {
 
     expect(board.where()).toEqual({ zone: 'team', team: 1 })
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('draws both people of a swap in their new places by the one message, and drops both when no refetch confirms them (#1120)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const board = harness(at('team', 1))
+    board.members.value = [at('team', 1), memberView({ id: KITTY, name: 'Kitty', zone: 'team', team: 2 })]
+    await board.mount()
+
+    board.swap(KITTY)
+    expect([board.where(), board.places.placeOf(KITTY)]).toEqual([{ zone: 'team', team: 2 }, { zone: 'team', team: 1 }])
+    vi.advanceTimersByTime(HEARD_MS)
+
+    expect([board.where(), board.places.placeOf(KITTY)]).toEqual([{ zone: 'team', team: 1 }, { zone: 'team', team: 2 }])
   })
 
   it('drops a move the refetch never confirms after 5 s, back to the server\'s place', async () => {
