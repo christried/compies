@@ -5,7 +5,8 @@ import { ceremonySizes } from '../../app/utils/ceremony/ceremony-sizes'
 // The Award ceremony's sizes (#315, #328, #364): `ceremonySizes` is the one place the numbers that change with `roomy` live. The width of the
 // Winner group, which the plate takes, is pinned with today's numbers for a chain of 2 and 3 Winners and a grid, wide and phone; the single
 // card's people, the ground, Compibert and the confetti with the numbers of the table in #364. The layouts come from the real `ceremonyLayout`,
-// so the test follows the screen's own rule. Every phone width is 354 px: the 390 px screen less the stage's 18 px padding on each side.
+// so the test follows the screen's own rule. The hand-off's phone width is 354 px: the 390 px screen less the stage's 18 px padding on each side. The
+// last describe holds what is narrower (review of 0.37).
 
 const sizesOf = (winners: number, below: number, roomy: boolean) => ceremonySizes(roomy, ceremonyLayout(winners, below, roomy), winners)
 
@@ -112,5 +113,48 @@ describe('the Winner cards in free-for-all (#1058, 23-alle-gegen-alle § E)', ()
     expect(ffaSizesOf(3, 5, false).groupWidth).toBe(332)
     expect(ffaSizesOf(8, 0, false).groupWidth).toBe(332)
     expect(ffaSizesOf(2, 3, true).groupWidth).toBe(2 * 250 + 56)
+  })
+})
+
+// The room is what the stage has beside its padding: 284 px on a 320 px phone, 324 on 360, 354 on 390; on a wide screen the window less the side panel (624 px at 1000).
+describe('a stage with less room than the cards take', () => {
+  const fitted = (winners: number, below: number, roomy: boolean, room: number, ffa = false) => ceremonySizes(roomy, ceremonyLayout(winners, below, roomy), winners, ffa, room)
+  const cases = [2, 3, 4, 5, 8].flatMap(winners => [false, true].map(ffa => [winners, ffa] as const))
+
+  it.each(cases)('keeps %i Winners (free-for-all: %s) inside every room, on a phone and a wide screen', (winners, ffa) => {
+    for (const room of [284, 324, 339, 354, 394, 700]) expect(fitted(winners, 8 - winners, false, room, ffa).groupWidth).toBeLessThanOrEqual(room)
+    for (const room of [604, 624, 732, 904, 1064]) expect(fitted(winners, 8 - winners, true, room, ffa).groupWidth).toBeLessThanOrEqual(room)
+  })
+
+  it('gives a chain of 2 on a 320 px phone two cards of 125 px around the „=“', () => {
+    expect(fitted(2, 2, false, 284)).toMatchObject({ groupWidth: 284, stage: { kind: 'chain', cardWidth: 125 } })
+    expect(fitted(2, 2, false, 284, true)).toMatchObject({ groupWidth: 284, player: { cardWidth: 125 } })
+  })
+
+  it('keeps the two columns of a phone\'s grid, and makes a narrow card higher, since the stamp goes under the points', () => {
+    const narrow = fitted(4, 0, false, 284)
+    expect(narrow).toMatchObject({ groupWidth: 284, stage: { kind: 'grid', cardWidth: 136 } })
+    expect((narrow.stage as { cardHeight: number }).cardHeight).toBeGreaterThan((fitted(4, 0, false, 354).stage as { cardHeight: number }).cardHeight)
+  })
+
+  it('makes the stamp on a narrow plate smaller, so it does not cover „Platz 1“', () => {
+    expect(fitted(2, 2, false, 284).plate.stampFontSize).toBe(12)
+    expect(fitted(2, 2, false, 324).plate.stampFontSize).toBe(15)
+  })
+
+  it('takes fewer columns on a wide screen and keeps the cards\' size', () => {
+    expect(fitted(8, 0, true, 904)).toMatchObject({ groupWidth: 3 * 236 + 2 * 14, stage: { cardWidth: 236 } })
+    expect(fitted(4, 0, true, 624)).toMatchObject({ groupWidth: 2 * 236 + 14, stage: { cardWidth: 236 } })
+  })
+
+  it('puts the places below the cards where they do not fit beside them', () => {
+    expect(fitted(2, 2, true, 1064).rows).toBe('side')
+    expect(fitted(2, 2, true, 904).rows).toBe('below')
+    expect(fitted(3, 1, true, 904).rows).toBe('chips')
+  })
+
+  it('changes nothing where there is room', () => {
+    expect(fitted(2, 2, false, 354)).toEqual(ceremonySizes(false, ceremonyLayout(2, 2, false), 2))
+    expect(fitted(4, 0, true, 1064)).toEqual(ceremonySizes(true, ceremonyLayout(4, 0, true), 4))
   })
 })

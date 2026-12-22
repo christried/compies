@@ -40,7 +40,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('cancel'
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        class="animate-enter relative flex w-full flex-col gap-4 border-(length:--cp-bw) border-line bg-surface p-5.5 text-ink shadow-modal max-md:rounded-t-[24px] md:max-w-[480px] md:rounded-[20px]"
+        class="animate-enter relative flex w-full flex-col gap-4 border-(length:--cp-bw) border-edge bg-surface p-5.5 text-ink shadow-modal max-md:rounded-t-xl md:max-w-[480px] md:rounded-xl"
         @keydown="onKeydown"
       >
         <header class="flex items-center gap-3">
@@ -59,12 +59,12 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('cancel'
             :id="titleId"
             data-autofocus
             tabindex="-1"
-            class="m-0 flex-1 font-display text-[28px] leading-none font-normal outline-none"
+            class="m-0 flex-1 font-display text-h2 leading-none font-normal outline-none"
           >
             {{ title }}
           </h2>
         </header>
-        <div class="text-[14px] text-ink-2">
+        <div class="text-ui text-ink-2">
           <slot />
         </div>
         <slot name="summary" />

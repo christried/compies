@@ -24,13 +24,13 @@ const save = () => saveName(() => navigateTo(safeRedirect(route.query.redirect),
   >
     <div class="flex flex-1 justify-center md:items-center md:p-8">
       <form
-        class="flex w-full max-w-[520px] flex-col gap-[18px] px-[18px] py-5 md:outline-memphis md:rounded-xl md:bg-surface md:p-[26px] md:shadow-card"
+        class="flex w-full max-w-[520px] flex-col gap-[18px] px-[18px] py-5 md:outline-slab md:rounded-xl md:bg-surface md:p-[26px] md:shadow-card"
         novalidate
         @submit.prevent="save"
       >
         <div class="flex items-start gap-3">
           <div class="flex flex-1 flex-col gap-1">
-            <h1 class="m-0 text-[34px] leading-none">
+            <h1 class="m-0 text-title leading-none">
               {{ t('onboarding.title') }}
             </h1>
           </div>
@@ -43,7 +43,7 @@ const save = () => saveName(() => navigateTo(safeRedirect(route.query.redirect),
         </div>
 
         <div class="flex flex-col gap-2">
-          <b class="text-[14px]">{{ t('profile.avatar') }}</b>
+          <b class="text-ui">{{ t('profile.avatar') }}</b>
           <div class="flex items-center gap-3.5">
             <UserAvatar
               :name="displayName || '?'"

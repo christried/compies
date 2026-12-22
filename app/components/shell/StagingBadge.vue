@@ -9,7 +9,7 @@ const { t } = useI18n()
   <div
     v-if="useRuntimeConfig().public.staging"
     aria-hidden="true"
-    class="pointer-events-none fixed left-2 layer-header rounded-pill border-2 border-line bg-warning px-2.5 py-1 font-mono text-[12px] leading-none font-bold tracking-[0.08em] text-on-warning shadow-sm bottom-[calc(env(safe-area-inset-bottom)+88px)]"
+    class="pointer-events-none fixed left-2 layer-header rounded-pill border-2 border-line bg-warning px-2.5 py-1 font-mono text-caption leading-none font-bold tracking-[0.08em] text-on-warning shadow-sm bottom-[calc(env(safe-area-inset-bottom)+88px)]"
   >
     {{ t('staging.badge') }}
   </div>

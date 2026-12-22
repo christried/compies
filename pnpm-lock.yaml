@@ -99,9 +99,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.5.10
         version: 0.5.10
-      '@fontsource-variable/bricolage-grotesque':
-        specifier: ^5.3.0
-        version: 5.3.0
+      '@fontsource-variable/gabarito':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/bungee':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1384,8 +1384,8 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@fontsource-variable/bricolage-grotesque@5.3.0':
-    resolution: {integrity: sha512-TLi9Q4hJjS2UvoTMRSS2nHu6c4R56lAw60NR9QYtVRCHn0XtsFpiEhNffZ8Glsoxu6wEEwLKBP8lb94J52PNBA==}
+  '@fontsource-variable/gabarito@5.3.1':
+    resolution: {integrity: sha512-jQLTDOGzJ/45XxKIVjtjzznNn9Q2f5X8LAYkFTrjP0jPd9BYL6RAxTkbLUCQ6r5S0z0Ebmvjqw9654qzN96EHQ==}
 
   '@fontsource/bungee@5.3.0':
     resolution: {integrity: sha512-vKwbDE7yMrqfGxgFan+diPLwgWp9j4FGYaLm+OhUoqYO6Pr02QIi/p0KiTW0E/7uiXqfTd6cMj+/E4h2sc3Ocg==}
@@ -8345,7 +8345,7 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.44(typescript@6.0.3)
 
-  '@fontsource-variable/bricolage-grotesque@5.3.0': {}
+  '@fontsource-variable/gabarito@5.3.1': {}
 
   '@fontsource/bungee@5.3.0': {}
 

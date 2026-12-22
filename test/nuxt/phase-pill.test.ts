@@ -25,7 +25,7 @@ describe('PhasePill', () => {
   it('stays as it was at the default size', async () => {
     const pill = await mountSuspended(PhasePill, { props: { phase: 'running' } })
 
-    expect(pill.classes()).toEqual(expect.arrayContaining(['h-7', 'px-2.5', 'text-[12px]', 'font-bold']))
+    expect(pill.classes()).toEqual(expect.arrayContaining(['h-7', 'px-2.5', 'text-caption', 'font-bold']))
     expect(pill.classes()).not.toContain('h-[18px]')
     expect((await mountSuspended(PhasePill, { props: { phase: 'running', size: 'md' } })).classes()).toEqual(pill.classes())
   })
@@ -34,7 +34,7 @@ describe('PhasePill', () => {
     const md = await mountSuspended(PhasePill, { props: { phase: 'running' } })
     const sm = await mountSuspended(PhasePill, { props: { phase: 'running', size: 'sm' } })
 
-    expect(sm.classes()).toEqual(expect.arrayContaining(['h-[18px]', 'px-[7px]', 'text-[11px]', 'font-extrabold', 'flex-none', 'bg-surface']))
+    expect(sm.classes()).toEqual(expect.arrayContaining(['h-[18px]', 'px-[7px]', 'text-caption', 'font-extrabold', 'flex-none', 'bg-surface']))
     expect(sm.classes()).not.toContain('h-7')
     expect(sm.get('[aria-hidden="true"]').classes()).toEqual(expect.arrayContaining(['size-1.5', 'bg-hot']))
     expect(md.get('[aria-hidden="true"]').classes()).toEqual(expect.arrayContaining(['size-2.5', 'bg-hot']))

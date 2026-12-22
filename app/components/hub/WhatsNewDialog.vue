@@ -61,7 +61,7 @@ watch(() => route.path, () => whenIdle(tryOpen))
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        class="animate-enter relative flex max-h-[90dvh] w-full flex-col gap-4 border-(length:--cp-bw) border-line bg-surface p-5.5 text-ink shadow-modal max-md:rounded-t-[24px] md:max-w-[640px] md:rounded-[20px]"
+        class="animate-enter relative flex max-h-[90dvh] w-full flex-col gap-4 border-(length:--cp-bw) border-edge bg-surface p-5.5 text-ink shadow-modal max-md:rounded-t-xl md:max-w-[640px] md:rounded-xl"
         @keydown="onKeydown"
       >
         <header class="flex items-center gap-3">
@@ -74,7 +74,7 @@ watch(() => route.path, () => whenIdle(tryOpen))
             :id="titleId"
             data-autofocus
             tabindex="-1"
-            class="m-0 flex-1 font-display text-[28px] leading-none font-normal outline-none"
+            class="m-0 flex-1 font-display text-h2 leading-none font-normal outline-none"
           >
             {{ t('whatsNew.title') }}
           </h2>

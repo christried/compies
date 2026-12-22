@@ -79,26 +79,26 @@ function next() {
   <div class="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:items-start">
     <nav
       :aria-label="t('stepper.nav')"
-      class="hidden flex-none flex-col gap-1 rounded-2xl border-(length:--cp-bw) border-line bg-surface-2 p-4 md:sticky md:top-4 md:flex md:w-[230px]"
+      class="hidden flex-none flex-col gap-1 rounded-card border-(length:--cp-bw) border-edge bg-surface-2 p-4 md:sticky md:top-4 md:flex md:w-[230px]"
     >
-      <span class="mx-1.5 mb-3 font-display text-[24px] leading-none">{{ navTitle ?? t('stepper.heading') }}</span>
+      <span class="mx-1.5 mb-3 font-display text-h3 leading-none">{{ navTitle ?? t('stepper.heading') }}</span>
       <ol class="m-0 flex list-none flex-col gap-1 p-0">
         <li
           v-for="(step, index) in steps"
           :key="step.key"
           :aria-current="index === current ? 'step' : undefined"
-          class="flex min-h-11 items-center gap-2.5 rounded-xl border-(length:--cp-bw) px-2 text-[14px]"
+          class="flex min-h-11 items-center gap-2.5 rounded-md border-(length:--cp-bw) px-2 text-ui"
           :class="index === current ? 'border-line bg-surface font-extrabold' : ['border-transparent font-semibold', index > current && !isFinished(index) ? 'text-ink-2' : '']"
         >
           <component
             :is="isLink(index) ? 'button' : 'span'"
             :type="isLink(index) ? 'button' : undefined"
             class="flex min-h-11 flex-1 items-center gap-2.5 text-left"
-            :class="isLink(index) && 'rounded-xl focus-visible:focus-ring'"
+            :class="isLink(index) && 'rounded-md focus-visible:focus-ring'"
             @click="isLink(index) && emit('go', index)"
           >
             <span
-              class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line text-[12px] font-extrabold"
+              class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line text-caption font-extrabold"
               :class="isFinished(index) ? 'bg-ink text-paper' : index === current ? 'bg-primary text-on-primary' : 'bg-surface'"
             >
               <template v-if="isFinished(index)">✓</template>
@@ -137,15 +137,15 @@ function next() {
             :is="`h${titleLevel}`"
             ref="heading"
             tabindex="-1"
-            class="m-0 flex flex-1 flex-col gap-0.5 text-[14px] font-normal outline-none"
+            class="m-0 flex flex-1 flex-col gap-0.5 text-ui font-normal outline-none"
           >
             <span
               v-if="kicker !== null"
-              class="text-[13px] font-bold text-ink-2"
+              class="text-small font-bold text-ink-2"
             >{{ kicker ?? t('stepper.kicker', { n: current + 1, total: steps.length }) }}</span>
             <span
               class="font-display leading-none"
-              :class="titleLevel === 1 ? 'text-[34px] md:text-[44px]' : 'text-[26px] md:text-[30px]'"
+              :class="titleLevel === 1 ? 'text-title' : 'text-h2'"
             >{{ title }}</span>
           </component>
           <IconButton
@@ -178,7 +178,7 @@ function next() {
           >{{ reason }}</span>
           <div
             data-testid="stepper-footer"
-            class="ml-auto flex w-fit items-center gap-2 rounded-pill border-(length:--cp-bw) border-line bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card"
+            class="ml-auto flex w-fit items-center gap-2 rounded-pill border-(length:--cp-bw) border-edge bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card"
           >
             <AppButton
               v-if="current > 0"
@@ -214,11 +214,11 @@ function next() {
     <aside
       v-if="$slots.info"
       :aria-label="t('stepper.infoAside')"
-      class="hidden w-[340px] flex-none flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4 md:sticky md:top-4 md:flex"
+      class="hidden w-[340px] flex-none flex-col gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 md:sticky md:top-4 md:flex"
     >
       <h2
         v-if="infoTitle"
-        class="m-0 flex items-center gap-2 font-display text-[22px] leading-[1.1] font-normal"
+        class="m-0 flex items-center gap-2 font-display text-h3 font-normal"
       >
         <AppIcon
           :icon="CircleHelp"

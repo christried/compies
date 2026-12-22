@@ -64,20 +64,20 @@ describe('a stack of a grid card', () => {
     expect(page.find('path[fill="var(--cp-team-2-ink)"]').exists()).toBe(true)
   })
 
-  it('draws „+2“ at 28 px in a 2 px circle at 11 px, without the name „2 weitere“', async () => {
+  it('draws „+2“ at 28 px in a 2 px circle at 12 px, without the name „2 weitere“', async () => {
     const page = await mountCell(more, 28, { stack: true })
     const circle = page.findAll('span').find(span => span.text() === '+2')!
 
-    expect(circle.attributes('style')).toContain('font-size: 11px')
+    expect(circle.attributes('style')).toContain('font-size: 12px')
     expect(circle.classes()).toContain('border-2')
     expect(page.text()).not.toContain('weitere')
   })
 
-  it('draws „+2“ at 24 px at 10 px', async () => {
+  it('draws „+2“ at 24 px at 12 px, the floor of the scale', async () => {
     const page = await mountCell(more, 24, { stack: true })
     const circle = page.findAll('span').find(span => span.text() === '+2')!
 
-    expect(circle.attributes('style')).toContain('font-size: 10px')
+    expect(circle.attributes('style')).toContain('font-size: 12px')
   })
 })
 

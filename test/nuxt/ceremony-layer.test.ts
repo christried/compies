@@ -950,7 +950,8 @@ describe('the end frame does not wait for GSAP (#308)', () => {
       motion('reduced')
       await mount(finished(), STARTS)
       expect(compibertX()).toMatch(/^translate(3d)?\(286px/)
-      expect(observers.live()).toBe(1)
+      // The stage's own, for the room of its cards, and the layer's, for where he stands.
+      expect(observers.live()).toBe(2)
 
       layout.stage = 600
       observers.resize()

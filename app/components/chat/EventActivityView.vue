@@ -29,11 +29,11 @@ const { t } = useI18n()
   >
     <h1
       id="activity-title"
-      class="m-0 font-display text-[34px] leading-none font-normal"
+      class="m-0 font-display text-title leading-none font-normal"
     >
       {{ t('activity.title') }}
     </h1>
-    <div class="flex h-[calc(100dvh-17rem)] min-h-72 flex-col rounded-[16px] border-(length:--cp-bw) border-line bg-surface">
+    <div class="flex h-[calc(100dvh-17rem)] min-h-72 flex-col rounded-card border-(length:--cp-bw) border-edge bg-surface">
       <ActivityFeed
         :slug="slug"
         :room="room"

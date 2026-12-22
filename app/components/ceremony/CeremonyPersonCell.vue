@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 
-/** The „+N“ circle's border and the share of the size its number takes: a cell 2.5 px and 0.3 (`fs: Math.round(s * .3)`), a stack 2 px and 0.4. */
+/** The „+N“ circle's border and the share of the size its number takes: a cell 2.5 px and 0.3 (`fs: Math.round(s * .3)`), a stack 2 px and 0.4, never under 12 px. */
 const more = computed(() => (props.stack ? { border: 'border-2', factor: 0.4 } : { border: 'border-[2.5px]', factor: 0.3 }))
 </script>
 
@@ -42,11 +42,11 @@ const more = computed(() => (props.stack ? { border: 'border-2', factor: 0.4 } :
     v-else
     class="box-border grid place-items-center rounded-pill border-line bg-paper-2 font-num text-ink"
     :class="more.border"
-    :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * more.factor)}px` }"
+    :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.max(12, Math.round(size * more.factor))}px` }"
   >+{{ person.n }}</span>
   <span
     v-if="!stack"
-    class="max-w-full truncate leading-[1.1] font-extrabold"
+    class="max-w-full truncate leading-tight font-extrabold"
     :style="{ fontSize: `${nameFontSize}px` }"
   >{{ person.kind === 'more' ? t('ceremony.more', { n: person.n }) : person.name }}</span>
 </template>

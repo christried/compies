@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Medal } from '@lucide/vue'
+import { MedalIcon } from '~/utils/common/memphis-icons'
 
 // The early Finish sheet (#953, spec #961 § Host dock): the delete sheet's pattern (EventDeleteSheet, a one second hold) for „Event abschließen“
 // before the Game count. It names the Leading Party that can no longer be caught and the games that will not be played. The page's dialogs
@@ -28,13 +28,13 @@ const games = computed(() => (props.from === props.to ? t('finishEarly.one', { n
     :title="t('finishEarly.title')"
     @close="emit('close')"
   >
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t('finishEarly.lead', { team }) }} {{ games }}
     </p>
 
     <HoldToConfirmButton
       :label="t('dock.finish')"
-      :icon="Medal"
+      :icon="MedalIcon"
       :action="finish"
     />
 

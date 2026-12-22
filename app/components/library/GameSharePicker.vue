@@ -24,7 +24,7 @@ const chosen = computed(() => (games.value ?? []).filter(game => !game.archived 
 
 <template>
   <div class="flex flex-col gap-4">
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t('gameShare.pickText') }}
     </p>
 
@@ -56,7 +56,7 @@ const chosen = computed(() => (games.value ?? []).filter(game => !game.archived 
     <div class="sticky bottom-0 flex flex-wrap items-center gap-3 border-t-2 border-line-soft bg-surface py-3">
       <span
         role="status"
-        class="min-w-[140px] flex-1 text-[14px] text-ink-2"
+        class="min-w-[140px] flex-1 text-ui text-ink-2"
       >
         {{ t('gameShare.selected', { n: chosen.length }, chosen.length) }}
       </span>

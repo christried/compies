@@ -14,11 +14,11 @@ export const SHARE_FONTS = [
   { name: 'Lilita One Ext', weight: 400, file: 'lilita-one-latin-ext-400-normal.woff' },
   { name: 'Bungee', weight: 400, file: 'bungee-latin-400-normal.woff' },
   { name: 'Bungee Ext', weight: 400, file: 'bungee-latin-ext-400-normal.woff' },
-  // @fontsource/bricolage-grotesque@5.3.0 (static weights); the app's own package is the variable one, WOFF2 only, so its files are copied here.
-  { name: 'Bricolage Grotesque', weight: 700, file: 'bricolage-grotesque-latin-700-normal.woff' },
-  { name: 'Bricolage Grotesque Ext', weight: 700, file: 'bricolage-grotesque-latin-ext-700-normal.woff' },
-  { name: 'Bricolage Grotesque', weight: 800, file: 'bricolage-grotesque-latin-800-normal.woff' },
-  { name: 'Bricolage Grotesque Ext', weight: 800, file: 'bricolage-grotesque-latin-ext-800-normal.woff' },
+  // @fontsource/gabarito@5.3.1 (static weights); the app's own package is the variable one, WOFF2 only, so its files are copied here.
+  { name: 'Gabarito', weight: 700, file: 'gabarito-latin-700-normal.woff' },
+  { name: 'Gabarito Ext', weight: 700, file: 'gabarito-latin-ext-700-normal.woff' },
+  { name: 'Gabarito', weight: 800, file: 'gabarito-latin-800-normal.woff' },
+  { name: 'Gabarito Ext', weight: 800, file: 'gabarito-latin-ext-800-normal.woff' },
 ] as const
 
 /** The pictures the renderer draws, and where each lives under `server/assets/` (the Compibert stills are baked from the rig, #311). */

@@ -12,7 +12,7 @@ const { t } = useI18n()
 <template>
   <ExternalLink
     :href="href"
-    class="text-[14px]"
+    class="text-ui"
   >
     <span>{{ t('price.storeLink') }}</span>
   </ExternalLink>

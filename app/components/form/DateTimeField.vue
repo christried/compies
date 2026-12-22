@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DateValue } from '@internationalized/date'
 import { parseDate } from '@internationalized/date'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue'
 import {
   CalendarCell,
   CalendarCellTrigger,
@@ -26,6 +26,7 @@ import {
 import type { Ref } from 'vue'
 import { joinBerlinLocal, splitBerlinLocal, utcToBerlin } from '~~/shared/time'
 import { fieldBox } from '~/utils/form/field-chrome'
+import { CalendarIcon } from '~/utils/common/memphis-icons'
 
 // A Berlin date and time in two own fields (ADR 0010, 02-components § DateTimeField). The value is
 // `YYYY-MM-DDTHH:mm` in Europe/Berlin, or empty until both parts are set and valid (ADR 0003).
@@ -300,7 +301,7 @@ watch(timeOpen, async (open) => {
               autocomplete="off"
               :placeholder="t('mvp.dateTime.datePlaceholder')"
               :aria-invalid="message ? 'true' : undefined"
-              class="hit-44 h-12 min-h-11 w-full py-0 pr-10 pl-3 text-[17px] font-semibold text-ink"
+              class="hit-44 h-control-lg w-full py-0 pr-10 pl-3 text-body-lg font-semibold text-ink"
               :class="fieldBox(!!message)"
               @input="onDateInput"
               @blur="touch"
@@ -315,7 +316,7 @@ watch(timeOpen, async (open) => {
               @click.stop="date.show($event.detail === 0)"
             >
               <AppIcon
-                :icon="CalendarDays"
+                :icon="CalendarIcon"
                 :size="20"
               />
             </button>
@@ -325,7 +326,7 @@ watch(timeOpen, async (open) => {
           <PopoverContent
             align="start"
             :side-offset="6"
-            class="layer-popover outline-memphis max-w-[calc(100vw-2rem)] rounded-lg bg-surface p-1.5 shadow-card"
+            class="layer-popover outline-slab max-w-[calc(100vw-2rem)] rounded-lg bg-surface p-1.5 shadow-card"
             @open-auto-focus="date.openAutoFocus"
             @close-auto-focus="date.closeAutoFocus"
             @pointer-down-outside="date.outside"
@@ -429,7 +430,7 @@ watch(timeOpen, async (open) => {
               autocomplete="off"
               :placeholder="t('mvp.dateTime.timePlaceholder')"
               :aria-invalid="message || timeInvalid ? 'true' : undefined"
-              class="hit-44 h-12 min-h-11 w-full py-0 pr-10 pl-3 font-num text-[17px] text-ink"
+              class="hit-44 h-control-lg w-full py-0 pr-10 pl-3 font-num text-body-lg text-ink"
               :class="fieldBox(!!message || timeInvalid)"
               @input="onTimeInput"
               @blur="commitTime"
@@ -455,7 +456,7 @@ watch(timeOpen, async (open) => {
           <PopoverContent
             align="end"
             :side-offset="6"
-            class="layer-popover outline-memphis w-36 rounded-lg bg-surface p-1.5 shadow-card"
+            class="layer-popover outline-slab w-36 rounded-lg bg-surface p-1.5 shadow-card"
             @open-auto-focus="time.openAutoFocus"
             @close-auto-focus="time.closeAutoFocus"
             @pointer-down-outside="time.outside"
@@ -476,7 +477,7 @@ watch(timeOpen, async (open) => {
                       :key="step"
                       :value="step"
                       :data-time="step"
-                      class="flex h-11 cursor-pointer items-center rounded-md px-3 font-num text-[17px] text-ink data-[highlighted]:bg-surface-2 data-[state=checked]:font-bold"
+                      class="flex h-11 cursor-pointer items-center rounded-md px-3 font-num text-body-lg text-ink data-[highlighted]:bg-surface-2 data-[state=checked]:font-bold"
                     >
                       {{ step }}
                     </ListboxItem>

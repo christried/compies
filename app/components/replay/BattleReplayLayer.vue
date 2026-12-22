@@ -48,7 +48,7 @@ useWindowEscape(open, () => emit('close'))
         <div class="flex min-h-11 items-center justify-between gap-3">
           <h2
             :id="headingId"
-            class="font-display text-[24px] leading-none"
+            class="font-display text-h2 leading-none"
           >
             {{ t('replay.title') }}
           </h2>

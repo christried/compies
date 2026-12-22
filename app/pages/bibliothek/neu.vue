@@ -49,7 +49,7 @@ async function onSavedAndNext(game: GameView) {
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-[18px]">
       <PageBreadcrumb :crumbs="crumbs" />
       <div class="flex flex-col gap-0.5">
-        <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
+        <h1 class="m-0 font-display text-title leading-none">
           {{ t('gameEdit.title') }}
         </h1>
       </div>

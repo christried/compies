@@ -55,12 +55,12 @@ useRefreshOnReturn(refresh)
   <AppShell kind="hub">
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
       <header class="flex items-end gap-3">
-        <h1 class="m-0 text-[32px] leading-none md:text-[44px]">
+        <h1 class="m-0 text-title leading-none">
           {{ t('archiveList.title') }}
         </h1>
         <span
           v-if="!error && events.length > 0"
-          class="text-[13px] text-ink-2"
+          class="text-small text-ink-2"
         >{{ t('archiveList.count', { n: shown.length }, shown.length) }}</span>
       </header>
 
@@ -123,7 +123,7 @@ useRefreshOnReturn(refresh)
         </div>
         <p
           role="status"
-          class="m-0 text-center text-[13px] font-bold text-ink-2"
+          class="m-0 text-center text-small font-bold text-ink-2"
         >
           {{ t('archiveList.loading') }}
         </p>

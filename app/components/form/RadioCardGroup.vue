@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import type { Component } from 'vue'
-import { Lock } from '@lucide/vue'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // Big choice cards in a radio group (02-components § RadioCardGroup): Format, Selection mode, points preset. The
 // group is typed by its values (T), so a caller gets back the value type it passed in, with no cast (review D1).
@@ -83,7 +83,7 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
       :aria-disabled="option.locked || lockedReason ? 'true' : undefined"
       :aria-describedby="describedBy(option)"
       :tabindex="isTabStop(index) ? 0 : -1"
-      class="flex min-h-[72px] items-center gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-shadow focus-visible:focus-ring dur-base"
+      class="flex min-h-[72px] items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-shadow focus-visible:focus-ring dur-base"
       :class="option.locked || (lockedReason && option.value !== modelValue)
         ? 'border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2 text-ink-2'
         : option.value === modelValue
@@ -103,21 +103,21 @@ const COLUMNS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' 
           :size="20"
         />
       </span>
-      <span class="flex min-w-0 flex-1 flex-col leading-[1.3]">
+      <span class="flex min-w-0 flex-1 flex-col leading-tight">
         <!-- Planned options: a bold line under the title, no pill (#350). -->
-        <b class="text-[15px]">{{ option.label }}</b>
+        <b class="text-body">{{ option.label }}</b>
         <span
           v-if="option.locked"
           :id="`${uid}-${option.value}-locked`"
-          class="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink-2"
+          class="inline-flex items-center gap-1.5 text-small font-bold text-ink-2"
         >
           <AppIcon
-            :icon="Lock"
+            :icon="PadlockIcon"
             :size="14"
           />
           {{ t('stepper.locked') }}
         </span>
-        <span class="text-[12px] text-ink-2">{{ option.desc }}</span>
+        <span class="text-caption text-ink-2">{{ option.desc }}</span>
       </span>
     </button>
   </div>

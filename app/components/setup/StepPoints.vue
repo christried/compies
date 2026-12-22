@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Lock } from '@lucide/vue'
 import type { EventDraft, StepLocks } from '~/utils/setup/event-draft'
 import { isFlat, risingPlace } from '~~/shared/settings'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // The points table (#144). A custom table in which a place earns more than the place above blocks
 // Weiter with the same message the table shows on that row, and so does one in which every place earns the
@@ -26,7 +26,7 @@ useStepBlocker(blocker, () => {
     <NoticeBanner
       v-if="locks?.reason"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ locks.reason }}
     </NoticeBanner>

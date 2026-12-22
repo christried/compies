@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
     </p>
     <div class="flex flex-col items-end gap-3">
       <p
-        class="m-0 flex font-display text-[58px] leading-none uppercase md:text-[104px]"
+        class="m-0 flex font-display text-display-xl leading-none uppercase"
         role="img"
         aria-label="Compies"
       >
@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
         <span
           v-for="(line, index) in LINES"
           :key="`line${index}`"
-          class="absolute rounded-[3px] bg-ink opacity-0"
+          class="absolute rounded-xs bg-ink opacity-0"
           data-part="boot-line"
           :style="{ left: scaled(line.left), top: scaled(line.top), width: scaled(line.width), height: scaled(6) }"
         />

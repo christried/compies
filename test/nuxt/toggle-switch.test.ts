@@ -23,6 +23,15 @@ describe('ToggleSwitch', () => {
     expect(page.text()).toBe('Rad verdecken')
   })
 
+  // Ink is cream in Dunkel, 1.26:1 on the yellow track (review of 0.37).
+  it('has a knob in the ink of the yellow track while it is on', async () => {
+    const page = await mountSuspended(ToggleSwitch, { props: { ...props, modelValue: true } })
+    const knob = page.get('[aria-hidden="true"] > span')
+
+    expect(knob.classes()).toContain('bg-on-primary')
+    expect(knob.classes()).not.toContain('bg-ink')
+  })
+
   it('reports off and on through aria-checked', async () => {
     const page = await mountSuspended(ToggleSwitch, { props })
     expect(page.get('[role="switch"]').attributes('aria-checked')).toBe('false')

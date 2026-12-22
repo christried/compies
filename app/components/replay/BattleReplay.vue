@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pause, Play } from '@lucide/vue'
+import { Pause } from '@lucide/vue'
 import { teamSurfaceStyle } from '~/utils/common/team-style'
 import type { Gsap } from '~/utils/common/gsap'
 import { crossfadeFrame } from '~/utils/common/motion'
@@ -7,6 +7,7 @@ import { raceAt, raceBeats, raceGames, raceLanes, raceLeft, raceSpeech, raceToke
 import { buildRace, CROWN_RISE, crownShift, labelRace, nextRaceLabel, poseRace, raceFrameAt, type Race, type RaceOptions, type RaceRig } from '~/utils/replay/race-timeline'
 import type { BoardTeam } from '~~/shared/event'
 import type { ResultView } from '~~/shared/stage'
+import { PlayIcon } from '~/utils/common/memphis-icons'
 
 // The Battle replay (#684, spec #1073 § The replay; 05-assets.md § Battle replay storyboard, reference/BattleReplay.dc.html): one lane per Party
 // that moves on game by game to the final Standings, the Winner in front (every Winner in a Tie). Purely on this device: nothing is sent or
@@ -262,7 +263,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
     data-replay
     :data-variant="variant"
     :data-state="calm ? (ended ? 'done' : `frame-${frame}`) : state"
-    class="relative flex flex-col gap-3 overflow-hidden rounded-[16px] border-(length:--cp-bw) border-line tex-paper px-4 pt-3.5 pb-4"
+    class="relative flex flex-col gap-3 overflow-hidden rounded-card border-(length:--cp-bw) border-edge tex-paper px-4 pt-3.5 pb-4 dark:bg-surface dark:bg-none"
   >
     <p
       :id="introId ?? ownIntroId"
@@ -280,22 +281,22 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
       <span
         ref="counter"
         data-counter
-        class="flex-none rounded-pill border-2 border-line bg-surface px-2.5 py-1 text-[13px] font-extrabold"
+        class="flex-none rounded-pill border-2 border-edge bg-surface px-2.5 py-1 text-small font-extrabold"
       >{{ calm ? calmCounter : t('replay.start') }}</span>
       <div
         v-if="!calm || calmCut"
         ref="cut"
         data-cut
-        class="flex min-w-0 items-baseline gap-2 overflow-hidden rounded-[10px] border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-line)]"
+        class="flex min-w-0 items-baseline gap-2 overflow-hidden rounded-sm border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-shadow-ink)]"
         :class="!calm && 'invisible'"
       >
         <b
           ref="cutNumber"
-          class="font-num text-[13px] font-normal"
+          class="font-num text-small font-normal"
         >{{ calmCut?.a }}</b>
         <span
           ref="cutName"
-          class="truncate font-display text-[22px] leading-none"
+          class="truncate font-display text-h3 leading-none"
         >{{ calmCut?.b }}</span>
       </div>
     </div>
@@ -314,7 +315,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
           v-for="(face, index) in faces"
           :key="face.position"
           data-lane-name
-          class="absolute inset-x-0 flex items-center text-[13px] leading-tight font-bold"
+          class="absolute inset-x-0 flex items-center text-small leading-tight font-bold"
           :style="{ top: `${7 + index * geometry.lane}px`, height: `${geometry.lane}px` }"
         >
           <span class="truncate">{{ face.name }}</span>
@@ -322,10 +323,10 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
       </ol>
       <div
         ref="board"
-        class="relative min-w-0 flex-1 rounded-[12px] border-[3px] border-line bg-surface"
+        class="relative min-w-0 flex-1 rounded-md border-[3px] border-edge bg-surface dark:bg-paper-2"
         :style="{ height: `${count * geometry.lane + 14}px` }"
       >
-        <div class="absolute top-0 right-0 bottom-0 w-3 rounded-r-[9px] border-l-[3px] border-line bg-[repeating-linear-gradient(0deg,var(--cp-line)_0_12px,var(--cp-surface)_12px_24px)]" />
+        <div class="absolute top-0 right-0 bottom-0 w-3 rounded-r-md-in border-l-[3px] border-edge bg-[repeating-linear-gradient(0deg,var(--cp-line)_0_12px,var(--cp-surface)_12px_24px)]" />
         <div
           ref="track"
           class="absolute top-1 right-[15px] bottom-1 left-1"
@@ -342,7 +343,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
               <div
                 :ref="el => { lanes[index] = el as HTMLElement }"
                 data-lane
-                class="absolute inset-y-1 left-0 w-full rounded-[6px] opacity-30"
+                class="absolute inset-y-1 left-0 w-full rounded-chip opacity-30"
                 :style="teamSurfaceStyle(face.position)"
               />
             </div>
@@ -350,7 +351,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
               :ref="el => { tokens[index] = el as HTMLElement }"
               data-token
               :data-team="face.position"
-              class="absolute left-0 z-2 grid place-items-center rounded-full shadow-[3px_3px_0_var(--cp-line)]"
+              class="absolute left-0 z-2 grid place-items-center rounded-full shadow-[3px_3px_0_var(--cp-shadow-ink)]"
               :style="{
                 top: `${raceTokenTop(index, geometry)}px`,
                 width: `${geometry.token}px`,
@@ -367,14 +368,14 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
             <span
               v-if="calm"
               data-points
-              class="absolute z-2 font-num text-[16px] leading-none"
+              class="absolute z-2 font-num text-body-lg leading-none"
               :style="{ top: `${index * geometry.lane + geometry.lane / 2 - 8}px`, ...calmPoints(index) }"
             >{{ frameTotals[index] }}</span>
             <span
               v-else
               :ref="el => { points[index] = el as HTMLElement }"
               data-points
-              class="absolute left-0 z-2 font-num text-[16px] leading-none"
+              class="absolute left-0 z-2 font-num text-body-lg leading-none"
               :style="{ top: `${index * geometry.lane + geometry.lane / 2 - 8}px` }"
             >0</span>
             <!-- A crown over each token: the calm end frame's Winners', placed by Vue; in the full variant GSAP places, hides and drops them. -->
@@ -451,7 +452,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
           @click="toggle"
         >
           <AppIcon
-            :icon="state === 'playing' ? Pause : Play"
+            :icon="state === 'playing' ? Pause : PlayIcon"
             :size="14"
           />
           {{ playLabel }}

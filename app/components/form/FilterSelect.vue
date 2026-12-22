@@ -28,8 +28,8 @@ const wrapperClass = computed(() => {
   return props.capped ? 'relative max-w-full flex-none' : 'relative flex-none'
 })
 const selectClass = computed(() => (props.variant === 'field'
-  ? ['h-control-lg w-full appearance-none pr-10 pl-3.5 text-[17px] text-ink', fieldBox(props.invalid)]
-  : ['appearance-none py-0 pr-9 pl-4 text-[15px]', CHIP_SHAPE, props.capped && 'max-w-full truncate', modelValue.value !== '' ? CHIP_ON : CHIP_OFF]))
+  ? ['h-control-lg w-full appearance-none pr-10 pl-3.5 text-body-lg text-ink', fieldBox(props.invalid)]
+  : ['appearance-none py-0 pr-9 pl-4 text-body', CHIP_SHAPE, props.capped && 'max-w-full truncate', modelValue.value !== '' ? CHIP_ON : CHIP_OFF]))
 const chevronClass = computed(() => (props.variant === 'chip' && modelValue.value !== '' ? 'text-paper' : 'text-ink'))
 
 function onChange(event: Event) {

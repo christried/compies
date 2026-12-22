@@ -386,7 +386,7 @@ describe('shareImageModel', () => {
       const base = source({ games: [{ name: 'Leer', firsts: [1] }] })
       const nobody = { ...base, results: base.results.map(result => ({ ...result, places: result.places.map(place => ({ ...place, place: 2 })) })) }
       expect(model(nobody).games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#fffdf8'] })
-      expect(shareImageModel(nobody, 'wide', copy, 'dark')!.games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#221b2b'] })
+      expect(shareImageModel(nobody, 'wide', copy, 'dark')!.games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#37342f'] })
     })
 
     it('strips pictographs from a game name', () => {
@@ -499,7 +499,7 @@ describe('shareImageModel', () => {
         expect(seven.bands).toHaveLength(6)
         expect(seven.bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#fffdf8', ink: '#151515' })
         // The dark version's band is its surface with its ink (#686).
-        expect(tieOf(shareImageModel(source({ points: Array(7).fill(5) }), 'wide', copy, 'dark')!).bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#221b2b', ink: '#f7efe1' })
+        expect(tieOf(shareImageModel(source({ points: Array(7).fill(5) }), 'wide', copy, 'dark')!).bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#37342f', ink: '#f7efe1' })
         expect(seven.label).toBe('Alle 7 gleichauf')
         const eight = tieOf(model({ points: Array(8).fill(5) }))
         expect(partyBands(eight)).toHaveLength(5)

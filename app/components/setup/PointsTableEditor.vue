@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { CircleAlert, ListOrdered, Pencil, Trophy } from '@lucide/vue'
+import { CircleAlert, ListOrdered, Pencil } from '@lucide/vue'
 import type { Component } from 'vue'
 import { POINTS_MAX, isFlat, pointsFor, risingPlace, type Format, type PointsPreset, type PointsTable } from '~~/shared/settings'
+import { TrophyIcon } from '~/utils/common/memphis-icons'
 
 // Points per place (02-components § PointsTableEditor): the three presets as cards with the values they
 // really have at this team count, one row per team, and for a custom table a NumberStepper per row. A place
@@ -26,7 +27,7 @@ const errorId = useId()
 const join = (values: number[]) => values.join(' / ')
 const options = computed<{ value: PointsPreset, label: string, desc: string, icon: Component }[]>(() => [
   { value: 'linear', label: t('setup.points.linear.name'), desc: t('setup.points.linear.desc', { example: join(pointsFor('linear', props.teamCount)) }), icon: ListOrdered },
-  { value: 'winner_takes_all', label: t('setup.points.wta.name'), desc: t('setup.points.wta.desc', { values: join(pointsFor('winner_takes_all', props.teamCount)) }), icon: Trophy },
+  { value: 'winner_takes_all', label: t('setup.points.wta.name'), desc: t('setup.points.wta.desc', { values: join(pointsFor('winner_takes_all', props.teamCount)) }), icon: TrophyIcon },
   { value: 'custom', label: t('setup.points.custom.name'), desc: t('setup.points.custom.desc'), icon: Pencil },
 ])
 
@@ -59,7 +60,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
       @update:model-value="choose"
     />
 
-    <div class="flex max-w-[560px] flex-col gap-2 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4">
+    <div class="flex max-w-[560px] flex-col gap-2 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4">
       <b>{{ custom ? t('setup.points.custom.name') : t(format === 'ffa' ? 'stepper.points.headFfa' : 'stepper.points.head', { n: teamCount }) }}</b>
       <div
         v-for="(points, index) in modelValue.values"
@@ -68,7 +69,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
         class="flex min-h-12 items-center gap-3"
       >
         <span
-          class="grid size-9 flex-none place-items-center rounded-[10px] border-[2.5px] border-line bg-paper-2 font-display text-[18px]"
+          class="grid size-9 flex-none place-items-center rounded-sm border-[2.5px] border-edge bg-paper-2 font-display text-h4"
           aria-hidden="true"
         >{{ index + 1 }}</span>
         <span class="flex-1 font-bold">{{ t('stepper.points.place', { n: index + 1 }) }}</span>
@@ -84,14 +85,14 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
         />
         <span
           v-else
-          class="grid h-11 min-w-16 place-items-center rounded-[10px] border-(length:--cp-bw) border-line bg-paper-2 px-2.5 font-num text-[20px]"
+          class="grid h-11 min-w-16 place-items-center rounded-sm border-(length:--cp-bw) border-edge bg-paper-2 px-2.5 font-num text-h3"
         >{{ points }}</span>
       </div>
       <span
         v-if="errorPlace !== null"
         :id="errorId"
         role="alert"
-        class="flex items-center gap-1.5 text-[13px] font-bold text-error-fg"
+        class="flex items-center gap-1.5 text-small font-bold text-error-fg"
       >
         <AppIcon
           :icon="CircleAlert"
@@ -99,7 +100,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
         />
         {{ rising ? t('stepper.points.rising', { n: rising, above: rising - 1 }) : t('stepper.points.flat') }}
       </span>
-      <span class="text-[12px] text-ink-2">{{ t('stepper.points.tie') }}</span>
+      <span class="text-caption text-ink-2">{{ t('stepper.points.tie') }}</span>
     </div>
   </div>
 </template>

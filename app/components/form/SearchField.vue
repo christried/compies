@@ -25,7 +25,7 @@ const model = defineModel<string>({ required: true })
       :aria-label="label"
       :placeholder="placeholder"
       :disabled="disabled"
-      class="h-control-lg w-full rounded-[12px] border-(length:--cp-bw) border-line bg-surface py-0 pr-3.5 pl-[42px] text-[17px] text-ink"
+      class="h-control-lg w-full rounded-md border-(length:--cp-bw) border-line bg-surface py-0 pr-3.5 pl-[42px] text-body-lg text-ink"
       @input="model = ($event.target as HTMLInputElement).value"
     >
   </div>

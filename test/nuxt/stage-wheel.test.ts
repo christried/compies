@@ -52,6 +52,8 @@ async function mount(props: EventView) {
   return page
 }
 const text = () => page!.text().replace(/\s+/g, ' ')
+/** The titles of the cards that can take the stage's accent shadow in Dunkel (`shadow-stage`, `shadow-spot`). */
+const accented = () => page!.findAll('[class*="shadow-stage"], [class*="shadow-spot"]').map((card: DOMWrapper<Element>) => card.get('h2').text())
 const headings = () => page!.findAll('h2').map((heading: DOMWrapper<Element>) => heading.text())
 
 beforeEach(() => {
@@ -108,6 +110,8 @@ describe('StageWheel with Loser’s Pick', () => {
 
     expect(headings()).toEqual(['Team Orange suchen aus'])
     expect(page!.find('[role="img"]').exists()).toBe(false)
+    // The stage's accent is on the running turn, also for who only waits (review of 0.37, 28-gedrucktes-dunkel.md § Shadows).
+    expect(accented()).toEqual(['Team Orange suchen aus'])
   })
 
   it('shows the pick and its Veto window in the wheel’s place while the window runs', async () => {
@@ -116,6 +120,7 @@ describe('StageWheel with Loser’s Pick', () => {
     await mount(withPicks(picksOf({ closed: 'round_being_drawn', trailing: [], picker: null }), window))
 
     expect(headings()).toEqual(['Team Orange haben gewählt', 'Veto-Fenster'])
+    expect(accented()).toEqual(['Veto-Fenster'])
   })
 
   it('puts the block before the wheel while the wheel decides', async () => {

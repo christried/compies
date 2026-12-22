@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { House } from '@lucide/vue'
 import type { NuxtError } from '#app'
+import { HouseIcon } from '~/utils/common/memphis-icons'
 
 // Unknown routes never get here (the catch-all renders the Construction page); this covers
 // errors thrown while rendering, plus explicit 404s from pages that look data up.
@@ -19,7 +19,7 @@ const kind = computed(() => props.error.statusCode === 404 ? 'notFound' : props.
           @click="clearError({ redirect: '/' })"
         >
           <template #icon>
-            <AppIcon :icon="House" />
+            <AppIcon :icon="HouseIcon" />
           </template>
           {{ t('errorPage.home') }}
         </AppButton>

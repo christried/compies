@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Shield } from '@lucide/vue'
 import type { MoveTarget } from '~/components/common/MoveToMenuList.vue'
 import { formatMonthYear } from '~/utils/common/berlin-time'
 import type { AdminUser } from '~~/shared/admin'
+import { ShieldIcon } from '~/utils/common/memphis-icons'
 
 // One User of the Admin page's list (#682, spec #938; artboard screen 26 „Plattform-Admin“): the Profile picture, the Display name (or „Noch nicht eingerichtet“),
 // the services they linked, the month of their first sign-in, a mark for a Platform admin and the switch „Darf hosten“. A Platform admin's switch is on and locked, with a
@@ -47,7 +47,7 @@ function pick(key: string) {
       :image="user.image"
       :size="40"
     />
-    <div class="flex min-w-[140px] flex-1 flex-col leading-[1.3]">
+    <div class="flex min-w-[140px] flex-1 flex-col leading-tight">
       <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <b
           :id="nameId"
@@ -56,18 +56,18 @@ function pick(key: string) {
         >{{ shownName }}</b>
         <span
           v-if="user.isAdmin"
-          class="inline-flex items-center gap-1 rounded-pill border-2 border-line bg-ink px-2 text-[12px] font-bold text-paper"
+          class="inline-flex items-center gap-1 rounded-pill border-2 border-line bg-ink px-2 text-caption font-bold text-paper"
         >
           <AppIcon
-            :icon="Shield"
+            :icon="ShieldIcon"
             :size="12"
           />
           {{ t('admin.platformAdmin') }}
         </span>
       </span>
-      <span class="text-[12px] text-ink-2">{{ providers }}</span>
+      <span class="text-caption text-ink-2">{{ providers }}</span>
     </div>
-    <span class="text-[12px] text-ink-2 md:min-w-[150px]">{{ since }}</span>
+    <span class="text-caption text-ink-2 md:min-w-[150px]">{{ since }}</span>
     <div class="flex items-center gap-2 max-md:w-full">
       <ToggleSwitch
         :model-value="user.canHost || user.isAdmin"
@@ -78,7 +78,7 @@ function pick(key: string) {
       />
       <span
         :id="labelId"
-        class="text-[13px] font-bold"
+        class="text-small font-bold"
       >{{ t('admin.canHost') }}</span>
     </div>
     <MoreMenu
@@ -89,7 +89,7 @@ function pick(key: string) {
     <span
       v-if="user.isAdmin"
       :id="hintId"
-      class="w-full text-[12px] text-ink-3 md:text-right"
+      class="w-full text-caption text-ink-2 md:text-right"
     >{{ t('admin.hostLocked') }}</span>
   </li>
 </template>

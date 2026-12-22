@@ -205,7 +205,7 @@ const helpLine = computed(() => {
       <!-- eslint-disable-next-line vuejs-accessibility/label-has-for, vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -- the content is a textbox, not a labelable control: a click on the label focuses it -->
       <label
         :id="labelId"
-        class="text-[14px] leading-[1.2] font-bold"
+        class="text-ui leading-tight font-bold"
         :class="disabled ? 'text-ink-3' : 'text-ink'"
         @click="focus"
       >{{ labelText }}</label>
@@ -230,7 +230,7 @@ const helpLine = computed(() => {
         @open-change="linkOpen = $event"
       />
       <div
-        class="cp-notes-content relative px-3.5 pt-3 pb-3.5 text-[16px] leading-normal"
+        class="cp-notes-content relative px-3.5 pt-3 pb-3.5 text-body-lg leading-normal"
         :class="disabled ? 'text-ink-3' : 'text-ink'"
       >
         <EditorContent :editor="editor ?? undefined" />
@@ -238,7 +238,7 @@ const helpLine = computed(() => {
     </div>
     <div
       :id="helpId"
-      class="flex items-start justify-between gap-3 text-[13px] leading-[1.35]"
+      class="flex items-start justify-between gap-3 text-small leading-snug"
     >
       <span
         class="inline-flex items-start gap-1.5 text-pretty"
@@ -256,7 +256,7 @@ const helpLine = computed(() => {
       <span
         v-if="showCounter"
         aria-hidden="true"
-        class="flex-none text-[13px] whitespace-nowrap tabular-nums"
+        class="flex-none text-small whitespace-nowrap tabular-nums"
         :class="over ? 'font-bold text-error-fg' : warning ? 'font-bold text-warning-fg' : 'font-medium text-ink-2'"
       >{{ counterText }}</span>
     </div>

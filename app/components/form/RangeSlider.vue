@@ -106,18 +106,18 @@ function onKeydown(event: KeyboardEvent) {
     class="flex flex-col gap-1.5"
   >
     <div class="flex items-baseline justify-between gap-3">
-      <span class="flex min-w-0 flex-col leading-[1.3]">
+      <span class="flex min-w-0 flex-col leading-tight">
         <label
           :for="inputId"
-          class="text-[14px] font-bold"
+          class="text-ui font-bold"
         >{{ label }}</label>
         <span
           v-if="help"
           :id="helpId"
-          class="text-[12px] text-ink-2"
+          class="text-caption text-ink-2"
         >{{ help }}</span>
       </span>
-      <span class="font-num text-[14px] font-bold">{{ valueText }}</span>
+      <span class="font-num text-ui font-bold">{{ valueText }}</span>
     </div>
     <input
       :id="inputId"
@@ -142,21 +142,21 @@ function onKeydown(event: KeyboardEvent) {
     class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 [grid-template-areas:'l_v'_'s_s']"
     :class="wide && WIDE"
   >
-    <span class="flex min-w-0 flex-col leading-[1.25] [grid-area:l]">
+    <span class="flex min-w-0 flex-col leading-tight [grid-area:l]">
       <label
         :for="inputId"
-        class="text-[14px] font-extrabold"
+        class="text-ui font-extrabold"
         :class="off ? 'text-ink-2' : 'text-ink'"
       >{{ label }}</label>
       <span
         v-if="help"
         :id="helpId"
-        class="text-[12px] text-ink-2"
+        class="text-caption text-ink-2"
       >{{ help }}</span>
     </span>
     <span
       data-slider-part="value"
-      class="w-[52px] justify-self-end text-right font-num text-[14px] font-extrabold tabular-nums [grid-area:v]"
+      class="w-[52px] justify-self-end text-right font-num text-ui font-extrabold tabular-nums [grid-area:v]"
       :class="off ? 'text-ink-2' : 'text-ink'"
     >{{ valueText }}</span>
     <div class="relative h-11 [grid-area:s]">

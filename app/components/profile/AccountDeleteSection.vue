@@ -20,11 +20,11 @@ function openSheet() {
   >
     <h2
       id="account-delete-title"
-      class="m-0 text-[20px]"
+      class="m-0 text-h3"
     >
       {{ t('accountDelete.title') }}
     </h2>
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t('accountDelete.text') }}
     </p>
     <AppButton

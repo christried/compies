@@ -16,11 +16,11 @@ describe('NoteBlock (#729)', () => {
     const block = await mountSuspended(NoteBlock, { props: { kind: 'game', doc, size: 'md' } })
 
     expect(block.get('h3').text()).toBe('Notizen')
-    expect(block.get('h3').classes()).toEqual(expect.arrayContaining(['text-[15px]', 'font-extrabold']))
+    expect(block.get('h3').classes()).toEqual(expect.arrayContaining(['text-body', 'font-extrabold']))
     expect(block.find('svg.lucide-sticky-note, svg[class*="sticky-note"]').exists()).toBe(true)
     const panel = block.get('.cp-note').element.parentElement!
     expect(panel.classList).toContain('bg-paper-2')
-    expect(panel.classList).toContain('rounded-[12px]')
+    expect(panel.classList).toContain('rounded-md')
     expect(panel.className).not.toContain('border-2')
     expect(panel.className).toContain('px-3.5')
     expect(block.get('.cp-note').classes()).toContain('cp-note--md')
@@ -41,7 +41,7 @@ describe('NoteBlock (#729)', () => {
     const panel = block.get('.cp-note').element.parentElement!
     expect(panel.classList).toContain('bg-surface')
     expect(panel.className).toContain('border-2')
-    expect(panel.className).toContain('border-line')
+    expect(panel.className).toContain('border-edge')
     expect(panel.className).not.toContain('border-dashed')
     expect(panel.className).toContain('px-3')
     expect(block.get('.cp-note').classes()).toContain('cp-note--sm')

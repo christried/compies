@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { FerrisWheel } from '@lucide/vue'
 import { reducedMotion, wheelLabelFlip } from '~/utils/common/motion'
 import { jumpTo, HISTORY_HEADING_ID } from '~/utils/event/jump'
 import { sliceSpans } from '~/utils/rounds/wheel'
 import { bulbsLit } from '~/utils/rounds/wheel-bulbs'
 import { WHEEL_COLOURS, WHEEL_RADIUS, sliceFill, wheelLabelSize, wheelLabelText } from '~/utils/rounds/wheel-look'
 import type { FinishedWheelView } from '~~/shared/stage'
+import { WheelIcon } from '~/utils/common/memphis-icons'
 
 // The uncovered wheel of a finished Event (#1031, 21-spieleabend § FinishedWheel, frames E2, E4, E5): the Lucky Wheel's disc (WheelDisc), at rest, with the games
 // that were on it at the Finish, the same names as a list for reading, and how many games the Draws took off it. The stage lists the block only while the
@@ -79,7 +79,7 @@ onMounted(() => {
   <section
     ref="root"
     :aria-labelledby="headingId"
-    class="flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink shadow-card md:px-4.5 md:pt-4 md:pb-4.5"
+    class="flex animate-enter flex-col gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink shadow-stage md:px-4.5 md:pt-4 md:pb-4.5"
   >
     <div class="flex min-h-8 flex-wrap items-center gap-2.5">
       <span
@@ -87,18 +87,18 @@ onMounted(() => {
         class="grid size-8 flex-none place-items-center rounded-full border-2 border-line bg-primary text-on-primary"
       >
         <AppIcon
-          :icon="FerrisWheel"
+          :icon="WheelIcon"
           :size="17"
         />
       </span>
       <h2
         :id="headingId"
-        class="m-0 min-w-0 flex-1 font-display text-[24px] leading-none font-normal md:text-[28px]"
+        class="m-0 min-w-0 flex-1 font-display text-h2 leading-none font-normal"
       >
         {{ t('wheel.finished.title') }}
       </h2>
     </div>
-    <p class="m-0 text-[14px] font-bold text-pretty text-ink-2">
+    <p class="m-0 text-ui font-bold text-pretty text-ink-2">
       {{ t(empty ? 'wheel.finished.metaEmpty' : 'wheel.finished.meta', { host }) }}
     </p>
 
@@ -110,7 +110,7 @@ onMounted(() => {
       >
         <span
           v-if="empty"
-          class="absolute inset-0 grid place-items-center rounded-full border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2 text-[14px] font-extrabold text-ink-2"
+          class="absolute inset-0 grid place-items-center rounded-full border-(length:--cp-bw) border-dashed border-ink-3 bg-paper-2 text-ui font-extrabold text-ink-2"
         >
           {{ t('wheel.finished.empty') }}
         </span>
@@ -160,12 +160,12 @@ onMounted(() => {
 
       <div class="flex min-w-0 flex-col gap-2.5 self-stretch">
         <template v-if="!empty">
-          <b class="text-[14px]">{{ t('wheel.finished.left', { n: count }) }}</b>
+          <b class="text-ui">{{ t('wheel.finished.left', { n: count }) }}</b>
           <ul class="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1 p-0 md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
             <li
               v-for="(slice, index) in wheel.slices"
               :key="slice.id"
-              class="flex min-h-9 min-w-0 items-center gap-2.5 text-[15px] font-bold"
+              class="flex min-h-9 min-w-0 items-center gap-2.5 text-body font-bold"
             >
               <span
                 aria-hidden="true"
@@ -176,7 +176,7 @@ onMounted(() => {
             </li>
           </ul>
         </template>
-        <p class="m-0 text-[13px] font-semibold text-pretty text-ink-2">
+        <p class="m-0 text-small font-semibold text-pretty text-ink-2">
           {{ drawnLine }}
           <a
             :href="`#${HISTORY_HEADING_ID}`"

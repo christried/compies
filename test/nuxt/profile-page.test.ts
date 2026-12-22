@@ -464,7 +464,7 @@ describe('the Profil page', () => {
 
       await vi.waitFor(() => expect(received).toEqual(['dark']))
       await vi.waitFor(() => expect(theme()).toBe('dark'))
-      expect(themeColors()).toEqual(bothMedia('#17121d'))
+      expect(themeColors()).toEqual(bothMedia('#1c1b19'))
       expect(checked(page)).toEqual(['Dunkel'])
       expect(useAuthUser().value?.appearance).toBe('dark')
 
@@ -492,7 +492,7 @@ describe('the Profil page', () => {
       // The Theme reveal writes `data-theme` itself when its callback ends (#931), a moment before unhead writes the metas.
       await vi.waitFor(() => expect(themeColors()).toEqual([
         { content: '#fff3df', media: '(prefers-color-scheme: light)' },
-        { content: '#17121d', media: '(prefers-color-scheme: dark)' },
+        { content: '#1c1b19', media: '(prefers-color-scheme: dark)' },
       ]))
       expect(received).toEqual(['system'])
     })

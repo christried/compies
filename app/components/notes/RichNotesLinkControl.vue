@@ -206,14 +206,14 @@ defineExpose({ open })
       :aria-label="t('notesEditor.link')"
       class="flex flex-col gap-2"
       :class="popover
-        ? 'layer-popover absolute box-border w-80 bg-surface rounded-[18px] border-(length:--cp-bw) border-line px-3.5 pt-3.5 pb-2.5 shadow-modal'
+        ? 'layer-popover absolute box-border w-80 bg-surface rounded-card border-(length:--cp-bw) border-edge px-3.5 pt-3.5 pb-2.5 shadow-float'
         : 'border-b-2 border-line-soft bg-paper-2 px-2.5 pt-2.5 pb-3'"
       :style="popover ? { left: `${place.left}px`, top: `${place.top}px` } : undefined"
       @keydown="onKeydown"
     >
       <label
         :for="`${id}-address`"
-        class="text-[14px] font-bold"
+        class="text-ui font-bold"
       >{{ t('notesEditor.linkAddress') }}</label>
       <div
         class="flex h-12 items-center gap-2 rounded-md bg-surface px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
@@ -235,7 +235,7 @@ defineExpose({ open })
           placeholder="https://"
           :aria-invalid="error ? 'true' : 'false'"
           :aria-describedby="error ? errorId : undefined"
-          class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] text-ink outline-none"
+          class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-body-lg text-ink outline-none"
           @input="error = false"
           @keydown="onAddressKeydown"
         >
@@ -250,7 +250,7 @@ defineExpose({ open })
         v-if="error"
         :id="errorId"
         role="alert"
-        class="flex items-center gap-1.5 text-[13px] font-bold text-error-fg"
+        class="flex items-center gap-1.5 text-small font-bold text-error-fg"
       >
         <AppIcon
           :icon="CircleAlert"
@@ -262,7 +262,7 @@ defineExpose({ open })
         <button
           v-if="editing"
           type="button"
-          class="mr-auto -ml-1.5 inline-flex h-11 items-center gap-1.5 border-0 bg-transparent px-2 text-[14px] font-bold text-ink"
+          class="mr-auto -ml-1.5 inline-flex h-11 items-center gap-1.5 border-0 bg-transparent px-2 text-ui font-bold text-ink"
           @click="remove"
         >
           <AppIcon
@@ -273,14 +273,14 @@ defineExpose({ open })
         </button>
         <button
           type="button"
-          class="h-11 border-0 bg-transparent px-2.5 text-[14px] font-bold text-ink"
+          class="h-11 border-0 bg-transparent px-2.5 text-ui font-bold text-ink"
           @click="cancel"
         >
           {{ t('notesEditor.linkCancel') }}
         </button>
         <button
           type="button"
-          class="inline-flex items-center rounded-pill border-(length:--cp-bw) border-line bg-primary px-4 text-[14px] font-extrabold text-on-primary shadow-sm"
+          class="inline-flex items-center rounded-pill border-(length:--cp-bw) border-line bg-primary px-4 text-ui font-extrabold text-on-primary shadow-sm"
           :class="popover ? 'my-0.5 h-10' : 'h-11'"
           @click="apply"
         >

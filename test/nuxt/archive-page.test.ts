@@ -263,7 +263,7 @@ describe('archive page', () => {
       const cards = list.findAll('[aria-hidden="true"]')
       expect(cards).toHaveLength(6)
       expect(cards.map(card => card.classes().includes('max-[599px]:hidden'))).toEqual([false, false, false, true, true, true])
-      expect(cards.every(card => card.classes().includes('rounded-[16px]'))).toBe(true)
+      expect(cards.every(card => card.classes().includes('rounded-card'))).toBe(true)
       expect(page.findAll('li').length).toBe(0)
     })
 

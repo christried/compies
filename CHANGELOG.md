@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.37.0] - 2026-12-22 – Frischer Anstrich
+
+### Neu
+
+- Eigene Icons: Navigation, Host-Leiste und die wichtigsten Knöpfe haben selbst gezeichnete Symbole, von der Spielfigur bis zum Glücksrad ([#1135](https://github.com/christried/compies/issues/1135))
+- Am Rand jeder Seite treiben bunte Formen: Glücksrad-Ring, Zickzack, Partyhut und Würfelaugen. Auf der Event-Seite ersetzen sie den Rauch ([#1138](https://github.com/christried/compies/issues/1138), [#1112](https://github.com/christried/compies/issues/1112))
+
+### Geändert
+
+- Ein neues Dunkel, wie auf schwarzes Papier gedruckt: harte Schatten, Punktraster, und Orange nur da, wo gerade was läuft ([#1139](https://github.com/christried/compies/issues/1139))
+- Eine neue Schrift: Gabarito ([#1136](https://github.com/christried/compies/issues/1136))
+- Kleine Beschriftungen, etwa in der Leiste auf dem Handy und auf Etiketten, sind größer und besser lesbar ([#1140](https://github.com/christried/compies/issues/1140))
+
+### Behoben
+
+- Die Siegerehrung passt bei Gleichstand auf jeden Bildschirm ([#1140](https://github.com/christried/compies/issues/1140))
+- „Profil“ läuft auf sehr schmalen Handys nicht mehr seitlich über ([#1140](https://github.com/christried/compies/issues/1140))
+
 ## [0.36.3] - 2026-12-22 – Feinschliff
 
 ### Geändert

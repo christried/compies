@@ -63,7 +63,7 @@
   .cp-note strong {
     font-weight: 800;
   }
-  /* Bricolage has no italic: the browser slants it. */
+  /* Gabarito has no italic: the browser slants it. */
   .cp-note em {
     font-style: italic;
     font-synthesis: style;

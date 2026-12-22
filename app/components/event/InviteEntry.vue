@@ -74,7 +74,7 @@ onMounted(() => {
           :image="preview.host.image"
           :size="64"
         />
-        <h1 class="m-0 text-[34px] leading-none text-balance">
+        <h1 class="m-0 text-title leading-none text-balance">
           {{ t('auth.invitedBy', { host: preview.host.name, event: preview.eventName }) }}
         </h1>
         <p class="m-0 max-w-[42ch] text-body text-pretty text-ink-2">

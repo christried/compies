@@ -599,7 +599,7 @@ describe('the „+N“ button and its popover (#614)', () => {
     const classes = moreButton()!.classList
     expect(classes.contains('hit-44')).toBe(true)
     // What #614 built stays: the hit area is a pseudo-element, so the button's look and the card's layout do not change.
-    for (const kept of ['h-6', 'px-1.5', 'text-[12px]', 'leading-5', 'font-bold']) expect(classes.contains(kept)).toBe(true)
+    for (const kept of ['h-6', 'px-1.5', 'text-caption', 'leading-5', 'font-bold']) expect(classes.contains(kept)).toBe(true)
   })
 
   it('is measured by a probe that is no tab stop and no text for assistive technology', async () => {
@@ -665,11 +665,11 @@ describe('the „in N Events“ marker (#733)', () => {
     expect(lines[at + 1]?.querySelector('[role="group"]')).not.toBeNull()
   })
 
-  it('is no Tag chip: neutral paper-2 fill and line border, ink-2 text', async () => {
+  it('is no Tag chip: neutral paper-2 fill and edge border, ink-2 text', async () => {
     await mount({ name: 'Mario Kart', inEvents: 2 }, 'card')
 
     expect(marker()!.className).toContain('bg-paper-2')
-    expect(marker()!.className).toContain('border-line')
+    expect(marker()!.className).toContain('border-edge')
     expect(marker()!.className).toContain('text-ink-2')
   })
 
@@ -746,10 +746,10 @@ describe('the „zuletzt am“ pill (#900)', () => {
     expect(root().textContent).not.toContain('Event')
   })
 
-  it('is neutral and text only: paper-2 fill, line border, ink-2 text, truncated, no control and no tab stop', async () => {
+  it('is neutral and text only: paper-2 fill, edge border, ink-2 text, truncated, no control and no tab stop', async () => {
     await mount({ name: 'Mario Kart', lastPlayed: PLAYED }, 'card', false)
 
-    for (const token of ['bg-paper-2', 'border-line', 'text-ink-2', 'max-w-full', 'truncate']) expect(pill()!.className).toContain(token)
+    for (const token of ['bg-paper-2', 'border-edge', 'text-ink-2', 'max-w-full', 'truncate']) expect(pill()!.className).toContain(token)
     expect(pill()!.querySelector('li, a, button')).toBeNull()
     expect(root().querySelectorAll('a, button, li')).toHaveLength(0)
   })
@@ -818,12 +818,12 @@ describe('the „Archiviert“ mark (#726)', () => {
     }
   })
 
-  it('has the look of the „in N Events“ pill: neutral paper-2 fill, line border, ink-2 text', async () => {
+  it('has the look of the „in N Events“ pill: neutral paper-2 fill, edge border, ink-2 text', async () => {
     await mount({ name: 'Mario Kart', archived: true, inEvents: 2 }, 'card')
     const pill = [...root().querySelectorAll('span')].find(span => /^in \d+ Events?$/.test(span.textContent!.trim()))!
 
     expect(mark()!.className).toContain('bg-paper-2')
-    expect(mark()!.className).toContain('border-line')
+    expect(mark()!.className).toContain('border-edge')
     expect(mark()!.className).toContain('text-ink-2')
     expect(mark()!.className).toBe(pill.className)
   })

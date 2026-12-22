@@ -71,7 +71,7 @@ defineExpose({ focusFirst: () => list.value?.querySelector<HTMLElement>('[role="
         v-else
         type="button"
         role="menuitem"
-        class="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-[15px]"
+        class="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-body"
         :class="target.reason ? 'cursor-not-allowed text-ink-3' : ['font-semibold hover:bg-surface-2', target.danger ? 'text-error-fg' : 'text-ink']"
         :aria-disabled="target.reason ? 'true' : undefined"
         @click="!target.reason && emit('pick', target.key)"
@@ -90,7 +90,7 @@ defineExpose({ focusFirst: () => list.value?.querySelector<HTMLElement>('[role="
           <span>{{ target.label }}</span>
           <span
             v-if="target.reason"
-            class="text-[13px] font-normal"
+            class="text-small font-normal"
           >{{ target.reason }}</span>
         </span>
       </button>

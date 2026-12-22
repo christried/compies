@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Hourglass, Settings2 } from '@lucide/vue'
+import { Hourglass } from '@lucide/vue'
 import { settingsPath } from '~~/shared/links'
+import { FadersIcon } from '~/utils/common/memphis-icons'
 
 // The stage's setup block (#144, #147, #257): the Host, while the Event has no settings, is asked to set it up (closable for this
 // visit); a Member reads that the Host sets it up. The page decides whether it is needed (`canEditSettings`, the dock needs it too).
@@ -19,7 +20,7 @@ const setupNoticeClosed = ref(false)
   <NoticeBanner
     v-if="needsSetup && !setupNoticeClosed"
     tone="info"
-    :icon="Settings2"
+    :icon="FadersIcon"
     host-only
     closable
     @close="setupNoticeClosed = true"

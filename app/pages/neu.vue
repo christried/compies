@@ -70,7 +70,7 @@ const datesLine = computed(() => (poll.value
             <h1
               ref="doneHeading"
               tabindex="-1"
-              class="m-0 text-[34px] leading-none outline-none"
+              class="m-0 text-title leading-none outline-none"
             >
               {{ t('stepper.done.heading', { name }) }}
             </h1>

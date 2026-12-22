@@ -373,11 +373,11 @@ describe('the game page', () => {
       await vi.waitFor(() => expect(page.find('h1').exists()).toBe(true))
 
       const section = page.findAll('section').find(el => el.text().includes('Vorab'))!
-      expect(section.get('h2').classes()).toEqual(expect.arrayContaining(['font-display', 'text-[26px]']))
+      expect(section.get('h2').classes()).toEqual(expect.arrayContaining(['font-display', 'text-h2']))
       expect(section.text()).toContain('Nur du siehst das')
       const panel = section.get('.cp-note').element.parentElement!
       expect(panel.classList).toContain('bg-paper-2')
-      expect(panel.classList).toContain('rounded-[12px]')
+      expect(panel.classList).toContain('rounded-md')
       expect(panel.className).toContain('px-[18px]')
       expect(section.get('.cp-note').classes()).toContain('cp-note--md')
       expect(section.get('.cp-note').classes()).not.toContain('cp-note--lg')

@@ -44,7 +44,7 @@ watch(() => props.open, async (isOpen) => {
       v-bind="$attrs"
       ref="box"
       role="note"
-      class="animate-enter layer-popover fixed max-h-[min(60vh,420px)] w-max max-w-72 overflow-y-auto rounded-[18px] border-(length:--cp-bw) border-line bg-surface p-3 text-[14px] leading-[1.45] text-ink shadow-modal [overflow-wrap:anywhere]"
+      class="animate-enter layer-popover fixed max-h-[min(60vh,420px)] w-max max-w-72 overflow-y-auto rounded-card border-(length:--cp-bw) border-edge bg-surface p-3 text-ui leading-normal text-ink shadow-float [overflow-wrap:anywhere]"
       :style="{
         top: `${placed?.top ?? 0}px`,
         left: `${placed?.left ?? 0}px`,

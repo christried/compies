@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Link as LinkIcon } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
 import { formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { feedSessions } from '~/utils/chat/activity'
@@ -17,6 +16,7 @@ import type { EmoteId } from '~~/shared/emote'
 import { DEMO_TOUR, tourMayGoOn, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
+import { InviteIcon } from '~/utils/common/memphis-icons'
 
 // The Event link (`/e/<slug>`, ADR 0006) in the event shell (screen M3): useEventView loads the Event (live, #156), the stage is the
 // Head and the blocks of `eventPageState(...).blocks` in its order (#166, A4), and the page holds the Host's dialogs and the error
@@ -219,7 +219,7 @@ const { wide, panelTab, activeView, tabs, panelTabs, selectView } = useEventTabs
 const chatOnPhone = computed(() => wide.value === false && activeView.value === 'chat')
 /** The Host dock is on the page: not on the phone's Chat, and not while the Host's own Veto bar covers its place and carries what still applies (#1111). */
 const dockShown = computed(() => data.value?.event.isHost === true && !chatOnPhone.value && !(vetoBarShown.value && data.value.vetoes))
-/** Where the stage is, for the stage and the smoke behind it (#675): not on a phone's other views, nor in the load and error states. Null elsewhere. */
+/** Where the stage is, for the stage and the shapes behind it (#1138): not on a phone's other views, nor in the load and error states. Null elsewhere. */
 const stageShown = computed(() => (data.value && pageState.value && (wide.value !== false || activeView.value === 'event') ? { view: data.value, state: pageState.value } : null))
 
 // What is new on the Standings (#276): a Result the page has not seen. One owner for the stage block and the panel's tab, which are mounted
@@ -294,7 +294,7 @@ watch(() => tour.shown.value, (isShown) => {
       v-if="data"
       #title
     >
-      <p class="m-0 min-w-0 truncate text-[22px] leading-none">
+      <p class="m-0 min-w-0 truncate text-h3 leading-none">
         {{ data.event.name }}
       </p>
       <PhasePill
@@ -315,13 +315,13 @@ watch(() => tour.shown.value, (isShown) => {
         @click="inviteOpen = true"
       >
         <AppIcon
-          :icon="LinkIcon"
+          :icon="InviteIcon"
           :size="16"
         />
         {{ t('common.invite') }}
       </AppButton>
       <IconButton
-        :icon="LinkIcon"
+        :icon="InviteIcon"
         :label="t('common.invite')"
         aria-haspopup="dialog"
         class="max-md:hidden min-[64rem]:hidden"
@@ -421,12 +421,12 @@ watch(() => tour.shown.value, (isShown) => {
       {{ news?.announcement }}
     </p>
 
-    <!-- The smoke behind the stage (#675): where the stage is, so not on a phone's other views nor in the load and error states. -->
+    <!-- The lively shapes behind the stage (#1138): where the stage is; a phone's other views and the load and error states have the shell's calm ones. -->
     <template
       v-if="stageShown"
       #decor
     >
-      <StageSmoke
+      <StageShapes
         :view="stageShown.view"
         :server-now="serverClock.now"
         :clip-shown="clipShown"

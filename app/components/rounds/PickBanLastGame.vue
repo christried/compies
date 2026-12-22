@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Clock, FerrisWheel, Gamepad2, Lock } from '@lucide/vue'
+import { Clock } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { reducedMotion } from '~/utils/common/motion'
 import { drawFrame, tieDrawSpin } from '~/utils/rounds/pick-ban-stage'
 import { sliceSpans } from '~/utils/rounds/wheel'
 import { miniSliceFill } from '~/utils/rounds/wheel-look'
 import type { EventView } from '~~/shared/event'
+import { GamepadIcon, PadlockIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The face `lastGame` of Pick & Ban's block (#1070, spec #1066 story 32, decision 4, 25-pick-und-ban § face `lastGame`, frames F4 and F5): after the last
 // game the Standings hold a Tie on place 1, and the game that decides it comes from the Glücksrad over the open and the waiting games, with no turn and no
@@ -116,13 +117,13 @@ watch(stopped, (now, before) => {
         v-if="!stopped && candidates.length > 0"
         class="flex flex-col gap-1.5"
       >
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.drawInWheel', { n: candidates.length }) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.drawInWheel', { n: candidates.length }) }}</span>
         <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
           <li
             v-for="(id, index) in candidates"
             :key="id"
             data-in-wheel
-            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
+            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-small font-extrabold"
           >
             <span
               aria-hidden="true"
@@ -136,7 +137,7 @@ watch(stopped, (now, before) => {
       <NoticeBanner
         v-if="notice"
         data-notice
-        :icon="drawn || setGame ? Gamepad2 : Clock"
+        :icon="drawn || setGame ? GamepadIcon : Clock"
       >
         {{ notice }}
       </NoticeBanner>
@@ -153,19 +154,19 @@ watch(stopped, (now, before) => {
           @click="run"
         >
           <AppIcon
-            :icon="FerrisWheel"
+            :icon="WheelIcon"
             :size="18"
           />
           {{ action.label }}
           <AppIcon
             v-if="action.blocked"
-            :icon="Lock"
+            :icon="PadlockIcon"
             :size="15"
           />
         </AppButton>
         <span
           :id="reasonId"
-          class="text-center text-[13px] font-bold text-pretty"
+          class="text-center text-small font-bold text-pretty"
           :class="action.blocked ? 'text-ink' : 'text-ink-2'"
         >{{ action.line }}</span>
       </div>

@@ -46,21 +46,21 @@ const helpId = `${uid}-help`
     >
       <span
         class="absolute top-[3px] left-[3px] size-[19px] rounded-pill transition-transform dur-base ease-snap motion-reduce:transition-none reduced:transition-none"
-        :class="[modelValue ? 'translate-x-[22px]' : '', disabled ? 'bg-ink-3' : modelValue ? 'bg-ink' : 'bg-surface']"
+        :class="[modelValue ? 'translate-x-[22px]' : '', disabled ? 'bg-ink-3' : modelValue ? 'bg-on-primary' : 'bg-surface']"
       />
     </span>
     <span
       v-if="label"
-      class="flex min-w-0 flex-1 flex-col leading-[1.3]"
+      class="flex min-w-0 flex-1 flex-col leading-tight"
     >
       <b
         :id="labelId"
-        class="text-[15px]"
+        class="text-body"
       >{{ label }}</b>
       <span
         v-if="help"
         :id="helpId"
-        class="text-[12px]"
+        class="text-caption"
         :class="disabled ? 'text-ink-3' : 'text-ink-2'"
       >{{ help }}</span>
     </span>

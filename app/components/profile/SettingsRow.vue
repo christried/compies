@@ -18,7 +18,7 @@ const descriptionId = computed(() => (props.description ? `${uid}-description` :
 
 <template>
   <div class="flex min-h-[72px] flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-2.5">
-    <span class="grid size-10 flex-none place-items-center rounded-[12px] border-2 border-line bg-paper-2">
+    <span class="grid size-10 flex-none place-items-center rounded-md border-2 border-edge bg-paper-2">
       <slot name="icon">
         <AppIcon
           v-if="icon"
@@ -27,18 +27,18 @@ const descriptionId = computed(() => (props.description ? `${uid}-description` :
         />
       </slot>
     </span>
-    <div class="flex min-w-[140px] flex-1 flex-col leading-[1.3]">
+    <div class="flex min-w-[140px] flex-1 flex-col leading-tight">
       <b
         :id="titleId"
-        class="text-[15px]"
+        class="text-body"
       >{{ title }}</b>
       <span
         v-if="description"
         :id="descriptionId"
-        class="text-[12px] text-pretty text-ink-2"
+        class="text-caption text-pretty text-ink-2"
       >{{ description }}</span>
     </div>
-    <div class="ml-auto flex-none">
+    <div class="ml-auto max-w-full flex-none">
       <slot v-bind="{ titleId, descriptionId }" />
     </div>
   </div>

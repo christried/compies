@@ -1,4 +1,4 @@
-import { Ban, CalendarCheck, CalendarClock, Check, CircleCheckBig, CirclePlus, Coins, Dices, Eye, FerrisWheel, Flag, Gamepad2, Handshake, Link as LinkIcon, Medal, Play, Settings2, ShieldPlus, SkipForward, Timer, Trash2, Trophy, X } from '@lucide/vue'
+import { Ban, Check, CircleCheckBig, CirclePlus, Eye, Handshake, SkipForward, Trash2, X } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import { formatScreen, reasonKey, type ReasonScreen } from '~/utils/common/api-error'
 import { partiesOf, partyFace } from '~/utils/board/party-face'
@@ -12,6 +12,7 @@ import { msOf } from '~~/shared/instant'
 import type { TurnStartRejection } from '~~/shared/pick-ban'
 import { drawEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { clockText } from '~/utils/rounds/veto-bar'
+import { BonusShieldIcon, CalendarCheckIcon, CalendarClockIcon, CoinIcon, FadersIcon, FinishFlagIcon, GamepadIcon, InviteIcon, MedalIcon, PlayIcon, StopwatchIcon, TrophyIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Host's dock actions (11-event-seite § HostDock, #155, #164): hostDockState says which primary the Event offers (Event
 // einrichten, Termin fixieren, Session starten, Nächstes Spiel setzen, Rad drehen, Event abschließen, Siegerehrung starten, or none after the last Session) and
@@ -143,20 +144,20 @@ export function useHostActions(
     const winners = leadersOf(current.standings ?? [])
 
     const entries: Record<DockKey, DockAction> = {
-      invite: { key: 'invite', label: t('common.invite'), icon: LinkIcon, group: t('dock.group.people'), run: handlers.invite },
+      invite: { key: 'invite', label: t('common.invite'), icon: InviteIcon, group: t('dock.group.people'), run: handlers.invite },
       settings: {
         key: 'settings',
         label: t(state.kind === 'setup' ? 'dock.setup' : 'dock.settings'),
-        icon: Settings2,
+        icon: FadersIcon,
         group: t('dock.group.event'),
         run: () => navigateTo(settingsPath(toValue(slug))),
       },
-      slots: { key: 'slots', label: t('mvp.slots.title'), icon: CalendarClock, group: t('dock.group.dates'), run: handlers.editSlots },
+      slots: { key: 'slots', label: t('mvp.slots.title'), icon: CalendarClockIcon, group: t('dock.group.dates'), run: handlers.editSlots },
       setDate: {
         key: 'setDate',
         // Named by its Session once another Session is dated or started; before that it is simply „Termin fixieren“.
         label: t(state.pollNumber !== null && ['teams', 'running', 'between'].includes(state.kind) ? 'dock.setDateN' : 'dock.setDate', { n: state.pollNumber }),
-        icon: CalendarCheck,
+        icon: CalendarCheckIcon,
         group: t('dock.group.dates'),
         disabledReason: toValue(setBlocked) ?? undefined,
         run: handlers.setDate,
@@ -164,7 +165,7 @@ export function useHostActions(
       start: {
         key: 'start',
         label: t(state.number === null ? 'dock.start' : 'dock.startN', { n: state.number }),
-        icon: Play,
+        icon: PlayIcon,
         group: t('dock.group.event'),
         disabledReason: startReason,
         run: guarded(startReason, handlers.start),
@@ -172,7 +173,7 @@ export function useHostActions(
       end: {
         key: 'end',
         label: t(state.number === null ? 'dock.endSession' : 'dock.endN', { n: state.number }),
-        icon: Flag,
+        icon: FinishFlagIcon,
         group: t('dock.group.event'),
         hold: true,
         run: handlers.end,
@@ -181,7 +182,7 @@ export function useHostActions(
       finish: {
         key: 'finish',
         label: t('dock.finish'),
-        icon: Medal,
+        icon: MedalIcon,
         group: t('dock.group.event'),
         hold: true,
         run: () => handlers.finish(winners),
@@ -205,7 +206,7 @@ export function useHostActions(
       lastGame: {
         key: 'lastGame',
         label: lastGameLabel,
-        icon: tieWheel ? FerrisWheel : CirclePlus,
+        icon: tieWheel ? WheelIcon : CirclePlus,
         group: t('dock.group.event'),
         disabledReason: lastGameReason,
         dockOnly: true,
@@ -215,7 +216,7 @@ export function useHostActions(
       ceremony: {
         key: 'ceremony',
         label: t('dock.ceremony'),
-        icon: Trophy,
+        icon: TrophyIcon,
         group: t('dock.group.event'),
         disabledReason: ceremonyReason,
         run: guarded(ceremonyReason, handlers.ceremony),
@@ -223,7 +224,7 @@ export function useHostActions(
       setGame: {
         key: 'setGame',
         label: t('dock.setGame'),
-        icon: Gamepad2,
+        icon: GamepadIcon,
         group: t('dock.group.game'),
         disabledReason: setReason,
         run: guarded(setReason, handlers.setGame),
@@ -232,29 +233,29 @@ export function useHostActions(
         key: 'spin',
         // A Round whose draws were all vetoed waits for a respin (#231): the same action, named for it.
         label: t(current.setGame?.respin ? 'dock.respin' : 'dock.spin'),
-        icon: Dices,
+        icon: WheelIcon,
         group: t('dock.group.game'),
         disabledReason: spinReason,
         run: guarded(spinReason, handlers.spin),
       },
       // „Ohne Ban drehen“ (#1063, 24-aufholjagd § HostDock C2): a plain button beside the waiting spin; the confirm says what lapses.
-      spinNoBan: { key: 'spinNoBan', label: t('dock.spinNoBan'), icon: Dices, group: t('dock.group.game'), run: handlers.spinNoBan },
+      spinNoBan: { key: 'spinNoBan', label: t('dock.spinNoBan'), icon: WheelIcon, group: t('dock.group.game'), run: handlers.spinNoBan },
       // Pick & Ban (#1069, 25-pick-und-ban § HostDock): the two starts, each disabled with the read's short reason; the running turn as a disabled primary that
       // counts down, with „Zug abbrechen“ beside it; „Glücksrad zieht …“ while the places are drawn.
       startPick: { key: 'startPick', label: t('pickBan.startPick'), icon: Check, group: t('dock.group.game'), disabledReason: startPickReason, run: guarded(startPickReason, handlers.startPick) },
       startBan: { key: 'startBan', label: t('pickBan.startBan'), icon: Ban, group: t('dock.group.game'), disabledReason: startBanReason, run: guarded(startBanReason, handlers.startBan) },
-      turnRunning: { key: 'turnRunning', label: turnLabel, icon: Timer, group: t('dock.group.game'), disabledReason: t('dock.turnRunningReason'), run: guarded(t('dock.turnRunningReason'), () => {}) },
+      turnRunning: { key: 'turnRunning', label: turnLabel, icon: StopwatchIcon, group: t('dock.group.game'), disabledReason: t('dock.turnRunningReason'), run: guarded(t('dock.turnRunningReason'), () => {}) },
       cancelTurn: { key: 'cancelTurn', label: t('dock.cancelTurn'), icon: X, group: t('dock.group.game'), run: handlers.cancelTurn },
       // „Spiel starten“ (#1070, 25-pick-und-ban § HostDock): the waiting picks to start one, locked like the set (a running turn, the places being drawn).
-      startGame: { key: 'startGame', label: t('pickBan.startGame'), icon: Play, group: t('dock.group.game'), disabledReason: setReason, run: guarded(setReason, handlers.startGame) },
+      startGame: { key: 'startGame', label: t('pickBan.startGame'), icon: PlayIcon, group: t('dock.group.game'), disabledReason: setReason, run: guarded(setReason, handlers.startGame) },
       // The game that decides a Tie (#1070): the spin again after a put-back, refused with the spin's reason while the game is drawn or played.
-      spinLastGame: { key: 'spinLastGame', label: t('pickBan.lastGame.spin'), icon: FerrisWheel, group: t('dock.group.game'), disabledReason: spinReason, run: guarded(spinReason, handlers.spin) },
-      drawing: { key: 'drawing', label: t('dock.drawing'), icon: FerrisWheel, group: t('dock.group.game'), disabledReason: t('dock.drawingReason'), run: guarded(t('dock.drawingReason'), () => {}) },
+      spinLastGame: { key: 'spinLastGame', label: t('pickBan.lastGame.spin'), icon: WheelIcon, group: t('dock.group.game'), disabledReason: spinReason, run: guarded(spinReason, handlers.spin) },
+      drawing: { key: 'drawing', label: t('dock.drawing'), icon: WheelIcon, group: t('dock.group.game'), disabledReason: t('dock.drawingReason'), run: guarded(t('dock.drawingReason'), () => {}) },
       // One toss at a time: the action is disabled with the reason while the coin flies (#235), and otherwise tosses at once.
       coin: {
         key: 'coin',
         label: t('coin.title'),
-        icon: Coins,
+        icon: CoinIcon,
         group: t('dock.group.game'),
         disabledReason: coinReason,
         run: guarded(coinReason, handlers.coin),
@@ -263,7 +264,7 @@ export function useHostActions(
       countdown: {
         key: 'countdown',
         label: t('countdown.title'),
-        icon: Timer,
+        icon: StopwatchIcon,
         group: t('dock.group.game'),
         run: handlers.countdown,
       },
@@ -273,7 +274,7 @@ export function useHostActions(
       bonusVeto: {
         key: 'bonusVeto',
         label: t('dock.bonusVeto'),
-        icon: ShieldPlus,
+        icon: BonusShieldIcon,
         group: t('dock.group.game'),
         run: handlers.bonusVeto,
       },

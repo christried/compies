@@ -12,7 +12,7 @@ const { providers } = useProviderAccounts()
 <template>
   <AppShell kind="hub">
     <div class="mx-auto flex w-full max-w-[640px] flex-col gap-4">
-      <h1 class="m-0 font-display text-[32px] leading-none md:text-[44px]">
+      <h1 class="m-0 font-display text-title leading-none">
         {{ t('profile.title') }}
       </h1>
 
@@ -44,7 +44,7 @@ const { providers } = useProviderAccounts()
 
       <button
         type="button"
-        class="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-[14px] font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line focus-visible:focus-ring"
+        class="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-ui font-bold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line focus-visible:focus-ring"
         @click="signOut"
       >
         <AppIcon

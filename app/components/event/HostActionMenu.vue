@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Crown } from '@lucide/vue'
 import type { DockAction } from '~/components/event/HostDock.vue'
 import { groupActions } from '~/utils/event/dock-groups'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // The open „Mehr“ menu of the Host (02-components § HostDock, #155), from md up: the actions under their headings, a disabled one with its reason. The dock and,
 // in the Veto window, the Veto bar (#1111) mount it while it is open and place it with their classes. Opening moves the focus to the first item; closing
@@ -61,7 +61,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
     role="menu"
     tabindex="-1"
     :aria-label="t('dock.label')"
-    class="hidden flex-col gap-2.5 rounded-[18px] border-(length:--cp-bw) border-line bg-surface p-3.5 shadow-modal md:flex"
+    class="hidden flex-col gap-2.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-3.5 shadow-float md:flex"
     @keydown.esc="close"
     @keydown.down.prevent="step(1)"
     @keydown.up.prevent="step(-1)"
@@ -69,11 +69,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
     <div class="flex items-center gap-2.5">
       <span class="grid size-8 flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary">
         <AppIcon
-          :icon="Crown"
+          :icon="CrownIcon"
           :size="16"
         />
       </span>
-      <b class="flex-1 text-[16px]">{{ t('dock.label') }}</b>
+      <b class="flex-1 text-body-lg">{{ t('dock.label') }}</b>
     </div>
     <div
       v-for="group in groups"
@@ -83,7 +83,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
       class="flex flex-col gap-0.5"
     >
       <p
-        class="px-2 pb-0.5 text-[11px] tracking-[0.08em] text-ink-2 uppercase"
+        class="px-2 pb-0.5 text-caption tracking-[0.08em] text-ink-2 uppercase"
         aria-hidden="true"
       >
         {{ group.name }}
@@ -93,7 +93,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
         :key="action.key"
         type="button"
         role="menuitem"
-        class="hit-44 flex min-h-11 items-center gap-2.5 rounded-[10px] border-0 bg-transparent px-2 text-left text-[14px] font-bold text-ink hover:tint aria-disabled:text-ink-3 aria-disabled:hover:bg-none"
+        class="hit-44 flex min-h-11 items-center gap-2.5 rounded-sm border-0 bg-transparent px-2 text-left text-ui font-bold text-ink hover:tint aria-disabled:text-ink-3 aria-disabled:hover:bg-none"
         :aria-disabled="action.disabledReason ? 'true' : undefined"
         @click="runFromMenu(action)"
       >
@@ -105,7 +105,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutside
           {{ action.label }}
           <span
             v-if="action.disabledReason"
-            class="text-[11px] font-semibold text-ink-2"
+            class="text-caption font-semibold text-ink-2"
           >{{ action.disabledReason }}</span>
         </span>
       </button>

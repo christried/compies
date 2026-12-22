@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronUp, Crown, FerrisWheel, Hand, Info, Lock, Swords } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Hand, Info, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { vetoAllowanceOf, withTurnSeconds, withVetoAllowance, withVetoSeconds, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_ALLOWANCE_MAX, VETO_ALLOWANCE_MIN, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, hasWheelOptions, isFfa, isPickBan, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, type SelectionMode } from '~~/shared/settings'
+import { CrownIcon, PadlockIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Selection mode (#145). Every mode is open since Pick & Ban (#1071); a mode the setup does not offer would show as „Bald
 // verfügbar“ on its card (no note under them, #174). With the Lucky Wheel: Pseudo-Games,
@@ -32,8 +33,8 @@ useStepBlocker(blocker)
 
 // Every Selection mode is playable since Pick & Ban (#664, #1071): no card is „Bald verfügbar“.
 const options = computed<{ value: SelectionMode, label: string, desc: string, icon: Component }[]>(() => [
-  { value: 'admin_pick', label: t('setup.mode.admin.name'), desc: t('setup.mode.admin.desc'), icon: Crown },
-  { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: FerrisWheel },
+  { value: 'admin_pick', label: t('setup.mode.admin.name'), desc: t('setup.mode.admin.desc'), icon: CrownIcon },
+  { value: 'lucky_wheel', label: t('setup.mode.wheel.name'), desc: t('setup.mode.wheel.desc'), icon: WheelIcon },
   { value: 'pick_ban', label: t('setup.mode.pickBan.name'), desc: t('setup.mode.pickBan.desc'), icon: Swords },
   { value: 'losers_pick', label: t('setup.mode.loserPick.name'), desc: t('setup.mode.loserPick.desc'), icon: Hand },
 ])
@@ -91,7 +92,7 @@ function hideWheel(hidden: boolean) {
     <NoticeBanner
       v-if="locks?.reason"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ locks.reason }}
     </NoticeBanner>
@@ -105,9 +106,9 @@ function hideWheel(hidden: boolean) {
     <!-- Pick & Ban (#1071): what the mode is, and „So wird gespielt“ in numbered lines behind a disclosure, the same lines as on the Event page. -->
     <div
       v-if="pickBan"
-      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface-2 p-4"
+      class="flex flex-col gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface-2 p-4"
     >
-      <p class="m-0 flex items-start gap-2.5 text-[15px] font-bold text-pretty">
+      <p class="m-0 flex items-start gap-2.5 text-body font-bold text-pretty">
         <AppIcon
           :icon="Info"
           :size="17"
@@ -120,7 +121,7 @@ function hideWheel(hidden: boolean) {
           type="button"
           :aria-expanded="howOpen ? 'true' : 'false'"
           :aria-controls="howOpen ? howId : undefined"
-          class="flex min-h-11 items-center gap-2 text-left text-[16px] font-extrabold focus-visible:focus-ring"
+          class="flex min-h-11 items-center gap-2 text-left text-body-lg font-extrabold focus-visible:focus-ring"
           @click="howOpen = !howOpen"
         >
           <AppIcon
@@ -143,11 +144,11 @@ function hideWheel(hidden: boolean) {
       v-if="pickBan"
       role="group"
       :aria-label="t('setup.mode.pickBan.name')"
-      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <b
         aria-hidden="true"
-        class="text-[13px] font-extrabold tracking-[.08em] text-ink-2 uppercase"
+        class="text-small font-extrabold tracking-[.08em] text-ink-2 uppercase"
       >{{ t('setup.mode.pickBan.name') }}</b>
       <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
         <ModeOptionRow
@@ -166,7 +167,7 @@ function hideWheel(hidden: boolean) {
               :max-reason="t('setup.mode.turnTimeMax')"
               @update:model-value="draft = withTurnSeconds(draft, $event)"
             />
-            <span class="text-[12px] font-bold text-ink-2">{{ t('setup.mode.turnTimeRange', { min: TURN_SECONDS_MIN, max: TURN_SECONDS_MAX }) }}</span>
+            <span class="text-caption font-bold text-ink-2">{{ t('setup.mode.turnTimeRange', { min: TURN_SECONDS_MIN, max: TURN_SECONDS_MAX }) }}</span>
           </div>
         </ModeOptionRow>
         <ModeOptionRow
@@ -189,7 +190,7 @@ function hideWheel(hidden: boolean) {
     <!-- One box for the other modes: „Pseudo-Games“ and Loser's Advantage with the Lucky Wheel only, then „Pool vorher zeigen“, then the Vetoes (#1049). -->
     <div
       v-else
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <ToggleSwitch
         v-if="wheel"
@@ -216,7 +217,7 @@ function hideWheel(hidden: boolean) {
       <!-- Loser's Pick (#1064): no „Pseudo-Games“, and the line says why; the wheel that decides a tie spins over the open pool. -->
       <p
         v-if="poolFixed"
-        class="m-0 text-[13px] font-semibold text-pretty text-ink-2"
+        class="m-0 text-small font-semibold text-pretty text-ink-2"
       >
         {{ t('setup.mode.loserPickNote') }}
       </p>
@@ -225,9 +226,9 @@ function hideWheel(hidden: boolean) {
         v-if="draft.settings.handicap === null"
         class="flex flex-wrap items-center gap-3"
       >
-        <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
+        <div class="flex min-w-[150px] flex-1 flex-col leading-tight">
           <b>{{ t('setup.mode.vetoes') }}</b>
-          <span class="text-[12px] text-ink-2">{{ locks?.drawing ?? t('setup.mode.vetoesHelp') }}</span>
+          <span class="text-caption text-ink-2">{{ locks?.drawing ?? t('setup.mode.vetoesHelp') }}</span>
         </div>
         <NumberStepper
           :model-value="veto"
@@ -261,10 +262,10 @@ function hideWheel(hidden: boolean) {
             :max-reason="t('setup.mode.vetoTimeMax')"
             @update:model-value="draft = withVetoSeconds(draft, $event)"
           />
-          <span class="text-[12px] font-bold text-ink-2">{{ t('setup.mode.vetoTimeRange', { min: VETO_SECONDS_MIN, max: VETO_SECONDS_MAX }) }}</span>
+          <span class="text-caption font-bold text-ink-2">{{ t('setup.mode.vetoTimeRange', { min: VETO_SECONDS_MIN, max: VETO_SECONDS_MAX }) }}</span>
         </div>
       </ModeOptionRow>
-      <p class="m-0 text-[13px] font-semibold text-pretty text-ink-2">
+      <p class="m-0 text-small font-semibold text-pretty text-ink-2">
         {{ t('setup.mode.vetoTimeNote') }}
       </p>
     </div>

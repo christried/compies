@@ -98,7 +98,7 @@ watch(resultFor, async (id, was) => {
   >
     <h2
       :id="headingId"
-      class="m-0 font-display text-[22px] leading-tight font-normal"
+      class="m-0 font-display text-h3 leading-tight font-normal"
     >
       {{ t('rounds.title') }}
     </h2>

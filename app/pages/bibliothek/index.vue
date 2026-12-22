@@ -30,7 +30,7 @@ const sharing = ref(false)
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-4">
       <header class="flex flex-wrap items-end gap-3">
         <div class="flex min-w-[200px] flex-1 flex-col gap-0.5">
-          <h1 class="m-0 font-display text-[32px] leading-none md:text-[44px]">
+          <h1 class="m-0 font-display text-title leading-none">
             {{ t('library.title') }}
           </h1>
         </div>

@@ -16,7 +16,7 @@ const look = computed(() => VOTE_LOOK[props.value])
 <template>
   <span
     class="inline-flex flex-none items-center gap-1 rounded-pill border-2 border-line px-2 font-extrabold"
-    :class="[look.fill, large ? 'h-[30px] text-[14px]' : 'h-6 text-[12px]']"
+    :class="[look.fill, large ? 'h-[30px] text-ui' : 'h-6 text-caption']"
   >
     <span class="grid size-4 place-items-center rounded-full bg-surface text-ink">
       <AppIcon

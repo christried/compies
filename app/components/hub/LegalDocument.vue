@@ -14,7 +14,7 @@ const paragraphs = (key: string) => t(`legal.${props.doc}.${key}.text`).split('\
 
 <template>
   <article class="mx-auto flex w-full max-w-[720px] flex-col gap-6 py-4 md:py-8">
-    <h1 class="m-0 text-[36px] leading-none md:text-[44px]">
+    <h1 class="m-0 text-title leading-none">
       {{ t(`legal.${props.doc}.title`) }}
     </h1>
 
@@ -23,7 +23,7 @@ const paragraphs = (key: string) => t(`legal.${props.doc}.${key}.text`).split('\
       :key="key"
       class="flex flex-col gap-2"
     >
-      <h2 class="m-0 text-[22px] leading-tight">
+      <h2 class="m-0 text-h3 leading-tight">
         {{ t(`legal.${props.doc}.${key}.heading`) }}
       </h2>
       <p

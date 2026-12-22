@@ -20,7 +20,7 @@ const { t } = useI18n()
     class="flex flex-col gap-1.5"
     :aria-busy="failed ? undefined : 'true'"
   >
-    <span class="min-h-[26px] text-[14px] leading-[26px] font-bold">{{ t(variant === 'event' ? 'notesEditor.eventLabel' : 'notesEditor.label') }}</span>
+    <span class="min-h-[26px] text-ui leading-6.5 font-bold">{{ t(variant === 'event' ? 'notesEditor.eventLabel' : 'notesEditor.label') }}</span>
     <NoticeBanner
       v-if="failed"
       tone="critical"
@@ -42,6 +42,6 @@ const { t } = useI18n()
     >
       <span class="sr-only">{{ t('notesEditor.loading') }}</span>
     </div>
-    <span class="text-[13px] leading-[1.35] font-medium text-ink-2">{{ t(variant === 'event' ? 'notesEditor.eventHelp' : 'notesEditor.help') }}</span>
+    <span class="text-small leading-snug font-medium text-ink-2">{{ t(variant === 'event' ? 'notesEditor.eventHelp' : 'notesEditor.help') }}</span>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Ban, Check, Equal, Hand, Minus, Trophy } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Ban, Check, Equal, Hand, Minus } from '@lucide/vue'
 import { isOwn } from '~/utils/board/party-face'
 import { countDurationMs, deltaPop, highlightRow, reducedMotion, STAMP_DELAY_MS, unwatched, winnerStamp } from '~/utils/common/motion'
 import { claimCues, standingsCues } from '~/utils/sound/sound-cues'
@@ -8,6 +8,7 @@ import { CATCHUP_PILL_TRANSITION } from '~/utils/rounds/catchup-motion'
 import { pointsDelta, rankMoves, type StandingsNews } from '~/utils/standings/standings-news'
 import type { BoardTeam } from '~~/shared/event'
 import type { EndView, StandingView } from '~~/shared/stage'
+import { TrophyIcon } from '~/utils/common/memphis-icons'
 
 // The Standings (#274, GLOSSARY: Standings, Shared place; 02-components § Leaderboard, 03-screens 17): every Party's
 // rank and points, in the order the Event read gives (points descending, then team; `standingsOf` is the only place that ranks, so this
@@ -186,20 +187,20 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
     ref="root"
     :aria-labelledby="labelledBy ?? headingId"
     class="flex min-w-0 flex-col gap-2"
-    :class="framed && 'relative rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 shadow-card'"
+    :class="framed && 'relative rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage'"
   >
-    <div class="mb-1 flex flex-col leading-[1.15]">
+    <div class="mb-1 flex flex-col leading-tight">
       <!-- No kicker before the first Result (#274): „Nach Spiel 0 von 6“ says nothing; the empty line below does. -->
       <p
         v-if="end.played > 0"
-        class="m-0 text-[13px] font-bold text-ink-2"
+        class="m-0 text-small font-bold text-ink-2"
       >
         {{ t('table.after', { n: end.played, total: end.gameCount }) }}
       </p>
       <h2
         v-if="!labelledBy"
         :id="headingId"
-        class="m-0 font-display text-[28px] font-normal"
+        class="m-0 font-display text-h2 font-normal"
       >
         {{ t('table.title') }}
       </h2>
@@ -242,14 +243,14 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
           :style="{ '--lb-delay': `${index * STAGGER_MS}ms` }"
         >
           <td
-            class="w-px rounded-l-[12px] border-y-2 border-l-2 border-line py-1.5 pr-2.5 pl-1.5"
+            class="w-px rounded-l-md border-y-2 border-l-2 border-edge py-1.5 pr-2.5 pl-1.5"
             :class="fill"
           >
             <span class="relative grid">
               <span
                 data-rank
                 :aria-hidden="shared ? 'true' : undefined"
-                class="grid size-[38px] place-items-center rounded-[10px] border-line font-display text-[19px]"
+                class="grid size-[38px] place-items-center rounded-sm border-edge font-display text-h4"
                 :class="standing.rank === 1 ? 'border-[3px] bg-primary text-on-primary' : 'border-[2.5px] bg-surface text-ink'"
               >{{ standing.rank }}.</span>
               <!-- A shared rank (23-alle-gegen-alle § B): the same number on each of its rows and the „=“ on the disc; read out as one phrase. -->
@@ -257,7 +258,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 <span
                   data-shared
                   aria-hidden="true"
-                  class="absolute -top-1.5 -right-1.5 grid size-[17px] place-items-center rounded-pill border-2 border-line bg-surface text-ink"
+                  class="absolute -top-1.5 -right-1.5 grid size-[17px] place-items-center rounded-pill border-2 border-edge bg-surface text-ink"
                 >
                   <Equal
                     :size="10"
@@ -269,7 +270,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
             </span>
           </td>
           <td
-            class="w-full max-w-0 border-y-2 border-line py-1.5 pr-2.5"
+            class="w-full max-w-0 border-y-2 border-edge py-1.5 pr-2.5"
             :class="fill"
           >
             <div class="flex items-center gap-2.5">
@@ -282,14 +283,14 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 as="b"
                 :text="face.name"
                 data-name
-                class="min-w-0 truncate text-[14px]"
+                class="min-w-0 truncate text-ui"
               />
               <YouTag v-if="isOwn(face)" />
               <Transition v-bind="CATCHUP_PILL_TRANSITION">
                 <span
                   v-if="catchup[standing.team]"
                   data-catchup
-                  class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 pr-2.5 pl-[7px] text-[12px] font-extrabold whitespace-nowrap"
+                  class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 pr-2.5 pl-[7px] text-caption font-extrabold whitespace-nowrap"
                   :class="CATCHUP[catchup[standing.team]!].classes"
                 >
                   <AppIcon
@@ -301,10 +302,10 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
               <span
                 v-if="lead"
                 data-lead
-                class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary shadow-[2px_2px_0_var(--cp-line)]"
+                class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary shadow-[2px_2px_0_var(--cp-shadow-ink)]"
               >
                 <AppIcon
-                  :icon="Trophy"
+                  :icon="TrophyIcon"
                   :size="14"
                 />
                 <span class="sr-only">{{ t('table.lead') }}</span>
@@ -312,7 +313,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
             </div>
           </td>
           <td
-            class="relative rounded-r-[12px] border-y-2 border-r-2 border-line py-1.5 pr-3 pl-1 text-right align-middle"
+            class="relative rounded-r-md border-y-2 border-r-2 border-edge py-1.5 pr-3 pl-1 text-right align-middle"
             :class="fill"
           >
             <div class="flex items-center justify-end gap-2">
@@ -324,7 +325,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                   v-if="pill"
                   data-delta
                   aria-hidden="true"
-                  class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-line px-2 text-[13px] leading-none font-extrabold"
+                  class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-edge px-2 text-small leading-none font-extrabold"
                   :class="pill.classes"
                 >
                   <component
@@ -335,7 +336,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 </span>
               </Transition>
               <CpNum
-                class="text-[26px] leading-none"
+                class="text-h2 leading-none"
                 :value="standing.points"
                 :from="startOf(standing.team)"
                 :say="t('table.points', { n: standing.points }, standing.points)"
@@ -350,7 +351,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 v-if="celebrate && playing?.winners.includes(standing.team)"
                 data-stamp
                 aria-hidden="true"
-                class="absolute -top-6 -right-2.5 rounded-[10px] border-[3px] border-line bg-primary px-2.5 py-0.5 font-display text-[16px] leading-[1.2] whitespace-nowrap text-on-primary shadow-sm"
+                class="absolute -top-6 -right-2.5 rounded-sm border-[3px] border-line bg-primary px-2.5 py-0.5 font-display text-body-lg leading-tight whitespace-nowrap text-on-primary shadow-sm"
                 style="transform: rotate(8deg)"
               >{{ t(playing.kind === 'entered' ? 'table.winStamp' : 'table.wonStamp', { n: playing.number }) }}</span>
             </Transition>

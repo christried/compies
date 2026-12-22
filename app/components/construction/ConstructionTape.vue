@@ -22,7 +22,7 @@ const extraWord = computed(() => props.variant === 'hero' ? 'max-md:hidden' : 'm
       :key="i"
       class="construction-tape-word flex-none font-display uppercase"
       :class="[
-        variant === 'hero' ? 'px-3 text-[17px] leading-[22px]' : 'px-2.5 text-[15px] leading-5',
+        variant === 'hero' ? 'px-3 text-body-lg leading-tight' : 'px-2.5 text-body leading-5',
         i >= 3 && extraWord,
       ]"
     >{{ word }}</span>

@@ -91,16 +91,16 @@ watch(revealed, (now, before) => {
   <section
     v-if="shown"
     :aria-label="t('veto.title')"
-    class="flex flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink"
+    class="flex flex-col gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
   >
     <div class="flex items-baseline justify-between gap-3">
-      <h2 class="m-0 font-display text-[22px] leading-tight font-normal">
+      <h2 class="m-0 font-display text-h3 leading-tight font-normal">
         {{ t('veto.title') }}
       </h2>
       <p
         ref="timer"
         role="timer"
-        class="m-0 origin-right text-[14px] font-bold tabular-nums"
+        class="m-0 origin-right text-ui font-bold tabular-nums"
         :class="open && secondsLeft <= 10 ? 'text-error-fg' : 'text-ink-2'"
       >
         {{ open ? t('veto.timeLeft', { time: clockText(secondsLeft) }) : revealing ? t('veto.revealing') : t('veto.revealed') }}
@@ -114,7 +114,7 @@ watch(revealed, (now, before) => {
     />
     <p
       v-if="picker !== null"
-      class="m-0 text-[14px] font-bold text-ink-2"
+      class="m-0 text-ui font-bold text-ink-2"
     >
       {{ t(ffa ? 'veto.pickedFfa' : 'veto.picked', { party: nameOf(picker) }) }}
     </p>
@@ -139,7 +139,7 @@ watch(revealed, (now, before) => {
         :key="tile.team"
         ref="tile"
         data-testid="veto-tile"
-        class="flex min-h-20 flex-col gap-1 rounded-[14px] p-2.5"
+        class="flex min-h-20 flex-col gap-1 rounded-lg p-2.5"
         :class="[revealed !== null && !tile.cast ? 'bg-paper-2' : 'bg-surface', tile.ownRunning ? 'border-[3px] border-focus' : 'border-(length:--cp-bw)']"
         :style="tile.ownRunning ? undefined : { borderColor: teamVar(tile.team) }"
       >
@@ -147,12 +147,12 @@ watch(revealed, (now, before) => {
           v-if="ffa"
           data-band
           aria-hidden="true"
-          class="-mx-2.5 -mt-2.5 mb-1 h-2.5 rounded-t-[11px] border-b-2 border-line"
+          class="-mx-2.5 -mt-2.5 mb-1 h-2.5 rounded-t-lg-in border-b-2 border-edge"
           :style="teamSurfaceStyle(tile.team)"
         />
         <PartyChip :face="tile.face" />
         <template v-if="revealed === null">
-          <p class="m-0 text-[14px] font-bold text-ink-2">
+          <p class="m-0 text-ui font-bold text-ink-2">
             {{ t('veto.left', tile.left) }}
           </p>
         </template>
@@ -162,12 +162,12 @@ watch(revealed, (now, before) => {
           class="flex items-end justify-between gap-2"
         >
           <div class="min-w-0">
-            <p class="m-0 text-[14px] font-bold">
+            <p class="m-0 text-ui font-bold">
               {{ tile.cast ? t('veto.tileVeto') : t('veto.tileNone') }}
             </p>
             <p
               v-if="!tile.cast"
-              class="m-0 text-[13px] text-ink-2"
+              class="m-0 text-small text-ink-2"
             >
               {{ t('veto.tileSpared') }}
             </p>
@@ -176,7 +176,7 @@ watch(revealed, (now, before) => {
             v-if="tile.cast"
             ref="stamp"
             aria-hidden="true"
-            class="flex-none -rotate-[8deg] rounded-[10px] border-[3px] border-line bg-hot px-2.5 py-0.5 font-display text-[18px] tracking-wide text-on-hot uppercase shadow-sm"
+            class="flex-none -rotate-[8deg] rounded-sm border-[3px] border-line bg-hot px-2.5 py-0.5 font-display text-h4 tracking-wide text-on-hot uppercase shadow-sm"
           >{{ t('veto.tileVeto') }}</span>
         </div>
       </li>

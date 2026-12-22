@@ -1,6 +1,6 @@
 // The two fixed sets of colours of the Share image (#686, note docs/design_handoff_compies/26-ergebnis-bild-dunkel.md): `light` is the picture
 // every version before 0.32 drew, to the pixel; `dark` is the note's „Dunkel“. Literal hex only, picked per render: Satori reads no CSS
-// variable and the note allows no `rgba`. The eight Team colours and their ink (shared/team-colors.ts) are the same in both.
+// variable and the note allows no `rgba`. The dark values are the app's dark tokens (28-gedrucktes-dunkel.md). The eight Team colours and their ink (shared/team-colors.ts) are the same in both.
 // The note's rule: a *line* is an edge that sits on the paper (cream in the dark version), a *seam* an edge between two colour fields
 // (it stays dark). In the light version both are `#151515`.
 import type { ShareLook } from './share-image'
@@ -41,8 +41,8 @@ export const SHARE_PALETTES: Record<ShareLook, SharePalette> = {
     primary: '#ffd23f', onPrimary: '#151515', markDisc: SURFACE, markSymbol: '#151515',
   },
   dark: {
-    paper: '#17121d', surface: '#221b2b', ink: '#f7efe1', ink2: '#b9ad9f', line: '#f7efe1', seam: '#0b0810',
-    header: '#0b0810', headerEvent: '#f7efe1', headerMuted: '#b9ad9f', headerRule: '#75697f', softRule: '#3f3a40',
-    primary: '#ffd23f', onPrimary: '#17121d', markDisc: '#221b2b', markSymbol: '#f7efe1',
+    paper: '#1c1b19', surface: '#37342f', ink: '#f7efe1', ink2: '#c6bbac', line: '#f7efe1', seam: '#050505',
+    header: '#050505', headerEvent: '#f7efe1', headerMuted: '#c6bbac', headerRule: '#8d857a', softRule: '#43413d',
+    primary: '#ffd23f', onPrimary: '#151515', markDisc: '#37342f', markSymbol: '#f7efe1',
   },
 }

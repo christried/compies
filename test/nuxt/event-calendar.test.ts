@@ -72,8 +72,8 @@ describe('the calendar sheet', () => {
     expect(file!.hasAttribute('download')).toBe(true)
     expect(file!.hasAttribute('target')).toBe(false)
 
-    // Every button is 48 px tall (h-12), above the 44 px hit target.
-    expect(links.every(link => link.classList.contains('h-12'))).toBe(true)
+    // Every button is 52 px tall (h-control-lg), above the 44 px hit target.
+    expect(links.every(link => link.classList.contains('h-control-lg'))).toBe(true)
   })
 
   it('puts the calendar file with every Date first, then a row per dated Session with its own Google and Outlook', async () => {
@@ -111,6 +111,6 @@ describe('the calendar sheet', () => {
       body: description,
     })
     expect(query(linksIn(rows[0]!)[0])).toMatchObject({ text: 'Freitags-Zocken · Session 1 (Compies)', dates: '20261030T190000Z/20261031T020000Z' })
-    expect(links.every(link => link.classList.contains('h-12'))).toBe(true)
+    expect(links.every(link => link.classList.contains('h-control-lg'))).toBe(true)
   })
 })

@@ -79,11 +79,11 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetOnRestore))
           class="absolute top-[42%] left-[60%] w-[1100px] max-w-none -translate-1/2 opacity-50"
         >
         <!-- Headline and text on a solid sticker card, off the sunburst (#32). -->
-        <div class="relative flex max-w-[420px] flex-col gap-2.5 self-start rounded-xl bg-surface p-6 text-ink outline-memphis shadow-card">
-          <p class="m-0 font-display text-[56px] leading-[.92]">
+        <div class="relative flex max-w-[420px] flex-col gap-2.5 self-start rounded-xl bg-surface p-6 text-ink outline-slab shadow-card">
+          <p class="m-0 font-display text-display-xl md:text-display">
             {{ t('auth.heroTitle') }}
           </p>
-          <p class="m-0 text-[17px] font-semibold">
+          <p class="m-0 text-body-lg font-semibold">
             {{ t('auth.heroText') }}
           </p>
         </div>

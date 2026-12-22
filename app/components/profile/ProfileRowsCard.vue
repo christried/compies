@@ -16,11 +16,11 @@ defineSlots<{
 <template>
   <section
     :aria-labelledby="titleId"
-    class="outline-memphis flex flex-col rounded-xl bg-surface pt-[18px] pb-1.5 shadow-card"
+    class="outline-slab flex flex-col rounded-xl bg-surface pt-[18px] pb-1.5 shadow-card"
   >
     <h2
       :id="titleId"
-      class="m-0 px-[18px] pb-1.5 text-[20px]"
+      class="m-0 px-[18px] pb-1.5 text-h3"
     >
       {{ title }}
     </h2>

@@ -31,7 +31,7 @@ const { doc, eventDoc, both, eventSub, gameSub, finished } = useNotePair(() => p
     <div
       v-if="bare && both"
       data-notes-rule
-      class="h-0.5 flex-none rounded-[1px] bg-line-soft"
+      class="h-0.5 flex-none bg-line-soft"
       aria-hidden="true"
     />
     <NoteBlock

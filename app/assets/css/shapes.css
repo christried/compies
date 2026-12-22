@@ -1,0 +1,31 @@
+/* The background shapes of `MemphisShapes.vue` (#1138, #1112, note 29-memphis-formen): each one's place and size from the properties its set gives it.
+   A file, not utilities: `--margin` and both widths' numbers meet in one calculation. Imported by compies-theme.css. */
+/* `--margin`: what is free beside the page's column (max 1100 px with its padding: AppShell's <main>, STAGE_COLUMN_CLASS). */
+.memphis-shapes { container-type: size; }
+.memphis-shape {
+  --margin: 14px;
+  --x: var(--narrow-x);
+  position: absolute;
+  top: calc(var(--narrow-y) - var(--narrow-h) / 2);
+  width: var(--narrow-w);
+  height: var(--narrow-h);
+  stroke: var(--cp-edge);
+  stroke-width: 3;
+  will-change: transform;
+}
+.memphis-shape-left { left: calc(var(--x) - var(--narrow-w) / 2); }
+.memphis-shape-right { right: calc(var(--x) - var(--narrow-w) / 2); }
+.memphis-shape-shadow { fill: var(--cp-shadow-ink); stroke: var(--cp-shadow-ink); }
+.memphis-shape-bulb { fill: #fffdf8; }
+.memphis-shapes[data-paused] .memphis-shape { animation-play-state: paused; }
+@media (min-width: theme(--breakpoint-md)) {
+  .memphis-shape {
+    --margin: max(24px, calc((100cqw - 1100px) / 2 + 24px));
+    --x: var(--wide-x);
+    top: calc(var(--wide-y) - var(--wide-h) / 2);
+    width: var(--wide-w);
+    height: var(--wide-h);
+  }
+  .memphis-shape-left { left: calc(var(--x) - var(--wide-w) / 2); }
+  .memphis-shape-right { right: calc(var(--x) - var(--wide-w) / 2); }
+}

@@ -27,7 +27,7 @@ useRefreshOnReturn(refresh)
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
       <header class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-[200px] flex-1 flex-col gap-1">
-          <h1 class="m-0 text-[32px] leading-none md:text-[44px]">
+          <h1 class="m-0 text-title leading-none">
             {{ title }}
           </h1>
         </div>
@@ -84,7 +84,7 @@ useRefreshOnReturn(refresh)
         v-else-if="data"
         class="flex flex-col gap-3"
       >
-        <h2 class="m-0 font-display text-[26px] leading-[1.05] font-normal max-sm:text-[22px]">
+        <h2 class="m-0 font-display text-h2 font-normal">
           {{ t('mvp.home.events') }}
         </h2>
         <ul class="m-0 grid list-none grid-cols-1 gap-3.5 p-0 min-[600px]:grid-cols-2">

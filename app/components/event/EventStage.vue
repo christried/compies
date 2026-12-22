@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, Volume2 } from '@lucide/vue'
+import { Volume2 } from '@lucide/vue'
 // Imported by name: it is used only in a slot of EventRounds that is there or not, which knip's template reading does not see.
 import PickBanRoundsLine from '~/components/rounds/PickBanRoundsLine.vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
@@ -17,6 +17,7 @@ import type { EventView } from '~~/shared/event'
 import { settingsPath } from '~~/shared/links'
 import { leadersOf } from '~~/shared/finish'
 import { settingsEditable } from '~~/shared/settings'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // The stage of the Event page (#166, A4, #283): the group of blocks `eventPageState(...).blocks` lists, in its order, and the switch that
 // turns each block into its component. The Stage module (event-stage.ts, #415) is the one that lists: a block is there only when its data is, for
@@ -103,6 +104,9 @@ const started = computed(() => hasStarted(props.view.sessions))
 const { ffa } = useParties(() => props.view.teams)
 const stay = computed(() => teamsStay(props.pageState.next, props.view.event.isHost, t, ffa.value))
 
+/** The card in focus: the only one with the accent shadow (#1139). */
+const focus = computed(() => stageFocus(props.pageState.blocks, props.view))
+
 // Reduced motion (04-motion § UI enters, #441): the glide has nothing then (`REFLOW_CLASS`), so a block that moved up past another fades in at its new place. A hidden tab plays no
 // animation at all. After the render: the wrappers stand in their new order.
 const group = useTemplateRef<{ $el: HTMLElement }>('group')
@@ -156,6 +160,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         :data-block="block"
         :data-tour="TOUR_BLOCKS.has(block) ? block : undefined"
         class="min-w-0 empty:hidden"
+        :class="block === focus && '[--cp-shadow-stage:var(--cp-shadow-now)]'"
       >
         <EventPageHead
           v-if="block === 'head'"
@@ -291,7 +296,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <!-- The history of the finished stage is read-only for everyone: no `corrections` (#275), not even for the Host (#277). -->
         <div
           v-else-if="block === 'history'"
-          class="rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 shadow-card"
+          class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
         >
           <GameHistory
             :results="view.results"
@@ -359,7 +364,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <NoticeBanner
           v-else-if="block === 'stay'"
           tone="info"
-          :icon="Lock"
+          :icon="PadlockIcon"
         >
           {{ stay }}
         </NoticeBanner>

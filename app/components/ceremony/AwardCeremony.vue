@@ -33,7 +33,8 @@ const first = computed(() => winners.value[0]!)
 /** The model gives a face exactly in free-for-all. */
 const ffa = computed(() => first.value.face !== undefined)
 // Every number that changes with `roomy` (the single card's people, a Tie's chain, grid and plate, Compibert, the ground, the confetti): `app/utils/ceremony/ceremony-sizes.ts` (#328, #364).
-const sizes = computed(() => ceremonySizes(roomy.value, props.layout, winners.value.length, ffa.value))
+// The hand-off drew 390 px and a full desktop; between and below them a Tie's cards follow the room the stage has (review of 0.37).
+const sizes = computed(() => ceremonySizes(roomy.value, props.layout, winners.value.length, ffa.value, room.value))
 
 /** What a screen reader hears of a grid card's stack: the Party and its Players' names, the rest counted. */
 function stackLabel(winner: CeremonyWinner) {
@@ -42,6 +43,22 @@ function stackLabel(winner: CeremonyWinner) {
 }
 
 const root = useTemplateRef<HTMLElement>('root')
+/** The stage's padding on both sides (`px-[18px]`). */
+const PADDING_X = 2 * 18
+/** The width between the paddings; no limit until it is measured on mount, before the run measures the parts. */
+const room = ref(Number.POSITIVE_INFINITY)
+let observer: ResizeObserver | undefined
+function measureRoom() {
+  const width = root.value?.clientWidth
+  if (width) room.value = width - PADDING_X
+}
+onMounted(() => {
+  measureRoom()
+  if (typeof ResizeObserver === 'undefined' || !root.value) return
+  observer = new ResizeObserver(measureRoom)
+  observer.observe(root.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 const confetti = useTemplateRef('confetti')
 
 /** Confetti, from just above a card's or the plate's top centre: the stamp's, or the trophy's landing on the card of a chain (`index`). Counts: `sizes.confetti`. */
@@ -81,12 +98,12 @@ defineExpose({ root, burst })
     >
       <span
         data-part="banner"
-        class="-rotate-4 rounded-[14px] border-(length:--cp-bw) border-line bg-primary px-6 py-2 font-display text-[clamp(32px,5vw,52px)] leading-none text-on-primary shadow-card"
+        class="-rotate-4 rounded-lg border-(length:--cp-bw) border-line bg-primary px-6 py-2 font-display text-[clamp(32px,5vw,52px)] leading-none text-on-primary shadow-card"
       >{{ ffa && winners.length === 1 ? t('ceremony.won') : t('ceremony.banner') }}</span>
     </h2>
     <p
       v-if="model.sub"
-      class="m-0 text-center text-[14px] font-bold text-ink-2"
+      class="m-0 text-center text-ui font-bold text-ink-2"
     >
       {{ model.sub }}
     </p>
@@ -140,7 +157,7 @@ defineExpose({ root, burst })
     <template v-else>
       <div
         class="flex max-w-full justify-center"
-        :class="layout.rows === 'side' ? 'flex-row items-start gap-10' : 'w-full flex-col items-center gap-[14px]'"
+        :class="sizes.rows === 'side' ? 'flex-row items-start gap-10' : 'w-full flex-col items-center gap-[14px]'"
       >
         <div
           class="flex flex-none flex-col items-center"
@@ -148,7 +165,7 @@ defineExpose({ root, burst })
         >
           <div
             data-part="plate"
-            class="relative box-border flex flex-none items-center justify-center rounded-[12px] border-(length:--cp-bw) border-line bg-primary text-on-primary shadow-sm"
+            class="relative box-border flex flex-none items-center justify-center rounded-md border-(length:--cp-bw) border-line bg-primary text-on-primary shadow-sm"
             :style="{ width: `${sizes.groupWidth}px`, height: `${sizes.plate.height}px` }"
           >
             <span
@@ -159,7 +176,7 @@ defineExpose({ root, burst })
             <span class="relative grid place-items-center">
               <span
                 data-part="plate-stamp"
-                class="-rotate-3 rounded-[6px] border-[3px] border-hot bg-surface px-2.5 py-0.5 font-num leading-[1.15] text-hot uppercase"
+                class="-rotate-3 rounded-chip border-[3px] border-hot bg-surface dark:bg-paper px-2.5 py-0.5 font-num leading-tight text-hot uppercase"
                 :style="{ fontSize: `${sizes.plate.stampFontSize}px` }"
               >{{ t('ceremony.tie.plateStamp') }}</span>
               <span
@@ -269,23 +286,23 @@ defineExpose({ root, burst })
         </div>
 
         <ol
-          v-if="layout.rows === 'side' || layout.rows === 'below'"
+          v-if="sizes.rows === 'side' || sizes.rows === 'below'"
           :aria-label="t('ceremony.standings')"
-          :data-rows="layout.rows"
+          :data-rows="sizes.rows"
           class="m-0 flex list-none flex-col p-0"
-          :class="layout.rows === 'side' ? 'mt-[52px] w-[380px] flex-none gap-2.5' : 'mt-1 w-full gap-2'"
+          :class="sizes.rows === 'side' ? 'mt-[52px] w-[380px] flex-none gap-2.5' : 'mt-1 w-full max-w-[560px] gap-2'"
         >
           <CeremonyStandingRow
             v-for="row in model.rows"
             :key="row.team"
             :row="row"
-            :variant="layout.rows"
+            :variant="sizes.rows"
           />
         </ol>
       </div>
 
       <ol
-        v-if="layout.rows === 'chips'"
+        v-if="sizes.rows === 'chips'"
         :aria-label="t('ceremony.standings')"
         data-rows="chips"
         class="m-0 flex max-w-full list-none flex-wrap justify-center gap-2 p-0"
@@ -301,7 +318,7 @@ defineExpose({ root, burst })
 
     <div
       aria-hidden="true"
-      class="absolute inset-x-0 bottom-0 h-[22px] border-t-(length:--cp-bw) border-line bg-paper-2"
+      class="absolute inset-x-0 bottom-0 h-[22px] border-t-(length:--cp-bw) border-edge bg-paper-2"
     />
     <!-- Compibert's box starts at the stage's left edge: the run's x is a stage coordinate (ceremony-run.ts). The rig (#311), sized by `sizes.compibert`,
          holds the pose the layer decides (the run's timeline, then the dance; under reduced motion the cheer,

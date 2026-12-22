@@ -1,4 +1,4 @@
-import { Archive, Armchair, Ban, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Check, CircleCheck, Coins, Dices, FerrisWheel, Flag, Gamepad2, Hand, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
+import { Armchair, Ban, Check, CircleCheck, Hand, Pencil, RotateCcw, ShieldX, SlidersHorizontal, Undo2, UserMinus } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -9,6 +9,7 @@ import { colourName, teamName, teamNameAt } from '../board/board'
 import { joinNames } from '../common/list'
 import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
+import { BonusShieldIcon, CalendarCheckIcon, CalendarClockIcon, CalendarMinusIcon, CalendarPlusIcon, CalendarXIcon, CoinIcon, DieIcon, FinishFlagIcon, GamepadIcon, InviteIcon, MedalIcon, PawnsIcon, PlayIcon, ShieldIcon, TakeOutIcon, TrophyIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Activity feed's pure parts (#159, GLOSSARY: Activity feed): what an entry says, which group it sits in, and
 // whether a message from the room is an entry at all.
@@ -78,32 +79,32 @@ export function teamNameOf(entry: Extract<ActivityEntry, { type: TeamNamingType 
 /** The icon in the disc before an entry and the disc's tone (DS Communication § ActivityFeed): the date set is the good news, the start the highlight. */
 export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'primary' | 'surface' | 'success' | 'hot' } {
   switch (entry.type) {
-    case 'member_joined': return { icon: UserPlus, tone: 'surface' }
-    case 'member_moved': return { icon: entry.params.to.zone === 'team' ? Users : Armchair, tone: 'surface' }
-    case 'date_set': return { icon: CalendarCheck, tone: 'success' }
-    case 'date_rescheduled': return { icon: CalendarClock, tone: 'surface' }
-    case 'date_reopened': return { icon: CalendarX, tone: 'surface' }
-    case 'session_added': return { icon: CalendarPlus, tone: 'surface' }
-    case 'session_removed': return { icon: CalendarMinus, tone: 'surface' }
-    case 'session_started': return { icon: Play, tone: 'primary' }
-    case 'session_ended': return { icon: Flag, tone: 'surface' }
+    case 'member_joined': return { icon: InviteIcon, tone: 'surface' }
+    case 'member_moved': return { icon: entry.params.to.zone === 'team' ? PawnsIcon : Armchair, tone: 'surface' }
+    case 'date_set': return { icon: CalendarCheckIcon, tone: 'success' }
+    case 'date_rescheduled': return { icon: CalendarClockIcon, tone: 'surface' }
+    case 'date_reopened': return { icon: CalendarXIcon, tone: 'surface' }
+    case 'session_added': return { icon: CalendarPlusIcon, tone: 'surface' }
+    case 'session_removed': return { icon: CalendarMinusIcon, tone: 'surface' }
+    case 'session_started': return { icon: PlayIcon, tone: 'primary' }
+    case 'session_ended': return { icon: FinishFlagIcon, tone: 'surface' }
     case 'team_name_reset': return { icon: RotateCcw, tone: 'surface' }
     case 'game_count_changed':
     case 'team_size_changed': return { icon: SlidersHorizontal, tone: 'surface' }
     // The 0.7 kinds (#226 adds them to the enum; their sentences come with the tickets that write them, see `sentence`). A game set
     // and put back have theirs (#228), and a game drawn (#229, the dice); the icons of the others are placeholders until their tickets.
-    case 'game_drawn': return { icon: Dices, tone: 'surface' }
+    case 'game_drawn': return { icon: DieIcon, tone: 'surface' }
     case 'vetoes_revealed': return { icon: ShieldX, tone: 'surface' }
-    case 'game_set': return { icon: Gamepad2, tone: 'surface' }
+    case 'game_set': return { icon: GamepadIcon, tone: 'surface' }
     case 'game_put_back': return { icon: Undo2, tone: 'surface' }
-    case 'bonus_veto_granted': return { icon: ShieldPlus, tone: 'surface' }
-    case 'coin_tossed': return { icon: Coins, tone: 'surface' }
+    case 'bonus_veto_granted': return { icon: BonusShieldIcon, tone: 'surface' }
+    case 'coin_tossed': return { icon: CoinIcon, tone: 'surface' }
     // The 0.8 kinds (#273): a Result has the trophy, a correction the pencil; the end of the Event (#277) has its medal.
-    case 'result_entered': return { icon: Trophy, tone: 'primary' }
+    case 'result_entered': return { icon: TrophyIcon, tone: 'primary' }
     case 'result_corrected': return { icon: Pencil, tone: 'surface' }
-    case 'event_finished': return { icon: Medal, tone: 'primary' }
+    case 'event_finished': return { icon: MedalIcon, tone: 'primary' }
     case 'member_removed': return { icon: UserMinus, tone: 'surface' }
-    case 'vetoes_changed': return { icon: Shield, tone: 'surface' }
+    case 'vetoes_changed': return { icon: ShieldIcon, tone: 'surface' }
     // The 0.30 kinds (#666 adds them to the enum and writes the ban's three, #665 the pick's). A ban has the Glut disc of the stage's ban (#1063,
     // 24-aufholjagd), the turn the same icon quietly, and „Kein Ban“ the check of its stamp. The pick's three are quiet (#1064): the mode's hand for the
     // turn, the stage block's check for the pick, and the ferris wheel when the wheel decides.
@@ -112,11 +113,11 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'ban_passed': return { icon: Check, tone: 'surface' }
     case 'pick_turn': return { icon: Hand, tone: 'surface' }
     case 'game_picked': return { icon: CircleCheck, tone: 'surface' }
-    case 'wheel_decides': return { icon: FerrisWheel, tone: 'surface' }
+    case 'wheel_decides': return { icon: WheelIcon, tone: 'surface' }
     // The 0.31 kinds (#1068, 25-pick-und-ban § ActivityFeed): a turn's ban has the Glut disc, its pick the primary one, „Herausnehmen“ a quiet one.
     case 'turn_game_banned': return { icon: Ban, tone: 'hot' }
     case 'turn_game_picked': return { icon: CircleCheck, tone: 'primary' }
-    case 'pick_taken_out': return { icon: Archive, tone: 'surface' }
+    case 'pick_taken_out': return { icon: TakeOutIcon, tone: 'surface' }
   }
 }
 

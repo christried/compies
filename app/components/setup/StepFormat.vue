@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ListOrdered, Lock, Swords, User, Users } from '@lucide/vue'
+import { ListOrdered, Swords } from '@lucide/vue'
 import type { Component } from 'vue'
 import { colourName } from '~/utils/board/board'
 import { teamVar } from '~/utils/common/team-style'
 import { vetoAllowanceOf, withFormat, type EventDraft, type StepLocks } from '~/utils/setup/event-draft'
 import { AVAILABLE_FORMATS, TEAM_COUNT_MAX, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, TEAM_SIZE_MAX, TEAM_SIZE_MIN, teamSizeFloor, teamsKept, withTeams, type Format } from '~~/shared/settings'
+import { PadlockIcon, PawnIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
 // Format and team layout (#144). Bracket and league show as „Bald verfügbar“. With
 // Teams: how many teams and how many Players per team, at most 24 Players in all; a plus button at the
@@ -26,8 +27,8 @@ useStepBlocker(blocker)
 
 // bracket and league are not a Format yet, so the cards carry more values than Format (#144).
 const options = computed<{ value: Format | 'bracket' | 'league', label: string, desc: string, icon: Component, locked: boolean }[]>(() => ([
-  { value: 'ffa', label: t('stepper.format.ffa.name'), desc: t('stepper.format.ffa.desc'), icon: User },
-  { value: 'teams', label: t('stepper.format.teams.name'), desc: t('stepper.format.teams.desc'), icon: Users },
+  { value: 'ffa', label: t('stepper.format.ffa.name'), desc: t('stepper.format.ffa.desc'), icon: PawnIcon },
+  { value: 'teams', label: t('stepper.format.teams.name'), desc: t('stepper.format.teams.desc'), icon: PawnsIcon },
   { value: 'bracket', label: t('stepper.format.bracket.name'), desc: t('stepper.format.bracket.desc'), icon: Swords },
   { value: 'league', label: t('stepper.format.league.name'), desc: t('stepper.format.league.desc'), icon: ListOrdered },
 ] as const).map(option => ({ ...option, locked: !AVAILABLE_FORMATS.some(format => format === option.value) })))
@@ -80,7 +81,7 @@ const standsLine = computed(() => {
     <NoticeBanner
       v-if="locks?.reason"
       tone="info"
-      :icon="Lock"
+      :icon="PadlockIcon"
     >
       {{ locks.reason }}
     </NoticeBanner>
@@ -94,12 +95,12 @@ const standsLine = computed(() => {
 
     <div
       v-if="ffa"
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
+        <div class="flex min-w-[150px] flex-1 flex-col leading-tight">
           <b>{{ t('stepper.format.playerCount') }}</b>
-          <span class="text-[12px] text-ink-2">{{ t('stepper.format.teamCountHelp') }}</span>
+          <span class="text-caption text-ink-2">{{ t('stepper.format.teamCountHelp') }}</span>
         </div>
         <NumberStepper
           :model-value="settings.teamCount"
@@ -121,7 +122,7 @@ const standsLine = computed(() => {
       <div class="flex flex-col gap-2 border-t-2 border-line-soft pt-3">
         <span
           :id="previewId"
-          class="text-[13px] font-extrabold text-ink-2"
+          class="text-small font-extrabold text-ink-2"
         >{{ t('stepper.format.previewFfa') }}</span>
         <ul
           :aria-labelledby="previewId"
@@ -130,16 +131,16 @@ const standsLine = computed(() => {
           <li
             v-for="position in settings.teamCount"
             :key="position"
-            class="flex min-w-0 flex-col overflow-hidden rounded-[10px] border-2 border-dashed border-line bg-surface-2"
+            class="flex min-w-0 flex-col overflow-hidden rounded-sm border-2 border-dashed border-line bg-surface-2"
           >
             <span
               data-testid="seat-band"
               aria-hidden="true"
-              class="h-2.5 border-b-2 border-line"
+              class="h-2.5 border-b-2 border-edge"
               :style="{ backgroundColor: teamVar(position), backgroundImage: teamVar(position, 'pattern') }"
             />
             <!-- Wraps on a narrow phone: the colour name goes under the mark instead of being cut. -->
-            <span class="flex min-h-[34px] flex-wrap content-center items-center justify-center gap-x-[5px] py-0.5 text-[12px] font-bold text-ink-2">
+            <span class="flex min-h-[34px] flex-wrap content-center items-center justify-center gap-x-[5px] py-0.5 text-caption font-bold text-ink-2">
               <TeamMark
                 :team="position"
                 :size="18"
@@ -152,12 +153,12 @@ const standsLine = computed(() => {
     </div>
     <div
       v-else-if="settings.format === 'teams'"
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
+        <div class="flex min-w-[150px] flex-1 flex-col leading-tight">
           <b>{{ t('stepper.format.teamCount') }}</b>
-          <span class="text-[12px] text-ink-2">{{ t('stepper.format.teamCountHelp') }}</span>
+          <span class="text-caption text-ink-2">{{ t('stepper.format.teamCountHelp') }}</span>
         </div>
         <NumberStepper
           :model-value="settings.teamCount"
@@ -177,9 +178,9 @@ const standsLine = computed(() => {
         {{ standsLine }}
       </NoticeBanner>
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
+        <div class="flex min-w-[150px] flex-1 flex-col leading-tight">
           <b>{{ t('stepper.format.teamSize') }}</b>
-          <span class="text-[12px] text-ink-2">{{ t('stepper.format.teamSizeHelp') }}</span>
+          <span class="text-caption text-ink-2">{{ t('stepper.format.teamSizeHelp') }}</span>
         </div>
         <NumberStepper
           :model-value="settings.teamSize"
@@ -193,7 +194,7 @@ const standsLine = computed(() => {
       </div>
       <p
         aria-live="polite"
-        class="m-0 border-t-2 border-line-soft pt-3 text-[14px] font-bold"
+        class="m-0 border-t-2 border-line-soft pt-3 text-ui font-bold"
       >
         {{ t('stepper.format.total', { teams: settings.teamCount, size: settings.teamSize, players }) }}
       </p>

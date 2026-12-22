@@ -7,6 +7,7 @@
 @import "tailwindcss";
 @import "./compies-tokens.css";
 @import "./notes.css";
+@import "./shapes.css";
 
 /* Dunkel, and System on a device that asks for dark (#402). */
 @custom-variant dark {
@@ -30,6 +31,13 @@
   }
 }
 
+/* The fallback of the UI font (28-gedrucktes-dunkel.md § UI font): a font of the device at Gabarito's average width and in its line box, until the file is there.
+   `size-adjust` is Gabarito's average advance over the device font's, on the app's German text at 500 and 700. Android has no Arial, so it takes the second family. */
+@font-face { font-family: "Gabarito Fallback"; font-weight: 400 599; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 99.1%; ascent-override: 94.85%; descent-override: 26.24%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 93.5%; ascent-override: 100.53%; descent-override: 27.81%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback Android"; font-weight: 400 599; src: local("Roboto"), local("Roboto-Regular"); size-adjust: 100.1%; ascent-override: 93.91%; descent-override: 25.97%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback Android"; font-weight: 600 900; src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"); size-adjust: 99.4%; ascent-override: 94.57%; descent-override: 26.16%; line-gap-override: 0%; }
+
 /* mode-dependent → reference the variables */
 @theme inline {
   --color-*: initial;
@@ -44,6 +52,7 @@
   --color-ink-3: var(--cp-ink-3);
   --color-line: var(--cp-line);
   --color-line-soft: var(--cp-line-soft);
+  --color-edge: var(--cp-edge);
   --color-primary: var(--cp-primary);
   --color-on-primary: var(--cp-on-primary);
   --color-hot: var(--cp-hot);
@@ -87,6 +96,11 @@
   --shadow-sm: var(--cp-shadow-sm);
   --shadow-btn: var(--cp-shadow-btn);
   --shadow-card: var(--cp-shadow-card);
+  --shadow-now: var(--cp-shadow-now);
+  /* A card of the Event page's stage: the page names the one in focus by setting --cp-shadow-stage around it (`stageNow`, app/utils/event/event-stage.ts). */
+  --shadow-stage: var(--cp-shadow-stage, var(--cp-shadow-card));
+  --shadow-spot: var(--cp-shadow-stage, 0 0 #0000);   /* the same, for a card that has no shadow while it is not in focus */
+  --shadow-float: var(--cp-shadow-float);
   --shadow-modal: var(--cp-shadow-modal);
   --shadow-lift: var(--cp-shadow-lift);
   --shadow-soft: var(--cp-shadow-soft);
@@ -111,16 +125,20 @@
   --font-timer: var(--cp-font-timer);
   --font-mono: var(--cp-font-mono);
 
+  /* Only the scale: Tailwind's own text-sm, rounded-2xl … draw nothing, and lint refuses them (#1140). The reading sizes (caption to h4) set no line height:
+     it is the page's 1.5, or the leading-* of the group they stand in. */
+  --text-*: initial;
   --text-display-xl: var(--cp-text-display-xl);  --text-display-xl--line-height: .9;   --text-display-xl--letter-spacing: 0;
   --text-display: var(--cp-text-display);        --text-display--line-height: .92;     --text-display--letter-spacing: 0;
   --text-title: var(--cp-text-title);            --text-title--line-height: .95;       --text-title--letter-spacing: 0;
   --text-h2: var(--cp-text-h2);                  --text-h2--line-height: 1.05;         --text-h2--letter-spacing: 0;
   --text-h3: var(--cp-text-h3);                  --text-h3--line-height: 1.15;         --text-h3--letter-spacing: 0;
-  --text-h4: var(--cp-text-h4);                  --text-h4--line-height: 1.25;
-  --text-body-lg: var(--cp-text-body-lg);        --text-body-lg--line-height: 1.5;
-  --text-body: var(--cp-text-body);              --text-body--line-height: 1.45;
-  --text-small: var(--cp-text-small);            --text-small--line-height: 1.4;
-  --text-caption: var(--cp-text-caption);        --text-caption--line-height: 1.35;
+  --text-h4: var(--cp-text-h4);
+  --text-body-lg: var(--cp-text-body-lg);
+  --text-body: var(--cp-text-body);
+  --text-ui: var(--cp-text-ui);
+  --text-small: var(--cp-text-small);
+  --text-caption: var(--cp-text-caption);
   --text-label: var(--cp-text-label);                          --text-label--line-height: 1.2;       --text-label--letter-spacing: .08em;
   --text-num-hero: var(--cp-num-hero);           --text-num-hero--line-height: .9;
   --text-num-xl: var(--cp-num-xl);               --text-num-xl--line-height: .92;
@@ -133,7 +151,9 @@
   --spacing-header: var(--cp-header-h);  --spacing-panel: var(--cp-panel-w);  --spacing-touch: var(--cp-touch);
   --spacing-control-sm: var(--cp-control-sm);  --spacing-control-md: var(--cp-control-md);  --spacing-control-lg: var(--cp-control-lg);
   --container-shell: var(--cp-maxw);
+  --radius-*: initial;
   --radius-xs: var(--cp-r-xs);  --radius-sm: var(--cp-r-sm);  --radius-md: var(--cp-r-md);  --radius-lg: var(--cp-r-lg);  --radius-xl: var(--cp-r-xl);  --radius-pill: var(--cp-r-pill);
+  --radius-chip: var(--cp-r-chip);  --radius-bubble: var(--cp-r-bubble);  --radius-card: var(--cp-r-card);  --radius-md-in: var(--cp-r-md-in);  --radius-lg-in: var(--cp-r-lg-in);
   --border-width-memphis: var(--cp-bw);  --border-width-thin: var(--cp-bw-thin);
 
   /* layer stack: use layer-dock, layer-veto … never raw z-index */
@@ -188,10 +208,10 @@
 [data-motion=reduced] .animate-clip-in, [data-motion=reduced] .animate-backdrop-in, [data-motion=reduced] .animate-veto-in, [data-motion=reduced] .animate-sheet-in, [data-motion=reduced] .animate-bounce-back { animation: cp-fade-in var(--cp-dur-fast) linear both; }
 [data-motion=reduced] .animate-tick, [data-motion=reduced] .animate-wiggle, [data-motion=reduced] .animate-live, [data-motion=reduced] .animate-bar-in { animation: none; }
 
-/* The stage smoke (#675, note 19): each shape drifts up and to one side and swells a little, there and back (`alternate`). Transform and
-   opacity only; StageSmoke.vue names them in its inline `animation`, the still frame under reduced motion is `animation: none`. */
-@keyframes cp-smoke-rise-a { from { transform: translate3d(0,0,0) scale(1); opacity: .8; } to { transform: translate3d(3%,-6%,0) scale(1.08); opacity: 1; } }
-@keyframes cp-smoke-rise-b { from { transform: translate3d(0,0,0) scale(1); opacity: .8; } to { transform: translate3d(-3%,-6%,0) scale(1.06); opacity: 1; } }
+/* The background shapes (#1138, note 29): each drifts up and towards its side's edge and turns a little, there and back (`alternate`). Transform
+   only, in shares of the shape; MemphisShapes.vue names them, the still frame under reduced motion is `animation: none`. */
+@keyframes cp-shape-drift-left { to { transform: translate3d(-6%,-26%,0) rotate(-7deg); } }
+@keyframes cp-shape-drift-right { to { transform: translate3d(6%,-26%,0) rotate(7deg); } }
 
 /* Aura on „Neue Terminumfrage“ (#33): a comet of light runs around the border. Own styling on the
    tokens, no daisyUI. The angle is registered so the gradient turns without the shape moving. */
@@ -260,6 +280,28 @@ html[data-theme-reveal="fade"] *::after {
 @utility hyphenate { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
 @utility no-hyphens { hyphens: manual; -webkit-hyphens: manual; }
 @utility outline-memphis { border: var(--cp-bw) solid var(--cp-line); }
+/* The two outlines (28-gedrucktes-dunkel.md). `outline-slab` and `border-edge`: the printed ink around what lies on the page (cards, bars, sheets,
+   popovers, pictures, pills), dark in both looks. `outline-memphis` and `border-line`: the outline that has to be found (a control, a mark, what is yours),
+   cream in Dunkel. On a colour the ink never vanishes, so every colour fill turns the line into the edge for itself and what sits on it,
+   and a neutral surface inside it turns it back. In Hell all of it is the same ink. `on-fill` is for a fill that is no class (a Team colour's band).
+   The own icons' flat fill follows the same rule (30-eigene-icons.md): yellow on a neutral surface, white on a colour. */
+@utility outline-slab { border: var(--cp-bw) solid var(--cp-edge); }
+@utility on-fill { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-primary { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-hot { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-success { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-warning { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-error { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-info { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-mint { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-pop { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-cobalt { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-discord { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-twitch { --cp-line: var(--cp-edge); --cp-icon-fill: var(--cp-icon-fill-on-colour); }
+@utility bg-paper { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
+@utility bg-paper-2 { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
+@utility bg-surface { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
+@utility bg-surface-2 { --cp-line: var(--cp-line-rest); --cp-icon-fill: var(--cp-primary); }
 @utility tex-paper { background-color: var(--cp-paper); background-image: var(--cp-tex-image); background-size: var(--cp-tex-size); }
 @utility focus-ring { outline: 3px solid var(--cp-focus); outline-offset: 3px; }
 /* MVP construction look: Absperrband (tape) + Bauzaun mesh. Fixed colours on purpose: they are physical objects, same in light and dark. */
@@ -349,6 +391,13 @@ html[data-theme-reveal="fade"] *::after {
   :lang(de) { hyphenate-character: "-"; }
   h1, h2, h3, h4 { font-family: var(--cp-font-display); font-weight: 400; font-synthesis: none; text-wrap: balance; }
   p, li { text-wrap: pretty; }
+  /* Every icon (30-eigene-icons.md): square caps and hard corners, Lucide's as well as our own (app/utils/common/memphis-icons.ts), whose classes follow. */
+  .lucide { stroke-linecap: square; stroke-linejoin: miter; stroke-miterlimit: 6; }
+  .lucide circle[r="1"] { fill: currentColor; } /* a dot: a stroke wider than its radius leaves a hole in Chromium */
+  .icon-fill { fill: var(--cp-icon-fill); }
+  .icon-mark { stroke: var(--cp-icon-mark); }
+  .icon-mark-fill { fill: var(--cp-icon-mark); stroke: none; }
+  :is(:disabled, [aria-disabled="true"]) .lucide { --cp-icon-fill: none; --cp-icon-mark: currentColor; }
   :focus-visible { outline: 3px solid var(--cp-focus); outline-offset: 3px; }
   /* One pointer rule for every clickable element (Tailwind v4 preflight gives buttons no pointer).
      Zero specificity, so a component can still set its own cursor. Controls disabled with a reason

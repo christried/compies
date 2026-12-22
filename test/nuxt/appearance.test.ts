@@ -15,7 +15,7 @@ const themeColors = () => [...document.head.querySelectorAll('meta[name="theme-c
 const LIGHT_MEDIA = '(prefers-color-scheme: light)'
 const DARK_MEDIA = '(prefers-color-scheme: dark)'
 const bothMedia = (content: string) => [{ content, media: LIGHT_MEDIA }, { content, media: DARK_MEDIA }]
-const systemBar = [{ content: '#fff3df', media: LIGHT_MEDIA }, { content: '#17121d', media: DARK_MEDIA }]
+const systemBar = [{ content: '#fff3df', media: LIGHT_MEDIA }, { content: '#1c1b19', media: DARK_MEDIA }]
 
 describe('Appearance on the page', () => {
   it('draws a User on Dunkel dark, with the dark browser bar', async () => {
@@ -25,7 +25,7 @@ describe('Appearance on the page', () => {
 
     await vi.waitFor(() => {
       expect(theme()).toBe('dark')
-      expect(themeColors()).toEqual(bothMedia('#17121d'))
+      expect(themeColors()).toEqual(bothMedia('#1c1b19'))
     })
   })
 
@@ -61,7 +61,7 @@ describe('Appearance on the page', () => {
 
     await vi.waitFor(() => {
       expect(theme()).toBe('dark')
-      expect(themeColors()).toEqual(bothMedia('#17121d'))
+      expect(themeColors()).toEqual(bothMedia('#1c1b19'))
     })
   })
 })
@@ -94,7 +94,7 @@ describe('the browser bar after a choice on the open page', () => {
 
     await vi.waitFor(() => {
       expect(theme()).toBe('dark')
-      expect(themeColors()).toEqual(bothMedia('#17121d'))
+      expect(themeColors()).toEqual(bothMedia('#1c1b19'))
     })
   })
 
@@ -102,7 +102,7 @@ describe('the browser bar after a choice on the open page', () => {
     signInAs({ ...kitty, appearance: 'dark' })
     await mountSuspended(ImpressumPage)
     await vi.waitFor(() => expect(theme()).toBe('dark'))
-    serverRenderedHead([{ content: '#17121d' }])
+    serverRenderedHead([{ content: '#1c1b19' }])
 
     useAuthUser().value = { ...kitty, appearance: 'light' }
 
@@ -136,7 +136,7 @@ describe('the browser bar after a choice on the open page', () => {
 
     await vi.waitFor(() => {
       expect(theme()).toBe('dark')
-      expect(themeColors()).toEqual(bothMedia('#17121d'))
+      expect(themeColors()).toEqual(bothMedia('#1c1b19'))
     })
   })
 })
@@ -168,7 +168,7 @@ describe('Appearance on a signed-out page', () => {
 
     await vi.waitFor(() => {
       expect(theme()).toBe('dark')
-      expect(themeColors()).toEqual(bothMedia('#17121d'))
+      expect(themeColors()).toEqual(bothMedia('#1c1b19'))
     })
   })
 
@@ -212,7 +212,7 @@ describe('Appearance on a signed-out page', () => {
     await settled()
 
     expect(theme()).toBe('dark')
-    expect(themeColors()).toEqual(bothMedia('#17121d'))
+    expect(themeColors()).toEqual(bothMedia('#1c1b19'))
   })
 })
 

@@ -58,7 +58,7 @@ async function onSaved(saved: GameView) {
       </FullScreenState>
 
       <template v-else-if="game">
-        <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
+        <h1 class="m-0 font-display text-title leading-none">
           {{ t('library.editTitle') }}
         </h1>
 

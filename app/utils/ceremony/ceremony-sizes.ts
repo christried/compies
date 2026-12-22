@@ -84,13 +84,22 @@ const CHAIN_WIDE_2 = { kind: 'chain', cardWidth: 240, cardHeight: 160, stripHeig
 const CHAIN_WIDE_3 = { kind: 'chain', cardWidth: 220, cardHeight: 140, stripHeight: 36, nameFontSize: 15, pointsFontSize: 28, stampFontSize: 18, stampOffset: 10, avatarSize: 48, cellWidth: 60, cellGapX: 8, personNameFontSize: 12, badgeSize: 36, badgeGap: 48, badgeIconSize: 16, pointsPadding: '11px 13px', peopleGap: 14 } as const satisfies ChainSizes
 const CHAIN_PHONE = { kind: 'chain', cardWidth: 160, cardHeight: 120, stripHeight: 32, nameFontSize: 13, pointsFontSize: 24, stampFontSize: 15, stampOffset: 8, avatarSize: 44, cellWidth: 50, cellGapX: 5, personNameFontSize: 12, badgeSize: 28, badgeGap: 34, badgeIconSize: 14, pointsPadding: '9px 11px', peopleGap: 10 } as const satisfies ChainSizes
 const GRID_WIDE = { kind: 'grid', cardWidth: 236, cardHeight: 120, stripHeight: 36, nameFontSize: 15, pointsFontSize: 22, stampFontSize: 13, avatarSize: 28, avatarOverlap: 8, cardGap: 14, backGap: 10 } as const satisfies GridSizes
-const GRID_PHONE = { kind: 'grid', cardWidth: 171, cardHeight: 96, stripHeight: 30, nameFontSize: 13, pointsFontSize: 18, stampFontSize: 11, avatarSize: 24, avatarOverlap: 7, cardGap: 12, backGap: 7 } as const satisfies GridSizes
+const GRID_PHONE = { kind: 'grid', cardWidth: 171, cardHeight: 96, stripHeight: 30, nameFontSize: 13, pointsFontSize: 18, stampFontSize: 12, avatarSize: 24, avatarOverlap: 7, cardGap: 12, backGap: 7 } as const satisfies GridSizes
 const PLATE_WIDE = { height: 40, labelFontSize: 15, stampFontSize: 20 } as const satisfies PlateSizes
 const PLATE_PHONE = { height: 34, labelFontSize: 12, stampFontSize: 15 } as const satisfies PlateSizes
 
 // The tables' own literal types, so a picture's size stays the union `CeremonyPersonCell` takes (a plain `ChainSizes` would say `number`).
-type ChainTable = typeof CHAIN_WIDE_2 | typeof CHAIN_WIDE_3 | typeof CHAIN_PHONE
-type GridTable = typeof GRID_WIDE | typeof GRID_PHONE
+// The card's own width and height are plain numbers: a stage with less room than the artboard's makes the card narrower.
+type Fitted<Table> = Table extends unknown ? Omit<Table, 'cardWidth' | 'cardHeight'> & { cardWidth: number, cardHeight: number } : never
+type ChainTable = Fitted<typeof CHAIN_WIDE_2 | typeof CHAIN_WIDE_3 | typeof CHAIN_PHONE>
+type GridTable = Fitted<typeof GRID_WIDE | typeof GRID_PHONE>
+
+/** Below this width a grid card's stamp goes under its points (the row wraps): „123 P.“ and „SIEGER“ no longer stand side by side. */
+const GRID_WRAP_BELOW = 165
+/** The card's height with that second line. */
+const GRID_WRAPPED_HEIGHT = 122
+/** Below this width a Player's card takes the smaller picture, name and stamp, so the stamp clears the „Du“ tag. */
+const PLAYER_NARROW_BELOW = 145
 
 /** The single card's people (a sole Winner): the card's own numbers stay Tailwind classes in CeremonyWinnerCard.vue. */
 interface SingleSizes {
@@ -141,6 +150,8 @@ function playerCard(roomy: boolean, stage: CeremonyLayout['stage'], winners: num
 }
 
 export interface CeremonySizes {
+  /** Where the places below stand: the layout's, but under the cards where they do not fit beside them. */
+  rows: CeremonyLayout['rows']
   /** By `layout.stage`; `kind` is the discriminator the template narrows on. */
   stage: SingleSizes | ChainTable | GridTable
   /** In free-for-all, the Winner's card that shows its Player (#1058); null in Teams. */
@@ -182,26 +193,51 @@ function chainSizes(roomy: boolean, winners: number) {
   return !roomy ? CHAIN_PHONE : winners === 2 ? CHAIN_WIDE_2 : CHAIN_WIDE_3
 }
 
+/** The places beside a Tie's cards: the list's width and the gap to the cards (AwardCeremony.vue). */
+const SIDE_ROWS_ROOM = 380 + 40
+
+/** Below this width of the plate its centred stamp would cover „Platz 1“ and gets smaller. */
+const PLATE_NARROW_BELOW = 320
+
+/** How many cards of `width` stand beside each other in `room`, at least two (they get narrower then), at most `most`. */
+const columnsIn = (room: number, width: number, gap: number, most: number) => Math.min(most, Math.max(2, Math.floor((room + gap) / (width + gap))))
+
+/** A Player's card at `width`: as in its table, and narrow with a smaller picture, name and stamp. */
+function fitPlayer(card: PlayerCardSizes, width: number): PlayerCardSizes {
+  if (width >= PLAYER_NARROW_BELOW) return { ...card, cardWidth: width }
+  return { ...card, cardWidth: width, pictureSize: card.pictureSize > 64 ? 64 : card.pictureSize, nameFontSize: Math.min(card.nameFontSize, 18), stampFontSize: 12 }
+}
+
 /**
  * The stage's sizes for `winners` Winners, which `layout` (`ceremonyLayout`) lays out, wide (`roomy`) or on a phone; `ffa`: the Winners are
- * Players, on cards of their own (`player`). The plate, Compibert, the ground and the confetti do not depend on the stage (#364).
+ * Players, on cards of their own (`player`). `room`: the width the stage has between its paddings, when it was measured; a Tie's cards get narrower or
+ * take fewer columns to stay in it (the hand-off drew 390 px and a full desktop only). The plate, Compibert, the ground and the confetti do not depend on the stage (#364).
  */
-export function ceremonySizes(roomy: boolean, layout: Pick<CeremonyLayout, 'stage' | 'cols'>, winners: number, ffa = false): CeremonySizes {
-  const stage: SingleSizes | ChainTable | GridTable = layout.stage === 'single' ? singleSizes(roomy) : layout.stage === 'chain' ? chainSizes(roomy, winners) : roomy ? GRID_WIDE : GRID_PHONE
-  const player = ffa ? playerCard(roomy, layout.stage, winners) : null
-  const cardWidth = player?.cardWidth ?? (stage.kind === 'single' ? 0 : stage.cardWidth)
-  const columns = Math.min(winners, layout.cols)
-  // The Winner group, which the plate takes (#315): a chain's cards and their „=“ gaps, or a grid's columns.
-  const groupWidth = stage.kind === 'chain'
-    ? winners * cardWidth + (winners - 1) * stage.badgeGap
-    : stage.kind === 'grid' ? columns * cardWidth + (columns - 1) * stage.cardGap : null
+export function ceremonySizes(roomy: boolean, layout: Pick<CeremonyLayout, 'stage' | 'cols' | 'rows'>, winners: number, ffa = false, room = Infinity): CeremonySizes {
+  const table: SingleSizes | ChainTable | GridTable = layout.stage === 'single' ? singleSizes(roomy) : layout.stage === 'chain' ? chainSizes(roomy, winners) : roomy ? GRID_WIDE : GRID_PHONE
+  const playerTable = ffa ? playerCard(roomy, layout.stage, winners) : null
+  let stage = table
+  let player = playerTable
+  let groupWidth: number | null = null
+  if (table.kind !== 'single') {
+    const wanted = playerTable?.cardWidth ?? table.cardWidth
+    const gap = table.kind === 'chain' ? table.badgeGap : table.cardGap
+    const columns = table.kind === 'chain' ? winners : columnsIn(room, wanted, gap, Math.min(winners, layout.cols))
+    const cardWidth = Math.min(wanted, Math.floor((room - (columns - 1) * gap) / columns))
+    // The Winner group, which the plate takes (#315): a chain's cards and their „=“ gaps, or a grid's columns.
+    groupWidth = columns * cardWidth + (columns - 1) * gap
+    if (playerTable) player = fitPlayer(playerTable, cardWidth)
+    else if (table.kind === 'chain') stage = { ...table, cardWidth }
+    else stage = { ...table, cardWidth, cardHeight: cardWidth < GRID_WRAP_BELOW ? GRID_WRAPPED_HEIGHT : table.cardHeight }
+  }
   const compibert = roomy ? 150 : 120
   // Compibert's room under the content: his height (the full pose is 404 : 344) and the ground strip.
   const track = Math.round(compibert * 344 / 404) + GROUND_STRIP
   return {
+    rows: layout.rows === 'side' && groupWidth !== null && groupWidth + SIDE_ROWS_ROOM > room ? 'below' : layout.rows,
     stage,
     player,
-    plate: roomy ? PLATE_WIDE : PLATE_PHONE,
+    plate: roomy ? PLATE_WIDE : groupWidth !== null && groupWidth < PLATE_NARROW_BELOW ? { ...PLATE_PHONE, stampFontSize: 12 } : PLATE_PHONE,
     groupWidth,
     compibert,
     ground: {

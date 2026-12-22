@@ -1,4 +1,5 @@
 import pluginVueA11y from 'eslint-plugin-vuejs-accessibility'
+import { onTheScale } from './eslint/on-the-scale.mjs'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
 // One home per concern (CODING_STANDARDS.md): a second copy of these is an error, not a review comment.
@@ -17,6 +18,8 @@ const durationToken = {
   selector: 'CallExpression[callee.name="motionToken"][arguments.0.value=/^--cp-dur-/]',
   message: 'Read a duration token with motionMs() from app/utils/common/motion.ts, which parses ms and s (#370).',
 }
+// Lucide icons that have an own drawing in app/utils/common/memphis-icons.ts (#1135): one thing has one picture, so the Lucide one is not imported again.
+const redrawnIcons = ['Archive', 'Calendar', 'CalendarCheck', 'CalendarClock', 'CalendarDays', 'CalendarMinus', 'CalendarPlus', 'CalendarX', 'Coins', 'Crown', 'Dices', 'FerrisWheel', 'Flag', 'Gamepad2', 'House', 'Lock', 'Medal', 'MessageSquare', 'Play', 'Settings2', 'Shield', 'ShieldPlus', 'Timer', 'Trophy', 'User', 'UserPlus', 'Users']
 
 export default withNuxt(
   {
@@ -38,6 +41,16 @@ export default withNuxt(
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{ group: ['@vercel/*', '!@vercel/functions'], message: 'Vercel-only runtime APIs are not allowed (ADR 0005); only @vercel/functions in server/utils/after-response.ts (#202).' }],
+      }],
+    },
+  },
+  {
+    // The Vercel pattern of the block above is repeated, as a later block with the same rule replaces it.
+    files: ['app/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{ name: '@lucide/vue', importNames: redrawnIcons, message: 'This icon has an own drawing in app/utils/common/memphis-icons.ts (#1135).' }],
+        patterns: [{ group: ['@vercel/*'], message: 'Vercel-only runtime APIs are not allowed (ADR 0005).' }],
       }],
     },
   },
@@ -77,6 +90,12 @@ export default withNuxt(
         message: 'Change an Event through changeEvent() in server/utils/event-access.ts (#183).',
       }],
     },
+  },
+  {
+    // Type sizes, line heights and radii are tokens (#1140); the short list of one-offs is in the rule's file.
+    files: ['app/**'],
+    plugins: { look: { rules: { 'on-the-scale': onTheScale } } },
+    rules: { 'look/on-the-scale': 'error' },
   },
   // Accessibility of the Vue templates (a spinbutton that could not take focus reached the 1.3 review).
   ...pluginVueA11y.configs['flat/recommended'],

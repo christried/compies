@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Crown, Send, Trash2 } from '@lucide/vue'
+import { CircleAlert, Send, Trash2 } from '@lucide/vue'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
 import { placeNameAt } from '~/utils/board/board'
 import { formatActivityTime } from '~/utils/common/berlin-time'
@@ -12,6 +12,7 @@ import { characterCount, cutToCharacters } from '~~/shared/text'
 import type { Message, MessageDeleter, MessagePage, WriterView } from '~~/shared/chat'
 import type { BoardTeam, MemberView } from '~~/shared/event'
 import { NOTES_LINK_REL } from '~~/shared/notes-doc'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // The Chat (#761, GLOSSARY: Chat, 02-components § ChatPanel, spec #719 § A): the Event's Messages, oldest at the top and the newest at the bottom, scrolled to the
 // end on load, and the composer at the foot (#667). It follows the Activity feed (`ActivityFeed.vue`): the first page from the Chat's endpoint, what the room sends (`chat.added`) at once, the first page
@@ -353,7 +354,7 @@ const groups = computed(() => groupMessages([
   <div class="flex min-h-0 flex-1 flex-col gap-3">
     <div
       v-if="status === 'failed'"
-      class="m-3 flex flex-col items-center gap-3 rounded-[12px] border-2 border-dashed border-line-soft p-3.5"
+      class="m-3 flex flex-col items-center gap-3 rounded-md border-2 border-dashed border-line-soft p-3.5"
     >
       <p class="m-0 text-center text-ink-2">
         {{ t('chat.loadFailed') }}
@@ -390,7 +391,7 @@ const groups = computed(() => groupMessages([
         <!-- The feed's dashed look, not `EmptyState`: its 120 px Compibert is too wide for the panel. -->
         <div
           v-if="status === 'ready' && messages.length === 0"
-          class="rounded-[12px] border-2 border-dashed border-line-soft p-3.5 text-[14px] text-pretty text-ink-2"
+          class="rounded-md border-2 border-dashed border-line-soft p-3.5 text-ui text-pretty text-ink-2"
         >
           <p class="m-0 font-extrabold text-ink">
             {{ t('empty.chat.title') }}
@@ -418,7 +419,7 @@ const groups = computed(() => groupMessages([
             class="flex max-w-[84%] min-w-0 flex-col gap-[3px]"
             :class="group.own ? 'items-end' : 'items-start'"
           >
-            <div class="flex max-w-full min-w-0 items-center gap-1.5 px-1 text-[12px]">
+            <div class="flex max-w-full min-w-0 items-center gap-1.5 px-1 text-caption">
               <!-- The place gives way first (#1137): it shrinks to its mark before the name loses a letter. The name is at most half as wide as the log
                    (about 60 % of the line), so a very long one leaves the place room; without a place it has the whole line. -->
               <CutText
@@ -430,10 +431,10 @@ const groups = computed(() => groupMessages([
               />
               <span
                 v-if="group.member?.isHost"
-                class="inline-flex h-[18px] flex-none items-center gap-[3px] rounded-pill border-[1.5px] border-line bg-primary px-1.5 text-[10px] font-bold text-on-primary"
+                class="inline-flex h-[18px] flex-none items-center gap-[3px] rounded-pill border-[1.5px] border-line bg-primary px-1.5 text-caption font-bold text-on-primary"
               >
                 <AppIcon
-                  :icon="Crown"
+                  :icon="CrownIcon"
                   :size="10"
                 />{{ t('common.host') }}
               </span>
@@ -466,8 +467,8 @@ const groups = computed(() => groupMessages([
               <div
                 v-if="message.text === null"
                 :data-message-id="message.id"
-                class="border-2 border-dashed border-ink-3 px-3 py-1.5 text-[13px] text-ink-2 italic"
-                :class="group.own ? 'rounded-[14px_14px_4px_14px]' : 'rounded-[14px_14px_14px_4px]'"
+                class="border-2 border-dashed border-ink-3 px-3 py-1.5 text-small text-ink-2 italic"
+                :class="group.own ? 'rounded-bubble rounded-br-xs' : 'rounded-bubble rounded-bl-xs'"
               >
                 {{ message.deletedBy === 'host' ? t('chat.deleted') : t('chat.deletedByWriter') }}
               </div>
@@ -480,8 +481,8 @@ const groups = computed(() => groupMessages([
                 <div
                   :data-message-id="message.id"
                   :data-outgoing-state="outgoingById.get(message.id)?.state"
-                  class="min-w-0 border-2 border-line px-3 py-2 text-[14px] leading-[1.4]"
-                  :class="[group.own ? 'rounded-[14px_14px_4px_14px] bg-primary text-on-primary' : 'rounded-[14px_14px_14px_4px] bg-surface text-ink', outgoingById.get(message.id)?.state === 'sending' && 'opacity-60']"
+                  class="min-w-0 border-2 border-line px-3 py-2 text-ui leading-snug"
+                  :class="[group.own ? 'rounded-bubble rounded-br-xs bg-primary text-on-primary' : 'rounded-bubble rounded-bl-xs bg-surface text-ink', outgoingById.get(message.id)?.state === 'sending' && 'opacity-60']"
                 >
                   <span class="[overflow-wrap:anywhere]"><template
                     v-for="(piece, index) in splitMessageText(message.text)"
@@ -512,19 +513,19 @@ const groups = computed(() => groupMessages([
               <!-- What became of the line the page sent (#667): sending, or failed with the one button that sends the same Message again. -->
               <span
                 v-if="outgoingById.get(message.id)?.state === 'sending'"
-                class="self-end text-[11px] text-ink-2"
+                class="self-end text-caption text-ink-2"
               >{{ t('chat.sending') }}</span>
               <template v-else-if="outgoingById.get(message.id)?.state === 'failed'">
                 <p
                   v-if="outgoingById.get(message.id)?.limited"
-                  class="m-0 self-end text-[12px] text-error-fg"
+                  class="m-0 self-end text-caption text-error-fg"
                   role="status"
                 >
                   {{ t('error.rateLimited') }}
                 </p>
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 self-end px-1 py-0.5 text-[12px] font-bold text-error-fg"
+                  class="inline-flex items-center gap-1 self-end px-1 py-0.5 text-caption font-bold text-error-fg"
                   @click="resend(outgoingById.get(message.id)!)"
                 >
                   <AppIcon
@@ -543,7 +544,7 @@ const groups = computed(() => groupMessages([
     <template v-if="status !== 'failed'">
       <p
         v-if="finished"
-        class="m-0 flex-none border-t-2 border-line-soft bg-surface-2 p-2.5 text-[13px] font-semibold text-ink-2"
+        class="m-0 flex-none border-t-2 border-line-soft bg-surface-2 p-2.5 text-small font-semibold text-ink-2"
       >
         {{ t('chat.finished') }}
       </p>
@@ -554,7 +555,7 @@ const groups = computed(() => groupMessages([
         <span
           v-if="nearLimit"
           aria-hidden="true"
-          class="self-end font-mono text-[12px] font-bold"
+          class="self-end font-mono text-caption font-bold"
           :class="draftCount >= MESSAGE_MAX - 8 ? 'text-warning-fg' : 'text-ink-2'"
         >{{ t('common.counter', { n: draftCount, max: MESSAGE_MAX }) }}</span>
         <span
@@ -573,7 +574,7 @@ const groups = computed(() => groupMessages([
             enterkeyhint="send"
             :value="draft"
             :placeholder="t('chat.placeholder')"
-            class="h-11 min-w-0 flex-1 rounded-[12px] border-2 border-line bg-surface px-3 text-[16px] text-ink placeholder:text-ink-2"
+            class="h-11 min-w-0 flex-1 rounded-md border-2 border-line bg-surface px-3 text-body-lg text-ink placeholder:text-ink-2"
             @input="onInput"
             @keydown.enter.prevent="onEnter"
           >

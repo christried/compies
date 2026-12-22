@@ -267,22 +267,23 @@ onBeforeUnmount(() => {
       data-tour="clip"
       data-tour-edge="clip"
       :aria-label="t('clip.label', { name: clip.game.name })"
-      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
+      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-lg border-(length:--cp-bw) border-edge bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
       :class="vetoBarShown && 'sideways:inset-x-auto sideways:left-2.5 sideways:mx-0 sideways:w-[calc(100%-30px-var(--cp-veto-side-w))]'"
     >
       <!-- Phone held sideways (#549): the video is as wide as the height left under the header allows, 16:9 kept and never lower than
            YouTube's 200 px, so the bar below it stays on screen. --clip-bar-h is that bar: the 10 px progress line and a row of
-           44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour.
+           44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour, the edge's ink, which is
+           dark in both looks (`ink` is cream in Dunkel): what shows until the player paints.
            Without a video (#555) there is no 16:9 box and no cap: the card is taller than that box on a phone, so the box takes the
            card's height with its padding, and a viewport too low for it scrolls the section as above. -->
       <!-- The Host's bar below 560 px has two rows (#1034): the video's height is worked out again here, where the container query can reach. -->
       <div
         class="shrink-0"
-        :class="[showsPlayer ? 'bg-ink' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
+        :class="[showsPlayer ? 'bg-edge' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
       >
         <div
           :class="showsPlayer
-            ? 'relative mx-auto aspect-video w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))] bg-ink'
+            ? 'relative mx-auto aspect-video w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))] bg-edge'
             : 'grid place-items-center bg-paper-2 p-4'"
         >
           <div
@@ -307,7 +308,7 @@ onBeforeUnmount(() => {
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="Math.round(progress * 100)"
-        class="h-2.5 shrink-0 border-y-2 border-line bg-surface"
+        class="h-2.5 shrink-0 border-y-2 border-edge bg-surface"
       >
         <span
           class="block h-full bg-hot transition-[width] ease-linear"
@@ -336,7 +337,7 @@ onBeforeUnmount(() => {
           <span
             v-if="offersSound || showsPlayer"
             aria-hidden="true"
-            class="h-7 w-0.5 flex-none rounded-[2px] bg-line-soft"
+            class="h-7 w-0.5 flex-none bg-line-soft"
           />
           <EmoteBar
             placement="clip"
@@ -346,7 +347,7 @@ onBeforeUnmount(() => {
         <span class="flex-1" />
         <span
           v-if="isHost"
-          class="inline-flex items-baseline gap-1.5 text-[13px] font-bold whitespace-nowrap text-ink-2"
+          class="inline-flex items-baseline gap-1.5 text-small font-bold whitespace-nowrap text-ink-2"
         >
           <span
             class="size-2 flex-none rounded-full bg-hot animate-live"

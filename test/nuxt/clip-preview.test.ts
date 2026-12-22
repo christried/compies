@@ -51,6 +51,14 @@ describe('the clip preview\'s volume (#1024)', () => {
     document.body.innerHTML = ''
   })
 
+  it('lies on a ground that is dark in both looks, not on the ink, which is cream in Dunkel', async () => {
+    const preview = await mountReady()
+    const ground = preview.get('[role="group"]')
+    expect(ground.classes()).toContain('bg-edge')
+    expect(ground.classes()).not.toContain('bg-ink')
+    preview.unmount()
+  })
+
   it('plays at 100 at the defaults, as before', async () => {
     const preview = await mountReady()
     expect(volumes).toEqual([100])

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Play, Share2 } from '@lucide/vue'
+import { Share2 } from '@lucide/vue'
+import { PlayIcon } from '~/utils/common/memphis-icons'
 
 // The row of buttons at the top of the finished stage (#313 „Bild teilen“, #314 „Siegerehrung ansehen“, #1076 „Replay ansehen“). The Host's dock keeps the page's one
 // primary („Siegerehrung starten“), so these are secondaries. The page owns the dialogs and the layer; a button only asks.
@@ -37,7 +38,7 @@ const { t } = useI18n()
       @click="emit('replay')"
     >
       <AppIcon
-        :icon="Play"
+        :icon="PlayIcon"
         :size="18"
       />
       {{ t('ceremony.watch') }}
@@ -47,7 +48,7 @@ const { t } = useI18n()
       @click="emit('battleReplay')"
     >
       <AppIcon
-        :icon="Play"
+        :icon="PlayIcon"
         :size="18"
       />
       {{ t('replay.watch') }}

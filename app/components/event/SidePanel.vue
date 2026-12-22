@@ -63,7 +63,7 @@ function move(event: KeyboardEvent) {
           <span
             v-if="tab.badge"
             data-tab-count
-            class="absolute -top-2 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-pill border-[1.5px] border-surface bg-ink px-[5px] text-[10px] font-extrabold text-paper"
+            class="absolute -top-2 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-pill border-[1.5px] border-surface bg-ink px-[5px] text-caption font-extrabold text-paper"
             aria-hidden="true"
           >{{ tab.badge }}</span>
         </span>

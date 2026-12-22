@@ -175,7 +175,7 @@ describe('GameNotesDisclosure (#224)', () => {
       expect(panel.find('hr, [data-notes-rule]').exists()).toBe(true)
       expect(panel.get('[data-notes-rule]').classes()).toEqual(expect.arrayContaining(['h-0.5', 'bg-line-soft']))
       expect(panel.classes()).toContain('bg-paper-2')
-      expect(panel.classes()).toContain('rounded-[12px]')
+      expect(panel.classes()).toContain('rounded-md')
       expect(panel.text()).toContain('aus deiner Bibliothek')
     })
 

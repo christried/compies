@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Pause, Play, RotateCcw, Timer } from '@lucide/vue'
+import { Pause, RotateCcw } from '@lucide/vue'
 import type { Component } from 'vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { countdownClock, PIP_COUNT, smallerTitleFit, titleFitGuess, type TitleFit, type Tone } from '~/utils/event/countdown-card'
 import type { CountdownCommand } from '~~/shared/countdown'
 import type { CountdownView } from '~~/shared/stage'
+import { PlayIcon, StopwatchIcon } from '~/utils/common/memphis-icons'
 
 // The Countdown on the stage (#236, spec #218 § Countdown; its motion and graphics #340, 13-countdown, 04-motion § Countdown): the time
 // left from the server's clock and the stored facts on every animation frame while it runs, rounded up to whole seconds. Nothing counts
@@ -39,7 +40,7 @@ const { frame, live, words, durationSet } = useCountdownCard(props)
 const host = computed(() => props.hostName ?? t('countdown.hostFallback'))
 
 // The title's size on a phone: guessed by its length until the heading can be measured, then the first size at which it fits on one line
-// (`scrollWidth > clientWidth` overflows), else two lines at 16 px. On desktop it is one line at 28 px, which always fits.
+// (`scrollWidth > clientWidth` overflows), else two lines at 17 px. On desktop it is one line at 28 px, which always fits.
 const wide = useMediaQuery(MD_QUERY)
 const fit = ref<TitleFit>(titleFitGuess(props.countdown.title ?? ''))
 async function measureFit() {
@@ -65,11 +66,11 @@ onBeforeUnmount(() => window.removeEventListener('resize', measureFit))
 watch([() => props.countdown.title, wide], () => void measureFit(), { flush: 'post' })
 
 const FIT_CLASS: Record<TitleFit, string> = {
-  large: 'overflow-hidden text-[24px] leading-none whitespace-nowrap',
-  medium: 'overflow-hidden text-[18px] leading-none whitespace-nowrap',
-  small: 'line-clamp-2 text-[16px] leading-[16px] text-balance wrap-anywhere',
+  large: 'overflow-hidden text-h2 leading-none whitespace-nowrap',
+  medium: 'overflow-hidden text-h4 leading-none whitespace-nowrap',
+  small: 'line-clamp-2 text-body-lg leading-none text-balance wrap-anywhere',
 }
-const headingClass = computed(() => (props.countdown.title === null ? 'text-[24px] leading-none' : FIT_CLASS[fit.value]))
+const headingClass = computed(() => (props.countdown.title === null ? 'text-h2 leading-none' : FIT_CLASS[fit.value]))
 
 const TONE_FILL: Record<Tone, string> = { calm: 'bg-paper-2', run: 'bg-primary', warn: 'bg-warning', err: 'bg-error' }
 const TONE_TEXT: Record<Tone, string> = { calm: 'text-ink', run: 'text-on-primary', warn: 'text-on-warning', err: 'text-on-error' }
@@ -108,9 +109,9 @@ const timerText = computed(() => {
 /** The Host's controls by state: ready starts, running pauses, paused resumes or resets, at zero only a reset. */
 const actions = computed((): { command: CountdownCommand, label: string, icon: Component }[] => {
   const { view } = frame.value
-  if (view === 'ready') return [{ command: 'start', label: t('countdown.start'), icon: Play }]
+  if (view === 'ready') return [{ command: 'start', label: t('countdown.start'), icon: PlayIcon }]
   if (view === 'running') return [{ command: 'pause', label: t('countdown.pause'), icon: Pause }]
-  if (view === 'paused') return [{ command: 'start', label: t('countdown.resume'), icon: Play }, { command: 'reset', label: t('countdown.reset'), icon: RotateCcw }]
+  if (view === 'paused') return [{ command: 'start', label: t('countdown.resume'), icon: PlayIcon }, { command: 'reset', label: t('countdown.reset'), icon: RotateCcw }]
   // At zero („Zeit ist um“): only a reset.
   return [{ command: 'reset', label: t('countdown.reset'), icon: RotateCcw }]
 })
@@ -148,8 +149,8 @@ watch(actionsKey, () => {
     ref="root"
     data-cd="card"
     :aria-labelledby="headingId"
-    class="relative flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 md:px-4.5 md:pt-4 md:pb-4.5"
-    :class="frame.view === 'done' ? 'shadow-[6px_6px_0_var(--cp-error)]' : 'shadow-card'"
+    class="relative flex animate-enter flex-col gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-3.5 md:px-4.5 md:pt-4 md:pb-4.5"
+    :class="frame.view === 'done' ? 'shadow-[6px_6px_0_var(--cp-error)]' : 'shadow-stage'"
   >
     <div class="flex min-h-8 items-center gap-2.5">
       <span
@@ -157,14 +158,14 @@ watch(actionsKey, () => {
         class="grid size-8 flex-none place-items-center rounded-full border-2 border-line bg-primary text-on-primary"
       >
         <AppIcon
-          :icon="Timer"
+          :icon="StopwatchIcon"
           :size="17"
         />
       </span>
       <h2
         :id="headingId"
         ref="heading"
-        class="m-0 min-w-0 flex-1 font-display font-normal md:text-[28px] md:leading-none"
+        class="m-0 min-w-0 flex-1 font-display font-normal md:text-h2 md:leading-none"
         :class="headingClass"
       >
         <template v-if="countdown.title !== null">
@@ -185,20 +186,20 @@ watch(actionsKey, () => {
         ref="tile"
         data-testid="countdown-tile"
         data-cd="tile"
-        class="relative grid h-[100px] place-items-center self-stretch rounded-[12px] border-(length:--cp-bw) border-line transition-colors dur-fast ease-snap md:h-[132px] motion-reduce:transition-none reduced:transition-none"
+        class="relative grid h-[100px] place-items-center self-stretch rounded-md border-(length:--cp-bw) border-line transition-colors dur-fast ease-snap md:h-[132px] motion-reduce:transition-none reduced:transition-none"
         :class="tileClass"
       >
         <span
           ref="ringA"
           data-cd="ringA"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-[-3px] rounded-[12px] border-(length:--cp-bw) border-error opacity-0"
+          class="pointer-events-none absolute inset-[-3px] rounded-md border-(length:--cp-bw) border-error opacity-0"
         />
         <span
           ref="ringB"
           data-cd="ringB"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-[-3px] rounded-[12px] border-(length:--cp-bw) border-error opacity-0"
+          class="pointer-events-none absolute inset-[-3px] rounded-md border-(length:--cp-bw) border-error opacity-0"
         />
         <span
           role="timer"
@@ -216,7 +217,7 @@ watch(actionsKey, () => {
             ref="pulse"
             data-testid="countdown-time"
             data-cd="pulse"
-            class="inline-flex items-baseline font-timer text-[68px] leading-[.9] font-normal whitespace-nowrap tabular-nums md:text-[96px]"
+            class="inline-flex items-baseline font-timer text-num-xl font-normal whitespace-nowrap tabular-nums"
           >
             <span
               v-for="(character, index) in characters"
@@ -238,7 +239,7 @@ watch(actionsKey, () => {
             ref="ghost"
             data-cd="ghost"
             aria-hidden="true"
-            class="pointer-events-none absolute inset-0 grid place-items-center font-timer text-[68px] leading-[.9] opacity-0 md:text-[96px]"
+            class="pointer-events-none absolute inset-0 grid place-items-center font-timer text-num-xl opacity-0"
             style="transform: scale(1.315)"
           >1</span>
         </span>
@@ -264,7 +265,7 @@ watch(actionsKey, () => {
             ref="stamp"
             data-cd="stamp"
             aria-hidden="true"
-            class="absolute top-1/2 left-1/2 rounded-[8px] border-(length:--cp-bw) border-line bg-surface px-2.75 py-1.75 font-num text-[19px] leading-none whitespace-nowrap text-ink shadow-sm md:px-3.5 md:py-2.25 md:text-[24px]"
+            class="absolute top-1/2 left-1/2 rounded-sm border-(length:--cp-bw) border-line bg-surface px-2.75 py-1.75 font-num text-h4 leading-none whitespace-nowrap text-ink shadow-sm md:px-3.5 md:py-2.25 md:text-h3"
             style="transform: translate(-50%, -50%) rotate(-6deg)"
           >{{ t('countdown.stamp') }}</span>
         </span>
@@ -293,7 +294,7 @@ watch(actionsKey, () => {
             :key="index"
             data-pip
             :data-lit="lit ? 'true' : 'false'"
-            class="rounded-[5px] border-(length:--cp-bw-thin)"
+            class="rounded-chip border-(length:--cp-bw-thin)"
             :class="lit ? ['border-solid border-line', pipFill] : 'border-dashed border-ink-3 bg-transparent'"
           />
         </div>
@@ -304,7 +305,7 @@ watch(actionsKey, () => {
           <span
             v-if="meta"
             data-testid="countdown-meta"
-            class="min-w-0 flex-[1_1_200px] text-[14px] font-bold text-pretty text-ink-2"
+            class="min-w-0 flex-[1_1_200px] text-ui font-bold text-pretty text-ink-2"
           >{{ meta }}</span>
           <div
             v-if="isHost && actions.length > 0"

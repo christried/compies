@@ -45,7 +45,7 @@ function choose(value: Appearance, event: MouseEvent) {
       v-if="open"
       role="menu"
       :aria-label="t('settings.appearance')"
-      class="outline-memphis absolute top-full right-0 mt-2.5 flex w-[200px] flex-col rounded-[16px] bg-surface p-2 shadow-card"
+      class="outline-slab absolute top-full right-0 mt-2.5 flex w-[200px] flex-col rounded-card bg-surface p-2 shadow-card"
     >
       <button
         v-for="option in appearance.choices.value"
@@ -53,7 +53,7 @@ function choose(value: Appearance, event: MouseEvent) {
         type="button"
         role="menuitemradio"
         :aria-checked="option.value === appearance.appearance.value"
-        class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-[15px] font-bold text-ink hover:bg-paper-2"
+        class="flex h-11 items-center gap-2.5 rounded-md px-3 text-left text-body font-bold text-ink hover:bg-paper-2"
         @click="choose(option.value, $event)"
       >
         <AppIcon :icon="appearance.icons[option.value]" />

@@ -13,8 +13,7 @@ describe('SkeletonCard shapes (#884)', () => {
     const page = await mountSuspended(SkeletonCard)
 
     expect(page.attributes('aria-hidden')).toBe('true')
-    expect(page.classes()).toEqual(expect.arrayContaining(['rounded-[18px]', 'p-5']))
-    expect(page.classes()).not.toContain('rounded-[16px]')
+    expect(page.classes()).toEqual(expect.arrayContaining(['rounded-card', 'p-5']))
     expect(page.findAll('span')).toHaveLength(4)
   })
 
@@ -22,8 +21,7 @@ describe('SkeletonCard shapes (#884)', () => {
     const page = await mountSuspended(SkeletonCard, { props: { shape: 'archive' } })
 
     expect(page.attributes('aria-hidden')).toBe('true')
-    expect(page.classes()).toEqual(expect.arrayContaining(['rounded-[16px]', 'p-3.5', 'gap-2.5', 'border-line', 'bg-surface']))
-    expect(page.classes()).not.toContain('rounded-[18px]')
+    expect(page.classes()).toEqual(expect.arrayContaining(['rounded-card', 'p-3.5', 'gap-2.5', 'border-edge', 'bg-surface']))
   })
 
   it('draws the Winner strip, the name, a shorter date line and the pill, in that order', async () => {
@@ -32,7 +30,7 @@ describe('SkeletonCard shapes (#884)', () => {
     const [strip, text, pill] = Array.from(root.children)
 
     expect(root.children).toHaveLength(3)
-    expect(has(strip!, 'h-[48px]', 'rounded-[12px]')).toBe(true)
+    expect(has(strip!, 'h-[48px]', 'rounded-md')).toBe(true)
     const [name, date] = Array.from(text!.children)
     expect(has(name!, 'w-2/3')).toBe(true)
     expect(has(date!, 'w-1/3', 'h-[18px]')).toBe(true)

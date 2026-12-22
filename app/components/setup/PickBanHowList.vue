@@ -18,11 +18,11 @@ const lines = computed(() => pickBanHowLines(props.ffa))
     <li
       v-for="(line, index) in lines"
       :key="line"
-      class="flex items-start gap-2.5 text-[14px] font-semibold text-pretty"
+      class="flex items-start gap-2.5 text-ui font-semibold text-pretty"
     >
       <span
         aria-hidden="true"
-        class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-surface font-num text-[12px]"
+        class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-edge bg-surface font-num text-caption"
       >{{ index + 1 }}</span>
       <span class="pt-[3px]">{{ t(line) }}</span>
     </li>

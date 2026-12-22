@@ -75,12 +75,12 @@ async function save(sent: EventDraft) {
     :event="{ name: view.event.name, phase: view.event.phase, label: undefined }"
   >
     <template #title>
-      <span class="min-w-0 truncate text-[22px] leading-none font-bold">{{ view.event.name }}</span>
+      <span class="min-w-0 truncate text-h3 leading-none font-bold">{{ view.event.name }}</span>
     </template>
 
     <div class="mx-auto flex w-full flex-col gap-[18px] px-1">
       <PageBreadcrumb :crumbs="crumbs" />
-      <h1 class="m-0 font-display text-[34px] leading-none md:text-[44px]">
+      <h1 class="m-0 font-display text-title leading-none">
         {{ t('breadcrumb.settings') }}
       </h1>
 

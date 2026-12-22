@@ -410,7 +410,7 @@ describe('the zero burst (04-motion § Countdown)', () => {
       { transform: 'translate(-50%, -50%) rotate(-14deg) scale(2.4)', opacity: 0 },
       { transform: 'translate(-50%, -50%) rotate(-6deg) scale(1)', opacity: 1 },
     ])
-    expect(cardCall!.keyframes).toEqual([{ boxShadow: 'var(--cp-shadow-card)' }, { boxShadow: '6px 6px 0 var(--cp-error)' }])
+    expect(cardCall!.keyframes).toEqual([{ boxShadow: 'var(--cp-shadow-stage, var(--cp-shadow-card))' }, { boxShadow: '6px 6px 0 var(--cp-error)' }])
     expect(page.exists()).toBe(true)
   })
 
@@ -533,7 +533,7 @@ describe('the card stays inside the viewport (#379)', () => {
     expect(wrapper.classList).not.toContain('overflow-hidden')
     expect(wrapper).not.toBe(tile(page).element)
     expect(wrapper.parentElement).toBe(tile(page).element)
-    expect(stamp(page).classes()).toContain('rounded-[8px]')
+    expect(stamp(page).classes()).toContain('rounded-sm')
     expect(stamp(page).classes()).toContain('whitespace-nowrap')
     expect((stamp(page).element as HTMLElement).style.transform).toBe('translate(-50%, -50%) rotate(-6deg)')
   })
@@ -868,20 +868,20 @@ describe('the Countdown title (spec #1029 § Countdown title, 21-spieleabend § 
     const plain = await mount(READY)
     expect(plain.get('h2').text()).toBe('Countdown')
     expect(await tooltipOf(plain.get('h2'), { cut: true })).toBeNull()
-    expect(plain.get('h2').classes()).toContain('text-[24px]')
+    expect(plain.get('h2').classes()).toContain('text-h2')
   })
 
   it('steps the heading\'s size down by the title\'s length until it can measure', async () => {
     const short = await mount(titled(READY, 'Pause'))
-    expect(short.get('h2').classes()).toEqual(expect.arrayContaining(['text-[24px]', 'md:text-[28px]']))
+    expect(short.get('h2').classes()).toEqual(expect.arrayContaining(['text-h2', 'whitespace-nowrap', 'md:leading-none']))
     short.unmount()
 
     const medium = await mount(titled(READY, 'Pizza ist da, alle an den Tisch'))
-    expect(medium.get('h2').classes()).toEqual(expect.arrayContaining(['text-[18px]', 'md:text-[28px]']))
+    expect(medium.get('h2').classes()).toEqual(expect.arrayContaining(['text-h4', 'md:text-h2']))
     medium.unmount()
 
     const long = await mount(titled(READY, 'Challenge: Wer zuerst 10 Kills hat gewin'))
-    expect(long.get('h2').classes()).toEqual(expect.arrayContaining(['text-[16px]', 'line-clamp-2', 'md:text-[28px]']))
+    expect(long.get('h2').classes()).toEqual(expect.arrayContaining(['text-body-lg', 'line-clamp-2', 'md:text-h2']))
   })
 
   it('reads the title in the timer text while ready', async () => {

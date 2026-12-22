@@ -7,6 +7,6 @@ const { t } = useI18n()
 <template>
   <span
     data-you
-    class="inline-flex h-5 flex-none items-center rounded-[6px] bg-ink px-1.5 text-[11px] leading-none font-extrabold text-paper"
+    class="inline-flex h-5 flex-none items-center rounded-chip bg-ink px-1.5 text-caption leading-none font-extrabold text-paper"
   >{{ t('common.you') }}</span>
 </template>

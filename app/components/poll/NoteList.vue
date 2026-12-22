@@ -17,9 +17,9 @@ const { t } = useI18n()
   >
     <b
       v-if="heading"
-      class="text-[12px]"
+      class="text-caption"
     >{{ t('mvp.notes.heading') }}</b>
-    <ul class="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 text-small">
       <li
         v-for="row in notes"
         :key="row.userId"

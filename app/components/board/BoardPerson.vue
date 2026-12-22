@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Crown } from '@lucide/vue'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // One Member on the Game board: avatar and name, a button that opens the MoveToMenu (Enter or click) and that
 // the GameBoard makes draggable through its pointer handlers (#160, 02-components § GameBoard). Everyone's person is
@@ -62,7 +62,7 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
     />
     <span
       class="relative flex max-w-full items-center gap-0.5"
-      :class="seat ? 'h-9 text-[14px] leading-[18px] font-extrabold' : ['text-[12px] leading-tight', you ? 'font-extrabold' : 'font-semibold']"
+      :class="seat ? 'h-9 text-ui leading-4.5 font-extrabold' : ['text-caption leading-tight', you ? 'font-extrabold' : 'font-semibold']"
     >
       <!-- The plate behind a lifted name (#609): the avatar's lift shadow falls on the name row below it, and a positioned row paints over that shadow. Absolute, so the row keeps its size. -->
       <span
@@ -74,7 +74,7 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
       <AppIcon
         v-if="isHost"
         class="relative"
-        :icon="Crown"
+        :icon="CrownIcon"
         :size="11"
       />
       <span
