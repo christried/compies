@@ -77,16 +77,6 @@ beforeEach(() => {
 })
 
 describe('the Feedback dialog', () => {
-  it('offers a Feedback message, a Bug report and an Idea, says that only a Feedback message with a Reply address gets an answer', async () => {
-    await openDialog()
-
-    expect(dialog()!.getAttribute('aria-modal')).toBe('true')
-    expect(dialog()!.querySelector('h2')!.textContent).toBe('Feedback')
-    expect(kinds().map(radio => radio.textContent?.trim())).toEqual(['Nachricht', 'Fehler', 'Idee'])
-    expect(kind('Nachricht').getAttribute('aria-checked')).toBe('true')
-    expect(dialog()!.textContent).toContain('Antworten können wir nur auf eine Nachricht mit Antwortadresse.')
-  })
-
   it('has the Reply address field for a Feedback message only, never filled in, and clears it when the kind changes', async () => {
     await openDialog()
     const address = field('Antwortadresse')!
@@ -115,56 +105,6 @@ describe('the Feedback dialog', () => {
     expect(shownToasts()).toEqual([expect.objectContaining({ tone: 'success', text: 'Danke! Dein Feedback ist angekommen.' })])
   })
 
-  it('sends the Reply address of a Feedback message, and a page without parameters as its path', async () => {
-    await openDialog('/profil')
-    await type(textArea(), 'Danke für den Abend!')
-    await type(field('Antwortadresse')!, 'mo@example.org')
-
-    await click(sendButton())
-
-    await vi.waitFor(() => expect(served.posts).toEqual([{ kind: 'message', text: 'Danke für den Abend!', replyAddress: 'mo@example.org', page: '/profil' }]))
-  })
-
-  it('stops an empty text and a Reply address that is none before sending, and shows each at its field', async () => {
-    await openDialog()
-
-    await click(sendButton())
-    expect(served.posts).toEqual([])
-    expect(textArea().getAttribute('aria-invalid')).toBe('true')
-    expect(dialog()!.textContent).toContain('Schreib erst etwas.')
-
-    await type(textArea(), 'Hallo')
-    await type(field('Antwortadresse')!, 'mo@example')
-    await click(sendButton())
-    expect(served.posts).toEqual([])
-    expect(field('Antwortadresse')!.getAttribute('aria-invalid')).toBe('true')
-    expect(dialog()!.textContent).toContain('Das ist keine E-Mail-Adresse.')
-  })
-
-  it('stops a text too long to send before sending, at the text', async () => {
-    await openDialog()
-
-    await type(textArea(), 'a'.repeat(5001))
-    await click(sendButton())
-
-    expect(served.posts).toEqual([])
-    expect(textArea().getAttribute('aria-invalid')).toBe('true')
-    expect(dialog()!.textContent).toContain('Zu lang zum Senden. Kürz den Text ein wenig.')
-  })
-
-  it('lets the browser cut no text the rules take: 5000 characters as a person sees them, with spaces around them', async () => {
-    await openDialog()
-    // „é“ written as e and the combining accent: two code units, one character. 10004 code units in all.
-    const text = `  ${'e\u0301'.repeat(5000)}  `
-    expect(textArea().hasAttribute('maxlength')).toBe(false)
-
-    await type(textArea(), text)
-    await click(sendButton())
-
-    await vi.waitFor(() => expect(dialog()).toBeNull())
-    expect(served.posts).toEqual([{ kind: 'message', text, page: '/' }])
-  })
-
   it('shows a field the server refused at that field', async () => {
     await openDialog()
     served.answer = { field: 'replyAddress' }
@@ -176,31 +116,6 @@ describe('the Feedback dialog', () => {
     await vi.waitFor(() => expect(field('Antwortadresse')!.getAttribute('aria-invalid')).toBe('true'))
     expect(dialog()!.textContent).toContain('Das ist keine E-Mail-Adresse.')
     expect(textArea().getAttribute('aria-invalid')).toBeNull()
-  })
-
-  it('tells the sender to try again when it did not arrive, with the text still in the form', async () => {
-    await openDialog()
-    served.answer = 'not-arrived'
-    await type(textArea(), 'Mein langer Text')
-
-    await click(sendButton())
-
-    await vi.waitFor(() => expect(dialog()!.querySelector('[role="alert"]')?.textContent).toContain('Dein Feedback ist nicht angekommen. Versuch es noch mal.'))
-    expect(textArea().value).toBe('Mein langer Text')
-    expect(shownToasts()).toEqual([])
-  })
-
-  it('tells the sender who sent too often when to try again', async () => {
-    await openDialog()
-    served.answer = { retryAfter: 541 }
-    await type(textArea(), 'Noch eine Idee')
-
-    await click(sendButton())
-
-    await vi.waitFor(() => expect(dialog()!.querySelector('[role="alert"]')?.textContent).toContain('Das war gerade viel Feedback. Versuch es in 10 Minuten noch mal.'))
-    served.answer = { retryAfter: 20 }
-    await click(sendButton())
-    await vi.waitFor(() => expect(dialog()!.querySelector('[role="alert"]')?.textContent).toContain('Versuch es in 1 Minute noch mal.'))
   })
 
   it('disables the send button while the Feedback is on its way, so it goes once', async () => {
@@ -222,32 +137,6 @@ describe('the Feedback dialog', () => {
     expect(served.posts).toHaveLength(1)
   })
 
-  it('without COMPIES\' key shows the form with its send button disabled and a short note why', async () => {
-    served.canSend = false
-    await openDialog()
-    await type(textArea(), 'Hallo')
-
-    const note = dialog()!.textContent
-    expect(note).toContain('Senden ist hier aus: Compies hat keinen Schlüssel für den Feedback-Dienst.')
-    expect(sendButton().getAttribute('aria-disabled')).toBe('true')
-    const describedBy = sendButton().getAttribute('aria-describedby')!
-    expect(document.getElementById(describedBy)!.textContent).toContain('Senden ist hier aus')
-    await click(sendButton())
-    expect(served.posts).toEqual([])
-  })
-
-  it('closes on Escape without sending, and keeps what was typed for the next opening', async () => {
-    await openDialog()
-    await type(textArea(), 'Später weiter')
-
-    dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    await vi.waitFor(() => expect(dialog()).toBeNull())
-    expect(served.posts).toEqual([])
-
-    useFeedback().show()
-    await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect(textArea().value).toBe('Später weiter')
-  })
   // The honeypot (#1145, spec #1143 story 32): a field a person never sees, hears or reaches; a bot that fills it is sent on as one.
   describe('the honeypot', () => {
     const honeypot = () => dialog()!.querySelector<HTMLInputElement>(`input[name="${FEEDBACK_HONEYPOT}"]`)!

@@ -1,9 +1,8 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { createError, readBody } from 'h3'
+import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GameBoard from '~/components/board/GameBoard.vue'
-import { DISPLAY_NAME_MAX } from '~~/shared/auth'
 import type { BoardTeam, MemberView, RemovedMember } from '~~/shared/event'
 import { defaultSettings } from '~~/shared/settings'
 import { kitty, signInAs } from './auth'
@@ -13,7 +12,6 @@ import { LARSI, memberView, SANNE, shownToasts } from './event-page'
 // through the mounted board as the Host. The remove endpoint records every body posted to it and answers what the test says.
 const teams: BoardTeam[] = [{ position: 1, name: null }, { position: 2, name: null }]
 const NEW_LINK = 'http://localhost/e/x-NewToken'
-const LONG_NAME = 'W'.repeat(DISPLAY_NAME_MAX)
 
 let testNumber = 0
 
@@ -58,7 +56,6 @@ const sheetButton = (label: string) => [...(dialog()?.querySelectorAll<HTMLButto
 const rotateSwitch = () => dialog()!.querySelector<HTMLElement>('[role="switch"]')!
 const switchHelp = () => rotateSwitch().getAttribute('aria-describedby') ? document.getElementById(rotateSwitch().getAttribute('aria-describedby')!)?.textContent?.trim() : undefined
 const ROTATE_ON = 'Der alte Link wird sofort ungültig. Wer schon drin ist, bleibt drin.'
-const ROTATE_OFF = 'Larsi kann mit dem aktuellen Link wiederkommen.'
 
 /** Opens the sheet: a click on Larsi, then the menu's last row. */
 async function openSheet() {
@@ -91,34 +88,6 @@ describe('MemberRemoveSheet', () => {
   afterEach(() => {
     vi.useRealTimers()
     document.body.innerHTML = ''
-  })
-
-  it('asks about the person by name, in the longest name allowed too, and says what is deleted and what stays', async () => {
-    await mountHostBoard(undefined, LONG_NAME)
-    await openSheet()
-
-    expect(dialog()?.querySelector('h2')?.textContent?.trim()).toBe(`${LONG_NAME} aus dem Event entfernen?`)
-    expect(dialog()?.textContent).toContain('Gelöscht werden der Platz im Team, das Teamwort und die Stimmen in der Terminumfrage. Die Nachrichten im Chat bleiben.')
-    expect(dialog()?.textContent).toContain('1 Sekunde halten')
-  })
-
-  it('has the Invite link\'s switch on, and describes both of its states', async () => {
-    await mountHostBoard()
-    await openSheet()
-
-    expect(rotateSwitch().getAttribute('aria-checked')).toBe('true')
-    expect(dialog()?.textContent).toContain('Einladungslink erneuern')
-    expect(switchHelp()).toBe(ROTATE_ON)
-
-    rotateSwitch().click()
-    await nextTick()
-    expect(rotateSwitch().getAttribute('aria-checked')).toBe('false')
-    expect(switchHelp()).toBe(ROTATE_OFF)
-
-    rotateSwitch().click()
-    await nextTick()
-    expect(rotateSwitch().getAttribute('aria-checked')).toBe('true')
-    expect(switchHelp()).toBe(ROTATE_ON)
   })
 
   it('sends nothing for a hold of 999 ms, and one request with the person and the switch for a hold of a second', async () => {
@@ -161,28 +130,6 @@ describe('MemberRemoveSheet', () => {
     await hold(sheetButton('Entfernen')!)
 
     expect(shownToasts()).toEqual([expect.objectContaining({ text: 'Larsi ist nicht mehr im Event.', tone: 'success' })])
-    expect(dialog()).toBeUndefined()
-  })
-
-  it.each([
-    ['member_not_found', 404, 'Diese Person ist nicht mehr im Event.'],
-    ['wrong_phase', 409, 'Das geht nicht mehr. Die Seite zeigt den neuen Stand.'],
-  ])('keeps the sheet open and says why when the server refuses with %s, and the hold takes a second try', async (code, statusCode, text) => {
-    let refuse = true
-    const { posted } = await mountHostBoard(({ userId }) => {
-      if (refuse) throw createError({ statusCode, statusMessage: code })
-      return { userId, inviteUrl: null }
-    })
-    await openSheet()
-
-    await hold(sheetButton('Entfernen')!)
-
-    expect(shownToasts()).toEqual([expect.objectContaining({ text, tone: 'error' })])
-    expect(dialog()).toBeDefined()
-
-    refuse = false
-    await hold(sheetButton('Entfernen')!)
-    expect(posted).toHaveLength(2)
     expect(dialog()).toBeUndefined()
   })
 

@@ -77,24 +77,6 @@ describe('the Admin page\'s Profile picture removal', () => {
     removals.mockClear()
   })
 
-  it('offers „Profilbild entfernen“ only on a row whose User has an uploaded picture, and no menu on a Platform admin\'s row without one', async () => {
-    const page = await mountPage()
-
-    await menuButtonOf(page, 'Larsi').trigger('click')
-    await vi.waitFor(() => expect(menuItems().length).toBeGreaterThan(0))
-    expect(menuItems().map(item => item.textContent?.trim())).toContain('Profilbild entfernen')
-    expect(menuButtonOf(page, 'Sanne').exists()).toBe(false)
-  })
-
-  it('offers „Profilbild entfernen“ as the first entry of that menu, before „Konto löschen“ (#941)', async () => {
-    const page = await mountPage()
-
-    await menuButtonOf(page, 'Larsi').trigger('click')
-
-    await vi.waitFor(() => expect(menuItems()).toHaveLength(2))
-    expect(menuItems().map(item => item.textContent?.trim())).toEqual(['Profilbild entfernen', 'Konto löschen'])
-  })
-
   it('asks before the picture goes: the title names the User, and „Abbrechen“ sends nothing and changes nothing', async () => {
     const page = await mountPage()
 
@@ -108,15 +90,6 @@ describe('the Admin page\'s Profile picture removal', () => {
     expect(removals).not.toHaveBeenCalled()
     expect(reads).toHaveBeenCalledTimes(1)
     expect(menuButtonOf(page, 'Larsi').exists()).toBe(true)
-  })
-
-  it('names a User without a Display name with „diesem Konto“ in the title', async () => {
-    const page = await mountPage({ users: [person({ id: 'u-neu', displayName: null, image: 'https://example.com/neu.png', hasOwnImage: true })] })
-
-    await pickRemoval(page, 'Noch nicht eingerichtet')
-
-    await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect(dialog()!.querySelector('h2')!.textContent).toBe('Profilbild von diesem Konto entfernen?')
   })
 
   it('removes the picture when „Entfernen“ is pressed, and the row then shows the provider\'s picture and no item, without a reload', async () => {

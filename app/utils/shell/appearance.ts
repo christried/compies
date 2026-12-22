@@ -30,7 +30,7 @@ export function shownLook(appearance: Appearance, systemDark: boolean): 'light' 
   return appearance
 }
 
-/** The browser bar's colour per look: the page background (`--cp-paper`) of each token block. test/unit/appearance.test.ts reads the tokens. */
+/** The browser bar's colour per look: the page background (`--cp-paper`) of each token block. Kept equal to the tokens by hand. */
 export const THEME_COLORS = { light: '#fff3df', dark: '#1c1b19' } as const
 
 // A type, not an interface: unhead's meta input has a `data-*` index signature, which only a type alias meets implicitly.

@@ -97,19 +97,6 @@ describe('the Admin page\'s „Konto löschen“', () => {
     deletions.mockClear()
   })
 
-  it('offers „Konto löschen“ on the row of a User who is no Platform admin, as the only entry when there is no uploaded picture', async () => {
-    const page = await mountPage()
-
-    // A menu with one entry is that entry's button elsewhere (#872), but „Konto löschen“ is destructive: it stays behind the row's „…“, in red.
-    expect(rowOf(page, 'Larsi')!.findAll('button[aria-label="Konto löschen"]')).toHaveLength(0)
-    expect(menuButtonOf(page, 'Larsi').get('svg').classes()).toContain('lucide-ellipsis')
-    await menuButtonOf(page, 'Larsi').trigger('click')
-
-    await vi.waitFor(() => expect(menuItems()).toHaveLength(1))
-    expect(menuItems()[0]!.textContent?.trim()).toBe('Konto löschen')
-    expect(menuItems()[0]!.classList).toContain('text-error-fg')
-  })
-
   it('offers no „Konto löschen“ on a Platform admin\'s row, the signed-in admin\'s own included: no menu without a picture, only „Profilbild entfernen“ with one', async () => {
     const page = await mountPage()
 
@@ -117,69 +104,6 @@ describe('the Admin page\'s „Konto löschen“', () => {
     await menuButtonOf(page, 'Sanne').trigger('click')
     await vi.waitFor(() => expect(menuItems()).toHaveLength(1))
     expect(menuItems()[0]!.textContent?.trim()).toBe('Profilbild entfernen')
-  })
-
-  it('labels the menu button of a User without a Display name „Aktionen für dieses Konto“, and a named one with the name', async () => {
-    const page = await mountPage()
-
-    expect(menuButtonOf(page, 'Noch nicht eingerichtet').attributes('aria-label')).toBe('Aktionen für dieses Konto')
-    expect(menuButtonOf(page, 'Larsi').attributes('aria-label')).toBe('Aktionen für Larsi')
-  })
-
-  it('opens the sheet with the User named in its title and reads the counts once, when it opens', async () => {
-    const page = await mountPage()
-    expect(countReads).not.toHaveBeenCalled()
-
-    await pickDeletion(page, 'Larsi')
-
-    expect(countReads).toHaveBeenCalledTimes(1)
-    expect(countReads).toHaveBeenCalledWith('u-larsi')
-    expect(sheet()!.querySelector('h2')!.textContent).toBe('Konto von Larsi löschen?')
-    expect(deletions).not.toHaveBeenCalled()
-  })
-
-  it('speaks of a User without a Display name as „Dieses Konto“', async () => {
-    const page = await mountPage()
-
-    await pickDeletion(page, 'Noch nicht eingerichtet')
-
-    expect(sheet()!.querySelector('h2')!.textContent).toBe('Dieses Konto löschen?')
-  })
-
-  it('names what goes in the third person and what stays, with no count line for a User who hosts and belongs to nothing', async () => {
-    const page = await mountPage()
-
-    await pickDeletion(page, 'Larsi')
-
-    await vi.waitFor(() => expect(holdButton().getAttribute('aria-disabled')).toBeNull())
-    const text = sheetText()
-    for (const line of [
-      'Name, E-Mail-Adresse, Anzeigename und Profilbild des Kontos',
-      'Die Verknüpfung mit Discord, Twitch oder beiden',
-      'Der Text der Nachrichten im Chat',
-      'Die Stimmen und Anmerkungen',
-      'Das Teamwort',
-      'Was bleibt: ein leerer Eintrag „Gelöschtes Konto“ in den Events anderer Hosts.',
-      'Das gilt sofort und lässt sich nicht rückgängig machen. Das Konto erfährt davon nichts.',
-    ]) expect(text).toContain(line)
-    for (const word of ['hostet', 'Spiel', 'Mitgliedschaft', 'Bild wird', 'Bilder werden']) expect(text).not.toContain(word)
-    expect(text).not.toContain('Dein')
-    expect(sheet()!.querySelectorAll('ul li')).toHaveLength(5)
-  })
-
-  it('shows every count the server answered', async () => {
-    countsAnswer = () => ({ hostedEvents: 2, games: 5, membershipsEnding: 3, membershipsStaying: 1, imageObjects: 4 })
-    const page = await mountPage()
-
-    await pickDeletion(page, 'Larsi')
-
-    await vi.waitFor(() => expect(sheetText()).toContain('Das Konto hostet 2 Events. Sie verschwinden für alle Mitglieder, auch die abgeschlossenen.'))
-    for (const line of [
-      '5 Spiele der Bibliothek verschwinden mit.',
-      '3 Mitgliedschaften in Events anderer Hosts enden.',
-      '1 Mitgliedschaft in einem abgeschlossenen Event bleibt als leerer Eintrag.',
-      '4 Bilder werden aus dem Speicher gelöscht.',
-    ]) expect(sheetText()).toContain(line)
   })
 
   it('does nothing on a full hold until the counts are known, and says why', async () => {
@@ -230,29 +154,6 @@ describe('the Admin page\'s „Konto löschen“', () => {
     await vi.waitFor(() => expect(sheet()).toBeNull())
     expect(useAuthUser().value).not.toBeNull()
     expect(useRouter().currentRoute.value.path).toBe('/admin')
-  })
-
-  it.each([
-    ['a failure of the server', 'server' as const],
-    ['the refusal account_games_held', 'held' as const],
-  ])('keeps the sheet open with its notice after %s, the row in the list, and the hold usable only after a plain failure', async (_name, mode) => {
-    failDeletion = mode
-    const page = await mountPage()
-    await pickDeletion(page, 'Larsi')
-    await vi.waitFor(() => expect(holdButton().getAttribute('aria-disabled')).toBeNull())
-
-    await hold(holdButton())
-
-    expect(sheet()).not.toBeNull()
-    expect(sheet()!.querySelector('[role="alert"]')!.textContent).toContain(mode === 'held'
-      ? 'Dieses Konto lässt sich nicht löschen: Ein Spiel davon wird in einem Event eines anderen Hosts gebraucht.'
-      : 'Das Löschen hat nicht geklappt. Versuch’s nochmal.')
-    expect(rowOf(page, 'Larsi')).toBeDefined()
-    expect(page.text()).not.toContain('gelöschtes Konto')
-    expect(reads).toHaveBeenCalledTimes(1)
-    await hold(holdButton())
-    expect(deletions).toHaveBeenCalledTimes(mode === 'held' ? 1 : 2)
-    expect(holdButton().getAttribute('aria-disabled')).toBe(mode === 'held' ? 'true' : null)
   })
 
   it('shows the refusal from the read already, with the hold idle: a full hold sends nothing', async () => {

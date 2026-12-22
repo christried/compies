@@ -3,7 +3,7 @@ import { expect, vi } from 'vitest'
 import type { GameView } from '~~/shared/game'
 import { kitty } from '../auth'
 
-// The fixtures and the wait of the library tests (#142, #173, #369): shared by library.test.ts and library-paging.test.ts.
+// The fixtures and the wait of the library tests (#142, #173, #369).
 
 export const host = { ...kitty, canHost: true }
 

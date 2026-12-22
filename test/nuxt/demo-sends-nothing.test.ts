@@ -149,7 +149,7 @@ beforeEach(() => {
   setUpCuePage({ user: kitty, staging: true })
   useRuntimeConfig().public.realtimeUrl = 'https://rt.test'
   stubScreen(true)
-  // The motion is pinned in tour-layer.test.ts: without `Element.animate` a step changes at once.
+  // Without `Element.animate` a step changes at once.
   Reflect.deleteProperty(Element.prototype, 'animate')
   globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     record(input, init?.method)

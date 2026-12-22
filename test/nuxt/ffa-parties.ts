@@ -10,9 +10,6 @@ import { memberView } from './event-page'
 export const LONG_NAME = 'Maximiliane Sonnenschein-Kuckuck'
 if ([...LONG_NAME].length !== DISPLAY_NAME_MAX) throw new Error('LONG_NAME must be as long as DISPLAY_NAME_MAX')
 
-/** Eight Display names, the third the longest allowed. */
-export const EIGHT = ['Kiki', 'Bo', LONG_NAME, 'Dana', 'Emre', 'Fin', 'Gül', 'Hoa']
-
 /** The User id of the Player on Seat `position` in `ffaParties`. */
 export const playerId = (position: number) => `u-seat-${position}`
 
@@ -29,16 +26,5 @@ export function ffaParties(names: readonly (string | null)[], viewer = 0): Parti
   }
 }
 
-/** The mount option that hands the Parties down, as the Event page does (`provideParties`). */
-export const withParties = (parties: Parties) => withPartiesOf(() => parties)
-
 /** The same for Parties that change while the component is mounted (#1120). */
 export const withPartiesOf = (parties: () => Parties) => ({ provide: { [partiesKey as symbol]: parties } })
-
-/** Words that call somebody a team or speak to one: „Team“ in any compound, „euer“, „eure“ and their forms. */
-const TEAM_WORDING = /\S*Team\S*|\b[Ee]ue?re?[mnrs]?\b/g
-
-/** Every piece of team wording in a text; empty for a free-for-all render as it should be. */
-export function teamWording(text: string): string[] {
-  return text.match(TEAM_WORDING) ?? []
-}

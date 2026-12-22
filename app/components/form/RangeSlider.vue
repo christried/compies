@@ -4,8 +4,7 @@
 // arrow keys move by it, PageUp and PageDown by `pageStep`, Home and End to `min` and `max`, while a drag still moves by
 // `step` (the Volume, #1032). `change` forwards the native change (the thumb released, or a key step) with the same number,
 // and a handled key step emits it once too.
-// The thumb carries its on-colour text class only for test/unit/on-colour.ts (rule b: a state fill needs a text partner); the thumb has
-// no text, so do not remove it.
+// The thumb carries its on-colour text class as every state fill does, though it has no text.
 // The look `volume` (#1032, 21-spieleabend § SoundPanel, VolumeSlider, frames C2a–C2e): the Volume's sliders. The native input stays the control
 // (keys, pointer, screen reader) but is see-through, over a drawn track: a 10 px pill on `paper-2`, the `primary` fill with a 2 px `line` right edge
 // (none at the ends) and a 26 px `surface` thumb, both inset 13 px, so the native thumb (26 px too) sits where the drawn one does. Pressed, the thumb

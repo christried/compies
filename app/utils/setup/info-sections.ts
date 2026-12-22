@@ -1,6 +1,6 @@
 // What InfoSheet shows for each topic (#172, D6): the sections in order, each with the paragraphs under its heading.
 // Copy: heading `setup.info.sections.<section>`, paragraph `setup.info.<topic>.<part>`. The table, not the existence of a
-// translation, decides what shows; test/unit/info-sections.test.ts checks that every listed key is in de.json.
+// translation, decides what shows; every listed key must be in de.json.
 
 export const INFO_TOPICS = ['teams', 'ffa', 'bracket', 'league', 'admin', 'wheel', 'loserPick', 'pickBan', 'end'] as const
 export type InfoTopic = (typeof INFO_TOPICS)[number]

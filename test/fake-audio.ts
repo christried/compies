@@ -1,7 +1,7 @@
 import type { CueContext } from '../app/utils/sound/cue-player'
 
 // A fake Web Audio context for the cue player's tests (#531), shared by the unit project (test/unit/cue-player.test.ts) and the nuxt project
-// (test/nuxt/event-cues.test.ts, which stubs it as the global `AudioContext`). Not a test file. The clock is the test's: `currentTime` moves
+// (test/nuxt/event-cues-coin.test.ts, which stubs it as the global `AudioContext`). Not a test file. The clock is the test's: `currentTime` moves
 // only through `advance`, and a decoded buffer is `{ id }` read from the bytes the test's loader returned, so a started source says which
 // cue it plays.
 

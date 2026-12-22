@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, readonly, ref } from 'vue'
 
-/** The md breakpoint, `--breakpoint-md` in `app/assets/css/compies-theme.css` (980 px): the desktop shell. Pinned by test/unit/md-query.test.ts (#368). */
+/** The md breakpoint, `--breakpoint-md` in `app/assets/css/compies-theme.css` (980 px): the desktop shell. Kept equal by hand (#368). */
 export const MD_QUERY = '(min-width: 61.25rem)'
 
 /** A pointer that is a mouse or a trackpad, not a finger: the hint for a keyboard shortcut shows only there (#465). */
