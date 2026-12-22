@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.39.0] - 2026-12-22 – K.-o.-Nacht
+
+### Neu
+
+- Turnierbaum: 3 bis 8 Teams oder Einzelne spielen in K.-o.-Runden bis zum Finale, auf Wunsch mit Spiel um Platz 3. Wer gegen wen spielt, wird beim ersten Start ausgelost ([#693](https://github.com/christried/compies/issues/693))
+
 ## [0.38.0] - 2026-12-22 – Bäumchen, wechsel dich
 
 ### Neu
