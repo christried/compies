@@ -95,12 +95,15 @@ describe('the texts with a limit (#1171)', () => {
     }
   })
 
-  it.each(texts)('%s: refuses few characters of too many units, without counting them', (_name, max, takes) => {
+  // Nor composing them: `normalize` takes time that grows with the square of a run of marks.
+  it.each(texts)('%s: refuses few characters of too many units, without counting or composing them', (_name, max, takes) => {
     const segment = vi.spyOn(Intl.Segmenter.prototype, 'segment')
+    const normalize = vi.spyOn(String.prototype, 'normalize')
 
     expect(takes(`e${'\u0323'.repeat(max * 20 + 1)}`)).toBe(false)
 
     expect(segment).not.toHaveBeenCalled()
+    expect(normalize).not.toHaveBeenCalled()
   })
 
   it('answers such a text as one with too many characters', () => {
