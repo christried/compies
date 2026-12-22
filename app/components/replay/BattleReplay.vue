@@ -262,7 +262,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
     data-replay
     :data-variant="variant"
     :data-state="calm ? (ended ? 'done' : `frame-${frame}`) : state"
-    class="relative flex flex-col gap-3 overflow-hidden rounded-[16px] border-(length:--cp-bw) border-edge tex-paper px-4 pt-3.5 pb-4"
+    class="relative flex flex-col gap-3 overflow-hidden rounded-[16px] border-(length:--cp-bw) border-edge tex-paper px-4 pt-3.5 pb-4 dark:bg-surface dark:bg-none"
   >
     <p
       :id="introId ?? ownIntroId"
@@ -322,7 +322,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
       </ol>
       <div
         ref="board"
-        class="relative min-w-0 flex-1 rounded-[12px] border-[3px] border-edge bg-surface"
+        class="relative min-w-0 flex-1 rounded-[12px] border-[3px] border-edge bg-surface dark:bg-paper-2"
         :style="{ height: `${count * geometry.lane + 14}px` }"
       >
         <div class="absolute top-0 right-0 bottom-0 w-3 rounded-r-[9px] border-l-[3px] border-edge bg-[repeating-linear-gradient(0deg,var(--cp-line)_0_12px,var(--cp-surface)_12px_24px)]" />

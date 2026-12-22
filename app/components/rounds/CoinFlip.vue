@@ -156,9 +156,10 @@ onBeforeUnmount(stopFlight)
       >
         {{ t('coin.title') }}
       </h2>
+      <!-- The coin's ground is the darker of the two in Hell, the lighter one in Dunkel: there the ink shadow needs a ground it shows on (#1138). -->
       <div
-        class="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-[18px] border-(length:--cp-bw) border-edge"
-        :style="{ background: 'var(--cp-surface-2)', perspective: '760px', perspectiveOrigin: '50% 42%' }"
+        class="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-[18px] border-(length:--cp-bw) border-edge bg-surface-2 dark:bg-paper-2"
+        :style="{ perspective: '760px', perspectiveOrigin: '50% 42%' }"
       >
         <div
           ref="camera"
@@ -166,8 +167,8 @@ onBeforeUnmount(stopFlight)
           :style="{ transformStyle: 'preserve-3d', transform: pose.camera }"
         >
           <div
-            class="absolute top-1/2 left-1/2 size-[620px] -mt-[310px] -ml-[310px] rounded-full"
-            :style="{ transformStyle: 'preserve-3d', transform: 'translateY(90px) rotateX(90deg)', background: 'var(--cp-paper-2)', boxShadow: 'inset 0 0 0 4px var(--cp-line-soft)' }"
+            class="absolute top-1/2 left-1/2 size-[620px] -mt-[310px] -ml-[310px] rounded-full bg-paper-2 dark:bg-surface-2"
+            :style="{ transformStyle: 'preserve-3d', transform: 'translateY(90px) rotateX(90deg)', boxShadow: 'inset 0 0 0 4px var(--cp-line-soft)' }"
           >
             <span
               ref="shadow"

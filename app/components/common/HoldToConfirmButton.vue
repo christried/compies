@@ -193,11 +193,12 @@ const visibleLabel = computed(() => {
           :icon="icon"
           :size="iconSize"
         />
-        {{ visibleLabel }}
+        <!-- A block button fills what its bar leaves, on a phone too little for a long label: it takes a second line, a third is cut (#1138). The space parts it from the badge in the button's text. -->
+        <span :class="block && 'line-clamp-2 min-w-0 text-left leading-[1.15] whitespace-normal'">{{ `${visibleLabel} ` }}</span>
         <span
           v-if="hint === 'badge' && !disabled"
           aria-hidden="true"
-          class="rounded-[6px] border-[1.5px] border-current px-1.5 py-px text-[11px] font-extrabold"
+          class="flex-none rounded-[6px] border-[1.5px] border-current px-1.5 py-px text-[11px] font-extrabold"
           :class="block ? 'ml-auto' : ''"
         >{{ t('common.holdBadge') }}</span>
       </span>
