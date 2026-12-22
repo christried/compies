@@ -131,7 +131,7 @@ One place in a team on the Game board, or the one place of a free-for-all Party,
 _Avoid_: Platz (a Place is inside a Result), spot, position
 
 **Game board**:
-The view of an Event's teams and its Stands, where Members take their place; Players move only themselves, the Host moves everyone (UI: Spielbrett).
+The view of an Event's teams and its Stands, where Members take their place; Players move only themselves, the Host moves everyone. In free-for-all the Host can also swap two Players: each takes the other's Seat and keeps their Party, points included (UI: Spielbrett).
 _Avoid_: Lobby, board view, waiting room
 
 **Team choice**:

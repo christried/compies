@@ -80,6 +80,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   team_choice_closed: 'board.reason.pollLocked',
   teams_locked: 'board.reason.runningLocked',
   team_full: 'board.reason.full',
+  seat_changed: 'board.reason.seatChanged', // by a race only: somebody left, moved or was moved while the Host swapped two Players (#1120)
   invalid_team_word: 'team.word.noSpaces',
   not_in_team: 'team.word.noTeam',
   no_team_word: 'team.word.noneInFfa',

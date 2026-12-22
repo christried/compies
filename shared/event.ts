@@ -115,8 +115,8 @@ export interface RemovedSessionView {
   previousStartsAt: string
 }
 
-/** What `POST /api/e/:slug/move` returns: the Member and the place they stand in now (#160). */
-export interface MovedMember { userId: string, to: Place }
+/** What `POST /api/e/:slug/move` returns: the Member and the place they stand in now (#160); after a swap (#1120) also whom they changed places with. */
+export interface MovedMember { userId: string, to: Place, swapped?: { userId: string, to: Place } }
 
 /** What `POST /api/e/:slug/remove-member` returns (#697): the removed User and, when the request asked to rotate the Invite link, the new link (else null). */
 export interface RemovedMember { userId: string, inviteUrl: string | null }

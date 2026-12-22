@@ -5,6 +5,7 @@ import { GameBoxIcon, PawnsIcon, TakeOutIcon } from '../../app/utils/common/memp
 import { formatActivityTime } from '../../app/utils/common/berlin-time'
 import de from '../../i18n/locales/de.json'
 import { ACTIVITY_TYPES, type ActivityEntry } from '../../shared/activity'
+import type { Place } from '../../shared/board'
 import type { BoardTeam } from '../../shared/event'
 
 // The Activity feed's pure parts (#159): which group an entry sits in, what an entry says, which messages count.
@@ -723,6 +724,30 @@ describe('the Players of an entry in free-for-all (#1057)', () => {
 
     expect(text(moved('k'))).toBe('Kiki sitzt jetzt auf Slot Rot')
     expect(text(moved('u1'))).toBe('Sanne hat Kiki auf Slot Rot gesetzt')
+  })
+
+  // #1120: the entry of a swap holds who was on the Seat, so it names both. The Slot keeps its colour name and mark.
+  describe('a swap', () => {
+    const swap = (actorId: string, from: Place, more: Partial<ActivityEntry> = {}) => ({ ...base, actor: { id: actorId, name: ({ k: 'Kiki', b: 'Bo' } as Record<string, string>)[actorId] ?? 'Sanne' }, people, ...more, type: 'member_moved', params: { userId: 'k', from, to: { zone: 'team', team: 1 }, teamNames: { 1: null }, partyPlayers: { 1: 'b' } } }) as ActivityEntry
+    const other: Place = { zone: 'team', team: 2 }
+
+    it('from Slot to Slot: who changed places, and who did it', () => {
+      expect(text(swap('h', other))).toBe('Sanne hat Kiki und Bo die Slots tauschen lassen')
+      expect(text(swap('k', other))).toBe('Kiki hat mit Bo den Slot getauscht')
+      expect(text(swap('b', other))).toBe('Bo hat mit Kiki den Slot getauscht')
+    })
+
+    it('from the Tribüne: who took whose Slot', () => {
+      expect(text(swap('h', { zone: 'stands' }))).toBe('Sanne hat Kiki für Bo auf Slot Rot gesetzt')
+      expect(text(swap('k', { zone: 'stands' }))).toBe('Kiki sitzt jetzt für Bo auf Slot Rot')
+      expect(text(swap('b', { zone: 'stands' }))).toBe('Bo hat Slot Rot an Kiki abgegeben')
+      expect(activityParts(swap('h', { zone: 'stands' }), t)).toContainEqual({ text: 'Rot', strong: true, team: 1 })
+      expect(activityParts(swap('h', { zone: 'stands' }), t)).toContainEqual({ text: 'Bo', strong: true })
+    })
+
+    it('names a Deleted User on either side „Gelöschtes Konto“', () => {
+      expect(text(swap('h', other, { people: { k: 'Kiki', b: '' }, deleted: ['b'] }))).toBe('Sanne hat Kiki und Gelöschtes Konto die Slots tauschen lassen')
+    })
   })
 
   it('puts the Seat\'s position on a Player\'s piece, so the feed sets the Seat\'s mark before the name', () => {

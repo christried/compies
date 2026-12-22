@@ -913,6 +913,24 @@ describe('the Standings in free-for-all', () => {
     expect(rows().map(row => row.find('[data-you]').exists())).toEqual([false, true, false, false, false, false, false, false])
   })
 
+  // #1120: the Host's swap takes the Parties along, so no rank changes and no row may glide past another.
+  it('keeps each Player\'s row where it is when two swap their Seats', async () => {
+    const parties = shallowRef(ffaParties(['Kiki', 'Bo']))
+    page = await mountSuspended(defineComponent({
+      setup() {
+        provideParties(() => parties.value)
+        return () => h(Leaderboard, { standings: parties.value.members[0]!.team === 1 ? [standing(1, 1, 3), standing(2, 2, 1)] : [standing(2, 1, 3), standing(1, 2, 1)], end: end(3), teams: [...parties.value.teams] })
+      },
+    }), { global: { stubs: { TransitionGroup: false } } })
+    const before = rows().map(row => row.element)
+
+    parties.value = { ...parties.value, members: parties.value.members.map(member => ({ ...member, team: member.team === 1 ? 2 : 1 })) }
+    await nextTick()
+
+    expect(rows().map(row => [row.get('[data-name]').text(), row.attributes('data-team')])).toEqual([['Kiki', '2'], ['Bo', '1']])
+    expect(rows().map((row, index) => row.element === before[index])).toEqual([true, true])
+  })
+
   it('shows two Parties, and calls nobody a team', async () => {
     await mountFfa(ffaParties(['Kiki', 'Bo']), [standing(2, 1, 3), standing(1, 2, 1)])
 

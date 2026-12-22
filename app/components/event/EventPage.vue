@@ -5,7 +5,7 @@ import { feedSessions } from '~/utils/chat/activity'
 import { ceremonyAwaitsSound } from '~/utils/ceremony/ceremony'
 import { partiesOf, type Parties } from '~/utils/board/party-face'
 import { createClipDuck } from '~/utils/sound/clip-duck'
-import { stageInstants, stageUnsettled } from '~/utils/event/event-stage'
+import { STAGE_COLUMN_CLASS, stageInstants, stageUnsettled } from '~/utils/event/event-stage'
 import { dateBlockedKey, eventPageState, headerPill, waitsForCeremony, wearsPartyhat } from '~/utils/event/event-page'
 import { historyCorrections } from '~/utils/standings/history-corrections'
 import { demoOffered } from '~/utils/tour/demo-offer'
@@ -222,6 +222,10 @@ const dockShown = computed(() => data.value?.event.isHost === true && !chatOnPho
 /** Where the stage is, for the stage and the shapes behind it (#1138): not on a phone's other views, nor in the load and error states. Null elsewhere. */
 const stageShown = computed(() => (data.value && pageState.value && (wide.value !== false || activeView.value === 'event') ? { view: data.value, state: pageState.value } : null))
 
+// A finished Event opened from the Archive (#1106): „Archiv › {Event}“ above the stage. Opened any other way it has no trail, and neither has a phone's other view.
+const archive = useArchiveOrigin()
+const crumbs = computed(() => (archive.value && !demo && data.value?.event.phase === 'finished' ? [{ label: t('nav.archive'), to: archive.value }, { label: data.value.event.name, cuttable: true }] : null))
+
 // What is new on the Standings (#276): a Result the page has not seen. One owner for the stage block and the panel's tab, which are mounted
 // together, and for the live region below.
 const { news } = useStandingsNews(data, slug)
@@ -432,6 +436,14 @@ watch(() => tour.shown.value, (isShown) => {
         :clip-shown="clipShown"
       />
     </template>
+
+    <div
+      v-if="stageShown && crumbs"
+      class="md:-mb-1.5"
+      :class="STAGE_COLUMN_CLASS"
+    >
+      <PageBreadcrumb :crumbs="crumbs" />
+    </div>
 
     <EventStage
       v-if="stageShown"

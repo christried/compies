@@ -2,7 +2,7 @@ import { asc, desc, eq } from 'drizzle-orm'
 import { bans, bonusVetoes, coinTosses, draws, eventMembers, eventTeams, games, pickbanChoices, pickbanTurns, roundPlaces, rounds, users, vetoes } from '../db/schema'
 import { pairingsOf, standingOf } from '../domain/pairings'
 import { numberedSessions } from '../domain/session'
-import { countSeats, composeTeamNames, moveRejection, placeOf, teamChoiceOpen, type MoveRejection, type Place, type Zone } from '../../shared/board'
+import { countSeats, composeTeamNames, moveRejection, placeOf, seatedPlayers, swapRejection, teamChoiceOpen, type MoveCheck, type MoveRejection, type Place, type SwapCheck, type SwapRejection, type Zone } from '../../shared/board'
 import { banRejection, banTurn, hostSpinRejection, pickRejection, pickTurn, type BanRejection, type BanTurn, type HostSpinRejection, type PickRejection, type PickTurn, type RoundInput } from '../../shared/catchup'
 import { coinRejection } from '../../shared/coin'
 import { windowEnded } from '../../shared/draw-timeline'
@@ -27,7 +27,7 @@ import {
 import { beforeFinish } from '../../shared/phase'
 import { choiceRejection, lastGameSpinRejection, openGames, freePlaces, runningTurn, seatedParties, takeOutRejection, tieGamePending, turnStartRejection, waitingPicks, type ChoiceRejection, type PickBanKind, type TakeOutRejection, type TurnStartRejection, type WaitingPick } from '../../shared/pick-ban'
 import { hasStarted, nextSession, runningOf, startRejection, type StartRejection } from '../../shared/session-state'
-import { eventKnowsVetoes, isPickBan, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
+import { eventKnowsVetoes, isFfa, isPickBan, partyVetoAllowances, playersPerTeam, settingsFromRow, type EventSettings, type FloorFacts } from '../../shared/settings'
 import { uncoverRejection, wheelHidden, type UncoverRejection } from '../../shared/uncover'
 import { resultRejection, type ResultPlace, type ResultRejection } from '../../shared/results'
 import type { LastGameRefusal } from '../../shared/stage'
@@ -407,11 +407,28 @@ export function startPartsOf(eventRow: Pick<EventRow, 'pairingPlan'>): ('session
 }
 
 /** Why a User cannot move `userId` to `to` now (shared/board.ts moveRejection), or `member_not_found` for a User the Event does not have. Parts: sessions, members. */
-export function moveReason(state: EventState<'sessions' | 'members'>, { actorId, userId, to }: { actorId: string, userId: string, to: Place }): MoveRejection | 'member_not_found' | null {
+export function moveReason(state: EventState<'sessions' | 'members'>, move: MoveRequest): MoveRejection | 'member_not_found' | null {
+  const check = moveCheckOf(state, move)
+  return check ? moveRejection(check) : 'member_not_found'
+}
+
+/** Why the Host cannot swap `userId` with the Player on the Seat `to` now (shared/board.ts swapRejection, #1120), or `member_not_found`. Parts: sessions, members. */
+export function swapReason(state: EventState<'sessions' | 'members'>, move: MoveRequest & { to: SeatPlace }, seen: SwapCheck['seen']): SwapRejection | 'member_not_found' | null {
+  const check = moveCheckOf(state, move)
+  if (!check) return 'member_not_found'
+  const occupant = seatedPlayers(state.members, move.to.team).find(({ position }) => position === move.to.team)?.member.id ?? null
+  return swapRejection({ ...check, ffa: isFfa(state.settings), seen, occupant })
+}
+
+type SeatPlace = Extract<Place, { zone: 'team' }>
+interface MoveRequest { actorId: string, userId: string, to: Place }
+
+/** The facts of a move for the board's rules; null for a User who is no Member of the Event. */
+function moveCheckOf(state: EventState<'sessions' | 'members'>, { actorId, userId, to }: MoveRequest): MoveCheck | null {
   const from = seatOf(state, userId)
-  if (!from) return 'member_not_found'
+  if (!from) return null
   const { settings, started, open } = teamChoiceOf(state)
-  return moveRejection({ actorId, actorIsHost: state.eventRow.hostId === actorId, userId, from, to, settings, teamChoiceOpen: open, started, seats: seatsOf(state) })
+  return { actorId, actorIsHost: state.eventRow.hostId === actorId, userId, from, to, settings, teamChoiceOpen: open, started, seats: seatsOf(state) }
 }
 
 /**

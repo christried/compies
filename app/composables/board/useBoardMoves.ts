@@ -7,6 +7,7 @@ import type { Place } from '~~/shared/board'
 // place the slower one learns by name who was faster. Moves of one Event queue up on the server, so each is sent at
 // once and the answers are handled in the order they come. The request goes through useEventMutation (`send`), which
 // refetches before it returns, so the drawn place is dropped only after the server's place has arrived.
+// The Host's swap on a taken free-for-all Seat (#1120) is one move of two people: both are drawn at once, and both go home when it is refused.
 
 /** Who stands where and what the places are called, for the lost-race toast, and the screen a refusal is worded for. */
 export interface BoardPeople {
@@ -17,6 +18,9 @@ export interface BoardPeople {
   screen?: () => ReasonScreen | undefined
 }
 
+/** The Player on the Seat somebody is put onto (#1120), and where that somebody stood: what the Host saw, which the server checks. */
+export interface SeatSwap { from: Place, other: string }
+
 export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promise<unknown>, people: BoardPeople) {
   const { t } = useI18n()
   const { send } = useEventMutation(slug, refresh)
@@ -26,23 +30,24 @@ export function useBoardMoves(slug: Readonly<Ref<string>>, refresh: () => Promis
   /** The Members whose move was refused and who are on their way home (not reactive: the board reads and clears it when it animates). */
   const bounced = new Set<string>()
 
-  function dropPending(userId: string) {
-    pending.value = Object.fromEntries(Object.entries(pending.value).filter(([key]) => key !== userId))
+  function dropPending(userIds: readonly string[]) {
+    pending.value = Object.fromEntries(Object.entries(pending.value).filter(([key]) => !userIds.includes(key)))
   }
 
-  async function move(userId: string, to: Place): Promise<boolean> {
-    pending.value = { ...pending.value, [userId]: to }
+  async function move(userId: string, to: Place, swap: SeatSwap | null = null): Promise<boolean> {
+    const moving = swap ? [userId, swap.other] : [userId]
+    pending.value = { ...pending.value, [userId]: to, ...(swap && { [swap.other]: swap.from }) }
     const taken = await send('POST', 'move', {
-      body: { userId, to },
+      body: { userId, to, ...(swap && { from: swap.from, swapWith: swap.other }) },
       screen: people.screen?.(),
       refused: () => {
-        bounced.add(userId)
-        dropPending(userId)
+        for (const id of moving) bounced.add(id)
+        dropPending(moving)
       },
       refusalText: failure => lostRaceText(failure, to),
     })
     // `send` has refetched by now, so the server's place replaces the drawn one without a flicker back to the old one.
-    dropPending(userId)
+    dropPending(moving)
     return taken
   }
 

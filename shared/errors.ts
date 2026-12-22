@@ -137,6 +137,8 @@ export const API_ERROR_STATUS = {
   teams_locked: 409,
   /** The team has Team size Players; the error's data names the Player who took the last place (#160). */
   team_full: 409,
+  /** A swap of two Players of a free-for-all Event whose Seats changed since the Host saw them (#1120): somebody left, moved or was moved. */
+  seat_changed: 409,
   /** A Team word with a space, or longer than TEAM_WORD_MAX characters (#161). */
   invalid_team_word: 400,
   /** Only a Player in a team has a Team word (#161). */
