@@ -10,7 +10,7 @@ import { signIn, stubAuthEnv } from './sign-in'
 // Feedback, signed in (#1144) and signed out (#1145), spec #1143 § COMPIES' Feedback route: `POST /api/feedback` forwards it to christried-feedback
 // with COMPIES' Caller's key, and `GET /api/feedback` says only whether there is a key. The service is faked where a request leaves COMPIES: a stubbed
 // `fetch` for FEEDBACK_URL that records what was sent and answers as its contract does (christried-feedback docs/integrating.md). The limits run on
-// a test clock. Prior art: push-reminders.test.ts. Made-up text, addresses and IP addresses (documentation ranges) only (agent-home
+// a test clock. Made-up text, addresses and IP addresses (documentation ranges) only (agent-home
 // docs/personal-data.md).
 
 const SERVICE = 'https://feedback.example.test'

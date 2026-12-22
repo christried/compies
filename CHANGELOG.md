@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.39.1] - 2026-12-22 – Funkstille
+
+### Geändert
+
+- Keine Push-Nachricht mehr eine Stunde vor einer Session ([#1156](https://github.com/christried/compies/issues/1156))
+
 ## [0.39.0] - 2026-12-22 – K.-o.-Nacht
 
 ### Neu

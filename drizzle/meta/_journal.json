@@ -428,6 +428,13 @@
       "when": 1797925754794,
       "tag": "0060_pairing_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797942741027,
+      "tag": "0061_drop_reminder_index",
+      "breakpoints": true
     }
   ]
 }

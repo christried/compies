@@ -462,8 +462,8 @@ Whether a device shows the calm variants of the app's large animations. It belon
 _Avoid_: Animations off, motion setting
 
 **Push message**:
-A short message the app sends to the devices of a Member that allow it, when a Date is set, changed or near and when a Session starts; it names the Event and the time and no person. Whether a device gets them belongs to the device, not to the User (UI: Push).
-_Avoid_: Notification alone, alert, reminder (a reminder is one kind of Push message)
+A short message the app sends to the devices of a Member that allow it, when a Date is set or changed and when a Session starts; it names the Event and the time and no person. Whether a device gets them belongs to the device, not to the User (UI: Push).
+_Avoid_: Notification alone, alert, reminder
 
 **Tour**:
 A short guided look at an Event page for a User who first opens an Event they do not host: Compibert points at one thing after another, and on a real Event the User never has to act (ADR 0017). A second chapter, offered once a Session has a Date, shows a Running Session on a demo with made-up data, where the User takes a Seat and casts a Veto to try them. Every User gets the first chapter once and can ask for it again; a reworked Tour is shown once more to everyone (UI: Rundgang). A Host gets a second one on an Event they host, the Host tour.

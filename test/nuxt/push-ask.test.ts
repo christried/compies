@@ -44,7 +44,7 @@ describe('the question about push on the Event page', () => {
     document.body.innerHTML = ''
   })
 
-  it('shows after the first Vote and not before, naming the three moments and no person', async () => {
+  it('shows after the first Vote and not before, naming the moments and no person', async () => {
     pushBrowser({ permission: 'default' })
     const page = await mountPoll()
     expect(page.text()).not.toContain(TITLE)
@@ -52,7 +52,7 @@ describe('the question about push on the Event page', () => {
     await voteOnce(page)
 
     await vi.waitFor(() => expect(page.text()).toContain(TITLE))
-    expect(page.text()).toContain('Eine Stunde vor dem Start')
+    expect(page.text()).toContain('Wenn die Session losgeht')
     expect(button(page, 'Ja, gern')).toBeDefined()
     expect(button(page, 'Später')).toBeDefined()
   })
