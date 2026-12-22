@@ -9,7 +9,7 @@ import type { RoundGame } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
 import type { CeremonyView, ResultView, SpinView, WheelView } from '~~/shared/stage'
 import { FakeAudioContext } from '../fake-audio'
-import { cueLog, iso, requested, requestedOf, requests, resetRequests, serveCueFiles, setUpCuePage, started, tearDownCuePage } from './cue-harness'
+import { cueLog, filesReady, iso, requested, requestedOf, requests, resetRequests, serveCueFiles, setUpCuePage, started, tearDownCuePage } from './cue-harness'
 import { restoreScreen, serve, stubScreen, viewWithSessions } from './event-page'
 import { ENDED, FIRST, members, mount, SESSION, STARTED, team, unmountPage } from './event-page-states'
 import { motion } from './motion'
@@ -100,6 +100,38 @@ const fanfareSounds = () =>
     expect(fanfare).toBeDefined()
     expect(Date.now()).toBeGreaterThanOrEqual(fanfare!.at + 50)
   }, { timeout: 5000, interval: 20 })
+/**
+ * Holds the device's clocks while the page mounts and loads its files, for a test of what is scheduled and not of what sounds: under load a mount took
+ * longer than the lead of the run, and the cues it should schedule were in the past (#1140). `tearDownCuePage` lets it go.
+ */
+function holdClock() {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+  // The fake audio clock follows this one; held alone, the two would drift apart and the player would schedule again (#594).
+  vi.spyOn(performance, 'now').mockReturnValue(performance.now())
+}
+/**
+ * For a test that needs the run itself, so a clock that moves: the page is open with its files decoded when the ceremony starts, as for everyone who
+ * waits for it, and the run is counted from then. However long the mount took, nothing of the run is over (#1140).
+ */
+async function startOnOpenPage(first: Omit<Read, 'ceremony'>, ceremonyNow: () => CeremonyView) {
+  const served = serveFinished({ ...first, ceremony: null })
+  await mount(served.slug)
+  await filesReady('ceremony')
+  const ceremony = ceremonyNow()
+  await served.set({ ceremony })
+  return { served }
+}
+/**
+ * The run was cut by now: whatever was still to come is cancelled, the laugh at its end among it. The layer opens as late as the machine is busy, so
+ * which rows had sounded before the cut is not fixed (#1140); the drop at the start always had.
+ */
+function expectRestCancelled() {
+  const now = Date.now()
+  const lines = cueLog().filter(line => ceremonyCue(line.id))
+  expect(lines.filter(line => line.at > now).every(line => line.outcome === 'cancelled')).toBe(true)
+  expect(lines.find(line => line.id === 'cer-drop')!.outcome).toBe('scheduled')
+  expect(lines.find(line => line.id === 'cb-laugh')!.outcome).toBe('cancelled')
+}
 const shapeOf = (lines: readonly CueLogEntry[]) => lines.map(({ id, at, rate }) => ({ id, at, rate }))
 
 interface Read { host: boolean, tie?: boolean, winners?: number, ceremony: CeremonyView | null, wheel?: WheelView | null }
@@ -198,6 +230,7 @@ describe('the files of the ceremony (secrecy, #718 § Secrecy)', () => {
 describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Winner for %s', (_who, host) => {
   describe.each<CeremonyGag>(['trip', 'bonk'])('with the gag %s', (gag) => {
     it('schedules once the drop, a row per Party below with a rising pitch, the run and the gag, at the shared timeline\'s instants', async () => {
+      holdClock()
       const ceremony = ceremonyIn(4000, gag)
       await mount(serveFinished({ host, ceremony }).slug)
       await settled(CEREMONY_CUES)
@@ -214,6 +247,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
   })
 
   it('schedules nothing twice when the same start is read again', async () => {
+    holdClock()
     const ceremony = ceremonyIn(4000, 'trip')
     const served = serveFinished({ host, ceremony })
     await mount(served.slug)
@@ -228,6 +262,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
   })
 
   it('replaces the plan when the Host starts it again: the old cues are cancelled, the new run is scheduled', async () => {
+    holdClock()
     const first = ceremonyIn(4000, 'trip')
     const served = serveFinished({ host, ceremony: first })
     await mount(served.slug)
@@ -245,6 +280,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
   it('gives a late joiner only what is still to come: nothing earlier than 150 ms ago is scheduled', async () => {
     // 2.5 s into the run with the bonk: the rows and the run are past, the bonk (3.87 s), the peak (stamp, fanfare, crowd) and the laugh (5.45 s) are still ahead.
+    holdClock()
     const ceremony = ceremonyIn(-2500, 'bonk')
     const before = Date.now()
     await mount(serveFinished({ host, ceremony }).slug)
@@ -271,6 +307,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
   })
 
   it('gives a late joiner just before the laugh the laugh, at its instant', async () => {
+    holdClock()
     const ceremony = ceremonyIn(-(getUp - 1000), 'trip')
     await mount(serveFinished({ host, ceremony }).slug)
     await vi.waitFor(() => expect(cueLog().find(line => line.id === 'cb-laugh')).toBeDefined(), { timeout: 5000 })
@@ -300,9 +337,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
   describe.each<[string, string]>([['skips it („Überspringen“)', 'Überspringen'], ['closes it', 'Schließen']])('a viewer who %s mid-run', (_name, label) => {
     it('cancels the pending cues, stops the one that sounds and schedules nothing more, and leaves the read\'s own plan alone', async () => {
-      const ceremony = ceremonyIn(2000, 'trip')
-      const read = wheel()
-      await mount(serveFinished({ host, ceremony, wheel: read }).slug)
+      await startOnOpenPage({ host, wheel: wheel() }, () => ceremonyIn(2000, 'trip'))
       const wheelCues = (await vi.waitFor(() => {
         const ids = started().map(source => source.id)
         expect(ids.filter(id => ceremonyCue(id))).toHaveLength(CEREMONY_CUES)
@@ -320,9 +355,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
       const drop = ceremonySources.find(source => source.id === 'cer-drop')!
       expect(drop.stopCalls).toBeGreaterThanOrEqual(1)
       expect(ceremonySources.filter(source => source.id !== 'cer-drop').every(source => source.stopCalls >= 1)).toBe(true)
-      expect(cueLog().filter(line => ceremonyCue(line.id) && line.id !== 'cer-drop').every(line => line.outcome === 'cancelled')).toBe(true)
-      expect(cueLog().find(line => line.id === 'cer-drop')!.outcome).toBe('scheduled')
-      expect(cueLog().find(line => line.id === 'cb-laugh')!.outcome).toBe('cancelled')
+      expectRestCancelled()
       expect(started().filter(source => !ceremonyCue(source.id))).toHaveLength(wheelCues)
       expect(started().filter(source => !ceremonyCue(source.id)).every(source => source.stopCalls === 0)).toBe(true)
 
@@ -333,9 +366,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
   describe.each<[string, string]>([['skips it („Überspringen“)', 'Überspringen'], ['closes it', 'Schließen']])('a viewer who %s mid-fanfare', (_name, label) => {
     it('stops the fanfare and the crowd that sound, schedules nothing more and leaves the read\'s own plan alone', async () => {
-      const read = wheel()
-      const ceremony = stampIn(1000, 'trip')
-      await mount(serveFinished({ host, ceremony, wheel: read }).slug)
+      await startOnOpenPage({ host, wheel: wheel() }, () => stampIn(1000, 'trip'))
       await vi.waitFor(() => expect(started().map(source => source.id)).toContain('cer-crowd'), { timeout: 5000 })
       await fanfareSounds()
       expect(cueLog().filter(line => line.id === 'cer-fanfare' || line.id === 'cer-crowd').map(line => line.outcome)).toEqual(['scheduled', 'scheduled'])
@@ -360,9 +391,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
   })
 
   it('sounds a replay („Nochmal ansehen“) from the click, on this device only', async () => {
-    const ceremony = ceremonyIn(2000, 'trip')
-    const served = serveFinished({ host, ceremony })
-    await mount(served.slug)
+    const { served } = await startOnOpenPage({ host }, () => ceremonyIn(2000, 'trip'))
     await settled(CEREMONY_CUES)
     await vi.waitFor(() => expect(dialogButton('Überspringen')).toBeDefined(), { timeout: 5000 })
     dialogButton('Überspringen')!.click()
@@ -392,6 +421,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
   })
 
   it('cancels the rest, and stops a source that already sounds, when Ton is switched off mid-run', async () => {
+    holdClock()
     await mount(serveFinished({ host, ceremony: ceremonyIn(3000, 'trip') }).slug)
     await settled(CEREMONY_CUES)
 
@@ -403,8 +433,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
   })
 
   it('stops the fanfare that sounds, and cancels what is pending, when Ton is switched off mid-fanfare', async () => {
-    const ceremony = stampIn(1000, 'trip')
-    await mount(serveFinished({ host, ceremony }).slug)
+    await startOnOpenPage({ host }, () => stampIn(1000, 'trip'))
     await vi.waitFor(() => expect(started().map(source => source.id)).toContain('cer-crowd'), { timeout: 5000 })
     await fanfareSounds()
 
@@ -413,13 +442,14 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
     expect(started().find(source => source.id === 'cer-fanfare')!.stopCalls).toBeGreaterThanOrEqual(1)
     expect(started().find(source => source.id === 'cer-crowd')!.stopCalls).toBeGreaterThanOrEqual(1)
-    // What already sounds keeps its line (the stamp, the fanfare, the crowd); nothing else is left to sound. The laugh is due 150 ms after the stamp: the
+    // What already sounds keeps its line (the trip just before, the stamp, the fanfare, the crowd); nothing else is left to sound. The laugh is due 150 ms after the stamp: the
     // switch comes about 50 ms after it, so the laugh is pending, but the test does not hang on that timing.
-    expect(cueLog().filter(line => line.outcome === 'scheduled' && line.id !== 'cb-laugh').map(line => line.id)).toEqual(['cer-stamp', 'cer-fanfare', 'cer-crowd'])
+    expect(cueLog().filter(line => line.outcome === 'scheduled' && line.id !== 'cb-laugh' && line.id !== 'cer-trip').map(line => line.id)).toEqual(['cer-stamp', 'cer-fanfare', 'cer-crowd'])
   })
 
   it('plays the fanfare alone under reduced motion, at the start, and requests its files', async () => {
     motion('reduced')
+    holdClock()
     const ceremony = ceremonyIn(4000, 'trip')
     await mount(serveFinished({ host, ceremony }).slug)
     await vi.waitFor(() => expect(requestedOf('ceremony')).toEqual(expect.arrayContaining(OWN_FILES)), { timeout: 5000 })
@@ -479,6 +509,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
     describe.each<CeremonyGag>(['trip', 'bonk'])('with the gag %s', (gag) => {
       it('schedules the plan of 2 Winners, a chain on every screen', async () => {
         stubScreen(true)
+        holdClock()
         const ceremony = ceremonyIn(4000, gag, 2)
         await mount(serveFinished({ host, winners: 2, ceremony }).slug)
 
@@ -487,6 +518,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
     })
 
     it('schedules the plan of 3 Winners as a chain on a wide screen and as a grid on a phone: only the stamp, the fanfare, the crowd and the laugh differ, the phone\'s earlier', async () => {
+      holdClock()
       const ceremony = ceremonyIn(4000, 'trip', 3)
       const startsAt = Date.parse(ceremony.startsAt)
       stubScreen(true)
@@ -508,6 +540,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
     it('has no row for 4 Winners of 4 Parties (a grid, nobody below), and still drops, runs, trips and stamps', async () => {
       stubScreen(true)
+      holdClock()
       const ceremony = ceremonyIn(4000, 'trip', 4)
       await mount(serveFinished({ host, winners: 4, ceremony }).slug)
 
@@ -517,6 +550,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
     it('gives a viewer who crosses the phone\'s width the plan of the new layout: the stamp, the fanfare, the crowd and the laugh move, the rest is untouched', async () => {
       const resize = stubScreen(false)
+      holdClock()
       const ceremony = ceremonyIn(4000, 'trip', 3)
       const startsAt = Date.parse(ceremony.startsAt)
       const grid = tiePlanAt(startsAt, 'trip', 3, true)
@@ -545,9 +579,8 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
     describe.each<[string, string]>([['skips it („Überspringen“)', 'Überspringen'], ['closes it', 'Schließen']])('a viewer who %s mid-run', (_name, label) => {
       it('cancels the pending cues, stops the one that sounds and schedules nothing more, as for one Winner', async () => {
         stubScreen(true)
-        const ceremony = ceremonyIn(2000, 'trip', 2)
         const cues = tiePlanAt(0, 'trip', 2, false).length
-        await mount(serveFinished({ host, winners: 2, ceremony }).slug)
+        await startOnOpenPage({ host, winners: 2 }, () => ceremonyIn(2000, 'trip', 2))
         await vi.waitFor(() => expect(started().filter(source => ceremonyCue(source.id))).toHaveLength(cues), { timeout: 5000 })
 
         await vi.waitFor(() => expect(dialogButton(label)).toBeDefined(), { timeout: 5000 })
@@ -557,8 +590,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
         expect(started().find(source => source.id === 'cer-drop')!.stopCalls).toBeGreaterThanOrEqual(1)
         expect(started().filter(source => source.id !== 'cer-drop').every(source => source.stopCalls >= 1)).toBe(true)
-        expect(cueLog().filter(line => line.id !== 'cer-drop').every(line => line.outcome === 'cancelled')).toBe(true)
-        expect(cueLog().find(line => line.id === 'cer-drop')!.outcome).toBe('scheduled')
+        expectRestCancelled()
 
         await new Promise(resolve => setTimeout(resolve, 100))
         expect(started()).toHaveLength(cues)
@@ -567,9 +599,8 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
     it('sounds a replay („Nochmal ansehen“) from the click, on this device only', async () => {
       stubScreen(true)
-      const served = serveFinished({ host, winners: 2, ceremony: ceremonyIn(2000, 'trip', 2) })
       const cues = tiePlanAt(0, 'trip', 2, false).length
-      await mount(served.slug)
+      const { served } = await startOnOpenPage({ host, winners: 2 }, () => ceremonyIn(2000, 'trip', 2))
       await settled(cues)
       await vi.waitFor(() => expect(dialogButton('Überspringen')).toBeDefined(), { timeout: 5000 })
       dialogButton('Überspringen')!.click()
@@ -589,6 +620,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
     it('gives a late joiner only what is still to come, as for one Winner', async () => {
       stubScreen(true)
       // 2.5 s into the run with the bonk: the rows and the run are past, the bonk (3.42 s), the peak and the laugh are still ahead.
+      holdClock()
       const ceremony = ceremonyIn(-2500, 'bonk', 2)
       const ahead = tiePlanAt(Date.parse(ceremony.startsAt), 'bonk', 2, false).filter(cue => cue.at > Date.now())
       await mount(serveFinished({ host, winners: 2, ceremony }).slug)
@@ -602,6 +634,7 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
     it('plays the fanfare alone under reduced motion, at the start', async () => {
       motion('reduced')
       stubScreen(true)
+      holdClock()
       const ceremony = ceremonyIn(4000, 'trip', 2)
       await mount(serveFinished({ host, winners: 2, ceremony }).slug)
       await vi.waitFor(() => expect(requestedOf('ceremony')).toEqual(expect.arrayContaining(OWN_FILES)), { timeout: 5000 })
@@ -625,11 +658,11 @@ describe.each([['the Host', true], ['a Member', false]])('the ceremony of one Wi
 
   it('cuts what is left when the GSAP chunk fails to load at the start (the static end frame has no show)', async () => {
     chunk.fail = true
-    await mount(serveFinished({ host, ceremony: ceremonyIn(2000, 'trip') }).slug)
+    await startOnOpenPage({ host }, () => ceremonyIn(2000, 'trip'))
     await settled(CEREMONY_CUES)
 
     // The layer opens at the start instant, asks for the chunk and gives up.
-    await vi.waitFor(() => expect(cueLog().filter(line => line.id !== 'cer-drop').every(line => line.outcome === 'cancelled')).toBe(true), { timeout: 5000 })
+    await vi.waitFor(() => expectRestCancelled(), { timeout: 5000 })
     expect(started().filter(source => source.id !== 'cer-drop').every(source => source.stopCalls >= 1)).toBe(true)
   })
 })
