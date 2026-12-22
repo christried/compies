@@ -1,5 +1,7 @@
 # 26 Share image Dunkel (1b „Anzeigetafel“), Satori-compatible
 
+> **Since 0.37:** the dark hex values follow the new dark tokens, and Bricolage is Gabarito; see [28-gedrucktes-dunkel.md](28-gedrucktes-dunkel.md) § What follows along. The edge rule stands and is now the app's too.
+
 Adds a dark version to 14-share-image-redesign. Reference: `Ergebnis-Bild Dunkel.dc.html` (palette, Team colours, Dunkel ↔ Hell in five cases, share dialog; `?teil=1…5` shows one case, `?teil=dialog` only the dialog). Single image: `ErgebnisBildFrame.dc.html?st=one|tie|eight|ffa|long&fmt=wide|square&bild=hell|dunkel`.
 
 **Unchanged from 14:** structure, sizes, fonts, type tiers, overflow rules, alt text, the free-for-all rules of 23 § F, assets. Rendered by Satori at **1200 × 630** and **1080 × 1080**. Replaces only „Always light“ in 14: the image now has `bild = hell | dunkel`, default `hell`.

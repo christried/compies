@@ -94,7 +94,7 @@ watch(() => props.accessory, () => (stale.value = look?.reaction.value ?? null))
   <header
     v-else
     data-tour-edge="header"
-    class="sticky top-0 layer-header flex-none border-b-(length:--cp-bw) border-line bg-surface"
+    class="sticky top-0 layer-header flex-none border-b-(length:--cp-bw) border-edge bg-surface"
   >
     <div
       class="flex h-14 flex-nowrap items-center gap-3 px-3.5 md:h-header"

@@ -22,7 +22,7 @@ const lines = computed(() => pickBanHowLines(props.ffa))
     >
       <span
         aria-hidden="true"
-        class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-surface font-num text-[12px]"
+        class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-edge bg-surface font-num text-[12px]"
       >{{ index + 1 }}</span>
       <span class="pt-[3px]">{{ t(line) }}</span>
     </li>

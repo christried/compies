@@ -11,7 +11,7 @@ const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 const offlinePage = read('public/offline.html')
 
 const DARK_MEDIA = /@media\s*\(\s*prefers-color-scheme:\s*dark\s*\)\s*\{/g
-const PAPER = '--cp-paper: #17121d;'
+const PAPER = '--cp-paper: #1c1b19;'
 
 /** Every `.css` and `.vue` file under a directory, as paths relative to the repo root. */
 function sourceFiles(dir: string): string[] {
@@ -120,7 +120,7 @@ describe('the Clip\'s backdrop colour (#587)', () => {
     expect(tokens.split(BACKDROP)).toHaveLength(4)
     expect(dark['--cp-backdrop']).toBe('rgba(8,5,12,.85)')
     expect(system?.['--cp-backdrop']).toBe(dark['--cp-backdrop'])
-    expect(dark['--cp-overlay']).toBe('rgba(8,5,12,.66)')
+    expect(dark['--cp-overlay']).toBe('rgba(5,5,5,.66)')
   })
 })
 
@@ -172,8 +172,8 @@ describe('the offline page', () => {
   })
 
   it('colours the browser bar with the dark page background under the dark media query (#402)', () => {
-    expect(dark['--cp-paper']).toBe('#17121d')
-    expect(offlinePage).toContain('<meta name="theme-color" content="#17121d" media="(prefers-color-scheme: dark)">')
+    expect(dark['--cp-paper']).toBe('#1c1b19')
+    expect(offlinePage).toContain('<meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">')
   })
 })
 

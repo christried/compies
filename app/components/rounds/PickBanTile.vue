@@ -46,7 +46,7 @@ const frame = computed(() => {
   if (props.state === 'open' || props.state === 'chosen') return 'border-[3px] border-line bg-surface shadow-card'
   if (props.state === 'mate' || (props.state === 'result' && props.own)) return 'border-[3px] border-line bg-surface'
   if (props.state === 'none' || props.state === 'empty' || props.state === 'later') return 'border-2 border-dashed border-ink-3 bg-paper-2'
-  return 'border-2 border-line bg-surface'
+  return 'border-2 border-edge bg-surface'
 })
 const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } as const
 </script>
@@ -92,12 +92,12 @@ const DISC = { ban: 'bg-hot text-on-hot', pick: 'bg-primary text-on-primary' } a
           data-cover
           :src="game.cover"
           alt=""
-          class="size-10 flex-none rounded-[10px] border-2 border-line object-cover"
+          class="size-10 flex-none rounded-[10px] border-2 border-edge object-cover"
         >
         <span
           v-else
           data-cover
-          class="grid size-10 flex-none place-items-center rounded-[10px] border-2 border-line bg-paper text-ink-2"
+          class="grid size-10 flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
         >
           <AppIcon
             :icon="Gamepad2"

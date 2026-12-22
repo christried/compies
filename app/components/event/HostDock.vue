@@ -95,7 +95,7 @@ onBeforeUnmount(() => leaveDock?.())
       data-tour="dock"
       data-tour-edge="dock"
       :aria-label="t('dock.label')"
-      class="fixed bottom-6 left-1/2 layer-dock hidden -translate-x-1/2 items-center gap-2 rounded-pill border-(length:--cp-bw) border-line bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card md:flex"
+      class="fixed bottom-6 left-1/2 layer-dock hidden -translate-x-1/2 items-center gap-2 rounded-pill border-(length:--cp-bw) border-edge bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card md:flex"
       :class="centre"
       @keydown="moveFocus"
     >
@@ -154,7 +154,7 @@ onBeforeUnmount(() => leaveDock?.())
       v-if="bubbleAction"
       :id="reasonId"
       :class="centre"
-      class="fixed bottom-[88px] left-1/2 layer-dock m-0 hidden max-w-[360px] -translate-x-1/2 rounded-[12px] border-2 border-line bg-surface px-3 py-1.5 text-center text-[13px] font-bold text-ink shadow-card md:block"
+      class="fixed bottom-[88px] left-1/2 layer-dock m-0 hidden max-w-[360px] -translate-x-1/2 rounded-[12px] border-2 border-edge bg-surface px-3 py-1.5 text-center text-[13px] font-bold text-ink shadow-card md:block"
     >
       {{ bubbleAction.disabledReason }}
     </p>

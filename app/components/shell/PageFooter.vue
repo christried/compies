@@ -43,7 +43,7 @@ function toTop() {
   <component
     :is="page ? 'footer' : 'div'"
     v-if="version"
-    :class="page ? 'flex flex-none flex-col items-center border-t-(length:--cp-bw) border-line bg-surface px-4 py-1.5' : 'flex flex-wrap items-center gap-x-2 px-1.5'"
+    :class="page ? 'flex flex-none flex-col items-center border-t-(length:--cp-bw) border-edge bg-surface px-4 py-1.5' : 'flex flex-wrap items-center gap-x-2 px-1.5'"
     :role="page ? undefined : 'group'"
     :aria-label="page ? undefined : t('legal.nav')"
   >

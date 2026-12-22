@@ -211,7 +211,7 @@ async function passTurn() {
         v-for="party in parties"
         :key="party.team"
         :data-party="party.team"
-        class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-line bg-paper-2 p-3"
+        class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3"
       >
         <CatchupThinking
           v-if="party.state === 'open'"
@@ -224,12 +224,12 @@ async function passTurn() {
             v-if="party.game && coverOf(party.game.id)"
             :src="coverOf(party.game.id)!"
             alt=""
-            class="size-16 flex-none rounded-[12px] border-[2.5px] border-line object-cover opacity-55"
+            class="size-16 flex-none rounded-[12px] border-[2.5px] border-edge object-cover opacity-55"
           >
           <span
             v-else
             aria-hidden="true"
-            class="grid size-16 flex-none place-items-center rounded-[12px] border-[2.5px] border-line bg-paper font-display text-[28px]"
+            class="grid size-16 flex-none place-items-center rounded-[12px] border-[2.5px] border-edge bg-paper font-display text-[28px]"
             :class="party.game ? 'opacity-55' : ''"
           >
             <AppIcon

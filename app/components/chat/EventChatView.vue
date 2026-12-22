@@ -57,7 +57,7 @@ onBeforeUnmount(() => stopKeyboard?.())
     </h1>
     <div
       ref="card"
-      class="flex h-[calc(100dvh-17rem)] min-h-72 flex-col rounded-[16px] border-(length:--cp-bw) border-line bg-surface"
+      class="flex h-[calc(100dvh-17rem)] min-h-72 flex-col rounded-[16px] border-(length:--cp-bw) border-edge bg-surface"
       @focusin="onFocusIn"
       @focusout="onFocusOut"
     >

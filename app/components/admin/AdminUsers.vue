@@ -127,7 +127,7 @@ async function deleteAccount(): Promise<boolean> {
     <ul
       v-else
       :aria-label="t('admin.users')"
-      class="m-0 flex list-none flex-col overflow-hidden rounded-[14px] border-(length:--cp-bw) border-line bg-surface p-0"
+      class="m-0 flex list-none flex-col overflow-hidden rounded-[14px] border-(length:--cp-bw) border-edge bg-surface p-0"
     >
       <AdminUserRow
         v-for="user in shown"

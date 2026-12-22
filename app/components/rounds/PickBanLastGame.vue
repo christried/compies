@@ -122,7 +122,7 @@ watch(stopped, (now, before) => {
             v-for="(id, index) in candidates"
             :key="id"
             data-in-wheel
-            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
+            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
           >
             <span
               aria-hidden="true"

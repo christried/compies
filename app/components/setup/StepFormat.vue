@@ -94,7 +94,7 @@ const standsLine = computed(() => {
 
     <div
       v-if="ffa"
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">
@@ -135,7 +135,7 @@ const standsLine = computed(() => {
             <span
               data-testid="seat-band"
               aria-hidden="true"
-              class="h-2.5 border-b-2 border-line"
+              class="h-2.5 border-b-2 border-edge"
               :style="{ backgroundColor: teamVar(position), backgroundImage: teamVar(position, 'pattern') }"
             />
             <!-- Wraps on a narrow phone: the colour name goes under the mark instead of being cut. -->
@@ -152,7 +152,7 @@ const standsLine = computed(() => {
     </div>
     <div
       v-else-if="settings.format === 'teams'"
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex min-w-[150px] flex-1 flex-col leading-[1.3]">

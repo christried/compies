@@ -48,7 +48,7 @@ const LOOK = {
   >
     <span
       aria-hidden="true"
-      class="h-3.5 flex-none rounded-t-[11px] border-b-2 border-line"
+      class="h-3.5 flex-none on-fill rounded-t-[11px] border-b-2 border-line"
       :style="{ backgroundColor: teamVar(position), backgroundImage: teamVar(position, 'pattern'), backgroundSize: '16px 16px' }"
     />
     <div class="flex flex-col items-center gap-1.5 px-2 py-3">

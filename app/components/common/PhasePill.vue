@@ -21,7 +21,7 @@ const DOT: Record<Phase, string> = {
 
 <template>
   <span
-    class="inline-flex flex-none items-center rounded-pill border-2 border-line bg-surface whitespace-nowrap text-ink"
+    class="inline-flex flex-none items-center rounded-pill border-2 border-edge bg-surface whitespace-nowrap text-ink"
     :class="size === 'sm' ? 'h-[18px] gap-[5px] px-[7px] text-[11px] font-extrabold' : 'h-7 gap-1.5 px-2.5 text-[12px] font-bold'"
   >
     <span

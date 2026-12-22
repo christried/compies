@@ -55,7 +55,7 @@ function choose(value: string) {
 <template>
   <article
     class="relative flex flex-col gap-2.5 rounded-[14px] border-(length:--cp-bw) bg-surface p-4 pt-4 text-ink"
-    :class="[best ? 'border-focus shadow-card' : 'border-line', timeslot.past && 'opacity-60']"
+    :class="[best ? 'border-focus shadow-card' : 'border-edge', timeslot.past && 'opacity-60']"
     :data-best="best ? 'true' : undefined"
     :data-slot="timeslot.id"
   >
@@ -71,7 +71,7 @@ function choose(value: string) {
     </div>
     <span
       v-if="timeslot.past"
-      class="self-start rounded-pill border-2 border-line px-2 text-[11px] font-bold text-ink-2"
+      class="self-start rounded-pill border-2 border-edge px-2 text-[11px] font-bold text-ink-2"
     >{{ t('mvp.poll.past') }}</span>
     <div
       class="flex h-2.5 overflow-hidden rounded-pill border-(length:--cp-bw) border-line bg-paper-2"

@@ -23,7 +23,7 @@ const rows = computed(() => summaryRows(props.settings, t, { pool: props.pool, d
       <div
         v-for="row in rows"
         :key="row.key"
-        class="flex flex-col gap-0.5 rounded-xl border-2 border-line bg-surface px-3.5 py-3"
+        class="flex flex-col gap-0.5 rounded-xl border-2 border-edge bg-surface px-3.5 py-3"
       >
         <dt class="text-[12px] font-bold text-ink-2">
           {{ row.label }}

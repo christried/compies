@@ -107,7 +107,7 @@ const played = computed(() => [
   <section
     data-pick-ban-waiting
     :aria-labelledby="headingId"
-    class="flex min-w-0 flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink shadow-sm md:px-[22px] md:py-5"
+    class="flex min-w-0 flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink shadow-sm md:px-[22px] md:py-5"
   >
     <div class="flex items-start gap-3">
       <span
@@ -125,12 +125,12 @@ const played = computed(() => [
           <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.kicker') }}</span>
           <span
             data-pill="waiting"
-            class="inline-flex h-6 items-center rounded-pill border-2 border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+            class="inline-flex h-6 items-center rounded-pill border-2 border-edge px-[9px] text-[12px] font-extrabold whitespace-nowrap"
             :class="items.length > 0 ? 'bg-ink text-paper' : 'bg-surface text-ink'"
           >{{ t('pickBan.waiting.pill', { n: items.length }, items.length) }}</span>
           <span
             data-pill="places"
-            class="inline-flex h-6 items-center rounded-pill border-2 border-line bg-surface px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+            class="inline-flex h-6 items-center rounded-pill border-2 border-edge bg-surface px-[9px] text-[12px] font-extrabold whitespace-nowrap"
           >{{ t('pickBan.pillPlaces', { n: pb.places }, pb.places) }}</span>
         </div>
         <h2
@@ -178,19 +178,19 @@ const played = computed(() => [
         :data-new="item.isNew ? '' : undefined"
         :aria-label="item.aria"
         class="flex min-w-0 flex-col gap-2.5 rounded-[14px] bg-surface p-2.5 transition-shadow dur-base"
-        :class="item.isNew ? 'border-[3px] border-line shadow-card' : 'border-2 border-line'"
+        :class="item.isNew ? 'border-[3px] border-line shadow-card' : 'border-2 border-edge'"
       >
         <div class="flex min-w-0 items-center gap-2.5">
           <img
             v-if="item.cover"
             :src="item.cover"
             alt=""
-            class="size-[52px] flex-none rounded-[10px] border-2 border-line object-cover"
+            class="size-[52px] flex-none rounded-[10px] border-2 border-edge object-cover"
           >
           <span
             v-else
             aria-hidden="true"
-            class="grid size-[52px] flex-none place-items-center rounded-[10px] border-2 border-line bg-paper text-ink-2"
+            class="grid size-[52px] flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
           >
             <AppIcon
               :icon="Gamepad2"
@@ -296,7 +296,7 @@ const played = computed(() => [
         class="inline-flex h-8 items-center gap-1.5 rounded-pill pr-2.5 pl-1"
         :class="game.running ? 'border-2 border-line bg-hot text-on-hot' : 'border-2 border-line-soft bg-paper-2 text-ink-2'"
       >
-        <span class="grid h-6 min-w-6 place-items-center rounded-pill border-2 border-line bg-surface px-1 font-num text-[11px] text-ink">{{ game.no }}</span>
+        <span class="grid h-6 min-w-6 place-items-center rounded-pill border-2 border-edge bg-surface px-1 font-num text-[11px] text-ink">{{ game.no }}</span>
         <span class="text-[13px] font-extrabold">{{ game.name }}</span>
         <AppIcon
           :icon="game.running ? Play : Check"

@@ -31,14 +31,14 @@ const meta = computed(() => {
 
 const ffa = computed(() => isFfa(props.entry.format))
 
-const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line px-2 text-[11px] font-extrabold'
+const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-edge px-2 text-[11px] font-extrabold'
 </script>
 
 <template>
   <NuxtLink
     :to="eventPath(entry.slug)"
     :aria-labelledby="nameId"
-    class="flex h-full min-w-0 flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink no-underline shadow-sm lift focus-visible:focus-ring"
+    class="flex h-full min-w-0 flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink no-underline shadow-sm lift focus-visible:focus-ring"
   >
     <div
       v-if="entry.winners?.length"
@@ -49,7 +49,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
         :key="winner.position"
         data-part="winner"
         :data-team="winner.position"
-        class="flex items-center gap-2.5 rounded-[12px] border-[2.5px] border-line px-2.5 py-2"
+        class="flex items-center gap-2.5 rounded-[12px] on-fill border-[2.5px] border-line px-2.5 py-2"
         :style="teamSurfaceStyle(winner.position)"
       >
         <TeamMark

@@ -148,8 +148,8 @@ watch(actionsKey, () => {
     ref="root"
     data-cd="card"
     :aria-labelledby="headingId"
-    class="relative flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 md:px-4.5 md:pt-4 md:pb-4.5"
-    :class="frame.view === 'done' ? 'shadow-[6px_6px_0_var(--cp-error)]' : 'shadow-card'"
+    class="relative flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-3.5 md:px-4.5 md:pt-4 md:pb-4.5"
+    :class="frame.view === 'done' ? 'shadow-[6px_6px_0_var(--cp-error)]' : 'shadow-stage'"
   >
     <div class="flex min-h-8 items-center gap-2.5">
       <span

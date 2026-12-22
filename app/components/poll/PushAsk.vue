@@ -74,7 +74,7 @@ async function yes() {
   <section
     v-if="shown"
     :aria-labelledby="titleId"
-    class="outline-memphis flex max-w-[440px] flex-col gap-3.5 rounded-[20px] bg-surface p-[22px] shadow-card"
+    class="outline-slab flex max-w-[440px] flex-col gap-3.5 rounded-[20px] bg-surface p-[22px] shadow-card"
   >
     <div class="flex items-center gap-3.5">
       <span

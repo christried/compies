@@ -73,7 +73,7 @@ const showsDates = computed(() => hasSeveralSessions.value && datesMissing.value
 
 <template>
   <article
-    class="flex h-full min-w-0 flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-[18px] text-ink"
+    class="flex h-full min-w-0 flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-[18px] text-ink"
     :class="event.action === 'vote' && 'shadow-card'"
   >
     <div class="flex min-w-0 items-start gap-2.5">

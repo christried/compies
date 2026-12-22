@@ -325,7 +325,7 @@ watch(timeOpen, async (open) => {
           <PopoverContent
             align="start"
             :side-offset="6"
-            class="layer-popover outline-memphis max-w-[calc(100vw-2rem)] rounded-lg bg-surface p-1.5 shadow-card"
+            class="layer-popover outline-slab max-w-[calc(100vw-2rem)] rounded-lg bg-surface p-1.5 shadow-card"
             @open-auto-focus="date.openAutoFocus"
             @close-auto-focus="date.closeAutoFocus"
             @pointer-down-outside="date.outside"
@@ -455,7 +455,7 @@ watch(timeOpen, async (open) => {
           <PopoverContent
             align="end"
             :side-offset="6"
-            class="layer-popover outline-memphis w-36 rounded-lg bg-surface p-1.5 shadow-card"
+            class="layer-popover outline-slab w-36 rounded-lg bg-surface p-1.5 shadow-card"
             @open-auto-focus="time.openAutoFocus"
             @close-auto-focus="time.closeAutoFocus"
             @pointer-down-outside="time.outside"

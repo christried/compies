@@ -45,7 +45,7 @@ function choose(value: Appearance, event: MouseEvent) {
       v-if="open"
       role="menu"
       :aria-label="t('settings.appearance')"
-      class="outline-memphis absolute top-full right-0 mt-2.5 flex w-[200px] flex-col rounded-[16px] bg-surface p-2 shadow-card"
+      class="outline-slab absolute top-full right-0 mt-2.5 flex w-[200px] flex-col rounded-[16px] bg-surface p-2 shadow-card"
     >
       <button
         v-for="option in appearance.choices.value"

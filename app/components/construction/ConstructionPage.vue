@@ -24,7 +24,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="outline-memphis relative flex min-h-[686px] flex-1 flex-col overflow-hidden rounded-xl bg-paper-2 text-ink max-md:min-h-[640px]">
+  <div class="outline-slab relative flex min-h-[686px] flex-1 flex-col overflow-hidden rounded-xl bg-paper-2 text-ink max-md:min-h-[640px]">
     <ConstructionTape variant="hero" />
 
     <div class="relative layer-sticky flex flex-1 items-center justify-center gap-12 px-12 pt-24 pb-3 max-md:flex-col max-md:gap-3.5 max-md:px-[18px] max-md:pt-22 max-md:pb-2">

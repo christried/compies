@@ -41,7 +41,7 @@ describe('NoteBlock (#729)', () => {
     const panel = block.get('.cp-note').element.parentElement!
     expect(panel.classList).toContain('bg-surface')
     expect(panel.className).toContain('border-2')
-    expect(panel.className).toContain('border-line')
+    expect(panel.className).toContain('border-edge')
     expect(panel.className).not.toContain('border-dashed')
     expect(panel.className).toContain('px-3')
     expect(block.get('.cp-note').classes()).toContain('cp-note--sm')

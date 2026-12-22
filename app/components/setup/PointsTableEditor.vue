@@ -59,7 +59,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
       @update:model-value="choose"
     />
 
-    <div class="flex max-w-[560px] flex-col gap-2 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4">
+    <div class="flex max-w-[560px] flex-col gap-2 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-4">
       <b>{{ custom ? t('setup.points.custom.name') : t(format === 'ffa' ? 'stepper.points.headFfa' : 'stepper.points.head', { n: teamCount }) }}</b>
       <div
         v-for="(points, index) in modelValue.values"
@@ -68,7 +68,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
         class="flex min-h-12 items-center gap-3"
       >
         <span
-          class="grid size-9 flex-none place-items-center rounded-[10px] border-[2.5px] border-line bg-paper-2 font-display text-[18px]"
+          class="grid size-9 flex-none place-items-center rounded-[10px] border-[2.5px] border-edge bg-paper-2 font-display text-[18px]"
           aria-hidden="true"
         >{{ index + 1 }}</span>
         <span class="flex-1 font-bold">{{ t('stepper.points.place', { n: index + 1 }) }}</span>
@@ -84,7 +84,7 @@ const errorPlace = computed(() => rising.value ?? (flat.value ? props.modelValue
         />
         <span
           v-else
-          class="grid h-11 min-w-16 place-items-center rounded-[10px] border-(length:--cp-bw) border-line bg-paper-2 px-2.5 font-num text-[20px]"
+          class="grid h-11 min-w-16 place-items-center rounded-[10px] border-(length:--cp-bw) border-edge bg-paper-2 px-2.5 font-num text-[20px]"
         >{{ points }}</span>
       </div>
       <span

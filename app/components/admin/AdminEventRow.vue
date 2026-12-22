@@ -30,7 +30,7 @@ const target = computed(() => props.event.path
     <component
       :is="target.is"
       v-bind="target.attrs"
-      class="flex h-full min-w-0 flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink no-underline shadow-sm"
+      class="flex h-full min-w-0 flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink no-underline shadow-sm"
     >
       <div class="flex min-w-0 flex-col gap-0.5">
         <b

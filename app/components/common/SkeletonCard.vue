@@ -10,7 +10,7 @@ withDefaults(defineProps<{ shape?: 'home' | 'archive' }>(), { shape: 'home' })
   <div
     v-if="shape === 'home'"
     aria-hidden="true"
-    class="flex min-h-[200px] flex-col gap-4 rounded-[18px] border-2 border-line bg-surface p-5 animate-[pulse_1.2s_ease-in-out_infinite] reduced:animate-none"
+    class="flex min-h-[200px] flex-col gap-4 rounded-[18px] border-2 border-edge bg-surface p-5 animate-[pulse_1.2s_ease-in-out_infinite] reduced:animate-none"
   >
     <span class="block h-7 w-2/3 rounded-pill bg-paper-2" />
     <span class="block h-4 w-1/3 rounded-pill bg-paper-2" />
@@ -20,7 +20,7 @@ withDefaults(defineProps<{ shape?: 'home' | 'archive' }>(), { shape: 'home' })
   <div
     v-else
     aria-hidden="true"
-    class="flex flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 animate-[pulse_1.2s_ease-in-out_infinite] reduced:animate-none"
+    class="flex flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-3.5 animate-[pulse_1.2s_ease-in-out_infinite] reduced:animate-none"
   >
     <span class="block h-[48px] rounded-[12px] bg-paper-2" />
     <span class="flex min-w-0 flex-col gap-0.5">

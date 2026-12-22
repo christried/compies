@@ -29,7 +29,7 @@ const providerName = (provider: SignInProvider) => t(`auth.provider.${provider}`
   <div class="flex w-full max-w-[400px] flex-col gap-4">
     <div
       v-if="invite"
-      class="outline-memphis flex items-center gap-3 rounded-lg bg-surface px-3.5 py-3 shadow-sm"
+      class="outline-slab flex items-center gap-3 rounded-lg bg-surface px-3.5 py-3 shadow-sm"
     >
       <UserAvatar
         :name="invite.host.name"

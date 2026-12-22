@@ -79,7 +79,7 @@ onBeforeUnmount(() => observer?.disconnect())
   >
     <article
       ref="card"
-      class="outline-memphis relative rounded-xl bg-surface px-[18px] pt-6 pb-[22px] shadow-card md:px-8 md:pt-[30px] md:pb-8"
+      class="outline-slab relative rounded-xl bg-surface px-[18px] pt-6 pb-[22px] shadow-card md:px-8 md:pt-[30px] md:pb-8"
     >
       <div
         ref="layer"

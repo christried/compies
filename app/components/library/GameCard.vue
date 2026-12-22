@@ -85,7 +85,7 @@ const { open, triggerAttrs, popoverAttrs } = useRevealPopover(moreEl)
 const MORE = 'inline-flex h-6 flex-none items-center rounded-pill border-2 border-transparent px-1.5 text-[12px] leading-5 font-bold text-ink-2'
 
 // The neutral pill of „in 2 Events“ (#733) and „Archiviert“ (#726): text only, no fill swap.
-const PILL = 'w-fit max-w-full truncate rounded-pill border-2 border-line bg-paper-2 px-2 text-[11px] leading-5 font-bold text-ink-2'
+const PILL = 'w-fit max-w-full truncate rounded-pill border-2 border-edge bg-paper-2 px-2 text-[11px] leading-5 font-bold text-ink-2'
 
 // One class set per layout; Tailwind needs the strings whole. The responsive set is the row's, undone from 600 px up (sm). `notes` is the Notes button's wrapper (#837): in the row's flow
 // before the actions, or on the cover's corner, 4 px in (the card is `relative`, so an absolute child is placed from its padding box, the cover's edge).
@@ -144,12 +144,12 @@ const look = computed(() => LAYOUT[props.layout])
 
 <template>
   <div
-    class="relative flex min-w-0 border-(length:--cp-bw) border-line bg-surface shadow-sm"
+    class="relative flex min-w-0 border-(length:--cp-bw) border-edge bg-surface shadow-sm"
     :class="[look.box, { lift: clickable }]"
   >
     <div
       :data-cover="cover ? 'image' : 'placeholder'"
-      class="relative grid flex-none place-items-center overflow-hidden border-line bg-paper-2"
+      class="relative grid flex-none place-items-center overflow-hidden border-edge bg-paper-2"
       :class="look.cover"
       :style="cover ? undefined : { backgroundImage: 'repeating-linear-gradient(135deg, var(--cp-paper-2) 0 8px, var(--cp-surface) 8px 16px)' }"
     >

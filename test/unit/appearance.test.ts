@@ -93,15 +93,15 @@ describe('themeColorMetas', () => {
 
   it('gives Dunkel the dark colour on both media', () => {
     expect(themeColorMetas('dark')).toEqual([
-      { name: 'theme-color', content: '#17121d', media: LIGHT },
-      { name: 'theme-color', content: '#17121d', media: DARK },
+      { name: 'theme-color', content: '#1c1b19', media: LIGHT },
+      { name: 'theme-color', content: '#1c1b19', media: DARK },
     ])
   })
 
   it('gives System each medium its own colour', () => {
     expect(themeColorMetas('system')).toEqual([
       { name: 'theme-color', content: '#fff3df', media: LIGHT },
-      { name: 'theme-color', content: '#17121d', media: DARK },
+      { name: 'theme-color', content: '#1c1b19', media: DARK },
     ])
   })
 })

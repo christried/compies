@@ -410,7 +410,7 @@ describe('the zero burst (04-motion § Countdown)', () => {
       { transform: 'translate(-50%, -50%) rotate(-14deg) scale(2.4)', opacity: 0 },
       { transform: 'translate(-50%, -50%) rotate(-6deg) scale(1)', opacity: 1 },
     ])
-    expect(cardCall!.keyframes).toEqual([{ boxShadow: 'var(--cp-shadow-card)' }, { boxShadow: '6px 6px 0 var(--cp-error)' }])
+    expect(cardCall!.keyframes).toEqual([{ boxShadow: 'var(--cp-shadow-stage, var(--cp-shadow-card))' }, { boxShadow: '6px 6px 0 var(--cp-error)' }])
     expect(page.exists()).toBe(true)
   })
 

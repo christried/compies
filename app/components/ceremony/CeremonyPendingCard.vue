@@ -15,7 +15,7 @@ const headingId = useId()
 <template>
   <section
     :aria-labelledby="headingId"
-    class="flex items-start gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 shadow-card"
+    class="flex items-start gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
   >
     <AppIcon
       :icon="Trophy"

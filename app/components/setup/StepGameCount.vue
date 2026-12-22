@@ -23,7 +23,7 @@ const tie = computed(() => tiePossible(settings.value.gameCount, settings.value.
 
 <template>
   <div class="flex max-w-[560px] flex-col gap-4">
-    <div class="flex flex-col items-start gap-4 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-5">
+    <div class="flex flex-col items-start gap-4 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-5">
       <NumberStepper
         :model-value="settings.gameCount"
         :min="min"

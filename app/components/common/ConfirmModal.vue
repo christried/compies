@@ -40,7 +40,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('cancel'
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        class="animate-enter relative flex w-full flex-col gap-4 border-(length:--cp-bw) border-line bg-surface p-5.5 text-ink shadow-modal max-md:rounded-t-[24px] md:max-w-[480px] md:rounded-[20px]"
+        class="animate-enter relative flex w-full flex-col gap-4 border-(length:--cp-bw) border-edge bg-surface p-5.5 text-ink shadow-modal max-md:rounded-t-[24px] md:max-w-[480px] md:rounded-[20px]"
         @keydown="onKeydown"
       >
         <header class="flex items-center gap-3">

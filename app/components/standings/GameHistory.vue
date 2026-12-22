@@ -96,14 +96,14 @@ const rows = computed(() => props.results.map((result) => {
         :key="result.roundId"
         class="@container relative min-w-0"
       >
-        <details class="group rounded-[12px] border-2 border-line bg-surface">
+        <details class="group rounded-[12px] border-2 border-edge bg-surface">
           <summary
             class="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-1.5 pl-3 marker:content-none [&::-webkit-details-marker]:hidden @max-[440px]:flex-wrap @max-[440px]:gap-y-0.5"
             :class="corrections ? 'pr-14' : 'pr-3'"
           >
             <span
               data-number
-              class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-line text-[12px] font-extrabold"
+              class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-edge text-[12px] font-extrabold"
             >{{ result.number }}</span>
             <span class="flex min-w-24 flex-1 flex-col leading-tight @max-[440px]:relative">
               <CutText
@@ -138,7 +138,7 @@ const rows = computed(() => props.results.map((result) => {
                 >{{ names }}</span>
                 <span
                   v-if="result.corrected"
-                  class="flex-none rounded-[6px] border-[1.5px] border-line px-1.5 text-[10px] font-extrabold @max-[440px]:absolute @max-[440px]:top-0 @max-[440px]:right-0"
+                  class="flex-none rounded-[6px] border-[1.5px] border-edge px-1.5 text-[10px] font-extrabold @max-[440px]:absolute @max-[440px]:top-0 @max-[440px]:right-0"
                 >{{ t('history.corrected') }}</span>
               </span>
             </span>

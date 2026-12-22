@@ -23,7 +23,7 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
   <li
     v-if="variant === 'chips'"
     data-part="row"
-    class="box-border flex h-10 max-w-full items-center gap-2 rounded-pill border-[2.5px] border-line bg-surface pr-3.5 pl-[5px] shadow-sm"
+    class="box-border flex h-10 max-w-full items-center gap-2 rounded-pill border-[2.5px] border-edge bg-surface pr-3.5 pl-[5px] shadow-sm"
   >
     <span class="grid size-7 flex-none place-items-center rounded-pill bg-paper-2 font-num text-[14px] leading-none">{{ row.rank }}</span>
     <PartyMark
@@ -44,7 +44,7 @@ const player = computed(() => (props.row.face?.kind === 'player' ? props.row.fac
   <li
     v-else
     data-part="row"
-    class="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[12px] border-(length:--cp-bw) border-line bg-surface px-3.5 shadow-sm"
+    class="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[12px] border-(length:--cp-bw) border-edge bg-surface px-3.5 shadow-sm"
     :class="variant === 'side' ? 'min-h-[52px]' : 'min-h-[48px]'"
   >
     <span class="font-num text-[22px]">{{ row.rank }}</span>

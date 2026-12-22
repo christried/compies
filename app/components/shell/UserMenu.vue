@@ -55,7 +55,7 @@ const name = computed(() => (user.value ? shownName(user.value) : ''))
       v-if="open"
       role="menu"
       :aria-label="t('auth.accountMenu', { name })"
-      class="outline-memphis absolute top-full right-0 mt-2.5 flex w-[280px] flex-col rounded-[16px] bg-surface p-2 shadow-card max-md:fixed max-md:inset-x-3 max-md:top-16 max-md:mt-0 max-md:w-auto"
+      class="outline-slab absolute top-full right-0 mt-2.5 flex w-[280px] flex-col rounded-[16px] bg-surface p-2 shadow-card max-md:fixed max-md:inset-x-3 max-md:top-16 max-md:mt-0 max-md:w-auto"
     >
       <div
         role="none"

@@ -1,5 +1,7 @@
 # 01 Tokens
 
+> **Superseded in parts by [28-gedrucktes-dunkel.md](28-gedrucktes-dunkel.md) (0.37):** the UI font (Gabarito), every value of the Dark column below, the dark signature, the dark paper texture, the outlines and the dark shadows. The places are marked „→ 28“. The Light column and all else stand.
+
 Files: `tokens/compies-tokens.css` (all CSS variables, framework-agnostic) and `tokens/compies-theme.css` (Tailwind v4 `@theme`, imports Tailwind + tokens). Copy both into `assets/css/` and import the theme once:
 
 ```css
@@ -12,9 +14,11 @@ Files: `tokens/compies-tokens.css` (all CSS variables, framework-agnostic) and `
 - **Mode:** `data-theme` on `<html>`: `light` (or none) draws the light set, `dark` the dark set, `system` the dark set only under `@media (prefers-color-scheme: dark)`, with no script (#402). Every `[data-theme=dark]` rule has a `[data-theme=system]` twin under that media query, the dark token block included; `test/unit/system-appearance.test.ts` keeps the copies equal. The server renders the attribute from the User's Appearance (Hell / Dunkel / System, #398).
 - **Cookie:** `compies-appearance` mirrors the signed-in User's Appearance for the signed-out pages and exists only for Dunkel and System (`dark` or `system`, never `light`): the server sets it from the Appearance route and `GET /api/me`, removes it for Hell, and a page without a User renders it (#403).
 - **Motion:** `data-motion="reduced"` from the in-app toggle; the OS setting is covered by `@media (prefers-reduced-motion)` inside the token file. JS reads `getComputedStyle(document.documentElement).getPropertyValue('--cp-motion')` → `full | reduced`. Tailwind variant: `reduced:`.
-- **Fonts** (self-host in production): Lilita One 400 (display + timers), Bricolage Grotesque 400–800 with optical sizing (UI), Bungee 400 (scores), JetBrains Mono 500/700 (codes, links).
+- **Fonts** (self-host in production): Lilita One 400 (display + timers), ~~Bricolage Grotesque 400–800 with optical sizing~~ Gabarito 400–900 (UI, → 28), Bungee 400 (scores), JetBrains Mono 500/700 (codes, links).
 
 ## Colour (light / dark)
+
+The Dark column is the look before 0.37: → 28 for paper, surfaces, inks, offline and every `on-*`; line, fills and focus still hold.
 
 | Token | Utility | Light | Dark | Use |
 |---|---|---|---|---|
@@ -33,7 +37,7 @@ Files: `tokens/compies-tokens.css` (all CSS variables, framework-agnostic) and `
 | success / warning / error / info | `bg-success`, `text-success-fg` … | fill + on-* + fg per tone | | states (always with an icon) |
 | `--cp-online` / `--cp-offline` | | #06b46b / #a39a90 | #45d483 / #6f6478 | presence dot, fence feet |
 
-Dark mode has one signature: `--cp-shadow-card` and `--cp-shadow-modal` are **orange** (#ff5a36) instead of ink.
+~~Dark mode has one signature: `--cp-shadow-card` and `--cp-shadow-modal` are **orange** (#ff5a36) instead of ink.~~ → 28: shadows are ink in both looks; orange are only the card in focus (`shadow-now`) and a dialog (`shadow-modal`).
 
 ## Team colours, symbols, patterns (identical in both modes)
 
@@ -56,8 +60,8 @@ Utilities: `bg-team-N`, `text-team-N-ink`, `pattern-team-N` (16 px tile). Assign
 |---|---|---|---|
 | display-xl / display / title | `text-display-xl` … | clamp 56–96 / 40–64 / 32–46 | Lilita One |
 | h2 / h3 / h4 | `text-h2` … | clamp 26–32 / 20–24 / 18 | Lilita One |
-| body-lg / body / small / caption | | 17 / 15 / 13 / 12 | Bricolage 500 (floor 12 px) |
-| label | `label` | 12, 700, caps, +0.08em | Bricolage |
+| body-lg / body / small / caption | | 17 / 15 / 13 / 12 | Gabarito 500 (floor 12 px, → 28) |
+| label | `label` | 12, 700, caps, +0.08em | Gabarito (→ 28) |
 | num-hero … num-xs | `text-num-*` + `num` | clamp 96–160 … 15 | Bungee, fixed digit slots (`num-slot` .74em, `num-sep` .34em) |
 | timer | `timer` | | Lilita One, slots .6em / .3em |
 
@@ -69,8 +73,8 @@ No „·“ separators in kickers, headers or timers.
 
 - Space: 4 px base (`--spacing: 4px` → `p-4` = 16 px). Gutter 24 (mobile 16). Header 64 (mobile 56). Side panel 340. Max shell 1440. Touch 44. Controls 36 / 44 / 52.
 - Radius: xs 4 · sm 8 · md 12 · lg 14 · xl 20 · pill 999.
-- Borders: `border-memphis` 3 px light / 2.5 px dark, thin 2 px.
-- Shadows (hard, no blur): sm 3/3 · btn 4/4 · card 6/6 · modal 10/10 · lift 9/13 (dragged avatar) · soft (tooltips, toasts only) · sticker (confetti, emotes).
+- Borders: `border-memphis` 3 px light / 2.5 px dark, thin 2 px. Two outlines, edge and line: → 28.
+- Shadows (hard, no blur): sm 3/3 · btn 4/4 · card 6/6 · now 6/6, float 10/10 (→ 28) · modal 10/10 · lift 9/13 (dragged avatar) · soft (tooltips, toasts only) · sticker (confetti, emotes).
 - Layers (`layer-*`, never raw z-index): decor 1 · content 2 · sticky 10 · header 20 · backdrop 25 · dock 30 · sheet 40 · clip 44 · veto 46 · modal 50 · popover 55 · toast 60 · confetti 70. **The veto bar always sits above the clip.**
 - **Deviation (0.14, #621):** the Clip's backdrop (#587) has its own colour token, `--cp-backdrop` (`bg-backdrop`), `rgba(8,5,12,.85)`, about 85 % black, the same in Hell, Dunkel and System. The sheets' scrim `--cp-overlay` stays as it is.
 - Breakpoints: `sm` 600 (tablet), `md` 980 (desktop shell: side panel + floating dock; below = tab bar + crown button), `lg` 1280 (reference), `xl` 1440 (shell stops growing). Inside stage and panel use **container queries**.

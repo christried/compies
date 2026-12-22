@@ -205,13 +205,13 @@ describe('the Standings', () => {
     await mount({ framed: true })
     const framed = page!.get('section').classes()
     expect(framed).toContain('bg-surface')
-    expect(framed).toContain('shadow-card')
+    expect(framed).toContain('shadow-stage')
     page!.unmount()
 
     await mount()
     const plain = page!.get('section').classes()
     expect(plain).not.toContain('bg-surface')
-    expect(plain).not.toContain('shadow-card')
+    expect(plain).not.toContain('shadow-stage')
   })
 
   it('has no live region: the page has one for both Leaderboards (#276)', async () => {

@@ -104,8 +104,8 @@ function pick(rowId: string, key: string) {
   <section
     :aria-labelledby="headingId"
     data-tour="sessions"
-    class="flex flex-col gap-1 rounded-[16px] border-(length:--cp-bw) border-line bg-surface px-4 pt-4 pb-2 text-ink"
-    :class="shadow && 'shadow-card'"
+    class="flex flex-col gap-1 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface px-4 pt-4 pb-2 text-ink"
+    :class="shadow && 'shadow-stage'"
   >
     <div class="flex items-baseline gap-2.5">
       <h2
@@ -146,7 +146,7 @@ function pick(rowId: string, key: string) {
         </div>
 
         <span
-          class="inline-flex h-6 flex-none items-center gap-1.5 rounded-pill border-2 border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+          class="inline-flex h-6 flex-none items-center gap-1.5 rounded-pill border-2 border-edge px-[9px] text-[12px] font-extrabold whitespace-nowrap"
           :class="PILL[row.kind].background"
         >
           <span

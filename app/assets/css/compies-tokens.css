@@ -1,6 +1,6 @@
 /* =====================================================================
    COMPIES design tokens · v1.0 · framework-agnostic CSS custom properties
-   Light = 3a "Memphis Klassik 3.0" · Dark = 3b "Bühne"
+   Light = 3a "Memphis Klassik 3.0" · Dark = "Gedruckt" (28-gedrucktes-dunkel.md, #1139): the same print on black paper
    Mode:   <html data-theme="light|dark|system">  (system = the dark set under prefers-color-scheme: dark, #402)
    Motion: <html data-motion="reduced">    (in-app setting; OS setting handled via media query)
    ===================================================================== */
@@ -19,6 +19,9 @@
   --cp-ink-2: #5d5650;          /* secondary text · 6.4:1 on paper */
   --cp-ink-3: #8f857a;          /* disabled only · not for reading */
   --cp-line: #151515;           /* Memphis outline */
+  /* Two outlines (28): the edge is the printed ink around what lies on the page, the line the outline that has to be found. The same ink in Hell. */
+  --cp-edge: #151515;           /* slabs, pictures, pills, whatever sits on a colour */
+  --cp-line-rest: #151515;      /* the line on paper and surface; a colour fill turns --cp-line into the edge (compies-theme.css) */
   --cp-line-soft: rgba(21,21,21,.16); /* dividers inside panels */
   /* brand */
   --cp-primary: #ffd23f;   --cp-on-primary: #151515;   /* "Sonne": primary actions */
@@ -40,6 +43,8 @@
   --cp-shadow-sm: 3px 3px 0 var(--cp-shadow-ink);
   --cp-shadow-btn: 4px 4px 0 var(--cp-shadow-ink);
   --cp-shadow-card: 6px 6px 0 var(--cp-shadow-ink);
+  --cp-shadow-now: 6px 6px 0 var(--cp-shadow-ink);     /* the one card in focus */
+  --cp-shadow-float: 10px 10px 0 var(--cp-shadow-ink);  /* menus and popovers */
   --cp-shadow-modal: 10px 10px 0 var(--cp-shadow-ink);
   --cp-shadow-lift: 9px 13px 0 var(--cp-shadow-ink);   /* dragged avatar */
   --cp-shadow-soft: 0 10px 24px rgba(60,35,10,.18);   /* tooltips + toasts only */
@@ -52,36 +57,40 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --cp-paper: #17121d;
-  --cp-paper-2: #120e17;
-  --cp-surface: #221b2b;
-  --cp-surface-2: #2d2438;
-  --cp-overlay: rgba(8,5,12,.66);
+  --cp-paper: #1c1b19;
+  --cp-paper-2: #131210;
+  --cp-surface: #37342f;
+  --cp-surface-2: #434039;
+  --cp-overlay: rgba(5,5,5,.66);
   --cp-backdrop: rgba(8,5,12,.85);
-  --cp-ink: #f7efe1;            /* 16.4:1 on paper */
-  --cp-ink-2: #b9ad9f;          /* 8.4:1 on paper */
-  --cp-ink-3: #75697f;
-  --cp-line: #f7efe1;
+  --cp-ink: #f7efe1;
+  --cp-ink-2: #c6bbac;
+  --cp-ink-3: #8d857a;          /* disabled only */
+  --cp-line: #f7efe1;           /* cream only where the ink would vanish: controls, marks */
+  --cp-edge: #050505;           /* the printed ink, under the paper's black */
+  --cp-line-rest: #f7efe1;
   --cp-line-soft: rgba(247,239,225,.18);
-  --cp-primary: #ffd23f;   --cp-on-primary: #17121d;
-  --cp-hot: #ff5a36;       --cp-on-hot: #17121d;
+  --cp-primary: #ffd23f;   --cp-on-primary: #151515;
+  --cp-hot: #ff5a36;       --cp-on-hot: #151515;
   --cp-mint: #3fd6c6;      --cp-pop: #ff7fc0;   --cp-cobalt: #6b93ff;
   --cp-focus: #8fb3ff;
-  --cp-success: #45d483;   --cp-on-success: #17121d;  --cp-success-fg: #5fe39a;
-  --cp-warning: #ffb020;   --cp-on-warning: #17121d;  --cp-warning-fg: #ffc552;
-  --cp-error:   #ff5a36;   --cp-on-error:   #17121d;  --cp-error-fg:   #ff8466;
-  --cp-info:    #6b93ff;   --cp-on-info:    #17121d;  --cp-info-fg:    #9bb6ff;
-  --cp-online: #45d483;    --cp-offline: #6f6478;
+  --cp-success: #45d483;   --cp-on-success: #151515;  --cp-success-fg: #5fe39a;
+  --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #ffc552;
+  --cp-error:   #ff5a36;   --cp-on-error:   #151515;  --cp-error-fg:   #ff9a80;
+  --cp-info:    #6b93ff;   --cp-on-info:    #151515;  --cp-info-fg:    #a9c0ff;
+  --cp-online: #45d483;    --cp-offline: #8d857a;
   --cp-bw: 2.5px;  --cp-bw-thin: 2px;
-  --cp-shadow-ink: #0b0810;
-  --cp-shadow-sm: 3px 3px 0 #0b0810;
-  --cp-shadow-btn: 4px 4px 0 #0b0810;
-  --cp-shadow-card: 6px 6px 0 #ff5a36;   /* the one orange stage shadow */
+  --cp-shadow-ink: #050505;
+  --cp-shadow-sm: 3px 3px 0 #050505;
+  --cp-shadow-btn: 4px 4px 0 #050505;
+  --cp-shadow-card: 6px 6px 0 #050505;
+  --cp-shadow-now: 6px 6px 0 #ff5a36;    /* the only orange one: the card in focus, and a dialog */
+  --cp-shadow-float: 10px 10px 0 #050505;
   --cp-shadow-modal: 10px 10px 0 #ff5a36;
-  --cp-shadow-lift: 9px 13px 0 #0b0810;
+  --cp-shadow-lift: 9px 13px 0 #050505;
   --cp-shadow-soft: 0 12px 28px rgba(0,0,0,.5);
-  --cp-tex-image: radial-gradient(ellipse at 50% -10%, rgba(255,176,32,.14), transparent 55%), radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.5), transparent 60%);
-  --cp-tex-size: 100% 100%;
+  --cp-tex-image: radial-gradient(rgba(247,239,225,.15) 1.4px, transparent 1.6px);
+  --cp-tex-size: 22px 22px;
   --cp-sticker-rim: #fffdf8;
   --cp-sticker-shadow: 0 4px 10px rgba(0,0,0,.55);
 }
@@ -91,36 +100,40 @@
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
     color-scheme: dark;
-    --cp-paper: #17121d;
-    --cp-paper-2: #120e17;
-    --cp-surface: #221b2b;
-    --cp-surface-2: #2d2438;
-    --cp-overlay: rgba(8,5,12,.66);
+    --cp-paper: #1c1b19;
+    --cp-paper-2: #131210;
+    --cp-surface: #37342f;
+    --cp-surface-2: #434039;
+    --cp-overlay: rgba(5,5,5,.66);
     --cp-backdrop: rgba(8,5,12,.85);
     --cp-ink: #f7efe1;
-    --cp-ink-2: #b9ad9f;
-    --cp-ink-3: #75697f;
+    --cp-ink-2: #c6bbac;
+    --cp-ink-3: #8d857a;
     --cp-line: #f7efe1;
+    --cp-edge: #050505;
+    --cp-line-rest: #f7efe1;
     --cp-line-soft: rgba(247,239,225,.18);
-    --cp-primary: #ffd23f;   --cp-on-primary: #17121d;
-    --cp-hot: #ff5a36;       --cp-on-hot: #17121d;
+    --cp-primary: #ffd23f;   --cp-on-primary: #151515;
+    --cp-hot: #ff5a36;       --cp-on-hot: #151515;
     --cp-mint: #3fd6c6;      --cp-pop: #ff7fc0;   --cp-cobalt: #6b93ff;
     --cp-focus: #8fb3ff;
-    --cp-success: #45d483;   --cp-on-success: #17121d;  --cp-success-fg: #5fe39a;
-    --cp-warning: #ffb020;   --cp-on-warning: #17121d;  --cp-warning-fg: #ffc552;
-    --cp-error:   #ff5a36;   --cp-on-error:   #17121d;  --cp-error-fg:   #ff8466;
-    --cp-info:    #6b93ff;   --cp-on-info:    #17121d;  --cp-info-fg:    #9bb6ff;
-    --cp-online: #45d483;    --cp-offline: #6f6478;
+    --cp-success: #45d483;   --cp-on-success: #151515;  --cp-success-fg: #5fe39a;
+    --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #ffc552;
+    --cp-error:   #ff5a36;   --cp-on-error:   #151515;  --cp-error-fg:   #ff9a80;
+    --cp-info:    #6b93ff;   --cp-on-info:    #151515;  --cp-info-fg:    #a9c0ff;
+    --cp-online: #45d483;    --cp-offline: #8d857a;
     --cp-bw: 2.5px;  --cp-bw-thin: 2px;
-    --cp-shadow-ink: #0b0810;
-    --cp-shadow-sm: 3px 3px 0 #0b0810;
-    --cp-shadow-btn: 4px 4px 0 #0b0810;
-    --cp-shadow-card: 6px 6px 0 #ff5a36;
+    --cp-shadow-ink: #050505;
+    --cp-shadow-sm: 3px 3px 0 #050505;
+    --cp-shadow-btn: 4px 4px 0 #050505;
+    --cp-shadow-card: 6px 6px 0 #050505;
+    --cp-shadow-now: 6px 6px 0 #ff5a36;
+    --cp-shadow-float: 10px 10px 0 #050505;
     --cp-shadow-modal: 10px 10px 0 #ff5a36;
-    --cp-shadow-lift: 9px 13px 0 #0b0810;
+    --cp-shadow-lift: 9px 13px 0 #050505;
     --cp-shadow-soft: 0 12px 28px rgba(0,0,0,.5);
-    --cp-tex-image: radial-gradient(ellipse at 50% -10%, rgba(255,176,32,.14), transparent 55%), radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.5), transparent 60%);
-    --cp-tex-size: 100% 100%;
+    --cp-tex-image: radial-gradient(rgba(247,239,225,.15) 1.4px, transparent 1.6px);
+    --cp-tex-size: 22px 22px;
     --cp-sticker-rim: #fffdf8;
     --cp-sticker-shadow: 0 4px 10px rgba(0,0,0,.55);
   }

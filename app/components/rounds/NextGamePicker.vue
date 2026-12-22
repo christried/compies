@@ -111,7 +111,7 @@ const line = computed(() => props.interrupts ?? (props.waitingOnly ? t('nextGame
               <span
                 v-if="section.tag"
                 data-tag
-                class="inline-flex h-6 items-center rounded-pill border-2 border-line px-2 text-[12px] font-extrabold whitespace-nowrap"
+                class="inline-flex h-6 items-center rounded-pill border-2 border-edge px-2 text-[12px] font-extrabold whitespace-nowrap"
                 :class="section.key === 'waiting' ? 'bg-primary text-on-primary' : 'bg-paper-2 text-ink'"
               >{{ section.tag }}</span>
               <IconButton

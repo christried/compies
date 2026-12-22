@@ -78,6 +78,7 @@ const refused = () => Promise.resolve(false)
         v-if="wheelShown"
         data-tour="wheel"
         class="min-[980px]:col-start-1 min-[980px]:row-start-1"
+        :class="!beside && 'shadow-spot'"
         :wheel="wheel!"
         :hidden="viewWheelHidden(view)"
         :is-host="view.event.isHost"
@@ -89,6 +90,7 @@ const refused = () => Promise.resolve(false)
     <VetoWindow
       v-if="vetoes?.draw"
       data-tour="veto-window"
+      :class="!wheelShown && !pickState && 'shadow-spot'"
       :vetoes="vetoes"
       :teams="view.teams"
       :server-now="serverNow"

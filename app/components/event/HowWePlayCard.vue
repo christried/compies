@@ -47,7 +47,7 @@ const rows = computed(() => (props.settings === null
   <section
     :aria-labelledby="headingId"
     :data-tour="settings === null ? undefined : 'how'"
-    class="flex flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink"
+    class="flex flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
   >
     <div class="flex min-h-7 items-center gap-2.5">
       <h2

@@ -36,7 +36,7 @@ function dismiss() {
     ref="card"
     data-testid="demo-offer"
     :aria-labelledby="headingId"
-    class="relative grid grid-cols-[52px_1fr] items-center gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink sm:grid-cols-[64px_1fr_auto_auto] sm:gap-x-[18px] sm:gap-y-1 sm:py-3.5 sm:pr-4 sm:pl-[18px]"
+    class="relative grid grid-cols-[52px_1fr] items-center gap-2.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink sm:grid-cols-[64px_1fr_auto_auto] sm:gap-x-[18px] sm:gap-y-1 sm:py-3.5 sm:pr-4 sm:pl-[18px]"
   >
     <span
       aria-hidden="true"

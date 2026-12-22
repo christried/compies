@@ -105,7 +105,7 @@ function hideWheel(hidden: boolean) {
     <!-- Pick & Ban (#1071): what the mode is, and „So wird gespielt“ in numbered lines behind a disclosure, the same lines as on the Event page. -->
     <div
       v-if="pickBan"
-      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface-2 p-4"
+      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-edge bg-surface-2 p-4"
     >
       <p class="m-0 flex items-start gap-2.5 text-[15px] font-bold text-pretty">
         <AppIcon
@@ -143,7 +143,7 @@ function hideWheel(hidden: boolean) {
       v-if="pickBan"
       role="group"
       :aria-label="t('setup.mode.pickBan.name')"
-      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <b
         aria-hidden="true"
@@ -189,7 +189,7 @@ function hideWheel(hidden: boolean) {
     <!-- One box for the other modes: „Pseudo-Games“ and Loser's Advantage with the Lucky Wheel only, then „Pool vorher zeigen“, then the Vetoes (#1049). -->
     <div
       v-else
-      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4"
+      class="flex flex-col gap-3.5 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-4"
     >
       <ToggleSwitch
         v-if="wheel"

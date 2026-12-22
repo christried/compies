@@ -32,7 +32,7 @@ const NuxtLink = resolveComponent('NuxtLink')
 <template>
   <nav
     :aria-label="label"
-    class="grid border-t-(length:--cp-bw) border-line bg-surface px-1 pb-[max(18px,env(safe-area-inset-bottom))]"
+    class="grid border-t-(length:--cp-bw) border-edge bg-surface px-1 pb-[max(18px,env(safe-area-inset-bottom))]"
     :style="{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }"
   >
     <component

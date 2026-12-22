@@ -244,7 +244,7 @@ defineExpose({ commit })
       :id="listId"
       role="listbox"
       :aria-label="t('gameEdit.tagSuggestions')"
-      class="m-0 flex list-none flex-col overflow-hidden rounded-[12px] border-(length:--cp-bw) border-line bg-surface p-0 shadow-card"
+      class="m-0 flex list-none flex-col overflow-hidden rounded-[12px] border-(length:--cp-bw) border-edge bg-surface p-0 shadow-card"
     >
       <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/interactive-supports-focus -- the options are reached with aria-activedescendant, and the input takes the keys; the click is for a tap -->
       <li

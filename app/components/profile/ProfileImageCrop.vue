@@ -242,13 +242,13 @@ const placementStyle = computed(() => {
         >
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 rounded-[10px] border-[2.5px] border-line"
+          class="pointer-events-none absolute inset-0 rounded-[10px] border-[2.5px] border-edge"
         />
       </div>
       <!-- The avatar as others see it: the card's own size (80 px) and border. -->
       <div
         aria-hidden="true"
-        class="relative size-20 flex-none overflow-hidden rounded-pill border-[2.5px] border-line bg-paper-2"
+        class="relative size-20 flex-none overflow-hidden rounded-pill border-[2.5px] border-edge bg-paper-2"
       >
         <img
           :src="url"

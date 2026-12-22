@@ -258,7 +258,7 @@ watch([vetoedIds, acting], ([ids]) => {
     <div
       v-else-if="stage === 'pick'"
       :data-party="picker"
-      class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-line bg-paper-2 p-3"
+      class="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3"
     >
       <CatchupThinking
         :team="picker"
@@ -270,20 +270,20 @@ watch([vetoedIds, acting], ([ids]) => {
     <!-- The pick, while its Veto window runs: the game and the Party that picked it, never the Player. -->
     <div
       v-else-if="stage === 'chosen' && draw?.game"
-      class="flex items-center gap-3 rounded-[14px] border-2 border-line bg-paper-2 p-3"
+      class="flex items-center gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3"
     >
       <img
         v-if="pickedCover"
         :src="pickedCover"
         data-picked-cover
         alt=""
-        class="h-14 w-[84px] flex-none rounded-[12px] border-[2.5px] border-line object-cover md:h-[72px] md:w-28"
+        class="h-14 w-[84px] flex-none rounded-[12px] border-[2.5px] border-edge object-cover md:h-[72px] md:w-28"
       >
       <span
         v-else
         data-picked-cover
         aria-hidden="true"
-        class="grid h-14 w-[84px] flex-none place-items-center rounded-[12px] border-[2.5px] border-line bg-paper md:h-[72px] md:w-28"
+        class="grid h-14 w-[84px] flex-none place-items-center rounded-[12px] border-[2.5px] border-edge bg-paper md:h-[72px] md:w-28"
       >
         <AppIcon
           :icon="Check"

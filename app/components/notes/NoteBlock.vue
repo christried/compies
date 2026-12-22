@@ -59,7 +59,7 @@ const padding = computed(() => (props.size === 'sm' ? 'px-3 py-2.5' : 'px-3.5 py
       </div>
       <span
         v-if="frozen"
-        class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-line bg-paper-2 px-2 text-[12px] font-bold"
+        class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-edge bg-paper-2 px-2 text-[12px] font-bold"
       >
         <AppIcon
           :icon="Lock"
@@ -78,7 +78,7 @@ const padding = computed(() => (props.size === 'sm' ? 'px-3 py-2.5' : 'px-3.5 py
     </div>
     <div
       class="min-w-0 rounded-[12px]"
-      :class="bare ? '' : [padding, kind === 'event' ? ['bg-surface border-2', frozen ? 'border-dashed border-line' : 'border-solid border-line'] : 'bg-paper-2']"
+      :class="bare ? '' : [padding, kind === 'event' ? ['bg-surface border-2', frozen ? 'border-dashed border-line' : 'border-solid border-edge'] : 'bg-paper-2']"
     >
       <RichNotes
         :doc="doc"

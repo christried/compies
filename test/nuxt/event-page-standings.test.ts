@@ -381,7 +381,7 @@ describe('the Standings on the Event page', () => {
       const block = page.findAll('main section').find(section => section.find('h2').text() === 'Tabelle')!
       expect(block.text()).toContain('Nach Spiel 1 von 6')
       expect(block.findAll('tbody tr').map(row => row.attributes('data-team'))).toEqual(['2', '1'])
-      expect(block.classes()).toContain('shadow-card')
+      expect(block.classes()).toContain('shadow-stage')
     })
 
     it('follows the open Rounds between two Sessions and after the last one', async () => {

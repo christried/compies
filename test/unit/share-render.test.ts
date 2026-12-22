@@ -106,6 +106,6 @@ describe('shareTree, the light and the dark version (#686)', () => {
   it('draws the dark version on the dark paper, with a cream frame and the dark header', () => {
     const style = (shareTree(modelOf('kurz', 'wide', 'dark'), pictures).props as { style: Record<string, unknown> }).style
 
-    expect(style).toMatchObject({ background: '#17121d', color: '#f7efe1', border: '6px solid #f7efe1' })
+    expect(style).toMatchObject({ background: '#1c1b19', color: '#f7efe1', border: '6px solid #f7efe1' })
   })
 })

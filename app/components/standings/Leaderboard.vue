@@ -186,7 +186,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
     ref="root"
     :aria-labelledby="labelledBy ?? headingId"
     class="flex min-w-0 flex-col gap-2"
-    :class="framed && 'relative rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 shadow-card'"
+    :class="framed && 'relative rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage'"
   >
     <div class="mb-1 flex flex-col leading-[1.15]">
       <!-- No kicker before the first Result (#274): „Nach Spiel 0 von 6“ says nothing; the empty line below does. -->
@@ -242,14 +242,14 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
           :style="{ '--lb-delay': `${index * STAGGER_MS}ms` }"
         >
           <td
-            class="w-px rounded-l-[12px] border-y-2 border-l-2 border-line py-1.5 pr-2.5 pl-1.5"
+            class="w-px rounded-l-[12px] border-y-2 border-l-2 border-edge py-1.5 pr-2.5 pl-1.5"
             :class="fill"
           >
             <span class="relative grid">
               <span
                 data-rank
                 :aria-hidden="shared ? 'true' : undefined"
-                class="grid size-[38px] place-items-center rounded-[10px] border-line font-display text-[19px]"
+                class="grid size-[38px] place-items-center rounded-[10px] border-edge font-display text-[19px]"
                 :class="standing.rank === 1 ? 'border-[3px] bg-primary text-on-primary' : 'border-[2.5px] bg-surface text-ink'"
               >{{ standing.rank }}.</span>
               <!-- A shared rank (23-alle-gegen-alle § B): the same number on each of its rows and the „=“ on the disc; read out as one phrase. -->
@@ -257,7 +257,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                 <span
                   data-shared
                   aria-hidden="true"
-                  class="absolute -top-1.5 -right-1.5 grid size-[17px] place-items-center rounded-pill border-2 border-line bg-surface text-ink"
+                  class="absolute -top-1.5 -right-1.5 grid size-[17px] place-items-center rounded-pill border-2 border-edge bg-surface text-ink"
                 >
                   <Equal
                     :size="10"
@@ -269,7 +269,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
             </span>
           </td>
           <td
-            class="w-full max-w-0 border-y-2 border-line py-1.5 pr-2.5"
+            class="w-full max-w-0 border-y-2 border-edge py-1.5 pr-2.5"
             :class="fill"
           >
             <div class="flex items-center gap-2.5">
@@ -301,7 +301,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
               <span
                 v-if="lead"
                 data-lead
-                class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary shadow-[2px_2px_0_var(--cp-line)]"
+                class="grid size-[26px] flex-none place-items-center rounded-pill border-2 border-line bg-primary text-on-primary shadow-[2px_2px_0_var(--cp-shadow-ink)]"
               >
                 <AppIcon
                   :icon="Trophy"
@@ -312,7 +312,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
             </div>
           </td>
           <td
-            class="relative rounded-r-[12px] border-y-2 border-r-2 border-line py-1.5 pr-3 pl-1 text-right align-middle"
+            class="relative rounded-r-[12px] border-y-2 border-r-2 border-edge py-1.5 pr-3 pl-1 text-right align-middle"
             :class="fill"
           >
             <div class="flex items-center justify-end gap-2">
@@ -324,7 +324,7 @@ onBeforeUnmount(() => clearTimeout(burstTimer))
                   v-if="pill"
                   data-delta
                   aria-hidden="true"
-                  class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-line px-2 text-[13px] leading-none font-extrabold"
+                  class="inline-flex h-6 flex-none items-center gap-1 rounded-pill border-2 border-edge px-2 text-[13px] leading-none font-extrabold"
                   :class="pill.classes"
                 >
                   <component

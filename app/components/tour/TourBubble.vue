@@ -56,7 +56,7 @@ const size = computed(() => tourLayout(props.narrow).tail)
 const tailStyle = computed(() => {
   if (!props.tail || props.side === 'none') return null
   const half = size.value / 2
-  const line = 'var(--cp-bw) solid var(--cp-line)'
+  const line = 'var(--cp-bw) solid var(--cp-edge)'
   const inset = `calc(var(--cp-bw) / 2 - ${half}px)`
   const base = { width: `${size.value}px`, height: `${size.value}px` }
   switch (props.side) {
@@ -83,7 +83,7 @@ const tailStyle = computed(() => {
       style="filter: drop-shadow(10px 10px 0 var(--tour-shadow))"
     >
       <div
-        class="relative rounded-[18px] border-(length:--cp-bw) border-line bg-surface text-ink"
+        class="relative rounded-[18px] border-(length:--cp-bw) border-edge bg-surface text-ink"
         :class="narrow ? 'p-4' : 'px-5 py-[18px]'"
       >
         <div

@@ -34,7 +34,7 @@ const tagChips = computed(() => colorTags(props.tags))
   >
     <li
       v-if="players"
-      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-[13px] font-bold"
+      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 text-[13px] font-bold"
     >
       <AppIcon
         :icon="Users"
@@ -44,7 +44,7 @@ const tagChips = computed(() => colorTags(props.tags))
     </li>
     <li
       v-if="suitabilities"
-      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-[13px] font-bold"
+      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 text-[13px] font-bold"
     >
       <AppIcon
         :icon="Swords"
@@ -54,7 +54,7 @@ const tagChips = computed(() => colorTags(props.tags))
     </li>
     <li
       v-if="clipLength !== null"
-      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-[13px] font-bold"
+      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 text-[13px] font-bold"
     >
       <AppIcon
         :icon="Clock"
@@ -65,7 +65,7 @@ const tagChips = computed(() => colorTags(props.tags))
     <!-- The price line can be long („19,99 € bei Epic Games Store · Stand 3. Nov. 2025“): the pill wraps instead of a fixed height (#337). -->
     <li
       v-if="priceText"
-      class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 py-1 text-[13px] font-bold"
+      class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 py-1 text-[13px] font-bold"
     >
       <AppIcon
         :icon="Euro"

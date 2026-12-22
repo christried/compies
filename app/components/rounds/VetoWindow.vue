@@ -91,7 +91,7 @@ watch(revealed, (now, before) => {
   <section
     v-if="shown"
     :aria-label="t('veto.title')"
-    class="flex flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink"
+    class="flex flex-col gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
   >
     <div class="flex items-baseline justify-between gap-3">
       <h2 class="m-0 font-display text-[22px] leading-tight font-normal">
@@ -147,7 +147,7 @@ watch(revealed, (now, before) => {
           v-if="ffa"
           data-band
           aria-hidden="true"
-          class="-mx-2.5 -mt-2.5 mb-1 h-2.5 rounded-t-[11px] border-b-2 border-line"
+          class="-mx-2.5 -mt-2.5 mb-1 h-2.5 rounded-t-[11px] border-b-2 border-edge"
           :style="teamSurfaceStyle(tile.team)"
         />
         <PartyChip :face="tile.face" />

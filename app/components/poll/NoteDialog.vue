@@ -38,7 +38,7 @@ const { onKeydown } = useDialog(toRef(props, 'open'), panel, () => emit('close')
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        class="relative w-full max-w-[320px] animate-enter rounded-[20px] border-(length:--cp-bw) border-line bg-surface pt-3.5 pr-3 pb-5 pl-[18px] text-ink shadow-modal"
+        class="relative w-full max-w-[320px] animate-enter rounded-[20px] border-(length:--cp-bw) border-edge bg-surface pt-3.5 pr-3 pb-5 pl-[18px] text-ink shadow-modal"
         @keydown="onKeydown"
       >
         <header class="flex items-center gap-3">

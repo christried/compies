@@ -147,8 +147,8 @@ onBeforeUnmount(stopFlight)
     <section
       data-testid="coin-card"
       :aria-labelledby="headingId"
-      class="flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink"
-      :class="overlay ? ['fixed inset-x-0 top-1/2 layer-veto mx-auto w-[min(420px,calc(100%-1.75rem))] -translate-y-1/2 shadow-card', leaving ? 'opacity-0 transition-opacity dur-base ease-in' : 'animate-clip-in'] : ''"
+      class="flex flex-col items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 text-ink"
+      :class="overlay ? ['fixed inset-x-0 top-1/2 layer-veto mx-auto w-[min(420px,calc(100%-1.75rem))] -translate-y-1/2 shadow-now', leaving ? 'opacity-0 transition-opacity dur-base ease-in' : 'animate-clip-in'] : 'shadow-spot'"
     >
       <h2
         :id="headingId"
@@ -157,7 +157,7 @@ onBeforeUnmount(stopFlight)
         {{ t('coin.title') }}
       </h2>
       <div
-        class="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-[18px] border-(length:--cp-bw) border-line"
+        class="relative aspect-square w-full max-w-[340px] overflow-hidden rounded-[18px] border-(length:--cp-bw) border-edge"
         :style="{ background: 'var(--cp-surface-2)', perspective: '760px', perspectiveOrigin: '50% 42%' }"
       >
         <div

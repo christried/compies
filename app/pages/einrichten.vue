@@ -24,7 +24,7 @@ const save = () => saveName(() => navigateTo(safeRedirect(route.query.redirect),
   >
     <div class="flex flex-1 justify-center md:items-center md:p-8">
       <form
-        class="flex w-full max-w-[520px] flex-col gap-[18px] px-[18px] py-5 md:outline-memphis md:rounded-xl md:bg-surface md:p-[26px] md:shadow-card"
+        class="flex w-full max-w-[520px] flex-col gap-[18px] px-[18px] py-5 md:outline-slab md:rounded-xl md:bg-surface md:p-[26px] md:shadow-card"
         novalidate
         @submit.prevent="save"
       >

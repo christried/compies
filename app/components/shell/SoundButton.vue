@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
         ref="popover"
         role="dialog"
         :aria-label="t('common.sound')"
-        class="outline-memphis w-[320px] animate-enter rounded-[16px] bg-surface p-4 text-ink shadow-card"
+        class="outline-slab w-[320px] animate-enter rounded-[16px] bg-surface p-4 text-ink shadow-card"
         :class="onClip ? 'fixed layer-popover' : 'absolute top-full right-0 mt-2'"
         :style="onClip ? {
           top: `${placed?.top ?? 0}px`,

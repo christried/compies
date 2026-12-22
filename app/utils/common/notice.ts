@@ -20,7 +20,7 @@ const CHIP: Record<NoticeTone, string> = {
 
 /** The box of a notice: its corners, its border and its tint. The caller adds padding and layout. */
 export function noticeClasses(tone: NoticeTone): string {
-  return `rounded-[12px] border-2 border-line ${TINT[tone]}`
+  return `rounded-[12px] border-2 border-edge ${TINT[tone]}`
 }
 
 /** The round chip that holds a notice's icon. */

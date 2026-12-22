@@ -79,7 +79,7 @@ function next() {
   <div class="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:items-start">
     <nav
       :aria-label="t('stepper.nav')"
-      class="hidden flex-none flex-col gap-1 rounded-2xl border-(length:--cp-bw) border-line bg-surface-2 p-4 md:sticky md:top-4 md:flex md:w-[230px]"
+      class="hidden flex-none flex-col gap-1 rounded-2xl border-(length:--cp-bw) border-edge bg-surface-2 p-4 md:sticky md:top-4 md:flex md:w-[230px]"
     >
       <span class="mx-1.5 mb-3 font-display text-[24px] leading-none">{{ navTitle ?? t('stepper.heading') }}</span>
       <ol class="m-0 flex list-none flex-col gap-1 p-0">
@@ -178,7 +178,7 @@ function next() {
           >{{ reason }}</span>
           <div
             data-testid="stepper-footer"
-            class="ml-auto flex w-fit items-center gap-2 rounded-pill border-(length:--cp-bw) border-line bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card"
+            class="ml-auto flex w-fit items-center gap-2 rounded-pill border-(length:--cp-bw) border-edge bg-surface pt-1.5 pl-1.5 pr-2 pb-2 shadow-card"
           >
             <AppButton
               v-if="current > 0"
@@ -214,7 +214,7 @@ function next() {
     <aside
       v-if="$slots.info"
       :aria-label="t('stepper.infoAside')"
-      class="hidden w-[340px] flex-none flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-line bg-surface p-4 md:sticky md:top-4 md:flex"
+      class="hidden w-[340px] flex-none flex-col gap-3 rounded-2xl border-(length:--cp-bw) border-edge bg-surface p-4 md:sticky md:top-4 md:flex"
     >
       <h2
         v-if="infoTitle"

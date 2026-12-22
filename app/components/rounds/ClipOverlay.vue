@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
       data-tour="clip"
       data-tour-edge="clip"
       :aria-label="t('clip.label', { name: clip.game.name })"
-      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
+      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-edge bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
       :class="vetoBarShown && 'sideways:inset-x-auto sideways:left-2.5 sideways:mx-0 sideways:w-[calc(100%-30px-var(--cp-veto-side-w))]'"
     >
       <!-- Phone held sideways (#549): the video is as wide as the height left under the header allows, 16:9 kept and never lower than
@@ -307,7 +307,7 @@ onBeforeUnmount(() => {
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="Math.round(progress * 100)"
-        class="h-2.5 shrink-0 border-y-2 border-line bg-surface"
+        class="h-2.5 shrink-0 border-y-2 border-edge bg-surface"
       >
         <span
           class="block h-full bg-hot transition-[width] ease-linear"

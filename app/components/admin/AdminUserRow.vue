@@ -89,7 +89,7 @@ function pick(key: string) {
     <span
       v-if="user.isAdmin"
       :id="hintId"
-      class="w-full text-[12px] text-ink-3 md:text-right"
+      class="w-full text-[12px] text-ink-2 md:text-right"
     >{{ t('admin.hostLocked') }}</span>
   </li>
 </template>

@@ -159,7 +159,7 @@ defineExpose({ root, burst })
             <span class="relative grid place-items-center">
               <span
                 data-part="plate-stamp"
-                class="-rotate-3 rounded-[6px] border-[3px] border-hot bg-surface px-2.5 py-0.5 font-num leading-[1.15] text-hot uppercase"
+                class="-rotate-3 rounded-[6px] border-[3px] border-hot bg-surface dark:bg-paper px-2.5 py-0.5 font-num leading-[1.15] text-hot uppercase"
                 :style="{ fontSize: `${sizes.plate.stampFontSize}px` }"
               >{{ t('ceremony.tie.plateStamp') }}</span>
               <span
@@ -301,7 +301,7 @@ defineExpose({ root, burst })
 
     <div
       aria-hidden="true"
-      class="absolute inset-x-0 bottom-0 h-[22px] border-t-(length:--cp-bw) border-line bg-paper-2"
+      class="absolute inset-x-0 bottom-0 h-[22px] border-t-(length:--cp-bw) border-edge bg-paper-2"
     />
     <!-- Compibert's box starts at the stage's left edge: the run's x is a stage coordinate (ceremony-run.ts). The rig (#311), sized by `sizes.compibert`,
          holds the pose the layer decides (the run's timeline, then the dance; under reduced motion the cheer,

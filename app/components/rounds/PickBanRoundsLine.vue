@@ -53,7 +53,7 @@ const line = computed(() => {
 <template>
   <div
     data-rounds-line
-    class="flex min-h-[52px] items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface px-4 py-2 shadow-sm"
+    class="flex min-h-[52px] items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface px-4 py-2 shadow-sm"
   >
     <span
       aria-hidden="true"

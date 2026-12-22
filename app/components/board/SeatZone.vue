@@ -15,7 +15,7 @@ const columns = computed(() => (props.count <= 5 ? props.count : 4))
 
 <template>
   <section
-    class="flex min-w-0 flex-col gap-3 rounded-[14px] border-2 border-line bg-paper-2 p-3 text-ink"
+    class="flex min-w-0 flex-col gap-3 rounded-[14px] border-2 border-edge bg-paper-2 p-3 text-ink"
     role="group"
     :aria-label="t('board.seatsAria', { taken, n: count })"
   >

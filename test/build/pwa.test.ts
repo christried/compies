@@ -35,14 +35,14 @@ describe('PWA build', () => {
   it('ships the offline page with its dark block, so it follows the device (#402)', () => {
     const page = read('offline.html')
 
-    expect(page).toMatch(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[^}]*color-scheme:\s*dark;[^}]*--paper:\s*#17121d/)
+    expect(page).toMatch(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[^}]*color-scheme:\s*dark;[^}]*--paper:\s*#1c1b19/)
   })
 
   // The production build minifies with lightningcss: the System twin of the dark tokens must survive it, inside its media query (#402).
   it('keeps the System twin of the dark tokens in the minified app stylesheet (#402)', () => {
     const styles = readdirSync(resolve(PUBLIC, '_nuxt')).filter(file => file.endsWith('.css')).map(file => read(`_nuxt/${file}`))
 
-    expect(styles.some(css => /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{[^@]*?\[data-theme="?system"?\]\s*\{[^}]*--cp-paper:\s*#17121d/.test(css))).toBe(true)
+    expect(styles.some(css => /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{[^@]*?\[data-theme="?system"?\]\s*\{[^}]*--cp-paper:\s*#1c1b19/.test(css))).toBe(true)
   })
 
   it('never caches API responses or the build manifest', () => {

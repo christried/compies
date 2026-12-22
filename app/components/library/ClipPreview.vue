@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
       ref="stage"
       role="group"
       :aria-label="t('gameEdit.playerLabel')"
-      class="relative aspect-video overflow-hidden rounded-[14px] border-(length:--cp-bw) border-line bg-ink shadow-card [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full"
+      class="relative aspect-video overflow-hidden rounded-[14px] border-(length:--cp-bw) border-edge bg-ink shadow-card [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full"
     />
     <div
       :aria-label="t('gameEdit.barLabel')"

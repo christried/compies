@@ -44,6 +44,7 @@
   --color-ink-3: var(--cp-ink-3);
   --color-line: var(--cp-line);
   --color-line-soft: var(--cp-line-soft);
+  --color-edge: var(--cp-edge);
   --color-primary: var(--cp-primary);
   --color-on-primary: var(--cp-on-primary);
   --color-hot: var(--cp-hot);
@@ -87,6 +88,11 @@
   --shadow-sm: var(--cp-shadow-sm);
   --shadow-btn: var(--cp-shadow-btn);
   --shadow-card: var(--cp-shadow-card);
+  --shadow-now: var(--cp-shadow-now);
+  /* A card of the Event page's stage: the page names the one in focus by setting --cp-shadow-stage around it (`stageNow`, app/utils/event/event-stage.ts). */
+  --shadow-stage: var(--cp-shadow-stage, var(--cp-shadow-card));
+  --shadow-spot: var(--cp-shadow-stage, 0 0 #0000);   /* the same, for a card that has no shadow while it is not in focus */
+  --shadow-float: var(--cp-shadow-float);
   --shadow-modal: var(--cp-shadow-modal);
   --shadow-lift: var(--cp-shadow-lift);
   --shadow-soft: var(--cp-shadow-soft);
@@ -260,6 +266,27 @@ html[data-theme-reveal="fade"] *::after {
 @utility hyphenate { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
 @utility no-hyphens { hyphens: manual; -webkit-hyphens: manual; }
 @utility outline-memphis { border: var(--cp-bw) solid var(--cp-line); }
+/* The two outlines (28-gedrucktes-dunkel.md). `outline-slab` and `border-edge`: the printed ink around what lies on the page (cards, bars, sheets,
+   popovers, pictures, pills), dark in both looks. `outline-memphis` and `border-line`: the outline that has to be found (a control, a mark, what is yours),
+   cream in Dunkel. On a colour the ink never vanishes, so every colour fill turns the line into the edge for itself and what sits on it,
+   and a neutral surface inside it turns it back. In Hell all of it is the same ink. `on-fill` is for a fill that is no class (a Team colour's band). */
+@utility outline-slab { border: var(--cp-bw) solid var(--cp-edge); }
+@utility on-fill { --cp-line: var(--cp-edge); }
+@utility bg-primary { --cp-line: var(--cp-edge); }
+@utility bg-hot { --cp-line: var(--cp-edge); }
+@utility bg-success { --cp-line: var(--cp-edge); }
+@utility bg-warning { --cp-line: var(--cp-edge); }
+@utility bg-error { --cp-line: var(--cp-edge); }
+@utility bg-info { --cp-line: var(--cp-edge); }
+@utility bg-mint { --cp-line: var(--cp-edge); }
+@utility bg-pop { --cp-line: var(--cp-edge); }
+@utility bg-cobalt { --cp-line: var(--cp-edge); }
+@utility bg-discord { --cp-line: var(--cp-edge); }
+@utility bg-twitch { --cp-line: var(--cp-edge); }
+@utility bg-paper { --cp-line: var(--cp-line-rest); }
+@utility bg-paper-2 { --cp-line: var(--cp-line-rest); }
+@utility bg-surface { --cp-line: var(--cp-line-rest); }
+@utility bg-surface-2 { --cp-line: var(--cp-line-rest); }
 @utility tex-paper { background-color: var(--cp-paper); background-image: var(--cp-tex-image); background-size: var(--cp-tex-size); }
 @utility focus-ring { outline: 3px solid var(--cp-focus); outline-offset: 3px; }
 /* MVP construction look: Absperrband (tape) + Bauzaun mesh. Fixed colours on purpose: they are physical objects, same in light and dark. */

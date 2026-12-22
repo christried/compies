@@ -35,7 +35,7 @@ function pathOf({ start, end }: { start: number, end: number }): string {
 <template>
   <div
     data-mini-wheel
-    class="relative grid min-h-[220px] place-items-center overflow-hidden rounded-[14px] border-2 border-line bg-surface-2 md:min-h-[260px]"
+    class="relative grid min-h-[220px] place-items-center overflow-hidden rounded-[14px] border-2 border-edge bg-surface-2 md:min-h-[260px]"
   >
     <div
       aria-hidden="true"
@@ -87,7 +87,7 @@ function pathOf({ start, end }: { start: number, end: number }): string {
         />
       </svg>
       <!-- The hub with Compibert's head (hand-off: today's compibert-head.svg), 54 px from md and 46 on a phone. -->
-      <span class="absolute top-1/2 left-1/2 grid size-[46px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-pill border-[3px] border-line bg-surface md:size-[54px]">
+      <span class="absolute top-1/2 left-1/2 grid size-[46px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-pill border-[3px] border-edge bg-surface md:size-[54px]">
         <Compibert
           variant="head"
           :size="34"
@@ -102,7 +102,7 @@ function pathOf({ start, end }: { start: number, end: number }): string {
       <!-- The pointer on top. -->
       <span class="absolute -top-3 left-1/2 size-0 -translate-x-1/2 border-x-[11px] border-t-[20px] border-x-transparent border-t-line" />
     </div>
-    <span class="absolute top-2.5 left-3 inline-flex h-[26px] items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-2.5 text-[12px] font-extrabold">
+    <span class="absolute top-2.5 left-3 inline-flex h-[26px] items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-2.5 text-[12px] font-extrabold">
       <AppIcon
         :icon="FerrisWheel"
         :size="13"

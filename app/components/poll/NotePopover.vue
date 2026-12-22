@@ -50,7 +50,7 @@ watch(() => [props.open, props.anchor, props.note] as const, ([open]) => {
       v-if="open && anchor"
       ref="box"
       aria-hidden="true"
-      class="fixed layer-sheet w-[min(280px,calc(100vw-24px))] rounded-[14px] border-(length:--cp-bw) border-line bg-surface px-3.5 pt-3 pb-3.5 text-ink shadow-soft transition-[opacity,translate] dur-fast ease-out"
+      class="fixed layer-sheet w-[min(280px,calc(100vw-24px))] rounded-[14px] border-(length:--cp-bw) border-edge bg-surface px-3.5 pt-3 pb-3.5 text-ink shadow-soft transition-[opacity,translate] dur-fast ease-out"
       :class="[
         !shown && ['opacity-0 motion-reduce:translate-y-0 reduced:translate-y-0', placed?.side === 'below' ? '-translate-y-1' : 'translate-y-1'],
       ]"
@@ -60,7 +60,7 @@ watch(() => [props.open, props.anchor, props.note] as const, ([open]) => {
     >
       <span
         v-if="placed"
-        class="absolute size-[14px] rotate-45 border-line bg-surface"
+        class="absolute size-[14px] rotate-45 border-edge bg-surface"
         :class="placed.side === 'above' ? '-bottom-[7px] border-r-(length:--cp-bw) border-b-(length:--cp-bw)' : '-top-[7px] border-t-(length:--cp-bw) border-l-(length:--cp-bw)'"
         :style="{ left: `${placed.arrowLeft - 7}px` }"
       />

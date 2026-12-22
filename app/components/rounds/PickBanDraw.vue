@@ -72,14 +72,14 @@ watch(() => step.value.placed, (placed, before) => {
           data-place
           :data-game="row.game?.id"
           class="flex min-h-12 items-center gap-2.5 rounded-[12px] px-2.5 py-1"
-          :class="row.game ? 'border-[3px] border-line bg-surface' : row.spinning ? 'border-[3px] border-line bg-paper-2 shadow-card' : 'border-2 border-line bg-paper-2'"
+          :class="row.game ? 'border-[3px] border-line bg-surface' : row.spinning ? 'border-[3px] border-line bg-paper-2 shadow-card' : 'border-2 border-edge bg-paper-2'"
         >
           <span class="w-16 flex-none text-[13px] font-extrabold">{{ t('pickBan.stPlace', { n: row.place }) }}</span>
           <img
             v-if="row.game?.cover"
             :src="row.game.cover"
             alt=""
-            class="size-8 flex-none rounded-[8px] border-2 border-line object-cover"
+            class="size-8 flex-none rounded-[8px] border-2 border-edge object-cover"
           >
           <span
             v-else
@@ -112,7 +112,7 @@ watch(() => step.value.placed, (placed, before) => {
             v-for="(game, index) in inWheel"
             :key="game.id"
             data-in-wheel
-            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
+            class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface pr-2.5 pl-1.5 text-[13px] font-extrabold"
           >
             <span
               aria-hidden="true"

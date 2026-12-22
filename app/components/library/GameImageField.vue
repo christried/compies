@@ -311,7 +311,7 @@ const placementStyle = computed(() => {
         >{{ t('gameEdit.imageRatio') }}</span>
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 rounded-[10px] border-[2.5px] border-line"
+          class="pointer-events-none absolute inset-0 rounded-[10px] border-[2.5px] border-edge"
           :class="{ 'border-dashed': !shown }"
         />
       </div>

@@ -87,7 +87,7 @@ const save = () => saveName(() => {
 <template>
   <section
     aria-labelledby="profile-card-title"
-    class="outline-memphis flex flex-col gap-4 rounded-xl bg-surface p-[18px] shadow-card"
+    class="outline-slab flex flex-col gap-4 rounded-xl bg-surface p-[18px] shadow-card"
   >
     <h2
       id="profile-card-title"

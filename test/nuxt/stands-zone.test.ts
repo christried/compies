@@ -11,13 +11,13 @@ describe('StandsZone border', () => {
 
     expect(page.classes()).toContain('border-focus')
     expect(page.classes()).toContain('border-[3px]')
-    expect(page.classes()).not.toContain('border-line')
+    expect(page.classes()).not.toContain('border-edge')
   })
 
-  it('keeps the line border, and no focus border, at rest', async () => {
+  it('keeps the edge border, and no focus border, at rest', async () => {
     const page = await mountSuspended(StandsZone, { props: { count: 0, dropTarget: false } })
 
-    expect(page.classes()).toContain('border-line')
+    expect(page.classes()).toContain('border-edge')
     expect(page.classes()).toContain('border-(length:--cp-bw)')
     expect(page.classes()).not.toContain('border-focus')
   })

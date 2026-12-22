@@ -72,7 +72,7 @@ watch(() => props.accessory, (now, before) => {
     class="compibert block flex-none"
     :class="[
       variant === 'full' ? 'overflow-visible' : 'overflow-hidden',
-      variant === 'bust' ? 'rounded-full border-(length:--cp-bw) border-line bg-surface shadow-sticker' : '',
+      variant === 'bust' ? 'rounded-full border-(length:--cp-bw) border-edge bg-surface shadow-sticker' : '',
     ]"
     :style="{
       'width': size ? `${size}px` : '100%',

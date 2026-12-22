@@ -51,7 +51,7 @@ async function confirmEnd() {
       <li
         v-for="share in shares"
         :key="share.id"
-        class="flex flex-col gap-2 rounded-md border-(length:--cp-bw) border-line bg-surface p-3"
+        class="flex flex-col gap-2 rounded-md border-(length:--cp-bw) border-edge bg-surface p-3"
       >
         <div class="flex flex-wrap items-center gap-2 text-[14px]">
           <b>{{ t('gameShare.count', { n: share.count }, share.count) }}</b>

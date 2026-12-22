@@ -51,14 +51,14 @@ async function onInstall() {
     <section
       v-else
       :aria-labelledby="titleId"
-      class="flex flex-wrap items-center gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface px-4 py-3.5 shadow-card"
+      class="flex flex-wrap items-center gap-3.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface px-4 py-3.5 shadow-card"
     >
       <img
         :src="icon"
         alt=""
         width="56"
         height="56"
-        class="flex-none rounded-[14px] border-[2.5px] border-line"
+        class="flex-none rounded-[14px] border-[2.5px] border-edge"
       >
       <div class="flex min-w-[200px] flex-1 flex-col leading-[1.35]">
         <b

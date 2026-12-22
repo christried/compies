@@ -384,7 +384,7 @@ watch(face, (next, before) => {
           :key="count.key"
           :data-count="count.key"
           class="flex min-h-14 items-center gap-2.5 rounded-[14px] px-3 py-1.5"
-          :class="count.strong ? 'border-[3px] border-line bg-surface' : 'border-2 border-line bg-paper-2'"
+          :class="count.strong ? 'border-[3px] border-line bg-surface' : 'border-2 border-edge bg-paper-2'"
         >
           <dd class="m-0 font-num text-[26px] leading-none">
             <CpNum :value="count.value" />
@@ -455,18 +455,18 @@ watch(face, (next, before) => {
             v-for="game in openGames"
             :key="game.id"
             data-open-chip
-            class="inline-flex h-[38px] items-center gap-2 rounded-pill border-2 border-line bg-surface pr-3 pl-1"
+            class="inline-flex h-[38px] items-center gap-2 rounded-pill border-2 border-edge bg-surface pr-3 pl-1"
           >
             <img
               v-if="game.cover"
               :src="game.cover"
               alt=""
-              class="size-7 rounded-pill border-2 border-line object-cover"
+              class="size-7 rounded-pill border-2 border-edge object-cover"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid size-7 place-items-center rounded-pill border-2 border-line bg-paper"
+              class="grid size-7 place-items-center rounded-pill border-2 border-edge bg-paper"
             >
               <AppIcon
                 :icon="Gamepad2"
@@ -562,12 +562,12 @@ watch(face, (next, before) => {
               v-if="game.cover"
               :src="game.cover"
               alt=""
-              class="h-11 w-full rounded-t-[11px] border-b-2 border-line object-cover md:h-[52px]"
+              class="h-11 w-full rounded-t-[11px] border-b-2 border-edge object-cover md:h-[52px]"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid h-11 w-full place-items-center rounded-t-[11px] border-b-2 border-line bg-paper text-ink-2 md:h-[52px]"
+              class="grid h-11 w-full place-items-center rounded-t-[11px] border-b-2 border-edge bg-paper text-ink-2 md:h-[52px]"
             >
               <AppIcon
                 :icon="Gamepad2"
@@ -671,19 +671,19 @@ watch(face, (next, before) => {
             :data-status="row.status"
             :aria-label="row.aria"
             class="flex min-h-[60px] items-center gap-2.5 rounded-[14px] px-2.5 py-2"
-            :class="row.status === 'stays' ? 'border-2 border-dashed border-ink-3 bg-paper-2' : row.status === 'place' ? 'border-[3px] border-line bg-surface' : 'border-2 border-line bg-surface'"
+            :class="row.status === 'stays' ? 'border-2 border-dashed border-ink-3 bg-paper-2' : row.status === 'place' ? 'border-[3px] border-line bg-surface' : 'border-2 border-edge bg-surface'"
           >
             <img
               v-if="row.game.cover"
               :src="row.game.cover"
               alt=""
-              class="size-11 flex-none rounded-[10px] border-2 border-line object-cover"
+              class="size-11 flex-none rounded-[10px] border-2 border-edge object-cover"
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid size-11 flex-none place-items-center rounded-[10px] border-2 border-line bg-paper text-ink-2"
+              class="grid size-11 flex-none place-items-center rounded-[10px] border-2 border-edge bg-paper text-ink-2"
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
               <AppIcon
@@ -721,7 +721,7 @@ watch(face, (next, before) => {
             <span
               data-status-pill
               aria-hidden="true"
-              class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+              class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 border-edge px-[9px] text-[12px] font-extrabold whitespace-nowrap"
               :class="STATUS[row.status].classes"
             >
               <AppIcon

@@ -74,11 +74,11 @@ export interface Race {
   options: RaceOptions
 }
 
-const CHIP = 'position:absolute;left:0;top:0;padding:1px 7px;border:2.5px solid var(--cp-line);border-radius:999px;background:var(--cp-primary);'
+const CHIP = 'position:absolute;left:0;top:0;padding:1px 7px;border:2.5px solid var(--cp-edge);border-radius:999px;background:var(--cp-primary);'
   + 'color:var(--cp-on-primary);font:400 13px var(--cp-font-num);line-height:1.2;white-space:nowrap;z-index:7;will-change:transform,opacity'
-const QUIP = 'position:absolute;left:0;top:0;padding:2px 8px;border:2px solid var(--cp-line);border-radius:8px;background:var(--cp-surface);'
+const QUIP = 'position:absolute;left:0;top:0;padding:2px 8px;border:2px solid var(--cp-edge);border-radius:8px;background:var(--cp-surface);'
   + 'color:var(--cp-ink);font:400 15px var(--cp-font-display);white-space:nowrap;z-index:7;will-change:transform,opacity'
-const STAMP = 'position:absolute;left:0;top:0;padding:2px 8px;border:2.5px solid var(--cp-line);border-radius:6px;background:var(--cp-hot);'
+const STAMP = 'position:absolute;left:0;top:0;padding:2px 8px;border:2.5px solid var(--cp-edge);border-radius:6px;background:var(--cp-hot);'
   + 'color:var(--cp-on-hot);font:400 13px var(--cp-font-num);white-space:nowrap;z-index:7;will-change:transform,opacity'
 
 /** How far a crown's top sits above its token's: it rests on the token, scaled 1.25 (BattleReplay.dc.html `top - 20`). */

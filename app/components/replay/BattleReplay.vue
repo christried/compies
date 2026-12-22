@@ -262,7 +262,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
     data-replay
     :data-variant="variant"
     :data-state="calm ? (ended ? 'done' : `frame-${frame}`) : state"
-    class="relative flex flex-col gap-3 overflow-hidden rounded-[16px] border-(length:--cp-bw) border-line tex-paper px-4 pt-3.5 pb-4"
+    class="relative flex flex-col gap-3 overflow-hidden rounded-[16px] border-(length:--cp-bw) border-edge tex-paper px-4 pt-3.5 pb-4"
   >
     <p
       :id="introId ?? ownIntroId"
@@ -280,13 +280,13 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
       <span
         ref="counter"
         data-counter
-        class="flex-none rounded-pill border-2 border-line bg-surface px-2.5 py-1 text-[13px] font-extrabold"
+        class="flex-none rounded-pill border-2 border-edge bg-surface px-2.5 py-1 text-[13px] font-extrabold"
       >{{ calm ? calmCounter : t('replay.start') }}</span>
       <div
         v-if="!calm || calmCut"
         ref="cut"
         data-cut
-        class="flex min-w-0 items-baseline gap-2 overflow-hidden rounded-[10px] border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-line)]"
+        class="flex min-w-0 items-baseline gap-2 overflow-hidden rounded-[10px] border-[2.5px] border-line bg-primary px-3.5 py-1.5 whitespace-nowrap text-on-primary shadow-[3px_3px_0_var(--cp-shadow-ink)]"
         :class="!calm && 'invisible'"
       >
         <b
@@ -322,10 +322,10 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
       </ol>
       <div
         ref="board"
-        class="relative min-w-0 flex-1 rounded-[12px] border-[3px] border-line bg-surface"
+        class="relative min-w-0 flex-1 rounded-[12px] border-[3px] border-edge bg-surface"
         :style="{ height: `${count * geometry.lane + 14}px` }"
       >
-        <div class="absolute top-0 right-0 bottom-0 w-3 rounded-r-[9px] border-l-[3px] border-line bg-[repeating-linear-gradient(0deg,var(--cp-line)_0_12px,var(--cp-surface)_12px_24px)]" />
+        <div class="absolute top-0 right-0 bottom-0 w-3 rounded-r-[9px] border-l-[3px] border-edge bg-[repeating-linear-gradient(0deg,var(--cp-line)_0_12px,var(--cp-surface)_12px_24px)]" />
         <div
           ref="track"
           class="absolute top-1 right-[15px] bottom-1 left-1"
@@ -350,7 +350,7 @@ const playLabel = computed(() => (state.value === 'playing' ? t('replay.pause') 
               :ref="el => { tokens[index] = el as HTMLElement }"
               data-token
               :data-team="face.position"
-              class="absolute left-0 z-2 grid place-items-center rounded-full shadow-[3px_3px_0_var(--cp-line)]"
+              class="absolute left-0 z-2 grid place-items-center rounded-full shadow-[3px_3px_0_var(--cp-shadow-ink)]"
               :style="{
                 top: `${raceTokenTop(index, geometry)}px`,
                 width: `${geometry.token}px`,

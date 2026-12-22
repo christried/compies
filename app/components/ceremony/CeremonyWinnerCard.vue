@@ -23,7 +23,7 @@ const { t } = useI18n()
     v-if="stage.kind === 'chain'"
     data-testid="winner-card"
     data-part="card"
-    class="relative box-border flex-none overflow-hidden rounded-[16px] border-(length:--cp-bw) border-line bg-surface shadow-card"
+    class="relative box-border flex-none overflow-hidden rounded-[16px] border-(length:--cp-bw) border-edge bg-surface shadow-now"
     :style="{ width: `${stage.cardWidth}px`, height: `${stage.cardHeight}px` }"
   >
     <div
@@ -31,7 +31,7 @@ const { t } = useI18n()
       class="absolute inset-0 flex flex-col"
     >
       <div
-        class="flex min-w-0 flex-none items-center border-b-(length:--cp-bw) border-line px-3 font-extrabold"
+        class="flex min-w-0 flex-none items-center border-b-(length:--cp-bw) border-edge px-3 font-extrabold"
         :style="{ height: `${stage.stripHeight}px`, fontSize: `${stage.nameFontSize}px`, ...teamSurfaceStyle(winner.team) }"
       >
         <span class="truncate">{{ winner.name }}</span>
@@ -52,7 +52,7 @@ const { t } = useI18n()
     </div>
     <span
       data-part="stamp"
-      class="absolute -rotate-8 rounded-[6px] border-[3px] border-hot bg-surface px-2.5 py-0.5 font-num text-hot"
+      class="absolute -rotate-8 rounded-[6px] border-[3px] border-hot bg-surface dark:bg-paper px-2.5 py-0.5 font-num text-hot"
       :style="{ right: `${stage.stampOffset}px`, bottom: `${stage.stampOffset}px`, fontSize: `${stage.stampFontSize}px` }"
     >{{ t('ceremony.stamp') }}</span>
   </div>
@@ -61,7 +61,7 @@ const { t } = useI18n()
     v-else-if="stage.kind === 'grid'"
     data-testid="winner-card"
     data-part="card"
-    class="relative box-border flex-none overflow-hidden rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card"
+    class="relative box-border flex-none overflow-hidden rounded-[14px] border-(length:--cp-bw) border-edge bg-surface shadow-now"
     :style="{ width: `${stage.cardWidth}px`, height: `${stage.cardHeight}px` }"
   >
     <div
@@ -69,7 +69,7 @@ const { t } = useI18n()
       class="absolute inset-0 flex flex-col"
     >
       <div
-        class="flex min-w-0 flex-none items-center border-b-(length:--cp-bw) border-line px-2.5 font-extrabold"
+        class="flex min-w-0 flex-none items-center border-b-(length:--cp-bw) border-edge px-2.5 font-extrabold"
         :style="{ height: `${stage.stripHeight}px`, fontSize: `${stage.nameFontSize}px`, ...teamSurfaceStyle(winner.team) }"
       >
         <span class="truncate">{{ winner.name }}</span>
@@ -85,7 +85,7 @@ const { t } = useI18n()
           >{{ t('ceremony.pts', { n: winner.points }) }}</span>
           <span
             data-part="stamp"
-            class="-rotate-8 rounded-[5px] border-[2.5px] border-hot bg-surface px-[7px] py-px font-num leading-[1.2] text-hot"
+            class="-rotate-8 rounded-[5px] border-[2.5px] border-hot bg-surface dark:bg-paper px-[7px] py-px font-num leading-[1.2] text-hot"
             :style="{ fontSize: `${stage.stampFontSize}px` }"
           >{{ t('ceremony.stamp') }}</span>
         </div>
@@ -105,11 +105,11 @@ const { t } = useI18n()
     v-else
     data-testid="winner-card"
     data-part="card"
-    class="relative h-[160px] w-[240px] max-w-full overflow-hidden rounded-[16px] border-(length:--cp-bw) border-line bg-surface shadow-card"
+    class="relative h-[160px] w-[240px] max-w-full overflow-hidden rounded-[16px] border-(length:--cp-bw) border-edge bg-surface shadow-now"
   >
     <div data-part="back">
       <div
-        class="flex h-10 flex-none items-center overflow-hidden border-b-(length:--cp-bw) border-line px-3 text-[16px] font-extrabold whitespace-nowrap"
+        class="flex h-10 flex-none items-center overflow-hidden border-b-(length:--cp-bw) border-edge px-3 text-[16px] font-extrabold whitespace-nowrap"
         :style="teamSurfaceStyle(winner.team)"
       >
         <span class="truncate">{{ winner.name }}</span>
@@ -131,7 +131,7 @@ const { t } = useI18n()
     <!-- The stamp is a physical sticker: fixed in both modes. -->
     <span
       data-part="stamp"
-      class="absolute right-3 bottom-3 -rotate-8 rounded-[6px] border-[3px] border-hot bg-surface px-2.5 py-0.5 font-num text-[20px] text-hot"
+      class="absolute right-3 bottom-3 -rotate-8 rounded-[6px] border-[3px] border-hot bg-surface dark:bg-paper px-2.5 py-0.5 font-num text-[20px] text-hot"
     >{{ t('ceremony.stamp') }}</span>
   </div>
 </template>

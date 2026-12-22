@@ -11,12 +11,12 @@ defineProps<{ card: { name: string, cover: string | null, players: string | null
     v-if="card.cover"
     :src="card.cover"
     alt=""
-    class="h-16 w-full border-b-2 border-line object-cover md:h-[74px]"
+    class="h-16 w-full border-b-2 border-edge object-cover md:h-[74px]"
   >
   <span
     v-else
     aria-hidden="true"
-    class="grid h-16 w-full place-items-center border-b-2 border-line bg-paper text-ink-2 md:h-[74px]"
+    class="grid h-16 w-full place-items-center border-b-2 border-edge bg-paper text-ink-2 md:h-[74px]"
   >
     <AppIcon
       :icon="Gamepad2"

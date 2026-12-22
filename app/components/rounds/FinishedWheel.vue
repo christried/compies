@@ -79,7 +79,7 @@ onMounted(() => {
   <section
     ref="root"
     :aria-labelledby="headingId"
-    class="flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink shadow-card md:px-4.5 md:pt-4 md:pb-4.5"
+    class="flex animate-enter flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink shadow-stage md:px-4.5 md:pt-4 md:pb-4.5"
   >
     <div class="flex min-h-8 flex-wrap items-center gap-2.5">
       <span

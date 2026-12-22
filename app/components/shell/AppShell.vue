@@ -86,7 +86,7 @@ const user = useAuthUser()
         data-tour="panel"
         data-tour-edge="panel"
         :aria-label="t('app.sidePanel')"
-        class="sticky top-[calc(var(--cp-header-h)+var(--cp-bw))] hidden h-[calc(100dvh-var(--cp-header-h)-var(--cp-bw))] w-panel flex-none flex-col self-start border-l-(length:--cp-bw) border-line bg-surface md:flex"
+        class="sticky top-[calc(var(--cp-header-h)+var(--cp-bw))] hidden h-[calc(100dvh-var(--cp-header-h)-var(--cp-bw))] w-panel flex-none flex-col self-start border-l-(length:--cp-bw) border-edge bg-surface md:flex"
       >
         <slot name="panel" />
       </aside>

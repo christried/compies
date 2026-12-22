@@ -308,6 +308,18 @@ export function risen(before: Block[], after: Block[]): Block[] {
 /** The blocks that stay on top whatever has a moment (the pieces' `pinned`): they are never "the block that took the top" (#586). */
 const PINNED = new Set(PIECES.filter(piece => piece.pinned && piece.block).map(piece => piece.block))
 
+/** The blocks that are one card of the stage's look and can carry the stage's accent (`stageFocus`). The board, the poll and the open Rounds are groups of cards. */
+const FOCUS_CARDS: ReadonlySet<Block> = new Set<Block>(['wheel', 'pickBan', 'countdown', 'coin', 'standings', 'history', 'pending', 'finishedWheel', 'cards'])
+
+/**
+ * The one card in focus (#1139, 28-gedrucktes-dunkel.md): the block that has the top of the stage under the Head and the notices, when it is a card. EventStage
+ * gives it the shadow `now`, in Dunkel the only orange one; every other card lies on an ink shadow. Null: what is on top is a group, and nothing is accented.
+ */
+export function stageFocus(blocks: readonly Block[]): Block | null {
+  const first = blocks.find(block => block === 'pending' || !PINNED.has(block))
+  return first && FOCUS_CARDS.has(first) ? first : null
+}
+
 /** What the stage showed at one render: its kind, its blocks and what the page had counted (#586). */
 export interface StageShown { kind: PageKind, blocks: Block[], counted: StageCounted }
 

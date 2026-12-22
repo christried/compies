@@ -55,8 +55,8 @@ watch(() => props.title, () => {
     :aria-labelledby="titleId"
     data-aufholjagd
     :data-emphasis="emphasis"
-    class="flex min-w-0 flex-col gap-3.5 rounded-[16px] border-line bg-surface p-4 text-ink md:px-[22px] md:py-5"
-    :class="emphasis === 'act' ? 'border-[3px] shadow-card' : 'border-(length:--cp-bw) shadow-sm'"
+    class="flex min-w-0 flex-col gap-3.5 rounded-[16px] border-edge bg-surface p-4 text-ink md:px-[22px] md:py-5"
+    :class="emphasis === 'act' ? 'border-[3px] shadow-stage' : 'border-(length:--cp-bw) shadow-sm'"
   >
     <div class="flex items-start gap-3">
       <span
@@ -76,7 +76,7 @@ watch(() => props.title, () => {
             v-if="pill"
             data-pill
             class="inline-flex h-6 items-center rounded-pill px-[9px] text-[12px] font-extrabold whitespace-nowrap"
-            :class="pillTone === 'ink' ? 'bg-ink text-paper' : 'border-2 border-line bg-paper-2 text-ink'"
+            :class="pillTone === 'ink' ? 'bg-ink text-paper' : 'border-2 border-edge bg-paper-2 text-ink'"
           >{{ pill }}</span>
         </div>
         <h2

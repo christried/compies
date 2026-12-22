@@ -103,6 +103,9 @@ const started = computed(() => hasStarted(props.view.sessions))
 const { ffa } = useParties(() => props.view.teams)
 const stay = computed(() => teamsStay(props.pageState.next, props.view.event.isHost, t, ffa.value))
 
+/** The card in focus: the only one with the accent shadow (#1139). */
+const focus = computed(() => stageFocus(props.pageState.blocks))
+
 // Reduced motion (04-motion § UI enters, #441): the glide has nothing then (`REFLOW_CLASS`), so a block that moved up past another fades in at its new place. A hidden tab plays no
 // animation at all. After the render: the wrappers stand in their new order.
 const group = useTemplateRef<{ $el: HTMLElement }>('group')
@@ -156,6 +159,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         :data-block="block"
         :data-tour="TOUR_BLOCKS.has(block) ? block : undefined"
         class="min-w-0 empty:hidden"
+        :class="block === focus && '[--cp-shadow-stage:var(--cp-shadow-now)]'"
       >
         <EventPageHead
           v-if="block === 'head'"
@@ -291,7 +295,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <!-- The history of the finished stage is read-only for everyone: no `corrections` (#275), not even for the Host (#277). -->
         <div
           v-else-if="block === 'history'"
-          class="rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 shadow-card"
+          class="rounded-[16px] border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
         >
           <GameHistory
             :results="view.results"

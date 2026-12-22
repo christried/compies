@@ -80,7 +80,7 @@ const updatedMonth = computed(() => (game.value ? formatMonthYear(new Date(game.
             v-if="game.imageUrl && game.youtubeId"
             :src="game.imageUrl"
             alt=""
-            class="aspect-[16/10] w-40 rounded-[12px] border-(length:--cp-bw) border-line object-cover shadow-card"
+            class="aspect-[16/10] w-40 rounded-[12px] border-(length:--cp-bw) border-edge object-cover shadow-card"
           >
           <h1 class="m-0 font-display text-[32px] leading-none text-balance [overflow-wrap:anywhere] md:text-[44px]">
             {{ game.name }}

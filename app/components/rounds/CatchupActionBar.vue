@@ -30,7 +30,7 @@ const { docked } = useHostDock()
       :aria-label="label"
       data-catchup-bar
       data-emote-floor
-      class="fixed right-2.5 left-2.5 layer-sticky flex animate-bar-in items-start gap-2.5 rounded-[20px] border-(length:--cp-bw) border-line bg-surface p-2.5 shadow-card"
+      class="fixed right-2.5 left-2.5 layer-sticky flex animate-bar-in items-start gap-2.5 rounded-[20px] border-(length:--cp-bw) border-edge bg-surface p-2.5 shadow-card"
       :class="docked ? 'bottom-[162px]' : 'bottom-[90px]'"
     >
       <slot :narrow="true" />

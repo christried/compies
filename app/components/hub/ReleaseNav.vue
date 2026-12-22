@@ -53,7 +53,7 @@ function choosePill(version: string) {
   <nav
     v-if="variant === 'rail'"
     :aria-label="t('news.rail')"
-    class="outline-memphis flex max-h-[calc(100dvh-112px)] flex-col rounded-xl bg-surface p-2 shadow-card"
+    class="outline-slab flex max-h-[calc(100dvh-112px)] flex-col rounded-xl bg-surface p-2 shadow-card"
   >
     <span class="label flex-none px-3 pt-2 pb-1.5 text-ink-2">{{ t('news.rail') }}</span>
     <div

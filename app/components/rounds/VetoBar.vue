@@ -99,7 +99,7 @@ watch(secondsLeft, () => {
       data-tour-edge="veto"
       data-emote-floor
       :aria-label="t('veto.title')"
-      class="fixed right-2.5 bottom-[90px] left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-(length:--cp-bw) border-line bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-[16px] sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:bottom-5 md:left-6 md:flex-nowrap md:rounded-pill"
+      class="fixed right-2.5 bottom-[90px] left-2.5 layer-veto flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-(length:--cp-bw) border-edge bg-surface py-2.5 pr-2.5 pl-4 shadow-card sideways:right-2.5 sideways:left-auto sideways:w-(--cp-veto-side-w) sideways:gap-y-1.5 sideways:rounded-[16px] sideways:py-2 sideways:pl-3 md:right-[calc(var(--cp-panel-w)+24px)] md:bottom-5 md:left-6 md:flex-nowrap md:rounded-pill"
       :class="reopenClip && 'md:max-lg:flex-wrap md:max-lg:rounded-[20px]'"
     >
       <span class="flex flex-none flex-col items-center leading-none">

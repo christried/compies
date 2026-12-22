@@ -1,5 +1,7 @@
 # 14 Share image (1b „Anzeigetafel“) — Satori-compatible
 
+> **Since 0.37:** where this note says Bricolage, the image uses Gabarito at the same size and weight ([28-gedrucktes-dunkel.md](28-gedrucktes-dunkel.md)).
+
 Replaces 05-assets § Share image (8a „Poster“) and the share part of 12 § ShareImage (tie). Reference: `ShareImage.dc.html` (`?st=kurz|lang|tie2|tie3|tie5&fmt=wide|square&opt=b`; no params = options sheet, 1b picked). Component default `variant` = `b`.
 
 Rendered server-side with nuxt-og-image (Satori) at **1200 × 630** (wide) and **1080 × 1080** (square). Always light. Fonts as buffers: Lilita One 400, Bungee 400, Bricolage Grotesque 700 / 800. **No pill, capsule or rounded chip.** The only round shape is the TeamMark (DS People).

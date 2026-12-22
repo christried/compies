@@ -102,7 +102,7 @@ watch(() => entries.value.length === 0, (empty) => {
         :key="entry.id"
         role="group"
         :aria-labelledby="`${rowId}-${entry.id}`"
-        class="flex flex-col gap-2 rounded-xl border-(length:--cp-bw) border-line bg-surface p-3"
+        class="flex flex-col gap-2 rounded-xl border-(length:--cp-bw) border-edge bg-surface p-3"
       >
         <span
           :id="`${rowId}-${entry.id}`"

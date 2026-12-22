@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
         ref="popover"
         role="dialog"
         :aria-label="t('notes.open_a11y', { game: name })"
-        class="cp-note-pop layer-popover fixed flex w-80 flex-col overflow-hidden rounded-[18px] border-(length:--cp-bw) border-line bg-surface text-ink shadow-modal"
+        class="cp-note-pop layer-popover fixed flex w-80 flex-col overflow-hidden rounded-[18px] border-(length:--cp-bw) border-edge bg-surface text-ink shadow-float"
         :class="eventDoc && doc ? 'max-h-[min(80vh,520px)]' : 'max-h-[min(70vh,440px)]'"
         :style="{ top: `${position.top}px`, left: `${position.left}px`, maxHeight: position.maxHeight === undefined ? undefined : `${position.maxHeight}px`, transformOrigin: position.origin }"
         @keydown.esc.stop="close"

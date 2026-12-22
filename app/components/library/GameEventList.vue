@@ -37,7 +37,7 @@ const headingId = useId()
       <li
         v-for="row in events"
         :key="row.slug"
-        class="rounded-[12px] border-(length:--cp-bw) border-line bg-surface px-3.5 py-2 text-ink"
+        class="rounded-[12px] border-(length:--cp-bw) border-edge bg-surface px-3.5 py-2 text-ink"
       >
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <NuxtLink

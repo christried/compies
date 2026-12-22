@@ -22,7 +22,7 @@ describe('SkeletonCard shapes (#884)', () => {
     const page = await mountSuspended(SkeletonCard, { props: { shape: 'archive' } })
 
     expect(page.attributes('aria-hidden')).toBe('true')
-    expect(page.classes()).toEqual(expect.arrayContaining(['rounded-[16px]', 'p-3.5', 'gap-2.5', 'border-line', 'bg-surface']))
+    expect(page.classes()).toEqual(expect.arrayContaining(['rounded-[16px]', 'p-3.5', 'gap-2.5', 'border-edge', 'bg-surface']))
     expect(page.classes()).not.toContain('rounded-[18px]')
   })
 
