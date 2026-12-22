@@ -195,6 +195,7 @@ watch([vetoedIds, acting], ([ids]) => {
     :text="text"
     :pill="pill"
     :emphasis="emphasis"
+    :turn-runs="stage === 'pick'"
     tone="primary"
   >
     <!-- The picking Party's choice: the whole Game pool, four columns from md, two on a phone. -->

@@ -21,6 +21,8 @@ const props = withDefaults(defineProps<{
   emphasis: 'act' | 'wait' | 'result'
   /** The disc's colour under `act` and `result`: `hot` for the ban, `primary` for the pick; `paper` keeps it calm. */
   tone?: 'hot' | 'primary' | 'paper'
+  /** A Party's turn runs in the block: in Dunkel it takes the stage's accent, also for who only waits (28-gedrucktes-dunkel.md § Shadows). */
+  turnRuns?: boolean
 }>(), { pill: null, pillTone: 'ink', tone: 'paper' })
 
 defineSlots<{
@@ -56,7 +58,7 @@ watch(() => props.title, () => {
     data-aufholjagd
     :data-emphasis="emphasis"
     class="flex min-w-0 flex-col gap-3.5 rounded-card border-edge bg-surface p-4 text-ink md:px-[22px] md:py-5"
-    :class="emphasis === 'act' ? 'border-[3px] shadow-stage' : 'border-(length:--cp-bw) shadow-sm'"
+    :class="emphasis === 'act' ? 'border-[3px] shadow-stage' : ['border-(length:--cp-bw) shadow-sm', turnRuns && 'dark:shadow-stage']"
   >
     <div class="flex items-start gap-3">
       <span

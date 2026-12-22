@@ -149,6 +149,7 @@ async function passTurn() {
     :title="title"
     :text="text"
     :emphasis="emphasis"
+    :turn-runs="openParties.length > 0"
     tone="hot"
   >
     <!-- The acting Party's choice: the wheel's games, two columns on every width. -->
@@ -317,7 +318,8 @@ async function passTurn() {
       {{ t('catchup.ban.stands') }}
     </p>
 
-    <!-- On a phone (`narrow`) the bar holds them, „Kein Ban“ first and the hold taking the rest of the row; in the block the hold comes first. -->
+    <!-- On a phone (`narrow`) the bar holds them, „Kein Ban“ first and the hold taking the rest of the row; in the block the hold comes first.
+         Below 375 px „Kein Ban“ gives its icon and some padding, so the hold's label keeps to its two lines. -->
     <template
       v-if="acting"
       #actions="{ narrow }"
@@ -344,12 +346,14 @@ async function passTurn() {
           v-else
           variant="secondary"
           size="lg"
+          class="max-[375px]:px-3.5"
           :disabled="passing"
           @click="passTurn"
         >
           <AppIcon
             :icon="X"
             :size="18"
+            class="max-[375px]:hidden"
           />
           {{ t('catchup.ban.pass') }}
         </AppButton>

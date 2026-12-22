@@ -105,7 +105,7 @@ const { ffa } = useParties(() => props.view.teams)
 const stay = computed(() => teamsStay(props.pageState.next, props.view.event.isHost, t, ffa.value))
 
 /** The card in focus: the only one with the accent shadow (#1139). */
-const focus = computed(() => stageFocus(props.pageState.blocks))
+const focus = computed(() => stageFocus(props.pageState.blocks, props.view))
 
 // Reduced motion (04-motion § UI enters, #441): the glide has nothing then (`REFLOW_CLASS`), so a block that moved up past another fades in at its new place. A hidden tab plays no
 // animation at all. After the render: the wrappers stand in their new order.

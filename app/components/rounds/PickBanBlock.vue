@@ -359,6 +359,7 @@ watch(face, (next, before) => {
     :pill="shell.pill"
     :pill-tone="shell.pillTone"
     :emphasis="shell.emphasis"
+    :turn-runs="face === 'turn'"
     :tone="face === 'lastGame' ? 'primary' : kind === 'ban' ? 'hot' : 'primary'"
   >
     <!-- ================= lastGame ================= -->

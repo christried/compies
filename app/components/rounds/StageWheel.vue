@@ -90,7 +90,7 @@ const refused = () => Promise.resolve(false)
     <VetoWindow
       v-if="vetoes?.draw"
       data-tour="veto-window"
-      :class="!wheelShown && !pickState && 'shadow-spot'"
+      :class="!wheelShown && (!pickState || pickState === 'chosen') && 'shadow-spot'"
       :vetoes="vetoes"
       :teams="view.teams"
       :server-now="serverNow"

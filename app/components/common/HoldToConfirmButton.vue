@@ -156,6 +156,7 @@ const visibleLabel = computed(() => {
           'h-11 px-4 text-ui font-bold': size === 'dock' && !menuitem,
           'min-h-14 px-5 text-body font-bold': size === 'row' && !menuitem,
           'w-full justify-start': block,
+          'max-[375px]:px-3.5': block && !menuitem,
         },
       ]"
       :aria-label="ariaLabel"

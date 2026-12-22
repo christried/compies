@@ -3,6 +3,7 @@ import { tossCommitAt } from '~~/shared/coin'
 import { datePollOpen, type EventView, SESSIONS_MAX } from '~~/shared/event'
 import { msOf } from '~~/shared/instant'
 import { isPickBan } from '~~/shared/settings'
+import { pickStage } from '~/utils/rounds/pick-stage'
 import type { EndView } from '~~/shared/stage'
 
 // The Stage module (#415): one row per piece of the Event page's stage (11-event-seite § EventPage). A row says which block the piece draws,
@@ -311,11 +312,23 @@ const PINNED = new Set(PIECES.filter(piece => piece.pinned && piece.block).map(p
 /** The blocks that are one card of the stage's look and can carry the stage's accent (`stageFocus`). The board, the poll and the open Rounds are groups of cards. */
 const FOCUS_CARDS: ReadonlySet<Block> = new Set<Block>(['wheel', 'pickBan', 'countdown', 'coin', 'standings', 'history', 'pending', 'finishedWheel', 'cards'])
 
+/** What `stageFocus` reads of the turns in which a Party bans or picks. */
+export type StageTurns = Partial<Pick<EventView, 'bans' | 'picks' | 'vetoes' | 'pickBan'>>
+
+/** The block with the running turn: a ban or pick of the catch-up rules stands in the wheel's block (StageWheel), a turn of Pick & Ban in its own. Null: none runs. */
+function turnBlock({ bans, picks, vetoes, pickBan }: StageTurns): Block | null {
+  if (pickBan?.turn) return 'pickBan'
+  return bans?.parties.some(party => party.state === 'open') || pickStage(picks, vetoes) === 'pick' ? 'wheel' : null
+}
+
 /**
- * The one card in focus (#1139, 28-gedrucktes-dunkel.md): the block that has the top of the stage under the Head and the notices, when it is a card. EventStage
- * gives it the shadow `now`, in Dunkel the only orange one; every other card lies on an ink shadow. Null: what is on top is a group, and nothing is accented.
+ * The one card in focus (#1139, 28-gedrucktes-dunkel.md): what is going on right now. That is the block with the running turn, wherever it stands (a new Result
+ * lifts the Standings above it), else the block that has the top of the stage under the Head and the notices, when it is a card. EventStage gives it the shadow
+ * `now`, in Dunkel the only orange one; every other card lies on an ink shadow. Null: what is on top is a group, and nothing is accented.
  */
-export function stageFocus(blocks: readonly Block[]): Block | null {
+export function stageFocus(blocks: readonly Block[], turns: StageTurns): Block | null {
+  const turn = turnBlock(turns)
+  if (turn && blocks.includes(turn)) return turn
   const first = blocks.find(block => block === 'pending' || !PINNED.has(block))
   return first && FOCUS_CARDS.has(first) ? first : null
 }

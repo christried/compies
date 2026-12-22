@@ -8,7 +8,8 @@ Release 0.37 (#1136, #1139). Decided and drawn in the app itself, not in Claude 
 
 Gabarito (variable, 400–900, SIL OFL) replaces Bricolage Grotesque for UI and body. Lilita One, Bungee and JetBrains Mono stay. Checked: weights 500–800, latin and latin-ext (Ä Ö Ü ß ẞ ğ ł ő ș), real tabular digits (`tnum`), 12–14 px in both looks. It has no optical sizing and no italic. Its x-height is a little lower than Bricolage's (.488 to .528 em) and it runs narrower, so nothing breaks a line that did not before.
 
-- Self-hosted by @nuxt/fonts from `@fontsource-variable/gabarito`; the metric fallback comes with it.
+- Self-hosted by @nuxt/fonts from `@fontsource-variable/gabarito`. The latin file is preloaded, so the first paint is already set in it; latin-ext loads when a page needs it.
+- Until the file is there, a font of the device stands in at Gabarito's width and line box: „Gabarito Fallback“ (Arial or Liberation Sans) and „Gabarito Fallback Android“ (Roboto), each with a face for text and one for bold (`compies-theme.css`). They are written by hand, since @nuxt/fonts makes no fallback for a `global` family. A new version of the font with other metrics needs new numbers; `test/unit/font-fallback.test.ts` holds the line box.
 - Share image: static WOFF files 700 and 800, latin and latin-ext, in `server/assets/share/fonts/`.
 - Where 14, 18, 05 and 26 say „Bricolage“, read Gabarito at the same size and weight.
 - The labels on the wheel's slices are sized with .6 em per glyph (was .66), so a long name is a step larger.
@@ -56,7 +57,7 @@ All shadows are ink in both looks, with one exception in Dunkel.
 | `shadow-now` | **orange** 6/6 | the one card in focus |
 | `shadow-modal` | **orange** 10/10 | a dialog or sheet over a scrim, and the Tour's bubble |
 
-The card in focus is, on the Event page, the block on top of the stage under the Head and the notices, when that block is a card (`stageFocus`, `app/utils/event/event-stage.ts`): the wheel while it spins, the Standings after a Result, the Countdown. When a group is on top (Game board, open Rounds, Date poll), nothing is orange. The stage's cards use `shadow-stage` (rests on `card`) or `shadow-spot` (rests on none), and `EventStage` names the one. In the Award ceremony it is a Winner's card. Everywhere else: none.
+The card in focus is, on the Event page, what is going on right now (`stageFocus`, `app/utils/event/event-stage.ts`). While a Party's turn runs that is the turn's card, wherever it stands and for everyone who watches: the ban or pick of the Loser's rules, the turn of Pick & Ban. A Result lifts the Standings above that card, but the page waits for the turn. Otherwise it is the block on top of the stage under the Head and the notices, when that block is a card: the wheel while it spins, a pick's Veto window, the Standings after a Result, the Countdown. When a group is on top (Game board, open Rounds, Date poll), nothing is orange. The stage's cards use `shadow-stage` (rests on `card`) or `shadow-spot` (rests on none), and `EventStage` names the one. In the Award ceremony it is a Winner's card. Everywhere else: none.
 
 ## What follows along
 
