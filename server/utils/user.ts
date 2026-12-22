@@ -41,18 +41,26 @@ export function authUserOf({ profileImageKey, ...row }: Omit<AuthUser, 'hasOwnIm
   return { ...row, image: profilePicture({ image: row.image, profileImageKey }), hasOwnImage: profileImageKey !== null }
 }
 
+/** The signed-in User with the login session of this request (a row of `auth_sessions`). */
+interface SignedIn { user: AuthUser, sessionId: string }
+
 /**
- * The signed-in User, or null. Permissions are read from the database on every call, never from
+ * The signed-in User and their login session, or null. Permissions are read from the database on every call, never from
  * the login session, so a revoked right applies immediately (ADR 0002). A Deleted User's row reads as no User: a session row that an OAuth callback in
  * flight inserted after the deletion signs nobody in (#991).
  */
-export async function getUser(event: H3Event): Promise<AuthUser | null> {
+async function readSignedIn(event: H3Event): Promise<SignedIn | null> {
   // Better Auth renews an older login session here and returns the new cookie only with returnHeaders.
   const { headers, response: authSession } = await useAuth(event).api.getSession({ headers: event.headers, returnHeaders: true })
   for (const cookie of headers.getSetCookie()) appendResponseHeader(event, 'set-cookie', cookie)
   if (!authSession) return null
   const [row] = await useDb(event).select(userRowColumns).from(users).where(liveUser(authSession.user.id))
-  return row ? authUserOf(row) : null
+  return row ? { user: authUserOf(row), sessionId: authSession.session.id } : null
+}
+
+/** The signed-in User, or null. */
+export async function getUser(event: H3Event): Promise<AuthUser | null> {
+  return (await readSignedIn(event))?.user ?? null
 }
 
 /** The answer of a request without a signed-in User, and of a write whose User was deleted meanwhile (#991). */
@@ -72,7 +80,12 @@ export async function assertLiveUser(tx: Db, userId: string): Promise<void> {
 
 /** The signed-in User; answers 401 otherwise. */
 export async function requireUser(event: H3Event) {
-  const user = await getUser(event)
-  if (!user) throw signInRequired()
-  return user
+  return (await requireSignedIn(event)).user
+}
+
+/** `requireUser` with the id of the login session the request came with, for a write that treats that session apart from the User's others (#1170). */
+export async function requireSignedIn(event: H3Event): Promise<SignedIn> {
+  const signedIn = await readSignedIn(event)
+  if (!signedIn) throw signInRequired()
+  return signedIn
 }

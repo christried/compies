@@ -7,7 +7,7 @@ import { createTestDb, resetDatabase } from './harness'
 import { linkAccount, setAllowlist, signIn, stubAuthEnv, type ProviderProfile } from './sign-in'
 
 // „Trennen“ on Profil (#1082, spec #1078 stories 11 to 17 and 19): a User with two Provider accounts disconnects one through `DELETE /api/me/accounts/:provider`.
-// The last one is refused, the sessions stay, the Platform admin role is recomputed by the sign-in's rule, and a Profile picture that came from the disconnected
+// The last one is refused, every other login session of the User ends (#1170), the Platform admin role is recomputed by the sign-in's rule, and a Profile picture that came from the disconnected
 // service gives way.
 describe('DELETE /api/me/accounts/:provider', () => {
   let testDb: Awaited<ReturnType<typeof createTestDb>>
@@ -114,16 +114,43 @@ describe('DELETE /api/me/accounts/:provider', () => {
     expect(await testDb.db.select().from(authAccounts)).toHaveLength(2)
   })
 
-  it('keeps the User signed in, on this device and on another', async () => {
-    const { cookie, id } = await connectedTwice()
-    const other = await signIn(testDb.db, kitty)
-    const sessions = await testDb.db.select().from(authSessions).where(eq(authSessions.userId, id))
+  describe('the login sessions (#1170)', () => {
+    const sessionCount = async (id: string) => (await testDb.db.select().from(authSessions).where(eq(authSessions.userId, id))).length
 
-    await disconnect(cookie, 'twitch')
+    it('signs the User out everywhere else, whichever service the other device signed in with, and keeps the session it is done in', async () => {
+      const { cookie, id } = await connectedTwice()
+      const withTwitch = await signIn(testDb.db, kitty)
+      const withDiscord = await signIn(testDb.db, kittyOnDiscord)
 
-    expect(await testDb.db.select().from(authSessions).where(eq(authSessions.userId, id))).toEqual(sessions)
-    expect((await meOf(cookie))!.id).toBe(id)
-    expect((await meOf(other.cookie))!.id).toBe(id)
+      expect((await disconnect(cookie, 'twitch')).status).toBe(200)
+
+      expect((await meOf(cookie))!.id).toBe(id)
+      expect(await meOf(withTwitch.cookie)).toBeNull()
+      expect(await meOf(withDiscord.cookie)).toBeNull()
+      expect(await sessionCount(id)).toBe(1)
+    })
+
+    it('leaves the sessions of other Users alone', async () => {
+      const { cookie } = await connectedTwice()
+      const ben = await signIn(testDb.db, { provider: 'twitch', id: '9', name: 'ben', email: 'ben@example.com' })
+
+      await disconnect(cookie, 'twitch')
+
+      expect(await meOf(ben.cookie)).not.toBeNull()
+    })
+
+    it('ends none when it refuses: the last service, a service that is not connected, none at all', async () => {
+      const { cookie } = await signIn(testDb.db, kitty)
+      const other = await signIn(testDb.db, kitty)
+      const id = (await meOf(cookie))!.id
+
+      expect((await disconnect(cookie, 'twitch')).status).toBe(409)
+      expect((await disconnect(cookie, 'discord')).status).toBe(404)
+      expect((await disconnect(cookie, 'github')).status).toBe(404)
+
+      expect((await meOf(other.cookie))!.id).toBe(id)
+      expect(await sessionCount(id)).toBe(2)
+    })
   })
 
   describe('the Platform admin role', () => {

@@ -3,8 +3,8 @@ import { Unlink } from '@lucide/vue'
 import type { RemainingProviderAccounts, SignInProvider } from '~~/shared/auth'
 
 // „Trennen“ at a connected service in „Verbundene Konten“ (#1082, spec #1078 stories 11 to 15): the button, named with its row's title, and the confirmation
-// that says the User cannot sign in with that service as this User any more, and that a later sign-in with it makes a new account unless it reports the
-// User's email (ADR 0009; since #1081 the two services' emails may differ, and the User's is the one they had before linking). After the disconnect the list is read again and the Profile picture the server answers shows at once (it gives way when it came from that
+// that says the User cannot sign in with that service as this User any more, that their other devices are signed out (#1170), and that a later sign-in with
+// it makes a new account unless it reports the User's email (ADR 0009; since #1081 the two services' emails may differ, and the User's is the one they had before linking). After the disconnect the list is read again and the Profile picture the server answers shows at once (it gives way when it came from that
 // service). The caller shows it only while two services are connected: the server refuses the last one (`last_provider_account`).
 const props = defineProps<{
   provider: SignInProvider
