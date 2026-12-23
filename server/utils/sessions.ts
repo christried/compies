@@ -24,11 +24,11 @@ import type { Db } from './db'
  */
 export function changeSessions<T extends object>(
   event: H3Event,
-  change: (ctx: Pick<EventChange, 'tx' | 'eventRow' | 'user' | 'now' | 'publish' | 'push'> & { sessions: SessionRow[], body: Record<string, unknown> }) => Promise<T>,
+  change: (ctx: Pick<EventChange, 'tx' | 'eventRow' | 'user' | 'now' | 'publish'> & { sessions: SessionRow[], body: Record<string, unknown> }) => Promise<T>,
 ): Promise<T & { phase: Phase }> {
-  return changeEvent(event, { hostOnly: true, lock: 'update' }, async ({ tx, eventRow, user, now, publish, push, body }) => {
+  return changeEvent(event, { hostOnly: true, lock: 'update' }, async ({ tx, eventRow, user, now, publish, body }) => {
     const before = await eventSessions(tx, eventRow.id)
-    const result = await change({ tx, eventRow, user, now, publish, push, sessions: before, body: asRecord(body) })
+    const result = await change({ tx, eventRow, user, now, publish, sessions: before, body: asRecord(body) })
     const after = await eventSessions(tx, eventRow.id)
     await raiseSequences(tx, sequenceRaises(before, after))
     const phase = phaseAfterChange(eventRow.phase, after.map(row => row.startsAt))

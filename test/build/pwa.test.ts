@@ -52,15 +52,4 @@ describe('PWA build', () => {
     expect(sw).not.toMatch(/_nuxt\/builds/)
     expect(sw).not.toMatch(/CacheFirst|StaleWhileRevalidate|NetworkFirst/)
   })
-
-  // Push messages (#672): the service worker imports the push and click handlers, which test/unit/sw-push.test.ts covers, and they read no API either.
-  it('imports the handlers of Push messages, which ship beside it', () => {
-    const sw = read('sw.js')
-    const handlers = read('sw-push.js')
-
-    expect(sw).toMatch(/importScripts\(\s*["']\/sw-push\.js["']\s*\)/)
-    expect(handlers).toMatch(/addEventListener\(\s*["']push["']/)
-    expect(handlers).toMatch(/addEventListener\(\s*["']notificationclick["']/)
-    expect(handlers).not.toMatch(/\/api/)
-  })
 })

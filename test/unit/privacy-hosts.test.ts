@@ -15,11 +15,6 @@ const PROVIDERS: Record<string, string> = {
   'live.com': 'Microsoft',
   'cloudflarestorage.com': 'Cloudflare',
   'discordapp.com': 'Discord',
-  // The push services the server sends Push messages to (#1087, shared/push.ts).
-  'googleapis.com': 'Google',
-  'apple.com': 'Apple',
-  'mozilla.com': 'Mozilla',
-  'windows.com': 'Microsoft',
   // The Feedback service the server forwards a Feedback to (#1144, FEEDBACK_URL): the operator's own, named in § 22 „Feedback“.
   'christried.me': 'Feedback-Dienst',
 }
@@ -33,7 +28,7 @@ function sourceFiles(): string[] {
 }
 
 // A host is written after `https://`, after an interpolation (`${account}.r2.cloudflarestorage.com`), or bare in quotes, as an address is matched
-// against it (`'fcm.googleapis.com'`, a suffix `'.notify.windows.com'`). Comment lines don't count: they name hosts the app never contacts.
+// against it (`'youtu.be'`). Comment lines don't count: they name hosts the app never contacts.
 function hostsIn(text: string): string[] {
   const code = text.split('\n').filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
   return [
@@ -57,7 +52,6 @@ describe('third parties in the privacy page', () => {
   it('finds the hosts it checks', () => {
     expect(sites).toContain('youtube-nocookie.com')
     expect(sites).toContain('cloudflarestorage.com')
-    expect(sites).toEqual(expect.arrayContaining(['googleapis.com', 'apple.com', 'mozilla.com', 'windows.com']))
     expect(sites).toContain('christried.me')
   })
 

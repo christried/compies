@@ -27,14 +27,10 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `ROOM_TOKEN_SECRET` | Random string that signs the 60-second room token; the Worker holds the same value |
    | `ROOM_INTERNAL_SECRET` | Random string that signs the calls from the app to the Worker; the Worker holds the same value |
    | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the Worker reads them) |
-   | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`; the server's sender reads the same name, so set no other). Empty: push is unavailable, nothing fails |
-   | `VAPID_PRIVATE_KEY` | Private half of that pair (base64url `d`, 43 characters); the server signs and encrypts Push messages with it. Empty: nothing is sent |
    | `FEEDBACK_URL` | christried-feedback, the shared service the server forwards a Feedback to (#1144): `https://feedback.christried.me` in every environment |
    | `FEEDBACK_KEY` | This environment's Caller's key for christried-feedback, sent by the server only; the same value as the service's `CALLER_KEY_COMPIES_PRODUCTION` or `CALLER_KEY_COMPIES_STAGING` (christried-feedback `docs/integrating.md`). Empty: the Feedback dialog shows with its send button off and the route sends nothing |
 
    Every deployment applies the admin list to all Users (`pnpm db:admins`), and each sign-in applies it to its User. A change of the list takes effect with the next deployment; locally, at that User's next sign-in.
-
-   The two VAPID variables are set in Vercel, each environment with its own values (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
 
    `FEEDBACK_URL` and `FEEDBACK_KEY` are set in Vercel, each environment with its own key (Production, and Preview limited to the git branch `staging`). Leave the key empty locally; tests fake the service, so CI needs neither.
 
@@ -98,7 +94,7 @@ Only `staging` and `main` build on Vercel (`vercel.json`); feature branches don'
 | `staging` | https://staging.compies.christried.me (behind Vercel login) | Neon `staging` branch |
 | `main` | https://compies.christried.me | Neon `main` branch |
 
-**Until January 2027 nothing can be tested live** (Chris, 2026-12-23). Neon's quota is used up, and until then neither the plan nor the database changes. Every deploy fails at `drizzle-kit migrate`, whose output does not name the reason, and the deployment before it stays. Specs still merge into `staging` once CI is green. In January: redeploy `staging`, so that all the waiting migrations run there, check every version since 0.36.3 on it, and only then release into `main`. Then delete this paragraph and its line in `AGENTS.md`.
+**Until January 2027 nothing can be tested live** (Chris, 2026-12-23). Neon's quota is used up, and until then neither the plan nor the database changes. Every deploy fails at `drizzle-kit migrate`, whose output does not name the reason, and the deployment before it stays. Specs still merge into `staging` once CI is green. 0.41.2 is in `main` already, with Chris's approval of the same day, but its deploy failed too, as 0.36.2's did, so production still serves 0.36.1. In January: redeploy `staging`, so that all the waiting migrations run there, and check every version since 0.36.3 on it. Then redeploy `main`, or release what is on `staging` by then. Then delete this paragraph and its line in `AGENTS.md`.
 
 Flow: feature branch cut from `staging` → PR into `staging` → check on staging → release PR `staging` → `main`. Both branches are protected: changes land only through a PR with green CI, and force pushes are blocked.
 

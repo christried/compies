@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.42.0] - 2026-12-23 – Nicht stören
+
+### Entfernt
+
+- Compies schickt keine Push-Nachrichten mehr, auch die Einstellung dafür ist weg ([#1176](https://github.com/christried/compies/issues/1176))
+
 ## [0.41.2] - 2026-12-23 – Staffelstab
 
 ### Geändert
