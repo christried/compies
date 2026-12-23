@@ -168,7 +168,7 @@
         <div style="display:flex;flex-direction:column;gap:8px">
           <span style="font-weight:700">Mount (rig coordinates)</span>
           <pre style="margin:0;padding:14px;background:var(--cp-paper-2);border-radius:10px;font-family:var(--cp-font-mono);font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word">&lt;g id="{u}compibert-hat" class="compibert-hat"
-   transform="translate(324.4 56) scale(.7) rotate(15 40 86)"&gt;
+   transform="translate(284 38) scale(.56) rotate(10 40 86)"&gt;
   &lt;g class="compibert-hat-art"&gt;…partyhut.svg contents…&lt;/g&gt;
 &lt;/g&gt;</pre>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px;text-wrap:pretty">
@@ -218,8 +218,8 @@ class Component extends DCLogic {
   rigs = [];
   live = [];
   hatSVG(kind) {
-    if (kind === 'bau') return '<g class="compibert-hat" transform="translate(236 6) scale(.95) rotate(-7 80 66)"><g stroke="#151515" stroke-linejoin="round" fill="#ffd23f"><path d="M24 66 C24 26 52 8 80 8 C108 8 136 26 136 66 Z" stroke-width="6"/><rect x="70" y="9" width="20" height="56" rx="6" stroke-width="4"/><rect x="6" y="60" width="148" height="14" rx="7" stroke-width="6"/></g></g>';
-    return '<g class="compibert-hat" transform="translate(324.4 56) scale(.7) rotate(15 40 86)"><g class="compibert-hat-art" stroke-linejoin="round"><path d="M40 20 L67 84 Q40 98 13 84 Z" fill="#ff4f4f"/><path d="M27.3 50 Q37.4 48 45.9 34 L50.1 44 Q40.4 58 23.1 60 Z" fill="#ffd23f"/><path d="M18.1 72 Q38.4 72 55.2 56 L59.4 66 Q37.4 82 13.8 82 Z" fill="#ffd23f"/><path d="M40 20 L67 84 Q40 98 13 84 Z" fill="none" stroke="#151515" stroke-width="8"/><circle cx="40" cy="15" r="11" fill="#ffd23f" stroke="#151515" stroke-width="7"/></g></g>';
+    if (kind === 'bau') return '<g class="compibert-hat" transform="translate(229 22) scale(.92) rotate(-5 80 66)"><g stroke="#151515" stroke-linejoin="round" fill="#ffd23f"><path d="M24 66 C24 26 52 8 80 8 C108 8 136 26 136 66 Z" stroke-width="6"/><rect x="70" y="9" width="20" height="56" rx="6" stroke-width="4"/><rect x="6" y="60" width="148" height="14" rx="7" stroke-width="6"/></g></g>';
+    return '<g class="compibert-hat" transform="translate(284 38) scale(.56) rotate(10 40 86)"><g class="compibert-hat-art" stroke-linejoin="round"><path d="M40 20 L67 84 Q40 98 13 84 Z" fill="#ff4f4f"/><path d="M27.3 50 Q37.4 48 45.9 34 L50.1 44 Q40.4 58 23.1 60 Z" fill="#ffd23f"/><path d="M18.1 72 Q38.4 72 55.2 56 L59.4 66 Q37.4 82 13.8 82 Z" fill="#ffd23f"/><path d="M40 20 L67 84 Q40 98 13 84 Z" fill="none" stroke="#151515" stroke-width="8"/><circle cx="40" cy="15" r="11" fill="#ffd23f" stroke="#151515" stroke-width="7"/></g></g>';
   }
   componentDidMount() {
     const go = () => (window.gsap && window.CBO && window.CustomEase && this.root.current) ? this.boot() : (this._t = setTimeout(go, 60));

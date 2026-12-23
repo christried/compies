@@ -31,11 +31,14 @@ export function useBoardPlaces(options: {
   // A message the refetch never confirms (a move that was undone meanwhile) is dropped after a while: the Member goes
   // back to the server's place, and the board glides them there like any other change of place.
   // The place is read as the server reads a request (`parsePlace`): the deployment before 0.12 still publishes `bench` until the switch-over (#437), which is the Stands.
-  function hear(userId: string, heardTo: Place) {
-    const to = parsePlace(heardTo) ?? heardTo
-    heard.value = { ...heard.value, [userId]: to }
-    clearTimeout(timers.get(userId))
-    timers.set(userId, setTimeout(() => forget(userId, to), HEARD_MS))
+  // A swap's message names two people (#1120): both are drawn in their new places by the one change.
+  function hear(moves: readonly { userId: string, to: Place }[]) {
+    const read = moves.map(({ userId, to }) => ({ userId, to: parsePlace(to) ?? to }))
+    heard.value = { ...heard.value, ...Object.fromEntries(read.map(({ userId, to }) => [userId, to])) }
+    for (const { userId, to } of read) {
+      clearTimeout(timers.get(userId))
+      timers.set(userId, setTimeout(() => forget(userId, to), HEARD_MS))
+    }
   }
 
   watch(options.members, (members) => {
@@ -44,7 +47,7 @@ export function useBoardPlaces(options: {
       if (heardPlace && placeKey(heardPlace) === placeKey(serverPlaceOf(member))) forget(member.id)
     }
   })
-  const stopHearing = options.room.on('member.moved', message => hear(message.userId, message.to))
+  const stopHearing = options.room.on('member.moved', message => hear(message.swapped ? [message, message.swapped] : [message]))
   onScopeDispose(() => {
     stopHearing()
     for (const timer of timers.values()) clearTimeout(timer)

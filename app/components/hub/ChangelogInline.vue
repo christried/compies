@@ -36,7 +36,7 @@ const parts = computed(() => {
     >{{ node.text }}</strong>
     <code
       v-else-if="node.type === 'code'"
-      class="rounded-[6px] border-[1.5px] border-line-soft bg-paper-2 px-1.5 py-px font-mono text-[.86em] font-bold"
+      class="rounded-chip border-[1.5px] border-line-soft bg-paper-2 px-1.5 py-px font-mono text-[.86em] font-bold"
     >{{ node.text }}</code>
     <a
       v-else-if="node.type === 'link' && isIssue(node)"
@@ -44,7 +44,7 @@ const parts = computed(() => {
       target="_blank"
       rel="noopener noreferrer"
       :aria-label="t('news.issue', { n: node.text.slice(1) })"
-      class="inline-flex h-[22px] items-center rounded-pill border-2 border-line bg-surface-2 px-[7px] align-[2px] font-mono text-[12px] leading-none font-bold text-ink no-underline transition-colors dur-fast hover:bg-primary hover:text-on-primary"
+      class="inline-flex h-[22px] items-center rounded-pill border-2 border-line bg-surface-2 px-[7px] align-[2px] font-mono text-caption leading-none font-bold text-ink no-underline transition-colors dur-fast hover:bg-primary hover:text-on-primary"
     >{{ node.text }}<AppTooltip>{{ t('news.issue', { n: node.text.slice(1) }) }}</AppTooltip></a>
     <a
       v-else-if="node.type === 'link'"

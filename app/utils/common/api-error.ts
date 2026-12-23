@@ -43,6 +43,10 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   too_many_players: 'error.tooManyPlayers',
   game_count_range: 'error.gameCountRange',
   invalid_points: 'error.pointsInvalid',
+  bracket_too_small: 'error.bracketTooSmall',
+  league_too_small: 'error.leagueTooSmall',
+  league_points: 'error.leaguePoints',
+  nobody_trails: 'error.nobodyTrails',
   points_rising: 'error.pointsOrder',
   points_flat: 'error.pointsFlat',
   veto_allowance_range: 'error.vetoAllowanceRange',
@@ -78,6 +82,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   team_choice_closed: 'board.reason.pollLocked',
   teams_locked: 'board.reason.runningLocked',
   team_full: 'board.reason.full',
+  seat_changed: 'board.reason.seatChanged', // by a race only: somebody left, moved or was moved while the Host swapped two Players, or had a sheet open that names Parties by position (#1120)
   invalid_team_word: 'team.word.noSpaces',
   not_in_team: 'team.word.noTeam',
   no_team_word: 'team.word.noneInFfa',
@@ -93,11 +98,17 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   round_waiting: 'error.roundWaiting',
   standings_changed: 'error.standingsChanged',
   no_tie: 'error.noTie',
+  no_last_game: 'error.noLastGame',
   wheel_not_hidden: 'error.wheelNotHidden',
   wheel_uncovered: 'error.wheelUncovered',
   wheel_empty: 'error.wheelEmpty',
   game_count_reached: 'dock.setBlocked.game_count_reached',
   round_being_drawn: 'dock.setBlocked.round_being_drawn',
+  // The Pairing plan (#693): `pairing_waits` is the Host's disabled reason; the others are reached by a race or by a Veto of a Party that only watches.
+  pairing_waits: 'dock.setBlocked.pairing_waits',
+  pairing_not_found: 'error.pairingNotFound',
+  pairing_begun: 'error.pairingBegun',
+  not_in_pairing: 'error.notInPairing',
   not_a_player: 'error.notAPlayer',
   no_veto_window: 'error.noVetoWindow',
   veto_window_closed: 'error.vetoWindowClosed',
@@ -128,6 +139,7 @@ const SHARED: Record<ApiErrorCode, string | null> = {
   tie_game_pending: 'error.tieGamePending',
   no_party_playing: 'error.noPartyPlaying',
   places_full: 'error.placesFull',
+  pick_waits: 'error.pickWaits',
   too_few_open_games: 'error.tooFewOpenGames',
   no_open_game: 'error.noOpenGame',
   turn_over: 'error.turnOver',
@@ -187,7 +199,7 @@ const SCREENS = {
   /** The inline row error of the setup wizard's direct-dates mode: two Sessions on one Date is the Date rule, not a duplicate Slot (StepSessions). */
   directDates: { duplicate_slot: 'error.dateDuplicate' },
   /** The failure line of the settings editor (einstellungen.vue). */
-  eventSettings: { wrong_phase: 'eventSettings.wrongPhase' },
+  eventSettings: { wrong_phase: 'eventSettings.wrongPhase', seat_changed: 'eventSettings.seatChanged' },
   /** The refusal above the cards of a Game share's page (#1044): a malformed list is the receiver's pick, not a game of their library. */
   gameShareTake: { invalid_share_games: 'error.shareTakeInvalid' },
   /** The Feedback dialog's line (#1144): the limit says when to try again, in minutes the caller fills in as `n`. */
@@ -211,6 +223,7 @@ const SCREENS = {
     not_picking: 'error.notPickingFfa',
     party_picks: 'dock.setBlocked.party_picksFfa',
     not_a_player: 'error.notAPlayerFfa',
+    not_in_pairing: 'error.notInPairingFfa',
   },
 } as const satisfies Record<string, Partial<Record<ApiErrorCode, string>>>
 

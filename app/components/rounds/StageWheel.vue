@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { viewWheelHidden } from '~/utils/event/event-page'
+import { leagueUpNext, pairingOfDraw, pairingOnStage } from '~/utils/pairings/pairing-view'
 import { pickStage } from '~/utils/rounds/pick-stage'
 import type { EventView } from '~~/shared/event'
 
@@ -38,11 +39,26 @@ const wheelStatus = computed(() => {
   if (!bans.value) return null
   return waiting.value > 0 ? { text: t('wheel.waitBan', waiting.value), waiting: true } : { text: t('wheel.readyBan'), waiting: false }
 })
+// Under a Pairing plan (#693) the wheel turns for one Pairing: it is named above it, unless the Veto window below, from the stop on, or a League's `upNext` block names the same one.
+const { open: windowOpen, ended: windowEnded } = useVetoClock(() => vetoes.value?.draw ?? null, props.serverNow)
+const windowNames = computed(() => (windowOpen.value || windowEnded.value ? windowPairing.value?.number : undefined))
+const windowPairing = computed(() => pairingOfDraw(props.view))
+const wheelPairing = computed(() => {
+  const pairing = pairingOnStage(props.view.pairingPlan, props.view.rounds)
+  return wheelShown.value && pairing?.number !== windowNames.value && !leagueUpNext(props.view) ? pairing : null
+})
 const refused = () => Promise.resolve(false)
 </script>
 
 <template>
   <div class="flex flex-col gap-[18px] md:gap-[22px]">
+    <PairingMatchup
+      v-if="wheelPairing"
+      class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4"
+      :pairing="wheelPairing"
+      :teams="view.teams"
+      :lead="wheelPairing.number === view.pairingPlan?.next ? t('pairing.next') : undefined"
+    />
     <div
       class="grid items-start gap-4 md:gap-[22px]"
       :class="beside ? 'min-[980px]:grid-cols-[440px_minmax(0,1fr)]' : ''"
@@ -78,6 +94,7 @@ const refused = () => Promise.resolve(false)
         v-if="wheelShown"
         data-tour="wheel"
         class="min-[980px]:col-start-1 min-[980px]:row-start-1"
+        :class="!beside && 'shadow-spot'"
         :wheel="wheel!"
         :hidden="viewWheelHidden(view)"
         :is-host="view.event.isHost"
@@ -89,8 +106,10 @@ const refused = () => Promise.resolve(false)
     <VetoWindow
       v-if="vetoes?.draw"
       data-tour="veto-window"
+      :class="!wheelShown && (!pickState || pickState === 'chosen') && 'shadow-spot'"
       :vetoes="vetoes"
       :teams="view.teams"
+      :pairing="windowPairing"
       :server-now="serverNow"
     />
   </div>

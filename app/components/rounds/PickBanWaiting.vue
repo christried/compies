@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { Archive, Check, Gamepad2, Hourglass, Lock, Play } from '@lucide/vue'
+import { Check, Hourglass } from '@lucide/vue'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { leaveInPlace, CARD_REFLOW_CLASS, unwatched } from '~/utils/common/motion'
 import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { drawEnd, pickIsNew, pickNewWindow, waitingLocked } from '~/utils/rounds/pick-ban-stage'
+import { gamesToPlay, placesFree } from '~/utils/rounds/pick-ban-places'
 import type { EventView } from '~~/shared/event'
+import { GamepadIcon, PadlockIcon, PlayIcon, TakeOutIcon } from '~/utils/common/memphis-icons'
 
 // „Warten aufs Spielen“ (#1070, spec #1066 stories 25 to 31, 25-pick-und-ban § WaitingPicks, frames A1 to D5): the lasting block under Pick & Ban's
 // block while a Session runs. Every waiting pick with the Parties that picked it („Pick von euch und Rote Socken“), „Neu“ for ten seconds after the
@@ -30,7 +32,8 @@ const headingId = useId()
 const pb = computed(() => props.view.pickBan!)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
-const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
+const gameCount = computed(() => gamesToPlay(props.view))
+const places = computed(() => placesFree(props.view))
 
 // The clock: the lock while the places are drawn and the „Neu“ pills both end at instants the read names.
 const until = computed(() => Math.max(drawEnd(pb.value) ?? 0, ...pb.value.waiting.map(pick => pickNewWindow(pick, pb.value).to)))
@@ -107,7 +110,7 @@ const played = computed(() => [
   <section
     data-pick-ban-waiting
     :aria-labelledby="headingId"
-    class="flex min-w-0 flex-col gap-3.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 text-ink shadow-sm md:px-[22px] md:py-5"
+    class="flex min-w-0 flex-col gap-3.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 text-ink shadow-sm md:px-[22px] md:py-5"
   >
     <div class="flex items-start gap-3">
       <span
@@ -122,24 +125,24 @@ const played = computed(() => [
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.kicker') }}</span>
+          <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.kicker') }}</span>
           <span
             data-pill="waiting"
-            class="inline-flex h-6 items-center rounded-pill border-2 border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+            class="inline-flex h-6 items-center rounded-pill border-2 border-edge px-[9px] text-caption font-extrabold whitespace-nowrap"
             :class="items.length > 0 ? 'bg-ink text-paper' : 'bg-surface text-ink'"
           >{{ t('pickBan.waiting.pill', { n: items.length }, items.length) }}</span>
           <span
             data-pill="places"
-            class="inline-flex h-6 items-center rounded-pill border-2 border-line bg-surface px-[9px] text-[12px] font-extrabold whitespace-nowrap"
-          >{{ t('pickBan.pillPlaces', { n: pb.places }, pb.places) }}</span>
+            class="inline-flex h-6 items-center rounded-pill border-2 border-edge bg-surface px-[9px] text-caption font-extrabold whitespace-nowrap"
+          >{{ t('pickBan.pillPlaces', { n: places }, places) }}</span>
         </div>
         <h2
           :id="headingId"
-          class="m-0 font-display text-[26px] leading-[1.02] font-normal md:text-[28px]"
+          class="m-0 font-display text-h2 font-normal"
         >
           {{ t('pickBan.waiting.title') }}
         </h2>
-        <p class="m-0 text-[15px] font-semibold text-pretty text-ink-2">
+        <p class="m-0 text-body font-semibold text-pretty text-ink-2">
           {{ isHost ? t('pickBan.waiting.textHost') : t('pickBan.waiting.text', { host: hostName }) }}
         </p>
       </div>
@@ -155,7 +158,7 @@ const played = computed(() => [
     <p
       v-if="items.length === 0"
       data-empty
-      class="m-0 rounded-[14px] border-2 border-dashed border-ink-3 bg-paper-2 px-4 py-3.5 text-[15px] font-bold text-pretty text-ink-2"
+      class="m-0 rounded-lg border-2 border-dashed border-ink-3 bg-paper-2 px-4 py-3.5 text-body font-bold text-pretty text-ink-2"
     >
       {{ isHost ? t('pickBan.waiting.emptyHost') : t('pickBan.waiting.empty') }}
     </p>
@@ -177,32 +180,32 @@ const played = computed(() => [
         :data-game="item.id"
         :data-new="item.isNew ? '' : undefined"
         :aria-label="item.aria"
-        class="flex min-w-0 flex-col gap-2.5 rounded-[14px] bg-surface p-2.5 transition-shadow dur-base"
-        :class="item.isNew ? 'border-[3px] border-line shadow-card' : 'border-2 border-line'"
+        class="flex min-w-0 flex-col gap-2.5 rounded-lg bg-surface p-2.5 transition-shadow dur-base"
+        :class="item.isNew ? 'border-[3px] border-line shadow-card' : 'border-2 border-edge'"
       >
         <div class="flex min-w-0 items-center gap-2.5">
           <img
             v-if="item.cover"
             :src="item.cover"
             alt=""
-            class="size-[52px] flex-none rounded-[10px] border-2 border-line object-cover"
+            class="size-[52px] flex-none rounded-sm border-2 border-edge object-cover"
           >
           <span
             v-else
             aria-hidden="true"
-            class="grid size-[52px] flex-none place-items-center rounded-[10px] border-2 border-line bg-paper text-ink-2"
+            class="grid size-[52px] flex-none place-items-center rounded-sm border-2 border-edge bg-paper text-ink-2"
           >
             <AppIcon
-              :icon="Gamepad2"
+              :icon="GamepadIcon"
               :size="20"
             />
           </span>
           <span
             aria-hidden="true"
-            class="flex min-w-0 flex-1 flex-col gap-[3px] leading-[1.25]"
+            class="flex min-w-0 flex-1 flex-col gap-[3px] leading-tight"
           >
             <span class="flex flex-wrap items-center gap-1.5">
-              <b class="text-[15px] font-extrabold [overflow-wrap:anywhere]">{{ item.name }}</b>
+              <b class="text-body font-extrabold [overflow-wrap:anywhere]">{{ item.name }}</b>
               <Transition
                 leave-active-class="transition-opacity dur-base"
                 leave-to-class="opacity-0"
@@ -210,15 +213,15 @@ const played = computed(() => [
                 <span
                   v-if="item.isNew"
                   data-new-pill
-                  class="grid h-5 place-items-center rounded-pill border-[1.5px] border-line bg-primary px-[7px] text-[11px] font-extrabold text-on-primary"
+                  class="grid h-5 place-items-center rounded-pill border-[1.5px] border-line bg-primary px-[7px] text-caption font-extrabold text-on-primary"
                 >{{ t('pickBan.waiting.new') }}</span>
               </Transition>
             </span>
             <span
               v-if="item.players"
-              class="text-[12px] font-bold text-ink-2"
+              class="text-caption font-bold text-ink-2"
             >{{ item.players }}</span>
-            <span class="flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-ink-2">
+            <span class="flex flex-wrap items-center gap-1.5 text-caption font-bold text-ink-2">
               <span class="flex gap-0.5">
                 <PartyMark
                   v-for="team in item.marks"
@@ -246,7 +249,7 @@ const played = computed(() => [
               @click="playGame(item.id)"
             >
               <AppIcon
-                :icon="Play"
+                :icon="PlayIcon"
                 :size="15"
               />
               {{ t('pickBan.waiting.play') }}
@@ -254,14 +257,14 @@ const played = computed(() => [
             <button
               data-take-out
               type="button"
-              class="outline-memphis hit-44 inline-flex h-11 flex-none items-center justify-center gap-1.5 rounded-pill border-2 bg-transparent px-3.5 text-[14px] font-extrabold whitespace-nowrap hover:tint aria-disabled:border-dashed aria-disabled:border-ink-3 aria-disabled:bg-paper-2 aria-disabled:text-ink-2 aria-disabled:hover:bg-none"
+              class="outline-memphis hit-44 inline-flex h-11 flex-none items-center justify-center gap-1.5 rounded-pill border-2 bg-transparent px-3.5 text-ui font-extrabold whitespace-nowrap hover:tint aria-disabled:border-dashed aria-disabled:border-ink-3 aria-disabled:bg-paper-2 aria-disabled:text-ink-2 aria-disabled:hover:bg-none"
               :class="locked ? '' : 'border-transparent text-ink'"
               :aria-disabled="locked || busy ? 'true' : undefined"
               :aria-label="t('pickBan.waiting.takeOutAria', { game: item.name })"
               @click="askTakeOut(item)"
             >
               <AppIcon
-                :icon="Archive"
+                :icon="TakeOutIcon"
                 :size="15"
               />
               {{ t('pickBan.waiting.takeOut') }}
@@ -274,10 +277,10 @@ const played = computed(() => [
     <p
       v-if="isHost && items.length > 0 && lockLine"
       data-lock
-      class="m-0 flex items-center gap-1.5 text-[12px] font-bold text-ink-2"
+      class="m-0 flex items-center gap-1.5 text-caption font-bold text-ink-2"
     >
       <AppIcon
-        :icon="Lock"
+        :icon="PadlockIcon"
         :size="12"
       />
       {{ lockLine }}
@@ -288,7 +291,7 @@ const played = computed(() => [
       data-played
       class="flex flex-wrap items-center gap-2 border-t-2 border-line-soft pt-3"
     >
-      <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.waiting.played') }}</span>
+      <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.waiting.played') }}</span>
       <span
         v-for="game in played"
         :key="game.key"
@@ -296,10 +299,10 @@ const played = computed(() => [
         class="inline-flex h-8 items-center gap-1.5 rounded-pill pr-2.5 pl-1"
         :class="game.running ? 'border-2 border-line bg-hot text-on-hot' : 'border-2 border-line-soft bg-paper-2 text-ink-2'"
       >
-        <span class="grid h-6 min-w-6 place-items-center rounded-pill border-2 border-line bg-surface px-1 font-num text-[11px] text-ink">{{ game.no }}</span>
-        <span class="text-[13px] font-extrabold">{{ game.name }}</span>
+        <span class="grid h-6 min-w-6 place-items-center rounded-pill border-2 border-edge bg-surface px-1 font-num text-caption text-ink">{{ game.no }}</span>
+        <span class="text-small font-extrabold">{{ game.name }}</span>
         <AppIcon
-          :icon="game.running ? Play : Check"
+          :icon="game.running ? PlayIcon : Check"
           :size="13"
         />
       </span>
@@ -308,7 +311,7 @@ const played = computed(() => [
     <ConfirmModal
       :open="outGame !== null"
       :title="t('pickBan.waiting.takeOutDialog.title', { game: outGame?.name ?? '' })"
-      :icon="Archive"
+      :icon="TakeOutIcon"
       tone="hot"
       :confirm-label="t('pickBan.waiting.takeOut')"
       :cancel-label="t('common.back')"

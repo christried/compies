@@ -14,7 +14,7 @@ export const LARSI = '00000000-0000-4000-8000-000000000002'
 export type Vote = { slotId: string, userId: string, value: 'yes' | 'maybe' | 'no', note?: string | null }
 /** The Date fields of the Event's one Session (#48); the view puts them on a Session, not on the Event. */
 type SessionDates = { startsAt?: string | null, previousStartsAt?: string | null }
-export type EventOverrides = { event?: Partial<ReturnType<typeof eventOf>> & SessionDates, slots?: unknown[], bestSlotId?: string | null, progress?: { voted: number, total: number }, inviteUrl?: string | null, settings?: EventSettings | null, vetoAllowanceHidden?: boolean, settingsFloors?: SettingsFloors | null, pool?: EventView['pool'], hostGames?: EventView['hostGames'], eventNotes?: EventView['eventNotes'], removedSessions?: { id: string, previousStartsAt: string }[], members?: MemberView[], teams?: BoardTeam[], teamChoiceOpen?: boolean, runningSessionId?: string | null, start?: StartView | null, rounds?: RoundView[], setGame?: SetGameView | null, wheel?: WheelView | null, vetoes?: VetoView | null, countdown?: CountdownView | null, coin?: CoinView | null, ceremony?: CeremonyView | null, ceremonyShown?: boolean, wheelUncovered?: boolean, finishedWheel?: FinishedWheelView | null, uncover?: EventView['uncover'], clip?: ClipView | null, bonusVetoes?: BonusVetoView | null, bans?: EventView['bans'], pickBan?: EventView['pickBan'], results?: ResultView[], standings?: StandingView[] | null, end?: EndView | null }
+export type EventOverrides = { event?: Partial<ReturnType<typeof eventOf>> & SessionDates, slots?: unknown[], bestSlotId?: string | null, progress?: { voted: number, total: number }, inviteUrl?: string | null, settings?: EventSettings | null, vetoAllowanceHidden?: boolean, settingsFloors?: SettingsFloors | null, pool?: EventView['pool'], hostGames?: EventView['hostGames'], eventNotes?: EventView['eventNotes'], removedSessions?: { id: string, previousStartsAt: string }[], members?: MemberView[], teams?: BoardTeam[], teamChoiceOpen?: boolean, runningSessionId?: string | null, start?: StartView | null, rounds?: RoundView[], setGame?: SetGameView | null, wheel?: WheelView | null, vetoes?: VetoView | null, countdown?: CountdownView | null, coin?: CoinView | null, ceremony?: CeremonyView | null, ceremonyShown?: boolean, wheelUncovered?: boolean, finishedWheel?: FinishedWheelView | null, uncover?: EventView['uncover'], clip?: ClipView | null, bonusVetoes?: BonusVetoView | null, bans?: EventView['bans'], pickBan?: EventView['pickBan'], pairingPlan?: EventView['pairingPlan'], results?: ResultView[], standings?: StandingView[] | null, end?: EndView | null }
 
 function eventOf(slug: string, phase = 'poll', isHost = false): { slug: string, name: string, phase: string, isHost: boolean } {
   return { slug, name: 'Freitags-Zocken', phase, isHost }
@@ -94,6 +94,8 @@ export function view(slug: string, votes: Vote[], overrides: EventOverrides = {}
     bans: overrides.bans ?? null as EventView['bans'],
     // No Pick & Ban (#1068) unless a test plays it: the read has it only in a running Event of the mode.
     pickBan: overrides.pickBan ?? null as EventView['pickBan'],
+    // No Pairing plan (#693) unless a test plays a bracket (`bracketRead`).
+    pairingPlan: overrides.pairingPlan ?? null as EventView['pairingPlan'],
     // The Hidden wheel is not uncovered (#957) unless a test uncovers it; the Host's part of the uncover only when a test gives it.
     wheelUncovered: overrides.wheelUncovered ?? false,
     uncover: overrides.uncover ?? null as EventView['uncover'],
@@ -117,14 +119,6 @@ export function viewWithSessions(slug: string, sessions: { startsAt: string | nu
     missingDates,
   } as ReturnType<typeof view>
 }
-
-export const sanneAndLarsi: Vote[] = [
-  { slotId: 'fri', userId: SANNE, value: 'yes' },
-  { slotId: 'sat', userId: SANNE, value: 'yes' },
-  { slotId: 'old', userId: SANNE, value: 'yes' },
-  { slotId: 'fri', userId: LARSI, value: 'maybe' },
-  { slotId: 'sat', userId: LARSI, value: 'yes' },
-]
 
 /**
  * A fresh Event link for one test, with its read endpoint registered to a mutable view. Each test gets its own
@@ -152,12 +146,6 @@ export function shownToasts() {
 
 export function radio(page: Page, slotLabel: string, option: string) {
   return page.get(`[role="radiogroup"][aria-label="${slotLabel}"]`).findAll('[role="radio"]').find((button: Wrapper) => button.text() === option)!
-}
-
-/** Presses the ✕ of the notice that shows `text`. */
-export function closeNotice(page: Page, text: string) {
-  const notice = page.findAll('[role="status"]').find((element: Wrapper) => element.text().includes(text))!
-  return notice.get('button[aria-label="Schließen"]').trigger('click')
 }
 
 /** The open dialog, which is teleported to the body. */
@@ -274,10 +262,4 @@ export function menuItem(menu: ParentNode, label: string): HTMLElement {
   const item = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(element => element.textContent?.trim().startsWith(label))
   expect(item, label).toBeDefined()
   return item!
-}
-
-/** Clicks the item of a menu with this label and lets Vue run the handler. */
-export async function clickMenuItem(menu: ParentNode, label: string) {
-  menuItem(menu, label).click()
-  await new Promise(resolve => setTimeout(resolve))
 }

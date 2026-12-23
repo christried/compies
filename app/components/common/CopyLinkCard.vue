@@ -37,7 +37,7 @@ async function copy() {
       readonly
       :value="url"
       :aria-label="label"
-      class="h-[52px] min-w-[200px] flex-1 rounded-md border-(length:--cp-bw) border-line bg-paper-2 px-3.5 font-mono text-[14px] text-ink"
+      class="h-[52px] min-w-[200px] flex-1 rounded-md border-(length:--cp-bw) border-line bg-paper-2 px-3.5 font-mono text-ui text-ink"
       @click="($event.target as HTMLInputElement).select()"
     >
     <AppButton

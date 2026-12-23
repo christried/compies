@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SkipForward, Volume2, VolumeX, X } from '@lucide/vue'
+import { SkipForward, Volume2, X } from '@lucide/vue'
 import { MD_QUERY } from '~/composables/common/useMediaQuery'
 import { YOUTUBE_HOST, YOUTUBE_PAUSED, YOUTUBE_PLAYING, loadYouTubeApi, type YouTubeApi, type YouTubePlayer } from '~/utils/common/youtube'
 import { clipPosition } from '~~/shared/clip'
@@ -13,7 +13,7 @@ import type { EmoteId } from '~~/shared/emote'
 // (`clipPosition`), and when the player has drifted by more than a second after 3 s of playback it seeks once. A game without
 // a video shows its card for the clip's length. The player takes no input (#509): its container is `inert` and `pointer-events-none`,
 // and nothing is placed over it, because YouTube forbids covering an embedded player; a player that pauses anyway (headset button, the
-// system) is resumed at the synced second. Mute and close are this device's alone; the Host's „Clip überspringen“ is the
+// system) is resumed at the synced second. Ton, the Volume and close are this device's alone; the Host's „Clip überspringen“ is the
 // only thing sent (the page POSTs it, the server stores it, and every client's refetch ends the clip).
 // Sound: a desktop starts with sound unless the User's own setting is off; a phone starts muted. When the browser blocks the
 // unmuted start (the player says so, or is not PLAYING after a second) the clip plays muted and „Ton aktivieren“ asks for the
@@ -199,19 +199,20 @@ function destroyPlayer() {
   started = false
 }
 
-function toggleMute() {
-  muted.value = !muted.value
-  soundBlocked.value = false
-  if (muted.value) player?.mute()
-  else player?.unMute()
-}
-
 /** „Ton aktivieren“: the tap the browser needs before it plays sound. */
 function enableSound() {
   muted.value = false
   soundBlocked.value = false
   player?.unMute()
 }
+
+// Ton is the Clip's switch too (#1110): the Sound panel in the bar turns it off and on, and the open Clip follows. Sync, so it runs inside the tap, before `unMute` can lose it.
+watch(sound.enabled, (on) => {
+  if (on) return enableSound()
+  muted.value = true
+  soundBlocked.value = false
+  player?.mute()
+}, { flush: 'sync' })
 
 // The page's first gesture (#533) is the tap a phone's open Clip waited for. Sync, so it runs inside the gesture, before `unMute` can lose it.
 // A desktop's blocked Clip keeps its own button only (`wide === false`).
@@ -266,22 +267,23 @@ onBeforeUnmount(() => {
       data-tour="clip"
       data-tour-edge="clip"
       :aria-label="t('clip.label', { name: clip.game.name })"
-      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-[14px] border-(length:--cp-bw) border-line bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
+      class="@container/clip fixed inset-x-0 top-(--clip-top) layer-clip mx-auto flex max-h-[calc(100dvh-var(--clip-top)-10px)] w-[min(720px,calc(100%-1.75rem))] flex-col overflow-x-hidden overflow-y-auto rounded-lg border-(length:--cp-bw) border-edge bg-surface shadow-card [--clip-bar-h:74px] [--clip-top:calc(var(--cp-header-h)_+_var(--cp-bw)_+_10px)] [--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]"
       :class="vetoBarShown && 'sideways:inset-x-auto sideways:left-2.5 sideways:mx-0 sideways:w-[calc(100%-30px-var(--cp-veto-side-w))]'"
     >
       <!-- Phone held sideways (#549): the video is as wide as the height left under the header allows, 16:9 kept and never lower than
            YouTube's 200 px, so the bar below it stays on screen. --clip-bar-h is that bar: the 10 px progress line and a row of
-           44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour.
+           44 px buttons with py-2.5. What does not fit scrolls inside the section. The sides of the narrower box are its own colour, the edge's ink, which is
+           dark in both looks (`ink` is cream in Dunkel): what shows until the player paints.
            Without a video (#555) there is no 16:9 box and no cap: the card is taller than that box on a phone, so the box takes the
            card's height with its padding, and a viewport too low for it scrolls the section as above. -->
       <!-- The Host's bar below 560 px has two rows (#1034): the video's height is worked out again here, where the container query can reach. -->
       <div
         class="shrink-0"
-        :class="[showsPlayer ? 'bg-ink' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
+        :class="[showsPlayer ? 'bg-edge' : 'bg-paper-2', isHost && '@max-[560px]/clip:[--clip-bar-h:126px] @max-[560px]/clip:[--clip-video-h:calc(100dvh-var(--clip-top)-var(--clip-bar-h)-2*var(--cp-bw)-10px)]']"
       >
         <div
           :class="showsPlayer
-            ? 'relative mx-auto aspect-video w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))] bg-ink'
+            ? 'relative mx-auto aspect-video w-[min(100%,max(calc(200px*16/9),calc(var(--clip-video-h)*16/9)))] bg-edge'
             : 'grid place-items-center bg-paper-2 p-4'"
         >
           <div
@@ -306,7 +308,7 @@ onBeforeUnmount(() => {
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="Math.round(progress * 100)"
-        class="h-2.5 shrink-0 border-y-2 border-line bg-surface"
+        class="h-2.5 shrink-0 border-y-2 border-edge bg-surface"
       >
         <span
           class="block h-full bg-hot transition-[width] ease-linear"
@@ -326,17 +328,16 @@ onBeforeUnmount(() => {
           />
           <span class="sideways:sr-only">{{ t('sound.enable') }}</span>
         </AppButton>
-        <IconButton
+        <!-- The header's button with its panel (#1110): Ton and the three levels, the same state. -->
+        <SoundButton
           v-else-if="showsPlayer"
-          :icon="muted ? VolumeX : Volume2"
-          :label="muted ? t('common.soundOn') : t('common.soundOff')"
-          @click="toggleMute"
+          placement="clip"
         />
         <template v-if="emotes">
           <span
             v-if="offersSound || showsPlayer"
             aria-hidden="true"
-            class="h-7 w-0.5 flex-none rounded-[2px] bg-line-soft"
+            class="h-7 w-0.5 flex-none bg-line-soft"
           />
           <EmoteBar
             placement="clip"
@@ -346,7 +347,7 @@ onBeforeUnmount(() => {
         <span class="flex-1" />
         <span
           v-if="isHost"
-          class="inline-flex items-baseline gap-1.5 text-[13px] font-bold whitespace-nowrap text-ink-2"
+          class="inline-flex items-baseline gap-1.5 text-small font-bold whitespace-nowrap text-ink-2"
         >
           <span
             class="size-2 flex-none rounded-full bg-hot animate-live"

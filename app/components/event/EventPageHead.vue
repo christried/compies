@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ArrowDown, Calendar } from '@lucide/vue'
+import { ArrowDown } from '@lucide/vue'
 import { formatSessionWhen, formatSlotTime } from '~/utils/common/berlin-time'
 import type { EventPageState } from '~/utils/event/event-page'
 import { jumpTo, pollHeadingId } from '~/utils/event/jump'
 import type { BoardTeam } from '~~/shared/event'
+import { CalendarIcon } from '~/utils/common/memphis-icons'
 
 // The Head of the Event page (#166, 11-event-seite § EventPageHead): the one `<h1>` says what is on now, and the kicker
 // above it only says what the heading does not (which Session of how many, a start time), so a single-Session poll, teams and finished Event have none (#798). While another Session still polls, a link jumps to that poll. The copy follows the
 // page state (eventPageState), a union by `kind`: each kind reads what it guarantees, with no assertion (review 1.4 N10). The
 // Event's name is in the header, not here. A finished Event (#277) names its winner: `winners` are the team positions on rank 1 and `teams` the
 // Event's Teams for their Team names; the other states need neither. `data-tour="head"` (#460) is the Tour's first pointing step: `w-fit` shrinks
-// its hole to the heading (and the kicker, where there is one).
+// its hole to the heading (and the kicker, where there is one). Its width leaves the free ground on the right to the shapes behind the stage (#1138,
+// the first ones of `STAGE_SHAPES`): no heading runs over one.
 const props = withDefaults(defineProps<{
   state: EventPageState
   isHost: boolean
@@ -92,16 +94,16 @@ const jump = computed(() => {
 <template>
   <div
     data-tour="head"
-    class="flex w-fit max-w-full flex-col gap-0.5"
+    class="flex w-fit max-w-[calc(100%-46px)] flex-col gap-0.5 md:max-w-[calc(100%-116px)] lg:max-w-[calc(100%-252px)]"
   >
     <span
       v-if="copy.kicker"
-      class="text-[13px] font-bold text-pretty text-ink-2"
+      class="text-small font-bold text-pretty text-ink-2"
     >{{ copy.kicker }}</span>
     <!-- `tabindex="-1"`: where focus goes when the sheet that a save emptied has nothing else to return to (EventRounds, #274). -->
     <h1
       tabindex="-1"
-      class="m-0 font-display text-[34px] leading-none font-normal md:text-[44px]"
+      class="m-0 font-display text-title leading-none font-normal"
       :class="state.kind === 'finished' && 'break-words text-balance'"
     >
       {{ copy.title }}
@@ -109,11 +111,11 @@ const jump = computed(() => {
     <a
       v-if="jump"
       :href="`#${jump.id}`"
-      class="inline-flex min-h-11 items-center gap-1.5 self-start text-[14px] font-extrabold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
+      class="inline-flex min-h-11 items-center gap-1.5 self-start text-ui font-extrabold text-ink underline decoration-2 decoration-line-soft underline-offset-4 hover:decoration-line"
       @click.prevent="jumpTo(jump.id)"
     >
       <AppIcon
-        :icon="Calendar"
+        :icon="CalendarIcon"
         :size="16"
       />
       {{ jump.label }}

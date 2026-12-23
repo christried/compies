@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isSignInProvider, type SignInProvider } from '~~/shared/auth'
 import type { InvitePreview } from '~~/shared/event'
-import { eventPathSegment } from '~~/shared/links'
+import { eventPathSegment, inviteRequestPath } from '~~/shared/links'
 import { isInviteLinkPath, safeRedirect, SIGN_IN_PATH } from '~/utils/profile/auth-guard'
 
 // Sign-in (screen 02). The OAuth round trip leaves the app: Better Auth comes back to the target
@@ -20,7 +20,7 @@ const invited = computed(() => invitePath.value !== null)
 const { data: invite } = await useAsyncData<InvitePreview | null>('sign-in-invite', async () => {
   if (!invitePath.value) return null
   try {
-    return await $fetch<InvitePreview>(`/api/invite/${eventPathSegment(invitePath.value)}`)
+    return await $fetch<InvitePreview>(inviteRequestPath(eventPathSegment(invitePath.value)!))
   }
   catch {
     return null
@@ -79,28 +79,27 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetOnRestore))
           class="absolute top-[42%] left-[60%] w-[1100px] max-w-none -translate-1/2 opacity-50"
         >
         <!-- Headline and text on a solid sticker card, off the sunburst (#32). -->
-        <div class="relative flex max-w-[420px] flex-col gap-2.5 self-start rounded-xl bg-surface p-6 text-ink outline-memphis shadow-card">
-          <p class="m-0 font-display text-[56px] leading-[.92]">
+        <div class="relative flex max-w-[420px] flex-col gap-2.5 self-start rounded-xl bg-surface p-6 text-ink outline-slab shadow-card">
+          <p class="m-0 font-display text-display-xl md:text-display">
             {{ t('auth.heroTitle') }}
           </p>
-          <p class="m-0 text-[17px] font-semibold">
+          <p class="m-0 text-body-lg font-semibold">
             {{ t('auth.heroText') }}
           </p>
         </div>
         <!-- Compibert stands on the bottom edge and is cut off by it, so he peeks up (#32). -->
         <div class="absolute right-8 bottom-0 translate-y-[14%]">
-          <Compibert
-            variant="full"
-            :size="300"
+          <CompibertPicture
+            pose="idle"
+            class="w-[300px]"
           />
         </div>
       </div>
 
       <div class="flex flex-col items-center justify-center gap-[18px] px-[22px] py-6 md:p-10">
-        <Compibert
-          variant="bust"
-          :size="120"
-          class="md:hidden"
+        <CompibertPicture
+          pose="bust"
+          class="w-[120px] md:hidden"
         />
         <SignInCard
           :invited="invited"

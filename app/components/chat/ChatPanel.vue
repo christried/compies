@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Crown, Send, Trash2 } from '@lucide/vue'
+import { CircleAlert, Send, Trash2 } from '@lucide/vue'
 import { apiErrorKey, apiFailure } from '~/utils/common/api-error'
 import { placeNameAt } from '~/utils/board/board'
 import { formatActivityTime } from '~/utils/common/berlin-time'
@@ -11,7 +11,9 @@ import { MESSAGE_MAX, normaliseMessageLineBreaks, parseMessageText } from '~~/sh
 import { characterCount, cutToCharacters } from '~~/shared/text'
 import type { Message, MessageDeleter, MessagePage, WriterView } from '~~/shared/chat'
 import type { BoardTeam, MemberView } from '~~/shared/event'
+import { eventRequestPath } from '~~/shared/links'
 import { NOTES_LINK_REL } from '~~/shared/notes-doc'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // The Chat (#761, GLOSSARY: Chat, 02-components § ChatPanel, spec #719 § A): the Event's Messages, oldest at the top and the newest at the bottom, scrolled to the
 // end on load, and the composer at the foot (#667). It follows the Activity feed (`ActivityFeed.vue`): the first page from the Chat's endpoint, what the room sends (`chat.added`) at once, the first page
@@ -75,7 +77,7 @@ function topBubble() {
 
 async function loadFirst() {
   try {
-    const page = await $fetch<MessagePage>(`/api/e/${props.slug}/messages`)
+    const page = await $fetch<MessagePage>(eventRequestPath(props.slug, 'messages'))
     mergeWriters(page)
     const first = status.value !== 'ready'
     // Read before the list changes, as the `chat.added` handler does: a re-read (the room's connection opened again) follows to the end only for a reader who is there (#881).
@@ -99,7 +101,7 @@ async function loadOlder() {
   if (!next.value || loadingOlder.value) return
   loadingOlder.value = true
   try {
-    const page = await $fetch<MessagePage>(`/api/e/${props.slug}/messages`, { query: { before: next.value } })
+    const page = await $fetch<MessagePage>(eventRequestPath(props.slug, 'messages'), { query: { before: next.value } })
     // The list grows above what is read: keep what the reader looks at where it is. The scroller opts out of the browser's scroll anchoring (`overflow-anchor: none`), so this
     // correction is the only one: Chrome's anchoring had moved `scrollTop` by the same growth when the log was not at its top, and the log moved twice (#881).
     // The row is kept where it is on the screen, not by the growth of `scrollHeight`: the last page also removes the button above the log, which grows the log upwards (#881).
@@ -158,7 +160,7 @@ function riseOf(id: string) {
 
 async function post(id: string, text: string) {
   try {
-    const answer = await $fetch<Message>(`/api/e/${props.slug}/messages`, { method: 'POST', body: { id, text } })
+    const answer = await $fetch<Message>(eventRequestPath(props.slug, 'messages'), { method: 'POST', body: { id, text } })
     // No refetch of anything: the answer is the Message as stored (a deleted one shows as its line, never its text).
     messages.value = mergeMessages(messages.value, [answer], deleted)
     outgoing.value = outgoing.value.filter(entry => entry.id !== id)
@@ -196,8 +198,7 @@ function resend(entry: Outgoing) {
 
 function onInput(event: Event) {
   const el = event.target as HTMLInputElement
-  let value = normaliseMessageLineBreaks(el.value)
-  if (characterCount(value) > MESSAGE_MAX) value = cutToCharacters(value, MESSAGE_MAX)
+  const value = cutToCharacters(normaliseMessageLineBreaks(el.value), MESSAGE_MAX)
   // Written back directly, as `NoteEditor` does: when the cut value equals the draft, Vue would not patch the field.
   if (value !== el.value) {
     const caret = Math.min(el.selectionStart ?? value.length, value.length)
@@ -230,7 +231,7 @@ async function flush(id: string) {
   if (!pending.delete(id)) return
   try {
     // `keepalive` lets the call outlive a page that is being left.
-    const answer = await $fetch<Message>(`/api/e/${props.slug}/messages/${id}`, { method: 'DELETE', keepalive: true })
+    const answer = await $fetch<Message>(eventRequestPath(props.slug, `messages/${id}`), { method: 'DELETE', keepalive: true })
     messages.value = mergeMessages(messages.value, [answer], deleted)
     unhide(id)
   }
@@ -353,7 +354,7 @@ const groups = computed(() => groupMessages([
   <div class="flex min-h-0 flex-1 flex-col gap-3">
     <div
       v-if="status === 'failed'"
-      class="m-3 flex flex-col items-center gap-3 rounded-[12px] border-2 border-dashed border-line-soft p-3.5"
+      class="m-3 flex flex-col items-center gap-3 rounded-md border-2 border-dashed border-line-soft p-3.5"
     >
       <p class="m-0 text-center text-ink-2">
         {{ t('chat.loadFailed') }}
@@ -384,13 +385,13 @@ const groups = computed(() => groupMessages([
         aria-live="polite"
         :aria-busy="status === 'loading'"
         :aria-label="t('chat.logAria')"
-        class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-1.5 [overflow-anchor:none]"
+        class="@container flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-1.5 [overflow-anchor:none]"
         :class="next && 'fade-top'"
       >
         <!-- The feed's dashed look, not `EmptyState`: its 120 px Compibert is too wide for the panel. -->
         <div
           v-if="status === 'ready' && messages.length === 0"
-          class="rounded-[12px] border-2 border-dashed border-line-soft p-3.5 text-[14px] text-pretty text-ink-2"
+          class="rounded-md border-2 border-dashed border-line-soft p-3.5 text-ui text-pretty text-ink-2"
         >
           <p class="m-0 font-extrabold text-ink">
             {{ t('empty.chat.title') }}
@@ -418,30 +419,39 @@ const groups = computed(() => groupMessages([
             class="flex max-w-[84%] min-w-0 flex-col gap-[3px]"
             :class="group.own ? 'items-end' : 'items-start'"
           >
-            <div class="flex max-w-full min-w-0 items-center gap-1.5 px-1 text-[12px]">
-              <b
+            <div class="flex max-w-full min-w-0 items-center gap-1.5 px-1 text-caption">
+              <!-- The place gives way first (#1137): it shrinks to its mark before the name loses a letter. The name is at most half as wide as the log
+                   (about 60 % of the line), so a very long one leaves the place room; without a place it has the whole line. -->
+              <CutText
                 v-if="group.name !== undefined"
-                class="truncate font-extrabold"
-              >{{ group.name }}</b>
+                as="b"
+                :text="group.name"
+                class="min-w-0 truncate font-extrabold"
+                :class="group.place && 'max-w-[50cqi]'"
+              />
               <span
                 v-if="group.member?.isHost"
-                class="inline-flex h-[18px] flex-none items-center gap-[3px] rounded-pill border-[1.5px] border-line bg-primary px-1.5 text-[10px] font-bold text-on-primary"
+                class="inline-flex h-[18px] flex-none items-center gap-[3px] rounded-pill border-[1.5px] border-line bg-primary px-1.5 text-caption font-bold text-on-primary"
               >
                 <AppIcon
-                  :icon="Crown"
+                  :icon="CrownIcon"
                   :size="10"
                 />{{ t('common.host') }}
               </span>
               <span
                 v-if="group.place"
-                class="flex min-w-0 items-center gap-1 text-ink-2"
+                data-place
+                class="flex min-w-4 shrink-[999] items-center gap-1 text-ink-2"
               >
                 <TeamMark
                   v-if="group.place.team !== null"
                   :team="group.place.team"
                   :size="16"
                 />
-                <span class="truncate">{{ group.place.text }}</span>
+                <CutText
+                  :text="group.place.text"
+                  class="min-w-0 truncate"
+                />
               </span>
               <time
                 :datetime="group.at"
@@ -457,8 +467,8 @@ const groups = computed(() => groupMessages([
               <div
                 v-if="message.text === null"
                 :data-message-id="message.id"
-                class="border-2 border-dashed border-ink-3 px-3 py-1.5 text-[13px] text-ink-2 italic"
-                :class="group.own ? 'rounded-[14px_14px_4px_14px]' : 'rounded-[14px_14px_14px_4px]'"
+                class="border-2 border-dashed border-ink-3 px-3 py-1.5 text-small text-ink-2 italic"
+                :class="group.own ? 'rounded-bubble rounded-br-xs' : 'rounded-bubble rounded-bl-xs'"
               >
                 {{ message.deletedBy === 'host' ? t('chat.deleted') : t('chat.deletedByWriter') }}
               </div>
@@ -471,8 +481,8 @@ const groups = computed(() => groupMessages([
                 <div
                   :data-message-id="message.id"
                   :data-outgoing-state="outgoingById.get(message.id)?.state"
-                  class="min-w-0 border-2 border-line px-3 py-2 text-[14px] leading-[1.4]"
-                  :class="[group.own ? 'rounded-[14px_14px_4px_14px] bg-primary text-on-primary' : 'rounded-[14px_14px_14px_4px] bg-surface text-ink', outgoingById.get(message.id)?.state === 'sending' && 'opacity-60']"
+                  class="min-w-0 border-2 border-line px-3 py-2 text-ui leading-snug"
+                  :class="[group.own ? 'rounded-bubble rounded-br-xs bg-primary text-on-primary' : 'rounded-bubble rounded-bl-xs bg-surface text-ink', outgoingById.get(message.id)?.state === 'sending' && 'opacity-60']"
                 >
                   <span class="[overflow-wrap:anywhere]"><template
                     v-for="(piece, index) in splitMessageText(message.text)"
@@ -503,19 +513,19 @@ const groups = computed(() => groupMessages([
               <!-- What became of the line the page sent (#667): sending, or failed with the one button that sends the same Message again. -->
               <span
                 v-if="outgoingById.get(message.id)?.state === 'sending'"
-                class="self-end text-[11px] text-ink-2"
+                class="self-end text-caption text-ink-2"
               >{{ t('chat.sending') }}</span>
               <template v-else-if="outgoingById.get(message.id)?.state === 'failed'">
                 <p
                   v-if="outgoingById.get(message.id)?.limited"
-                  class="m-0 self-end text-[12px] text-error-fg"
+                  class="m-0 self-end text-caption text-error-fg"
                   role="status"
                 >
                   {{ t('error.rateLimited') }}
                 </p>
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 self-end px-1 py-0.5 text-[12px] font-bold text-error-fg"
+                  class="inline-flex items-center gap-1 self-end px-1 py-0.5 text-caption font-bold text-error-fg"
                   @click="resend(outgoingById.get(message.id)!)"
                 >
                   <AppIcon
@@ -534,7 +544,7 @@ const groups = computed(() => groupMessages([
     <template v-if="status !== 'failed'">
       <p
         v-if="finished"
-        class="m-0 flex-none border-t-2 border-line-soft bg-surface-2 p-2.5 text-[13px] font-semibold text-ink-2"
+        class="m-0 flex-none border-t-2 border-line-soft bg-surface-2 p-2.5 text-small font-semibold text-ink-2"
       >
         {{ t('chat.finished') }}
       </p>
@@ -545,7 +555,7 @@ const groups = computed(() => groupMessages([
         <span
           v-if="nearLimit"
           aria-hidden="true"
-          class="self-end font-mono text-[12px] font-bold"
+          class="self-end font-mono text-caption font-bold"
           :class="draftCount >= MESSAGE_MAX - 8 ? 'text-warning-fg' : 'text-ink-2'"
         >{{ t('common.counter', { n: draftCount, max: MESSAGE_MAX }) }}</span>
         <span
@@ -564,7 +574,7 @@ const groups = computed(() => groupMessages([
             enterkeyhint="send"
             :value="draft"
             :placeholder="t('chat.placeholder')"
-            class="h-11 min-w-0 flex-1 rounded-[12px] border-2 border-line bg-surface px-3 text-[16px] text-ink placeholder:text-ink-2"
+            class="h-11 min-w-0 flex-1 rounded-md border-2 border-line bg-surface px-3 text-body-lg text-ink placeholder:text-ink-2"
             @input="onInput"
             @keydown.enter.prevent="onEnter"
           >

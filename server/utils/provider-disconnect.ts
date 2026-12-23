@@ -1,20 +1,21 @@
-import { eq } from 'drizzle-orm'
-import { authAccounts, users } from '../db/schema'
+import { and, eq, ne } from 'drizzle-orm'
+import { authAccounts, authSessions, users } from '../db/schema'
 import { canDisconnect, pictureProvider, profilePicture, providersOf, type RemainingProviderAccounts, type SignInProvider } from '../../shared/auth'
-import { syncPermissions } from './auth'
 import type { Db } from './db'
 import { apiError, apiNotFound } from './errors'
 import { liveUser } from './live-user'
+import { syncPermissions } from './permissions'
 import { signInRequired } from './user'
 
 /**
  * „Trennen“ (#1082, spec #1078): removes the User's Provider account at `provider`, under the lock of the users row, so two disconnects at once cannot remove
- * both accounts. One row: a User who got two at one service before 0.33 keeps the other. Refused when it is the last (`last_provider_account`, `canDisconnect`), 404 when the User is not connected with that service, 401 for a Deleted User. The
- * sessions stay. The Platform admin role is recomputed by the sign-in's rule (`syncPermissions`; the delete fires no hook of Better Auth), and a provider's
+ * both accounts. One row: a User who got two at one service before 0.33 keeps the other. Refused when it is the last (`last_provider_account`, `canDisconnect`), 404 when the User is not connected with that service, 401 for a Deleted User. Every
+ * other login session of the User ends with it (#1170, which changes „The sessions stay“ of #1078), so nobody stays signed in through the old account; `sessionId`, the
+ * one it is done in, stays. A refusal ends none. The Platform admin role is recomputed by the sign-in's rule (`syncPermissions`; the delete fires no hook of Better Auth), and a provider's
  * picture that came from the disconnected service is cleared, so the uploaded one, else the initial, shows until the next sign-in brings the other service's.
  * Nothing is published (ADR 0013).
  */
-export function disconnectProvider(db: Db, userId: string, provider: SignInProvider): Promise<RemainingProviderAccounts> {
+export function disconnectProvider(db: Db, { userId, sessionId }: { userId: string, sessionId: string }, provider: SignInProvider): Promise<RemainingProviderAccounts> {
   return db.transaction(async (tx) => {
     const [user] = await tx.select({ image: users.image, profileImageKey: users.profileImageKey }).from(users).where(liveUser(userId)).for('update')
     if (!user) throw signInRequired()
@@ -24,6 +25,7 @@ export function disconnectProvider(db: Db, userId: string, provider: SignInProvi
     if (!canDisconnect(accounts.map(row => row.providerId))) throw apiError('last_provider_account')
 
     await tx.delete(authAccounts).where(eq(authAccounts.id, account.id))
+    await tx.delete(authSessions).where(and(eq(authSessions.userId, userId), ne(authSessions.id, sessionId)))
     await syncPermissions(tx, userId)
     const image = pictureProvider(user.image) === provider ? null : user.image
     if (image !== user.image) await tx.update(users).set({ image }).where(eq(users.id, userId))

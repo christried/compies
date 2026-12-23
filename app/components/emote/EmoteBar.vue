@@ -61,7 +61,7 @@ watch(wide, (isWide) => {
       role="toolbar"
       :aria-label="t('emote.label')"
       class="items-center gap-1.5"
-      :class="onClip ? 'flex @max-[560px]/clip:hidden' : 'inline-flex rounded-pill border-(length:--cp-bw) border-line bg-surface p-1.5 shadow-card max-md:hidden'"
+      :class="onClip ? 'flex @max-[560px]/clip:hidden' : 'inline-flex rounded-pill border-(length:--cp-bw) border-edge bg-surface p-1.5 shadow-card max-md:hidden'"
     >
       <button
         v-for="id in EMOTE_IDS"

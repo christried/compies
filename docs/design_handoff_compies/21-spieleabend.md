@@ -69,6 +69,8 @@ Every accepted Emote (`emote.sent {userId, emote, at}`, own ones as a local echo
 - **States:** Member [B2a] · Member waiting [B2b] · Host [B2c] · sound blocked („Ton aktivieren“ replaces the sound button, the Emote row stays) [B2d] · phone [B3, B6] · sheet open [B5].
 - **Accessibility:** the row is `role="toolbar" aria-label="Emotes"` (`emote.label`), buttons `emote.send` with the name, as on the board. Tab order: sound, Emotes, Skip, close.
 
+- **Deviation (0.36.3, #1110):** the sound button is the header's Sound button (`SoundButton`, `placement="clip"`) and opens the same SoundPanel: Ton and the three levels, one state for the whole device, so Ton off there mutes the open Clip and every cue. There is no mute of the Clip alone any more; its level „Clip“ at 0 is that, and the button shows `volume-x` for it. The popover never opens over the player (YouTube forbids covering it, #509): it stands left of the Clip, gap 12, its bottom on the button's; where the window is too narrow for that, under the button; where neither fits, and below md, it is the sheet.
+
 ## SoundPanel, VolumeSlider
 **Scope:** 0.25 · **Ref:** C1–C6
 

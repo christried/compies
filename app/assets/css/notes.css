@@ -2,7 +2,7 @@
    COMPIES · the look of formatted notes (#729, hand-off 18-notizen.md § NoteContent, reference/notizen.js SZ and ST)
    One stylesheet for every place that shows a notes document: `.cp-note` with one size modifier. RichNotes (#728) wears `--sm`, `--md`
    or `--lg`; #454's editor wears `--edit` (16 px, no ↗, nothing is clickable while editing). New tokens: none, the sizes are the
-   hand-off's numbers as `--note-*` properties of the modifier. Pinned by test/unit/notes-css.test.ts.
+   hand-off's numbers as `--note-*` properties of the modifier.
    ===================================================================== */
 @layer components {
   .cp-note {
@@ -63,7 +63,7 @@
   .cp-note strong {
     font-weight: 800;
   }
-  /* Bricolage has no italic: the browser slants it. */
+  /* Gabarito has no italic: the browser slants it. */
   .cp-note em {
     font-style: italic;
     font-synthesis: style;

@@ -3,11 +3,7 @@ import { asRecord } from './record'
 
 // The two secrets of the room (ADR 0012, ADR 0013, #156). Web Crypto only, so Nitro and workerd run the same code.
 //  - The room token: Nuxt signs it, the browser carries it to the Worker. HS256 JWT, valid for 60 s, checked at connect.
-//  - The internal call: Nuxt posts messages to a room, signed with an HMAC over timestamp and body. The Worker's reminder call to Nuxt (#1088,
-//    `POST /api/push/reminders`) is signed the same way with its own secret, PUSH_REMINDER_SECRET: `signRoomCall`/`verifyRoomCall` and the
-//    `x-room-*` headers serve both. The names stay: the headers are on the wire between a deployed Nuxt and a deployed Worker, which switch over
-//    one after the other, and a second set of names for the same HMAC would be the same code twice. Nuxt's wake of the Worker's timer of the
-//    reminders (`POST /reminders`, ADR 0013, amendment of 2026-12-10) is a call of Nuxt to the Worker like a publish, signed with ROOM_INTERNAL_SECRET.
+//  - The internal call: Nuxt posts messages to a room, signed with an HMAC over timestamp and body.
 // Every verifier takes a list of keys: the current one first, the previous one after it while a key is rotated.
 
 export const ROOM_TOKEN_TTL_SECONDS = 60
@@ -33,6 +29,11 @@ export type RoomTokenResult = { ok: true, claims: RoomClaims } | { ok: false, re
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const HEADER = base64Url(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })))
+
+/** When Nuxt issued a token, in milliseconds, from its expiry: the token carries no issue time of its own, and it always lives ROOM_TOKEN_TTL_SECONDS (#1169). */
+export function roomTokenIssuedAt(exp: number): number {
+  return (exp - ROOM_TOKEN_TTL_SECONDS) * 1000
+}
 
 /** Compares two strings in time that depends on the length only. */
 function sameText(a: string, b: string): boolean {

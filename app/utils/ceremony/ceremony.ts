@@ -64,7 +64,7 @@ function peopleOf(members: EventView['members'], team: number, name: string, t: 
  * The model of the end frame, or null without a ceremony, without Standings or without anybody on rank 1. `parties` is what the Party face reads
  * (`partiesOf` of the Event read); without it the Parties are the read's teams, by their Team names.
  */
-export function ceremonyModel({ standings, members, teams, ceremony }: Pick<EventView, 'standings' | 'members' | 'teams' | 'ceremony'>, t: Translate, parties?: Parties): CeremonyModel | null {
+export function ceremonyModel({ standings, members, teams, ceremony, pairingPlan }: Pick<EventView, 'standings' | 'members' | 'teams' | 'ceremony'> & Partial<Pick<EventView, 'pairingPlan'>>, t: Translate, parties?: Parties): CeremonyModel | null {
   if (!ceremony || !standings) return null
   const first = leadersOf(standings)
   if (first.length === 0) return null
@@ -84,7 +84,7 @@ export function ceremonyModel({ standings, members, teams, ceremony }: Pick<Even
   })
   const names = joinNames(winners.map(winner => winner.name))
   if (winners.length === 1) {
-    const live = t('ceremony.live', { list: names, points: t('table.points', { n: points }, points) })
+    const live = t('ceremony.live', { list: names, points: t(pairingPlan?.kind === 'bracket' ? 'table.wins' : 'table.points', { n: points }, points) })
     return { winners, points, rows, sub: null, live }
   }
   // A Tie (#315): who stands level, in the three variants of the design (somebody finished below, both of 2, all of 3 or more).

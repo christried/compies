@@ -27,7 +27,7 @@ Decisions made during the design system work that change or sharpen the product 
 - **Interaction:** 5a „Anstupsen“. Tap = random reaction (laugh, hop, wave, squash, shrug); 5 taps in 2 s = angry easter egg.
 - **Ceremony:** 6b „Pokal-Lauf“. He runs in with the trophy, trips, trophy lands on the winner. Then the full standings. Gag variants so it doesn’t wear off.
 - **Ceremony avatars:** after the stamp, the winning party’s members pop in as large avatars under the winner card (80 px, 64 px mobile; stagger 0.08 s, `back.out(2)`), before Compibert dances. Max 6 cells: more members → 5 avatars + „+N“. Free-for-all (single winner): one 120 px avatar. Skip and reduced motion show them at once. `AwardCeremony` prop `members: [{who, host?}]`.
-- **App icon:** 1c „Sonnenkopf“: grinning head (wave face) with hard shadow on the share-image sunburst. Favicon = simplified head with cream sticker rim. Theme colour follows the mode (paper #fff3df / #17121d). Files in `assets/icons`, options page `Compibert Icons`.
+- **App icon:** 1c „Sonnenkopf“: grinning head (wave face) with hard shadow on the share-image sunburst. Favicon = simplified head with cream sticker rim. Theme colour follows the mode (paper #fff3df / #17121d). Files in `assets/icons`.
 - **Static assets:** coin faces + rim and the 4 emotes exist as baked, filter-free SVG files (`assets/coin`, `assets/emotes`) for `<img>`/Satori use; the live UI keeps the rig.
 - **Emotes:** 7a „Kopf-Sticker“. Head in a round sticker, own `emote` viewBox (158 −10 296 296) so the head never clips, also when it jumps or rotates.
 - **Coin:** Kopf = head rig on yellow; Schwanz = striped tail curling in from the rim, on cobalt (mint body on mint was too low contrast).

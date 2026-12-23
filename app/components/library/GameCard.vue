@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Gamepad2, Users } from '@lucide/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatShortDayYear } from '~/utils/common/berlin-time'
 import { describeGame } from '~/utils/library/describe-game'
@@ -8,6 +7,7 @@ import type { GameView, PoolGameFace } from '~~/shared/game'
 import { priceLine } from '~/utils/library/price'
 import { notesHasText, type NotesDoc } from '~~/shared/notes-doc'
 import { colorTags } from '~~/shared/tag-colors'
+import { GamepadIcon, PawnsIcon } from '~/utils/common/memphis-icons'
 
 // A game as a card or a row (02-components § GameCard, #141). The cover is the uploaded image, else the
 // clip's YouTube thumbnail, else a neutral placeholder. It is decorative: the name is the text. With `to`
@@ -82,18 +82,18 @@ const moreEl = computed(() => more.value ?? null)
 const { open, triggerAttrs, popoverAttrs } = useRevealPopover(moreEl)
 
 // The „+N“ button's look, shared with the invisible probe that `useTagFit` measures it by (its widest label).
-const MORE = 'inline-flex h-6 flex-none items-center rounded-pill border-2 border-transparent px-1.5 text-[12px] leading-5 font-bold text-ink-2'
+const MORE = 'inline-flex h-6 flex-none items-center rounded-pill border-2 border-transparent px-1.5 text-caption leading-5 font-bold text-ink-2'
 
 // The neutral pill of „in 2 Events“ (#733) and „Archiviert“ (#726): text only, no fill swap.
-const PILL = 'w-fit max-w-full truncate rounded-pill border-2 border-line bg-paper-2 px-2 text-[11px] leading-5 font-bold text-ink-2'
+const PILL = 'w-fit max-w-full truncate rounded-pill border-2 border-edge bg-paper-2 px-2 text-caption leading-5 font-bold text-ink-2'
 
 // One class set per layout; Tailwind needs the strings whole. The responsive set is the row's, undone from 600 px up (sm). `notes` is the Notes button's wrapper (#837): in the row's flow
 // before the actions, or on the cover's corner, 4 px in (the card is `relative`, so an absolute child is placed from its padding box, the cover's edge).
 // The body grows, so the actions sit on the card's bottom edge in a stretched grid row (#351).
 const LAYOUT = {
   row: {
-    box: 'min-h-15 items-center gap-3 rounded-[12px] py-1.5 pr-2.5 pl-1.5',
-    cover: 'size-[46px] rounded-[9px] border-2',
+    box: 'min-h-15 items-center gap-3 rounded-md py-1.5 pr-2.5 pl-1.5',
+    cover: 'size-[46px] rounded-md-in border-2',
     body: 'flex-1',
     name: 'truncate',
     actions: '',
@@ -103,7 +103,7 @@ const LAYOUT = {
     notes: 'relative flex-none',
   },
   card: {
-    box: 'flex-col overflow-hidden rounded-[14px]',
+    box: 'flex-col overflow-hidden rounded-lg',
     cover: 'aspect-[16/10] w-full border-b-2',
     body: 'flex-auto px-3 pt-2.5 pb-3',
     name: 'line-clamp-2 min-h-[2lh]',
@@ -117,7 +117,7 @@ const LAYOUT = {
   },
   // The tile fills its grid cell: the grid stretches each cell to its row's tallest tile, so a tile with the pill and one without share the height (#824).
   tile: {
-    box: 'h-full flex-col overflow-hidden rounded-[14px]',
+    box: 'h-full flex-col overflow-hidden rounded-lg',
     cover: 'aspect-[16/10] w-full border-b-2',
     body: 'px-3 pt-2.5 pb-3',
     name: 'line-clamp-2 break-words min-h-[2lh]',
@@ -128,8 +128,8 @@ const LAYOUT = {
     notes: 'absolute top-1 right-1',
   },
   responsive: {
-    box: 'min-h-15 items-center gap-3 rounded-[12px] py-1.5 pr-2.5 pl-1.5 sm:min-h-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-[14px] sm:p-0',
-    cover: 'size-[46px] rounded-[9px] border-2 sm:aspect-[16/10] sm:size-auto sm:w-full sm:rounded-none sm:border-0 sm:border-b-2',
+    box: 'min-h-15 items-center gap-3 rounded-md py-1.5 pr-2.5 pl-1.5 sm:min-h-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-lg sm:p-0',
+    cover: 'size-[46px] rounded-md-in border-2 sm:aspect-[16/10] sm:size-auto sm:w-full sm:rounded-none sm:border-0 sm:border-b-2',
     body: 'flex-1 sm:flex-auto sm:px-3 sm:pt-2.5 sm:pb-3',
     name: 'truncate sm:line-clamp-2 sm:min-h-[2lh] sm:whitespace-normal',
     actions: 'sm:px-3 sm:pb-3',
@@ -144,12 +144,12 @@ const look = computed(() => LAYOUT[props.layout])
 
 <template>
   <div
-    class="relative flex min-w-0 border-(length:--cp-bw) border-line bg-surface shadow-sm"
+    class="relative flex min-w-0 border-(length:--cp-bw) border-edge bg-surface shadow-sm"
     :class="[look.box, { lift: clickable }]"
   >
     <div
       :data-cover="cover ? 'image' : 'placeholder'"
-      class="relative grid flex-none place-items-center overflow-hidden border-line bg-paper-2"
+      class="relative grid flex-none place-items-center overflow-hidden border-edge bg-paper-2"
       :class="look.cover"
       :style="cover ? undefined : { backgroundImage: 'repeating-linear-gradient(135deg, var(--cp-paper-2) 0 8px, var(--cp-surface) 8px 16px)' }"
     >
@@ -162,7 +162,7 @@ const look = computed(() => LAYOUT[props.layout])
       >
       <AppIcon
         v-else
-        :icon="Gamepad2"
+        :icon="GamepadIcon"
         :size="layout === 'card' ? 32 : layout === 'row' ? 20 : 24"
         class="text-ink-3"
       />
@@ -183,7 +183,7 @@ const look = computed(() => LAYOUT[props.layout])
           to || asButton ? 'focus-visible:focus-ring after:absolute after:inset-0 after:block after:content-[\'\']' : '',
           asButton ? 'text-left' : '',
           look.name,
-          'text-[15px]',
+          'text-body',
         ]"
         @click="asButton ? emit('open') : undefined"
       >
@@ -196,14 +196,14 @@ const look = computed(() => LAYOUT[props.layout])
       >{{ t('library.archivedMark') }}</span>
       <div
         v-if="showMeta && (players || suitabilities)"
-        class="flex flex-wrap gap-x-2.5 text-[12px] text-ink-2"
+        class="flex flex-wrap gap-x-2.5 text-caption text-ink-2"
       >
         <span
           v-if="players"
           class="inline-flex items-center gap-1"
         >
           <AppIcon
-            :icon="Users"
+            :icon="PawnsIcon"
             :size="13"
           />
           {{ players }}
@@ -214,7 +214,7 @@ const look = computed(() => LAYOUT[props.layout])
         v-if="showMeta && priceText"
         :text="priceText"
         data-price
-        class="text-[12px] font-bold text-ink-2"
+        class="text-caption font-bold text-ink-2"
         :class="layout === 'card' ? 'line-clamp-2 min-h-[2lh]' : layout === 'row' ? 'truncate' : 'truncate sm:line-clamp-2 sm:min-h-[2lh] sm:whitespace-normal'"
       />
       <!-- The two neutral pills (#733, #900): one wrapper, so they sit beside each other when they fit and wrap when they do not; `min-w-0` lets each pill's truncation work. -->
@@ -249,7 +249,7 @@ const look = computed(() => LAYOUT[props.layout])
             :key="tag.key"
             data-tag-chip
             :color="tag.color"
-            class="max-w-full truncate px-2 text-[11px] leading-5"
+            class="max-w-full truncate px-2 text-caption leading-5"
             :class="[shown === null ? 'invisible' : '', tagLines === 1 && moreTags > 0 && index === shownTags.length - 1 ? 'min-w-0 shrink' : 'shrink-0']"
           >
             <span>{{ tag.label }}</span>
@@ -298,7 +298,7 @@ const look = computed(() => LAYOUT[props.layout])
             v-for="tag in allTags"
             :key="tag.key"
             :color="tag.color"
-            class="px-2 text-[11px] leading-5"
+            class="px-2 text-caption leading-5"
           >
             {{ tag.label }}
           </TagChip>

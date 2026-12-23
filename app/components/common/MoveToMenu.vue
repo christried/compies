@@ -77,11 +77,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     <div
       v-if="open"
       ref="popover"
-      class="animate-enter layer-popover fixed flex w-72 flex-col gap-1 rounded-[18px] border-(length:--cp-bw) border-line bg-surface p-2 text-ink shadow-modal"
+      class="animate-enter layer-popover fixed flex w-72 flex-col gap-1 rounded-card border-(length:--cp-bw) border-edge bg-surface p-2 text-ink shadow-float"
       :style="{ top: `${position.top}px`, left: `${position.left}px` }"
       @keydown.esc.stop="close"
     >
-      <p class="m-0 px-3 pt-1 font-display text-[18px] leading-tight">
+      <p class="m-0 px-3 pt-1 font-display text-h4 leading-tight">
         {{ shownTitle }}
       </p>
       <MoveToMenuList

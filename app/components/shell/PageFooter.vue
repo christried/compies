@@ -11,7 +11,7 @@ const { t } = useI18n()
 const route = useRoute()
 const user = useAuthUser()
 const { seen } = useNewsSeen()
-const { docked } = useHostDock()
+const { docked, raised } = useHostDock()
 const { shown: pilled } = useStepperPill()
 const { show: showFeedback } = useFeedback()
 
@@ -24,7 +24,7 @@ const unseen = computed(() => !!user.value && seen.value !== undefined && seen.v
 // the current page; the 44 px hit area comes from the padding.
 // In Dunkel ink is cream, which reads 1.26:1 on the yellow, so the marker covers the whole line there and the text takes
 // on-primary (#431). In Hell the lower 45 % stays: ink reads on both halves of the letter.
-const LINK = 'inline-block rounded-[8px] px-0.5 py-3 leading-5 font-bold whitespace-nowrap text-ink underline decoration-2 decoration-line-soft underline-offset-[5px] bg-[image:linear-gradient(transparent_55%,var(--cp-primary)_55%)] dark:bg-[image:linear-gradient(var(--cp-primary),var(--cp-primary))] bg-no-repeat bg-origin-content bg-clip-content bg-[length:0%_100%] transition-[background-size,color,text-decoration-color] duration-(--cp-dur-base) ease-(--cp-ease-out) hover:bg-[length:100%_100%] hover:text-on-primary hover:decoration-line motion-reduce:transition-none reduced:transition-none aria-[current=page]:bg-[length:100%_100%] aria-[current=page]:font-extrabold aria-[current=page]:no-underline aria-[current=page]:text-on-primary'
+const LINK = 'inline-block rounded-sm px-0.5 py-3 leading-5 font-bold whitespace-nowrap text-ink underline decoration-2 decoration-line-soft underline-offset-[5px] bg-[image:linear-gradient(transparent_55%,var(--cp-primary)_55%)] dark:bg-[image:linear-gradient(var(--cp-primary),var(--cp-primary))] bg-no-repeat bg-origin-content bg-clip-content bg-[length:0%_100%] transition-[background-size,color,text-decoration-color] duration-(--cp-dur-base) ease-(--cp-ease-out) hover:bg-[length:100%_100%] hover:text-on-primary hover:decoration-line motion-reduce:transition-none reduced:transition-none aria-[current=page]:bg-[length:100%_100%] aria-[current=page]:font-extrabold aria-[current=page]:no-underline aria-[current=page]:text-on-primary'
 
 const items = computed(() => [
   { to: '/impressum', text: t('legal.links.impressum'), sep: null },
@@ -43,7 +43,7 @@ function toTop() {
   <component
     :is="page ? 'footer' : 'div'"
     v-if="version"
-    :class="page ? 'flex flex-none flex-col items-center border-t-(length:--cp-bw) border-line bg-surface px-4 py-1.5' : 'flex flex-wrap items-center gap-x-2 px-1.5'"
+    :class="page ? 'flex flex-none flex-col items-center border-t-(length:--cp-bw) border-edge bg-surface px-4 py-1.5' : 'flex flex-wrap items-center gap-x-2 px-1.5'"
     :role="page ? undefined : 'group'"
     :aria-label="page ? undefined : t('legal.nav')"
   >
@@ -72,7 +72,7 @@ function toTop() {
           :role="page ? undefined : 'menuitem'"
           :aria-current="route.path === item.to ? 'page' : undefined"
           :aria-label="item.to === '/neuigkeiten' && unseen ? t('news.versionUnseen', { v: version }) : undefined"
-          :class="[LINK, page ? 'text-[14px]' : 'text-[13px]']"
+          :class="[LINK, page ? 'text-ui' : 'text-small']"
           @click="item.to === '/neuigkeiten' && toTop()"
         >
           <template v-if="item.to === '/neuigkeiten'">
@@ -82,7 +82,7 @@ function toTop() {
               tag="span"
             >
               <template #v>
-                <span class="font-num text-[13px] font-normal tracking-[.02em]">{{ version }}</span>
+                <span class="font-num text-small font-normal tracking-[.02em]">{{ version }}</span>
               </template>
             </i18n-t><NewChip v-if="unseen" />
           </template>
@@ -96,12 +96,12 @@ function toTop() {
       <span class="inline-flex items-center gap-2 whitespace-nowrap">
         <span
           aria-hidden="true"
-          class="size-[9px] flex-none rounded-[2px] border-2 border-line bg-pop"
+          class="size-[9px] flex-none border-2 border-line bg-pop"
         />
         <button
           type="button"
           :role="page ? undefined : 'menuitem'"
-          :class="[LINK, page ? 'text-[14px]' : 'text-[13px]']"
+          :class="[LINK, page ? 'text-ui' : 'text-small']"
           @click="showFeedback"
         >
           {{ t('feedback.title') }}
@@ -111,7 +111,7 @@ function toTop() {
     <!-- Room for the dock and for the reason bubble above its disabled primary (#166), or for the stepper's pill (16 px
          from the window's bottom, 72 px high) and a blocked reason of up to three lines above it (#701). -->
     <span
-      v-if="page && (pilled || docked)"
+      v-if="page && (pilled || docked || raised > 0)"
       aria-hidden="true"
       class="flex-none"
       :class="pilled ? 'h-40' : 'h-32'"

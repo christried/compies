@@ -26,6 +26,7 @@ Winners stand side by side under one shared plate „Platz 1“. The trophy hops
   - End frame: „Bild teilen“, „Nochmal ansehen“, close (44 px, top right, replaces „Überspringen“).
 - **Slots:** `#share` (unchanged)
 - **Desktop / mobile:** Desktop: layer over the stage column, 310 px side panel stays (Tabelle shows „Endstand · Unentschieden“ with shared ranks). Mobile 390: full screen; 8 Winners fit 844 px.
+- **Less room (0.37):** the sizes above are for 390 px and a full desktop. In a narrower stage a Tie's cards share the room there is (`ceremony-sizes.ts`): on a phone they get narrower (two cards of 125 px at 320 px, two columns of 136 px from three Winners), on a wide screen the grid takes fewer columns first, and the places go under the cards where they do not fit beside them.
 - **Accessibility:** Winner cards are an `<ol aria-label="Platz 1, unentschieden">`; „=“ badges `aria-hidden`; each avatar list `aria-label="Team {Name}"` (grid: plus the Players' names). Live region (polite), German:
   - „Unentschieden! Gewonnen haben {A} und {B} mit je {p} Punkten.“
   - nobody else: „Unentschieden! Beide Parteien gewinnen mit je {p} Punkten: {A} und {B}.“ / „Unentschieden! Alle {k} Parteien gewinnen mit je {p} Punkten: {A}, {B} … und {H}.“

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createTestDbBefore, migrateTo } from './harness'
 
 // Migration 0056 of Release 0.34 „Push“ (#1088, spec #1085): `sessions.reminded_for`, the Date whose reminder went out. It only adds a nullable column and an
-// index; the code that serves while it runs writes `sessions` with explicit columns and never names it (ADR 0007).
+// index, which migration 0061 drops again with the reminder (#1156); the code that serves while it runs writes `sessions` with explicit columns and never names it (ADR 0007).
 
 const MIGRATION = '0056_reminded_for'
 
@@ -46,10 +46,9 @@ describe('migration: the reminded Date of a Session (0.34)', () => {
     expect(rows).toEqual([{ due: true }, { due: true }])
   })
 
-  it('searches the Dates of the Sessions that have not started by an index', async () => {
-    const { rows } = await client.query<{ indexdef: string }>(`SELECT indexdef FROM pg_indexes WHERE tablename = 'sessions' AND indexname = 'sessions_reminder_due_idx'`)
+  it('loses the index of the reminder\'s search with the reminder (0061, #1156), while the column stays for the deployment that still reads it', async () => {
+    const { rows } = await client.query(`SELECT indexname FROM pg_indexes WHERE tablename = 'sessions' AND indexname = 'sessions_reminder_due_idx'`)
 
-    expect(rows).toHaveLength(1)
-    expect(rows[0]!.indexdef).toMatch(/\(starts_at\) WHERE \(\(started_at IS NULL\) AND \(removed_at IS NULL\)\)/)
+    expect(rows).toEqual([])
   })
 })

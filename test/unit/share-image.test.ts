@@ -386,7 +386,7 @@ describe('shareImageModel', () => {
       const base = source({ games: [{ name: 'Leer', firsts: [1] }] })
       const nobody = { ...base, results: base.results.map(result => ({ ...result, places: result.places.map(place => ({ ...place, place: 2 })) })) }
       expect(model(nobody).games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#fffdf8'] })
-      expect(shareImageModel(nobody, 'wide', copy, 'dark')!.games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#221b2b'] })
+      expect(shareImageModel(nobody, 'wide', copy, 'dark')!.games.rows[0]).toEqual({ kind: 'game', name: 'Leer', stripe: ['#37342f'] })
     })
 
     it('strips pictographs from a game name', () => {
@@ -499,7 +499,7 @@ describe('shareImageModel', () => {
         expect(seven.bands).toHaveLength(6)
         expect(seven.bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#fffdf8', ink: '#151515' })
         // The dark version's band is its surface with its ink (#686).
-        expect(tieOf(shareImageModel(source({ points: Array(7).fill(5) }), 'wide', copy, 'dark')!).bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#221b2b', ink: '#f7efe1' })
+        expect(tieOf(shareImageModel(source({ points: Array(7).fill(5) }), 'wide', copy, 'dark')!).bands[5]).toEqual({ kind: 'more', text: '+2 weitere', fill: '#37342f', ink: '#f7efe1' })
         expect(seven.label).toBe('Alle 7 gleichauf')
         const eight = tieOf(model({ points: Array(8).fill(5) }))
         expect(partyBands(eight)).toHaveLength(5)
@@ -688,6 +688,32 @@ describe('shareImageModel', () => {
 
       expect(winnerOf(built).name.lines.join(' ')).toBe(seatNameAt(members, 1, t))
       expect(built.standings!.rows.map(row => row.kind === 'party' && row.name)).toEqual([seatNameAt(members, 2, t), seatNameAt(members, 3, t)])
+    })
+  })
+
+  describe('a Tournament bracket (#693)', () => {
+    /** Four Parties; the winner of the final won two games. */
+    const bracket = { ...source({ points: [2, 1, 0, 0] }), standings: [{ team: 1, rank: 1, points: 2 }, { team: 2, rank: 2, points: 1 }, { team: 3, rank: 3, points: 0 }, { team: 4, rank: 3, points: 0 }], pairingPlan: { kind: 'bracket' as const } }
+
+    it('counts the games won: „Siege“ in place of points, in the picture and in the alt text', () => {
+      const built = model(bracket)
+      expect(winnerOf(built).points).toEqual({ value: '2', label: 'Siege' })
+      expect(built.alt).toBe('Team Rot gewinnt Freitags-Zocken mit 2 Siegen. Platz 2: Team Orange.')
+      expect(built.standings!.rows.map(row => row.kind === 'party' && row.rank)).toEqual([2, 3, 3])
+    })
+
+    it('says „Sieg“ for one', () => {
+      const one = model({ ...bracket, standings: bracket.standings.map(row => ({ ...row, points: Math.min(row.points, 1) })) })
+      expect(winnerOf(one).points).toEqual({ value: '1', label: 'Sieg' })
+      expect(one.alt).toContain('mit 1 Sieg.')
+    })
+
+    it('keeps the points in a League, whose table counts them (#694)', () => {
+      expect(winnerOf(model({ ...source(), pairingPlan: { kind: 'league' } })).points.label).toBe('Punkte')
+    })
+
+    it('leaves an Event without a plan at its points', () => {
+      expect(winnerOf(model({ ...source(), pairingPlan: null })).points.label).toBe('Punkte')
     })
   })
 

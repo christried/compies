@@ -1,4 +1,5 @@
 import { apiFailure } from '~/utils/common/api-error'
+import { eventRequestPath } from '~~/shared/links'
 import { ROOM_PROTOCOL_VERSION, type ClientMessage, type Envelope, type RoomMessage, type RoomMessageType, type RoomTicket } from '~~/shared/realtime'
 import { asRecord } from '~~/shared/record'
 
@@ -81,7 +82,7 @@ export function useEventRoom(slug: MaybeRefOrGetter<string>) {
     deliver(message as Envelope)
   }
 
-  const askForTicket = () => $fetch<RoomTicket>(`/api/e/${toValue(slug)}/room`, { method: 'POST' })
+  const askForTicket = () => $fetch<RoomTicket>(eventRequestPath(toValue(slug), 'room'), { method: 'POST' })
 
   async function start() {
     state.value = 'connecting'

@@ -62,15 +62,15 @@ const datesLine = computed(() => (poll.value
         class="mx-auto flex w-full max-w-[900px] flex-col gap-3.5"
       >
         <section class="flex flex-col gap-5 rounded-xl border-3 border-line bg-primary p-5 text-on-primary shadow-card md:flex-row md:items-center">
-          <Compibert
-            variant="bust"
-            :size="120"
+          <CompibertPicture
+            pose="bust"
+            class="w-[120px]"
           />
           <div class="flex min-w-0 flex-1 flex-col gap-3">
             <h1
               ref="doneHeading"
               tabindex="-1"
-              class="m-0 text-[34px] leading-none outline-none"
+              class="m-0 text-title leading-none outline-none"
             >
               {{ t('stepper.done.heading', { name }) }}
             </h1>

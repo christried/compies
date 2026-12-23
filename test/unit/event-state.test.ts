@@ -60,8 +60,9 @@ const wheelColumns = {
   handicap: null,
   turnSeconds: null,
   vetoSeconds: null,
+  pairingPlan: null,
 } satisfies Partial<EventRow>
-const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null } satisfies Partial<EventRow>
+const noSettings = { format: null, teamCount: null, teamSize: null, gameCount: null, pointsTable: null, selectionMode: null, hiddenWheel: null, loserAdvantage: null, poolPreview: null, vetoAllowance: null, handicap: null, turnSeconds: null, vetoSeconds: null, pairingPlan: null } satisfies Partial<EventRow>
 
 function eventRow(fields: Partial<EventRow> = {}): EventRow {
   return {
@@ -72,6 +73,8 @@ function eventRow(fields: Partial<EventRow> = {}): EventRow {
     name: 'Abend',
     phase: 'running',
     ...wheelColumns,
+    seeding: null,
+    walkovers: null,
     lastGameAt: null,
     wheelUncoveredAt: null,
     finishedAt: null,
@@ -85,13 +88,13 @@ function eventRow(fields: Partial<EventRow> = {}): EventRow {
   }
 }
 
-const running = (fields: Partial<SessionRow> = {}): SessionRow => ({ id: 's1', eventId: 'e1', startsAt: at(-60), previousStartsAt: null, slotId: null, icsSequence: 0, removedAt: null, startedAt: at(-30), endedAt: null, remindedFor: null, ...fields })
+const running = (fields: Partial<SessionRow> = {}): SessionRow => ({ id: 's1', eventId: 'e1', startsAt: at(-60), previousStartsAt: null, slotId: null, icsSequence: 0, removedAt: null, startedAt: at(-30), endedAt: null, ...fields })
 const waiting = (id: string, startsAt: Date | null): SessionRow => running({ id, startsAt, startedAt: null })
 const member = (id: string, zone: MemberRow['zone'], team: number | null = null, fields: Partial<MemberRow> = {}): MemberRow => ({ id, name: id, displayName: null, image: null, profileImageKey: null, deletedAt: null, zone, team, teamWord: null, teamJoinedAt: null, ...fields })
 /** Two teams of two, one Member in the Stands. */
 const seated = (): MemberRow[] => [member('host', 'stands'), member('a', 'team', 1), member('b', 'team', 1), member('c', 'team', 2), member('d', 'team', 2)]
 
-const round = (id: string, fields: Partial<RoundRow> = {}): RoundRow => ({ id, eventId: 'e1', gameId: `g-${id}`, startedAt: at(-20), setAt: at(-20), putBackAt: null, number: null, resultAt: null, correctedAt: null, ...fields })
+const round = (id: string, fields: Partial<RoundRow> = {}): RoundRow => ({ id, eventId: 'e1', gameId: `g-${id}`, startedAt: at(-20), setAt: at(-20), putBackAt: null, number: null, resultAt: null, correctedAt: null, pairing: null, ...fields })
 const drawn = (id: string, fields: Partial<RoundRow> = {}) => round(id, { gameId: null, setAt: null, ...fields })
 const draw = (id: string, roundId: string, fields: Partial<DrawRow> = {}): DrawRow => ({
   id,
@@ -342,7 +345,7 @@ describe('pickTurnOf, pickReason and the spin under Loser\'s Pick (#665)', () =>
 
 describe('pickBanOf, turnStartReason, choiceReason and the set under Pick & Ban (#1068)', () => {
   const pickBan = eventRow({ selectionMode: 'pick_ban', turnSeconds: 60, vetoAllowance: null })
-  const turnRow = (id: string, fields: Partial<TurnRow> = {}): TurnRow => ({ id, eventId: 'e1', sessionId: 's1', kind: 'pick', startedAt: at(-9), endsAt: at(-8), parties: [1, 2], outcome: 'revealed', settledAt: at(-8), places: null, drawn: null, ...fields })
+  const turnRow = (id: string, fields: Partial<TurnRow> = {}): TurnRow => ({ id, eventId: 'e1', sessionId: 's1', kind: 'pick', startedAt: at(-9), endsAt: at(-8), parties: [1, 2], outcome: 'revealed', settledAt: at(-8), places: null, drawn: null, pairing: null, ...fields })
   const choiceRow = (turnId: string, team: number, gameId: string, result: ChoiceRow['result'], userId: string | null = null): ChoiceRow => ({ turnId, team, gameId, userId, chosenAt: at(-9), result, leftPoolAt: null })
   const runningTurn = turnRow('t9', { startedAt: at(-1), endsAt: at(1), outcome: null, settledAt: null })
   /** The joined rows of a turn: one per choice, one for a turn without any. */
@@ -613,6 +616,49 @@ describe('startOf', () => {
     expect(startOf(state({ sessions: [waiting('s2', at(60))] }, eventRow(noSettings))).rejection).toBe('not_set_up')
     expect(startOf(state({ sessions: [waiting('s2', null)] }))).toMatchObject({ next: null, rejection: 'no_dated_session' })
     expect(startOf(state({ sessions: [waiting('s2', at(60))], members: [member('a', 'team', 1), member('b', 'team', 1), member('c', 'team', 2)] })).rejection).toBe('teams_uneven')
+  })
+
+  describe('under a Pairing plan', () => {
+    const league = { teamCount: 3, pairingPlan: { kind: 'league', points: { win: 3, level: 1, lost: 0 } }, seeding: [1, 2, 3] } satisfies Partial<EventRow>
+    const bracket = { teamCount: 4, pairingPlan: { kind: 'bracket', thirdPlace: false }, seeding: [1, 2, 3, 4] } satisfies Partial<EventRow>
+    /** Two Players in each of the teams, but only `short` in the ones named. */
+    const teamsOf = (count: number, short: Record<number, number> = {}): MemberRow[] =>
+      Array.from({ length: count }, (_, index) => index + 1).flatMap(team => Array.from({ length: short[team] ?? 2 }, (_, seat) => member(`p${team}-${seat}`, 'team', team)))
+    const first = [waiting('s1', at(60))]
+    const later = [running({ id: 's1', endedAt: at(-1) }), waiting('s2', at(60))]
+
+    it('asks every Party at the first start, which draws the plan', () => {
+      expect(startOf(state({ sessions: first, members: teamsOf(3, { 1: 1 }) }, eventRow({ ...league, seeding: null }))).rejection).toBe('teams_uneven')
+      expect(startOf(state({ sessions: first, members: teamsOf(4, { 4: 0 }) }, eventRow({ ...bracket, seeding: null }))).rejection).toBe('teams_empty')
+    })
+
+    it('asks only the next Pairing\'s two at a later start of a League', () => {
+      // 2–3 comes next: team 1 has the day off, and that it is short or empty holds nothing up.
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 1: 1 }) }, eventRow(league))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 1: 0 }) }, eventRow(league))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 2: 1 }) }, eventRow(league))).rejection).toBe('teams_uneven')
+      expect(startOf(state({ sessions: later, members: teamsOf(3, { 3: 0 }) }, eventRow(league))).rejection).toBe('teams_empty')
+    })
+
+    it('goes on to the Pairing after it once the first is decided', () => {
+      // 2–3 is played, 1–3 comes next.
+      const rounds = played('r1', 1, [[2, 1], [3, 2]]).map(row => ({ ...row, round: { ...row.round, pairing: 1 } }))
+      expect(startOf(state({ sessions: later, rounds, members: teamsOf(3, { 2: 0 }) }, eventRow(league))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, rounds, members: teamsOf(3, { 1: 1 }) }, eventRow(league))).rejection).toBe('teams_uneven')
+    })
+
+    it('asks only the next Pairing\'s two at a later start of a bracket', () => {
+      // 1–4 comes next, 2–3 after it.
+      expect(startOf(state({ sessions: later, members: teamsOf(4, { 2: 0 }) }, eventRow(bracket))).rejection).toBeNull()
+      expect(startOf(state({ sessions: later, members: teamsOf(4, { 4: 1 }) }, eventRow(bracket))).rejection).toBe('teams_uneven')
+    })
+
+    it('asks nobody while the Pairings left wait for a Result', () => {
+      // A League of three with a Walkover for 1–3 and 1–2, and the Round of 2–3 open: nothing can be set, and the Session starts for its Result.
+      const open = [joined(round('r1', { pairing: 1 }), { draw: draw('d1', 'r1') })]
+      const row = eventRow({ ...league, walkovers: [{ pairing: 2, winner: 3 }, { pairing: 3, winner: 2 }] })
+      expect(startOf(state({ sessions: later, rounds: open, members: teamsOf(3, { 1: 0, 2: 1 }) }, row)).rejection).toBeNull()
+    })
   })
 })
 

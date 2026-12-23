@@ -1,6 +1,7 @@
 import { hasStarted, nextSession, noSessionLeft, runningOf, sessionState, type SessionState } from '~~/shared/session-state'
 import type { EventView, Phase, SessionView } from '~~/shared/event'
 import { leadingTeams } from '~~/shared/finish'
+import { isDecided } from '~~/shared/pairing-plan'
 import { wheelHidden } from '~~/shared/uncover'
 import { stageBlocks, type Block, type PageKind, type StageCounted, type StageInput } from './event-stage'
 import type { Translate } from '../setup/settings-summary'
@@ -142,12 +143,16 @@ export function pagePill(state: Pick<EventPageState, 'kind' | 'next'>): { phase:
  * Whether Compibert's header wears the party hat for this viewer (#38): seated in a team that is a Leading Party (leadingTeams, from the
  * Standings and the Results the page holds). The Host is a Member here, and a Member on the Stands never wears it.
  */
-export function wearsPartyhat(view: Pick<EventView, 'members' | 'viewerId' | 'standings' | 'results'> & { event: Pick<EventView['event'], 'phase'> }, waits = false): boolean {
+export function wearsPartyhat(view: Pick<EventView, 'members' | 'viewerId' | 'standings' | 'results'> & Partial<Pick<EventView, 'pairingPlan' | 'end'>> & { event: Pick<EventView['event'], 'phase'> }, waits = false): boolean {
   // The hat is part of the result, which the finished page holds back until the Award ceremony (#445).
   if (waits) return false
   const me = view.members.find(member => member.id === view.viewerId)
   if (!me || me.zone !== 'team' || me.team === null) return false
-  return leadingTeams(view.standings ?? [], view.event.phase, view.results.length > 0).includes(me.team)
+  // In a Tournament bracket nobody leads before the final is decided (#693): until then all who are still in share the first rank.
+  if (view.pairingPlan?.kind === 'bracket' && !view.end?.decided) return false
+  // A Walkover brings a League's points without a Result (#694).
+  const hasResults = view.results.length > 0 || (view.pairingPlan?.pairings.some(isDecided) ?? false)
+  return leadingTeams(view.standings ?? [], view.event.phase, hasResults).includes(me.team)
 }
 
 /**

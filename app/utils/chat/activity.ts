@@ -1,4 +1,4 @@
-import { Archive, Armchair, Ban, CalendarCheck, CalendarClock, CalendarMinus, CalendarPlus, CalendarX, Check, CircleCheck, Coins, Dices, FerrisWheel, Flag, Gamepad2, Hand, Medal, Pencil, Play, RotateCcw, Shield, ShieldPlus, ShieldX, SlidersHorizontal, Trophy, Undo2, UserMinus, UserPlus, Users } from '@lucide/vue'
+import { Armchair, Ban, Check, ChevronsRight, CircleCheck, Hand, Pencil, RotateCcw, ShieldX, SlidersHorizontal, Swords, Undo2, UserMinus, X } from '@lucide/vue'
 import type { Component } from 'vue'
 import { ACTIVITY_TYPES, type ActivityEntry, type TeamNamingType } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
@@ -9,6 +9,7 @@ import { colourName, teamName, teamNameAt } from '../board/board'
 import { joinNames } from '../common/list'
 import { shownPerson } from '../common/shown-person'
 import type { Translate } from '../setup/settings-summary'
+import { BonusShieldIcon, CalendarCheckIcon, CalendarClockIcon, CalendarMinusIcon, CalendarPlusIcon, CalendarXIcon, CoinIcon, DieIcon, FinishFlagIcon, GamepadIcon, InviteIcon, MedalIcon, PawnsIcon, PlayIcon, ShieldIcon, TakeOutIcon, TrophyIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Activity feed's pure parts (#159, GLOSSARY: Activity feed): what an entry says, which group it sits in, and
 // whether a message from the room is an entry at all.
@@ -20,7 +21,7 @@ const OPEN = '\u0001'
 const CLOSE = '\u0002'
 const TEAM_OPEN = '\u0003'
 const TEAM_SEPARATOR = '\u0004'
-const STRONG = new Set(['name', 'actor', 'date', 'game'])
+const STRONG = new Set(['name', 'actor', 'other', 'date', 'game'])
 const PIECES = new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}|${TEAM_OPEN}(\\d+)${TEAM_SEPARATOR}([^${CLOSE}]*)${CLOSE}`, 'g')
 
 /** One piece of a sentence: plain, or `strong` (bold); a team's name is strong and carries the team's `position`, so the feed sets its mark before it (#440). */
@@ -78,32 +79,32 @@ export function teamNameOf(entry: Extract<ActivityEntry, { type: TeamNamingType 
 /** The icon in the disc before an entry and the disc's tone (DS Communication § ActivityFeed): the date set is the good news, the start the highlight. */
 export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'primary' | 'surface' | 'success' | 'hot' } {
   switch (entry.type) {
-    case 'member_joined': return { icon: UserPlus, tone: 'surface' }
-    case 'member_moved': return { icon: entry.params.to.zone === 'team' ? Users : Armchair, tone: 'surface' }
-    case 'date_set': return { icon: CalendarCheck, tone: 'success' }
-    case 'date_rescheduled': return { icon: CalendarClock, tone: 'surface' }
-    case 'date_reopened': return { icon: CalendarX, tone: 'surface' }
-    case 'session_added': return { icon: CalendarPlus, tone: 'surface' }
-    case 'session_removed': return { icon: CalendarMinus, tone: 'surface' }
-    case 'session_started': return { icon: Play, tone: 'primary' }
-    case 'session_ended': return { icon: Flag, tone: 'surface' }
+    case 'member_joined': return { icon: InviteIcon, tone: 'surface' }
+    case 'member_moved': return { icon: entry.params.to.zone === 'team' ? PawnsIcon : Armchair, tone: 'surface' }
+    case 'date_set': return { icon: CalendarCheckIcon, tone: 'success' }
+    case 'date_rescheduled': return { icon: CalendarClockIcon, tone: 'surface' }
+    case 'date_reopened': return { icon: CalendarXIcon, tone: 'surface' }
+    case 'session_added': return { icon: CalendarPlusIcon, tone: 'surface' }
+    case 'session_removed': return { icon: CalendarMinusIcon, tone: 'surface' }
+    case 'session_started': return { icon: PlayIcon, tone: 'primary' }
+    case 'session_ended': return { icon: FinishFlagIcon, tone: 'surface' }
     case 'team_name_reset': return { icon: RotateCcw, tone: 'surface' }
     case 'game_count_changed':
     case 'team_size_changed': return { icon: SlidersHorizontal, tone: 'surface' }
     // The 0.7 kinds (#226 adds them to the enum; their sentences come with the tickets that write them, see `sentence`). A game set
     // and put back have theirs (#228), and a game drawn (#229, the dice); the icons of the others are placeholders until their tickets.
-    case 'game_drawn': return { icon: Dices, tone: 'surface' }
+    case 'game_drawn': return { icon: DieIcon, tone: 'surface' }
     case 'vetoes_revealed': return { icon: ShieldX, tone: 'surface' }
-    case 'game_set': return { icon: Gamepad2, tone: 'surface' }
+    case 'game_set': return { icon: GamepadIcon, tone: 'surface' }
     case 'game_put_back': return { icon: Undo2, tone: 'surface' }
-    case 'bonus_veto_granted': return { icon: ShieldPlus, tone: 'surface' }
-    case 'coin_tossed': return { icon: Coins, tone: 'surface' }
+    case 'bonus_veto_granted': return { icon: BonusShieldIcon, tone: 'surface' }
+    case 'coin_tossed': return { icon: CoinIcon, tone: 'surface' }
     // The 0.8 kinds (#273): a Result has the trophy, a correction the pencil; the end of the Event (#277) has its medal.
-    case 'result_entered': return { icon: Trophy, tone: 'primary' }
+    case 'result_entered': return { icon: TrophyIcon, tone: 'primary' }
     case 'result_corrected': return { icon: Pencil, tone: 'surface' }
-    case 'event_finished': return { icon: Medal, tone: 'primary' }
+    case 'event_finished': return { icon: MedalIcon, tone: 'primary' }
     case 'member_removed': return { icon: UserMinus, tone: 'surface' }
-    case 'vetoes_changed': return { icon: Shield, tone: 'surface' }
+    case 'vetoes_changed': return { icon: ShieldIcon, tone: 'surface' }
     // The 0.30 kinds (#666 adds them to the enum and writes the ban's three, #665 the pick's). A ban has the Glut disc of the stage's ban (#1063,
     // 24-aufholjagd), the turn the same icon quietly, and „Kein Ban“ the check of its stamp. The pick's three are quiet (#1064): the mode's hand for the
     // turn, the stage block's check for the pick, and the ferris wheel when the wheel decides.
@@ -112,11 +113,16 @@ export function activityIcon(entry: ActivityEntry): { icon: Component, tone: 'pr
     case 'ban_passed': return { icon: Check, tone: 'surface' }
     case 'pick_turn': return { icon: Hand, tone: 'surface' }
     case 'game_picked': return { icon: CircleCheck, tone: 'surface' }
-    case 'wheel_decides': return { icon: FerrisWheel, tone: 'surface' }
+    case 'wheel_decides': return { icon: WheelIcon, tone: 'surface' }
     // The 0.31 kinds (#1068, 25-pick-und-ban § ActivityFeed): a turn's ban has the Glut disc, its pick the primary one, „Herausnehmen“ a quiet one.
     case 'turn_game_banned': return { icon: Ban, tone: 'hot' }
     case 'turn_game_picked': return { icon: CircleCheck, tone: 'primary' }
-    case 'pick_taken_out': return { icon: Archive, tone: 'surface' }
+    case 'pick_taken_out': return { icon: TakeOutIcon, tone: 'surface' }
+    // The 0.39 kinds (#693): the draw of the Pairings is the highlight, a Walkover and its end are quiet.
+    case 'pairings_drawn': return { icon: Swords, tone: 'primary' }
+    case 'walkover_given': return { icon: ChevronsRight, tone: 'surface' }
+    case 'walkover_revoked': return { icon: Undo2, tone: 'surface' }
+    case 'turn_dropped': return { icon: X, tone: 'surface' }
   }
 }
 
@@ -187,6 +193,8 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       const game = entry.games[entry.params.gameId]
       if (game === undefined) return null
       const list = joinNames(entry.params.first.map(team))
+      // A League's level game (#694) has nobody who won.
+      if (entry.params.level) return t('activity.resultLevel', { n: entry.params.number, game, list })
       return t('activity.resultEntered', { n: entry.params.number, game, list, count: entry.params.first.length })
     }
     // A Correction (#275) names the actor, the Round's number and its game, from `games` like a Result does: without the game's name there is no sentence.
@@ -242,6 +250,15 @@ function sentence(entry: ActivityEntry, t: Translate, teams: BoardTeam[], winner
       const game = entry.games[entry.params.gameId]
       return game === undefined ? null : t('activity.pickTakenOut', { name, game })
     }
+    // The Pairing plan (#693): the seeding has no actor; a Walkover names the Host and the Party that goes on, by the name the entry stored.
+    case 'pairings_drawn':
+      return t('activity.pairingsDrawn')
+    case 'walkover_given':
+      return t('activity.walkoverGiven', { name, team: team(entry.params.team) })
+    case 'walkover_revoked':
+      return t('activity.walkoverRevoked', { name })
+    case 'turn_dropped':
+      return t('activity.turnDropped', { turn: t(entry.params.kind === 'ban' ? 'pickBan.turnBan' : 'pickBan.turnPick') })
   }
 }
 
@@ -269,7 +286,8 @@ function gameSentence(entry: Extract<ActivityEntry, { type: 'game_set' | 'game_p
  * the Team name the entry stored (#440): a name that changes later must not rewrite history (#161); an entry from before 0.12 stored none
  * and names the colour (teamNameOf). Every place that is no team reads as the Tribüne (#437): the entries the Bench wrote before 0.12 still
  * hold `{ zone: 'bench' }`, which the `Place` type no longer has, and they are not rewritten. In free-for-all (#1057) the place is a Seat: the
- * sentence says „Slot“ and the Seat's colour name, which is what `teamOf` gives for the Seat the Player goes to (nobody was on it).
+ * sentence says „Slot“ and the Seat's colour name. An entry whose Seat had its Player is the Host's swap (#1120) and names both: the two changed
+ * Slots, or somebody came from the Tribüne for the Seat's Player. A Host who is one of the two reads as the one who did it.
  */
 function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: Translate, teamOf: (position: number) => string): string {
   const { userId, to } = entry.params
@@ -277,8 +295,16 @@ function movedText(entry: Extract<ActivityEntry, { type: 'member_moved' }>, t: T
   const own = entry.actor?.id === userId
   const actor = actorName(entry, t)
   if (to.zone === 'team') {
-    const team = teamOf(to.team)
-    if (entry.params.partyPlayers !== undefined) return own ? t('activity.moveTeamFfa', { name, team }) : t('activity.movedTeamFfa', { actor, name, team })
+    const { partyPlayers, from } = entry.params
+    const team = partyPlayers === undefined ? teamOf(to.team) : teamPiece(to.team, colourName(to.team, t))
+    const occupant = partyPlayers?.[String(to.team)]
+    if (typeof occupant === 'string') {
+      const other = entryName(entry, occupant, entry.people[occupant] ?? '', t)
+      const byOccupant = entry.actor?.id === occupant
+      if (from.zone === 'team') return own ? t('activity.swapFfa', { name, other }) : byOccupant ? t('activity.swapFfa', { name: other, other: name }) : t('activity.swappedFfa', { actor, name, other })
+      return own ? t('activity.replaceFfa', { name, other, team }) : byOccupant ? t('activity.handedSeatFfa', { name, other, team }) : t('activity.replacedFfa', { actor, name, other, team })
+    }
+    if (partyPlayers !== undefined) return own ? t('activity.moveTeamFfa', { name, team }) : t('activity.movedTeamFfa', { actor, name, team })
     return own ? t('activity.moveTeam', { name, team }) : t('activity.movedTeam', { actor, name, team })
   }
   return own ? t('activity.moveStands', { name }) : t('activity.movedStands', { actor, name })

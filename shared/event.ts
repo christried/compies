@@ -1,13 +1,13 @@
 import type { Place, PlaceZone } from './board'
 import type { StartRejection } from './session-state'
 import type { VoteRow, VoteValue } from './poll'
-import { characterCount } from './text'
+import { nameProblem } from './text'
 import { beforeFinish, PHASES, type Phase } from './phase'
 import type { EventSettings, SettingsFloors } from './settings'
 import type { HostGameFacts, PoolGame, PoolGameFace } from './game'
 import type { NotesDoc } from './notes-doc'
 import type { UncoverRejection } from './uncover'
-import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, PickBanView, PickView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
+import type { BanView, BonusVetoView, CeremonyView, ClipView, CoinView, CountdownView, EndView, FinishedWheelView, PairingPlanView, PickBanView, PickView, ResultView, RoundView, SetGameView, StandingView, VetoView, WheelView } from './stage'
 
 // Event limits shared by the create form and the server (#1 § Domain rules).
 
@@ -29,9 +29,9 @@ export const SESSIONS_MAX = 8
 /** How long a Session lasts in a calendar: 7 h (#1). The calendar file and the Google and Outlook links use it (#81). */
 export const SESSION_DURATION_MS = 7 * 60 * 60_000
 
-/** An Event name's length as the rules count it: trimmed, an emoji counts as one, as the User sees it (characterCount). */
-export function eventNameLength(raw: string): number {
-  return characterCount(raw.trim())
+/** What is wrong with an Event name: empty after trimming, or longer than EVENT_NAME_MAX characters. Null when fine. */
+export function eventNameProblem(raw: string): 'empty' | 'too_long' | null {
+  return nameProblem(raw, EVENT_NAME_MAX)
 }
 
 export type SlotProblem = 'in_past' | 'duplicate_slot'
@@ -115,8 +115,8 @@ export interface RemovedSessionView {
   previousStartsAt: string
 }
 
-/** What `POST /api/e/:slug/move` returns: the Member and the place they stand in now (#160). */
-export interface MovedMember { userId: string, to: Place }
+/** What `POST /api/e/:slug/move` returns: the Member and the place they stand in now (#160); after a swap (#1120) also whom they changed places with. */
+export interface MovedMember { userId: string, to: Place, swapped?: { userId: string, to: Place } }
 
 /** What `POST /api/e/:slug/remove-member` returns (#697): the removed User and, when the request asked to rotate the Invite link, the new link (else null). */
 export interface RemovedMember { userId: string, inviteUrl: string | null }
@@ -250,6 +250,8 @@ export interface EventView {
   picks: PickView | null
   /** Pick & Ban (#1068): the turns, the open, banned and waiting games and the places, for every Member of a running Event of the mode, between its Sessions too; null otherwise. */
   pickBan: PickBanView | null
+  /** The Pairing plan (#693): its Pairings from the setup on, for every Member; null in an Event without one. */
+  pairingPlan: PairingPlanView | null
   /**
    * Whether the Host has uncovered the Hidden wheel (#957): from then on it is a visible wheel for everyone (`wheelHidden` in shared/uncover.ts), while
    * `settings.hiddenWheel` keeps the setting. The same for every Member; false for an Event whose wheel was never uncovered.

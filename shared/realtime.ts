@@ -8,7 +8,6 @@ import type { ActivityEntry } from './activity'
 import type { Place } from './board'
 import type { LiveMessage, MessageDeleter } from './chat'
 import type { EmoteId } from './emote'
-import { asRecord } from './record'
 
 export const ROOM_PROTOCOL_VERSION = 1
 
@@ -21,8 +20,11 @@ export type RoomMessage
   = | { type: 'event.changed' }
   /** A new entry of the Activity feed (#159); the feed adds it at once. */
     | { type: 'activity.added', entry: ActivityEntry }
-  /** A Member took a new place on the Game board; `by` moved them (#160). The board glides the avatar from `from` to `to`. */
-    | { type: 'member.moved', userId: string, from: Place, to: Place, by: string }
+  /**
+   * A Member took a new place on the Game board; `by` moved them (#160). The board glides the avatar from `from` to `to`. `swapped` is the Player whose
+   * free-for-all Seat they took and where that Player went (#1120), in the one message, so no page draws two people on a Seat.
+   */
+    | { type: 'member.moved', userId: string, from: Place, to: Place, by: string, swapped?: { userId: string, to: Place } }
   /** Sent to a socket that just connected: every user who is online right now, the newcomer included (#162). */
     | { type: 'presence.sync', userIds: string[] }
   /** A user's first socket opened (#162). */
@@ -88,7 +90,7 @@ export const SILENT_AFTER_MS = 75_000
  * every Party. With `direct`, the old Worker answers 400 (no `messages` array) and sends nothing: it fails closed.
  *
  * The third shape (#913, ADR 0013 amendment of 2026-11-20) sends `last` to every socket of the Users in `close`, then
- * closes those sockets: Nuxt cuts a User off who is no Member any more (a Deleted User, a removed Member). It has its
+ * closes those sockets and refuses the Users' older room tokens (#1169): Nuxt cuts a User off who is no Member any more (a Deleted User, a removed Member). It has its
  * own keys for the same reason: neither `to` nor `messages` is in it, so an older Worker answers 400 and sends and
  * closes nothing, and a Worker that half understood it could never send the last message to every Member.
  */
@@ -103,30 +105,6 @@ export const ROOM_PARTY = 'event-room'
 /** The path of an Event's room on the Worker, for sockets and for the signed publish call alike. */
 export function roomPath(eventId: string): string {
   return `/parties/${ROOM_PARTY}/${encodeURIComponent(eventId)}`
-}
-
-/**
- * The one call the other way (#1088, ADR 0013): when the next reminder is due, the Worker's timer posts to this route of the app, signed like a call to a
- * room (`signRoomCall` with PUSH_REMINDER_SECRET) over an empty body. Nuxt decides which Sessions get their reminder, and its answer (`PushRemindersSent`)
- * says when the next one is due, which is when the timer calls again.
- */
-export const PUSH_REMINDERS_PATH = '/api/push/reminders'
-
-/**
- * The Worker's timer of the reminders (ADR 0013, amendment of 2026-12-10): Nuxt posts a `ReminderWake` here, signed like a call to a room (with
- * ROOM_INTERNAL_SECRET), after a write that set a Date whose reminder is due before the timer would call.
- */
-export const REMINDER_TIMER_PATH = '/reminders'
-
-/** What a write tells the timer: call the reminder route at `at` (ms since the epoch) at the latest. */
-export interface ReminderWake {
-  at: number
-}
-
-/** A `ReminderWake` read from a body, or null when the body is no such thing. */
-export function reminderWakeOf(value: unknown): ReminderWake | null {
-  const { at } = asRecord(value)
-  return typeof at === 'number' && Number.isSafeInteger(at) && at > 0 ? { at } : null
 }
 
 /**

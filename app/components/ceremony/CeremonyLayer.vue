@@ -351,7 +351,10 @@ watch([frame, ready], ([which, isReady]) => {
   if (which !== 'end' || !root) return
   if (!parts) standCompibert()
   if (!isReady || typeof ResizeObserver === 'undefined') return
-  resizeObserver = new ResizeObserver(() => {
+  resizeObserver = new ResizeObserver(async () => {
+    // The stage measures its room in the same moment and may draw its cards anew (AwardCeremony.vue): he stands beside the new ones.
+    await nextTick()
+    if (which !== frame.value || award.value?.root !== root) return
     if (gsapHandle && parts) gsapHandle.set(parts.compibert, { x: runGeometry(measureRun(root, parts)).stopX })
     else standCompibert()
   })
@@ -410,7 +413,7 @@ watch(open, async (isOpen, was) => {
           ref="skipButton"
           type="button"
           data-autofocus
-          class="h-9 cursor-pointer rounded-pill border-2 border-line bg-surface px-3.5 text-[13px] font-bold text-ink shadow-sm"
+          class="h-9 cursor-pointer rounded-pill border-2 border-line bg-surface px-3.5 text-small font-bold text-ink shadow-sm"
           @click="skip"
         >
           {{ t('ceremony.skip') }}

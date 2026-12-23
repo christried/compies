@@ -12,7 +12,7 @@
 | **[Post-1.0]** | Designed (mockups exist), not in 1.0. Not shown in the UI, or shown as „Bald verfügbar“ where the brief says so |
 | **[Discarded]** | Do not build |
 
-„Bald verfügbar“ in the 1.0 UI (locked option pattern: dashed border, lock, chip, `aria-disabled`, skipped by arrow keys): format **Turnierbaum**, format **Liga** (both Post-1.0, brief §5), and the selection modes **Loser's Pick** and **Lucky Wheel – Loser's Advantage** until ticket 12 is done.
+„Bald verfügbar“ in the 1.0 UI (locked option pattern: dashed border, lock, chip, `aria-disabled`, skipped by arrow keys): format **Turnierbaum** (until 0.39), format **Liga** (until 0.40; both Post-1.0, brief §5), and the selection modes **Loser's Pick** and **Lucky Wheel – Loser's Advantage** until ticket 12 is done.
 
 ## Scope per element
 
@@ -44,7 +44,7 @@
 The MVP is four slices of the planned tickets. Each slice is a real part of that ticket, not a prototype.
 
 **T1 Project setup** (full ticket, unchanged)
-- Nuxt, Tailwind v4 theme from `tokens/`, `@nuxtjs/color-mode`, vue-i18n with `i18n/de.json`, fonts, Lucide (`lucide-vue-next`, stroke 2.5).
+- Nuxt, Tailwind v4 theme from `tokens/`, `@nuxtjs/color-mode`, vue-i18n with `i18n/de.json`, fonts, Lucide (`lucide-vue-next`, stroke 2.5; superseded in 0.37 by [30-eigene-icons.md](30-eigene-icons.md): own icons for the nav, the dock and the main buttons, the rest Lucide at 2.75).
 - PWA shell: manifest + icons from `reference/assets/icons/`, offline fallback page. No push yet.
 - Base components: Button, IconButton, HoldToConfirmButton, TextField, SegmentedControl, Toast, Sheet/Modal, Icon, CpNum, AppShell (header, HubNav with tape marker, mobile tab bar), FullScreenState, **ConstructionPage**, **BaustelleZone**, Compibert (still head in header; full body still pose on the construction page).
 - Route guard: every route not in the MVP renders ConstructionPage (`/archiv`, `/bibliothek`, `/profil`, `/admin`, `/e/:id/brett`, …). See M4.
@@ -102,8 +102,8 @@ Filed as Idea issues on 2026-11-16: Crews with the founding permission [#692](ht
 |---|---|---|
 | Crews: overview, found, members + host rights, crew invite (rotatable), crew archive | `App Post-1.0.dc.html?s=crews` (5 states) | Dropped on 2026-11-28 (#692). The mockup stays as the record of the design. |
 | Permission to found crews (admin), later „open for everyone“ | same, state „Ohne Gründungsrecht“ | Dropped with crews (#692) |
-| Format: tournament bracket | `?s=bracket` | „Bald verfügbar“ card in 1.0 setup |
-| Format: league | `?s=league` | suggests 3 / 1 / 0 |
+| Format: tournament bracket | `?s=bracket` | Rules: [31](31-turnierbaum-und-liga.md), ADR 0022. Built in 0.39 (#693): [the screens](31-turnierbaum-und-liga.md#the-screens-of-the-turnierbaum) |
+| Format: league | `?s=league` | Rules: [31](31-turnierbaum-und-liga.md), ADR 0022. Built with 0.40, look and rules there. Suggests 3 / 1 / 0 |
 | Players report results, host confirms, contradictions go to host | `?s=report` (3 states) | |
 | More features for the stands | none yet | brief §7 |
 | English + further languages | `?s=lang` | copy deck already keyed |

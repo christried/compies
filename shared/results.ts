@@ -3,8 +3,9 @@
 // the next Round number, and the reason a Result cannot be entered now. The finish and last-game rules are in finish.ts (review 0.8 Q12);
 // this file imports neither event.ts nor stage.ts. The Worker does not import this file.
 
-import { characterCount } from './text'
+import { fitsCharacters } from './text'
 import type { Phase } from './phase'
+import { pairingResultValid } from './pairing-plan'
 import type { PointsTable } from './settings'
 import { isOpen, type RoundFacts } from './rounds'
 
@@ -23,7 +24,7 @@ export function normalizeScore(raw: string): string | null {
 /** Whether a stored Score is valid: null, or trimmed, not empty and at most SCORE_MAX graphemes. */
 export function scoreValid(score: string | null): boolean {
   if (score === null) return true
-  return score === score.trim() && score !== '' && characterCount(score) <= SCORE_MAX
+  return score === score.trim() && score !== '' && fitsCharacters(score, SCORE_MAX)
 }
 
 /**
@@ -123,7 +124,7 @@ export function nextRoundNumber(numbers: readonly (number | null)[]): number {
 }
 
 /** Why a Result cannot be entered now, or be corrected (#273, #275), in the order they are checked. */
-export type ResultRejection = 'not_host' | 'not_set_up' | 'wrong_phase' | 'round_not_found' | 'round_not_open' | 'invalid_result'
+export type ResultRejection = 'not_host' | 'not_set_up' | 'wrong_phase' | 'round_not_found' | 'round_not_open' | 'invalid_result' | 'pairing_begun'
 
 export interface ResultInput {
   isHost: boolean
@@ -134,14 +135,20 @@ export interface ResultInput {
   round: Pick<RoundFacts, 'setAt' | 'putBackAt' | 'resultAt'> | null
   /** The Places as the parser read them; null when the body was not a list of Places. */
   places: readonly ResultPlace[] | null
+  /**
+   * Under a Pairing plan (#693): the two Parties of the Round's Pairing, and the winner a Correction has to keep because a Pairing it leads to has begun
+   * (null while it may change). Absent in every other Event.
+   */
+  pairing?: { parties: readonly number[], keeps: number | null, mayBeLevel?: boolean }
 }
 
 /**
  * The reason a Result cannot be entered or corrected now, or null (#273, #275), in the order they are checked: the Host asks, the Event
  * is set up, its Phase is `running`, the Round exists, it is open or has a Result to correct (isOpen: set, not put back, no Result yet;
- * a Round being drawn, waiting for a respin or put back is `round_not_open`), and the Places are a valid Result (resultShapeValid).
+ * a Round being drawn, waiting for a respin or put back is `round_not_open`), and the Places are a valid Result (resultShapeValid; under a Pairing plan
+ * pairingResultValid, for its two Parties), which leaves a winner alone who plays on already (`pairing_begun`, #693).
  */
-export function resultRejection({ isHost, settings, phase, round, places }: ResultInput): ResultRejection | null {
+export function resultRejection({ isHost, settings, phase, round, places, pairing }: ResultInput): ResultRejection | null {
   if (!isHost) return 'not_host'
   if (settings === null) return 'not_set_up'
   if (phase !== 'running') return 'wrong_phase'
@@ -150,6 +157,8 @@ export function resultRejection({ isHost, settings, phase, round, places }: Resu
   // open (being drawn, waiting for a respin, put back) is still refused.
   const correctable = round.resultAt !== null && round.setAt !== null && round.putBackAt === null
   if (!correctable && !isOpen(round)) return 'round_not_open'
-  if (places === null || !resultShapeValid(places, settings.teamCount)) return 'invalid_result'
-  return null
+  if (places === null) return 'invalid_result'
+  if (!pairing) return resultShapeValid(places, settings.teamCount) ? null : 'invalid_result'
+  if (!pairingResultValid(places, pairing.parties, pairing.mayBeLevel) || !places.every(entry => scoreValid(entry.score))) return 'invalid_result'
+  return pairing.keeps !== null && winnersOf(places)[0] !== pairing.keeps ? 'pairing_begun' : null
 }

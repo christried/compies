@@ -113,7 +113,7 @@ function remove(slotId: string) {
     @close="emit('close')"
   >
     <section class="flex flex-col gap-2.5">
-      <h3 class="m-0 font-display text-[20px] leading-tight font-normal">
+      <h3 class="m-0 font-display text-h3 leading-tight font-normal">
         {{ t('mvp.slots.listTitle') }}
       </h3>
       <p
@@ -129,7 +129,7 @@ function remove(slotId: string) {
         <li
           v-for="row in rows"
           :key="row.id"
-          class="flex flex-col gap-2 rounded-xl border-(length:--cp-bw) border-line bg-surface p-3"
+          class="flex flex-col gap-2 rounded-xl border-(length:--cp-bw) border-edge bg-surface p-3"
         >
           <form
             v-if="row.id === changingId"
@@ -160,7 +160,7 @@ function remove(slotId: string) {
           </form>
           <template v-else>
             <div class="flex items-center gap-3">
-              <span class="flex-1 font-num text-[16px] font-bold">{{ row.label }}</span>
+              <span class="flex-1 font-num text-body-lg font-bold">{{ row.label }}</span>
               <AppButton
                 variant="secondary"
                 @click="startChange(row)"
@@ -193,7 +193,7 @@ function remove(slotId: string) {
     <form
       v-if="!full"
       novalidate
-      class="flex flex-col gap-3 border-t-(length:--cp-bw) border-line pt-4"
+      class="flex flex-col gap-3 border-t-(length:--cp-bw) border-edge pt-4"
       @submit.prevent="add"
     >
       <DateTimeField

@@ -2,6 +2,7 @@
 import type GameTile from '~/components/library/GameTile.vue'
 import { GAME_GRID } from '~/utils/library/game-grid'
 import { CARD_REFLOW_CLASS, leaveInPlace, unwatched } from '~/utils/common/motion'
+import type { SeenSeat } from '~~/shared/board'
 import type { BoardTeam } from '~~/shared/event'
 import type { HostGameFacts } from '~~/shared/game'
 import type { ResultPlace } from '~~/shared/results'
@@ -31,12 +32,15 @@ const props = withDefaults(defineProps<{
   /** The Event's Points table, for the sheet's preview; null while the Event is not set up (then there is nothing to enter). */
   pointsTable: PointsTable | null
   /** Enters the Result of a Round; resolves to whether the server took it (the sheet closes then). */
-  enterResult: (roundId: string, places: ResultPlace[]) => Promise<boolean>
+  enterResult: (roundId: string, places: ResultPlace[], seen?: SeenSeat[]) => Promise<boolean>
   /** How far the Event is (#274); null while it is not set up: the sheet then has no kicker. */
   end: EndView | null
   /** The Tags and Notes of the games, for the Host's game dialog (#443); null for every other Member. The Notes under the tile stay the Round's own. */
   hostGames?: Record<string, HostGameFacts> | null
 }>(), { hostGames: null })
+
+// Under a Pairing plan (#693) a Round is one Pairing's: its card names the two Parties, and its Result is entered in the sheet for two.
+const { pairingOf } = usePairingPlan()
 
 // The Host's Event notes by game id are the Event page's context's (#821): each Round's Notizen disclosure reads its entry, the tiles read theirs in the dialog.
 const { notesOf, save } = useEventNotes()
@@ -62,6 +66,7 @@ function editNotes(roundId: string) {
 /** The Round whose result sheet is open. */
 const resultFor = ref<string | null>(null)
 const resultRound = computed(() => props.rounds.find(round => round.id === resultFor.value) ?? null)
+const resultPairing = computed(() => (resultRound.value ? pairingOf(resultRound.value.id) : null))
 watch(resultRound, (round) => {
   if (round === null) resultFor.value = null
 })
@@ -98,7 +103,7 @@ watch(resultFor, async (id, was) => {
   >
     <h2
       :id="headingId"
-      class="m-0 font-display text-[22px] leading-tight font-normal"
+      class="m-0 font-display text-h3 leading-tight font-normal"
     >
       {{ t('rounds.title') }}
     </h2>
@@ -118,6 +123,11 @@ watch(resultFor, async (id, was) => {
         :key="round.id"
         class="flex min-w-0 flex-col gap-2"
       >
+        <PairingMatchup
+          v-if="pairingOf(round.id)"
+          :pairing="pairingOf(round.id)!"
+          :teams="teams"
+        />
         <!-- The Round's game as a tile in the pool's grid, one column wide (#435); the „wird gespielt“ badge is gone. -->
         <div :class="GAME_GRID">
           <GameTile
@@ -175,14 +185,24 @@ watch(resultFor, async (id, was) => {
     </TransitionGroup>
   </section>
   <!-- Outside the section: the sheet's lifetime must not depend on the list its own save empties (#274). -->
+  <PairingResultSheet
+    v-if="isHost && resultPairing"
+    open
+    :pairing="resultPairing"
+    :game="resultRound?.game ?? null"
+    :kicker="end ? { number: end.played + 1, total: end.gameCount } : null"
+    :teams="teams"
+    :save="(places, seen) => enterResult(resultFor!, places, seen)"
+    @close="resultFor = null"
+  />
   <ResultEntry
     v-if="isHost && pointsTable"
-    :open="resultRound !== null"
+    :open="resultRound !== null && resultPairing === null"
     :game="resultRound?.game ?? null"
     :kicker="end ? { number: end.played + 1, total: end.gameCount } : null"
     :teams="teams"
     :points-table="pointsTable"
-    :save="places => enterResult(resultFor!, places)"
+    :save="(places, seen) => enterResult(resultFor!, places, seen)"
     @close="resultFor = null"
   />
 </template>

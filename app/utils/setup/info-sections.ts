@@ -1,8 +1,8 @@
 // What InfoSheet shows for each topic (#172, D6): the sections in order, each with the paragraphs under its heading.
 // Copy: heading `setup.info.sections.<section>`, paragraph `setup.info.<topic>.<part>`. The table, not the existence of a
-// translation, decides what shows; test/unit/info-sections.test.ts checks that every listed key is in de.json.
+// translation, decides what shows; every listed key must be in de.json.
 
-export const INFO_TOPICS = ['teams', 'ffa', 'admin', 'wheel', 'loserPick', 'pickBan', 'end'] as const
+export const INFO_TOPICS = ['teams', 'ffa', 'bracket', 'league', 'admin', 'wheel', 'loserPick', 'pickBan', 'end'] as const
 export type InfoTopic = (typeof INFO_TOPICS)[number]
 
 export type InfoSection = 'how' | 'hideWheel' | 'loserAdv' | 'good' | 'warn'
@@ -41,6 +41,9 @@ export function pickBanHowLines(ffa: boolean): string[] {
 export const INFO_SECTIONS: Record<InfoTopic, InfoSectionParts[]> = {
   teams: BASICS,
   ffa: BASICS,
+  // The Tournament bracket (#693) and the League (#694), in either Format: the words say „Partei“, so free-for-all reads them as they are.
+  bracket: BASICS,
+  league: BASICS,
   // Host-Wahl with and without Vetoes (#1049): „So läuft’s“ ends with the Veto number staying the Host's until the start, as the wheel's does.
   admin: [
     { section: 'how', parts: ['how', 'vetoHidden'] },

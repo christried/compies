@@ -36,3 +36,17 @@ export function invitePath(slug: string, token: string): string {
 export function settingsPath(slug: string): string {
   return `${eventPath(slug)}/einstellungen`
 }
+
+/**
+ * The address of a request about an Event (#1168): the Event itself, or `path` below it. The one place in the app that puts a slug into a request
+ * address (lint); encoded, it stays one segment whatever it holds. `.` and `..` have no encoded form, so a page asks `parseEventPath` before it sends
+ * anything.
+ */
+export function eventRequestPath(slug: string, path = ''): string {
+  return `/api/e/${encodeURIComponent(slug)}${path === '' ? '' : `/${path}`}`
+}
+
+/** The address of a request about an Invite link, from the `<slug>-<token>` of its path; encoded as `eventRequestPath` is. */
+export function inviteRequestPath(invite: string): string {
+  return `/api/invite/${encodeURIComponent(invite)}`
+}

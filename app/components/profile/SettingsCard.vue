@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Compass, Play, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
+import { Compass, Sun, Volume2, VolumeX, Zap } from '@lucide/vue'
 import type { TourRole } from '~~/shared/tour'
+import { PlayIcon } from '~/utils/common/memphis-icons'
 
 // The card „Einstellungen“ on the Profil page (screen 25, shipped trimmed, #400): one SettingsRow per setting. Ton is the device's Sound
 // (GLOSSARY § Sound), the same state as the header's button, stored as before; under its row the Volume's three sliders (#1032, 21-spieleabend
@@ -127,7 +128,7 @@ async function resetTour(kind: TourRole) {
     </SettingsRow>
 
     <SettingsRow
-      :icon="Play"
+      :icon="PlayIcon"
       :title="t('settings.demo')"
       :description="t('settings.demoHelp')"
     >

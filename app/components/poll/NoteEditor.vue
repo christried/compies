@@ -58,8 +58,7 @@ function cancel() {
 
 function onInput(event: Event) {
   const el = event.target as HTMLTextAreaElement
-  let value = el.value.replace(/\r\n|[\r\n]/g, ' ')
-  if (characterCount(value) > NOTE_MAX) value = cutToCharacters(value, NOTE_MAX)
+  const value = cutToCharacters(el.value.replace(/\r\n|[\r\n]/g, ' '), NOTE_MAX)
   // Written back directly: when the cut value equals the draft, Vue would not patch the text area. Rewriting
   // sends the caret to the end, so it goes back to where it was (a pasted line break keeps the length).
   if (value !== el.value) {
@@ -106,11 +105,11 @@ defineExpose({ open, closeIfUntouched })
       <div class="flex items-baseline gap-1.5">
         <label
           :for="fieldId"
-          class="text-[13px] font-extrabold"
+          class="text-small font-extrabold"
         >{{ t('mvp.notes.label') }}</label>
         <span
           aria-hidden="true"
-          class="ml-auto font-mono text-[12px] font-bold"
+          class="ml-auto font-mono text-caption font-bold"
           :class="count >= NOTE_MAX - 8 ? 'text-warning-fg' : 'text-ink-2'"
         >{{ t('common.counter', { n: count, max: NOTE_MAX }) }}</span>
       </div>
@@ -121,7 +120,7 @@ defineExpose({ open, closeIfUntouched })
         rows="1"
         enterkeyhint="done"
         :placeholder="t('mvp.notes.placeholder')"
-        class="field-sizing-content block w-full resize-none overflow-hidden rounded-[10px] border-2 border-line bg-surface-2 px-[11px] py-[9px] text-[13px] leading-[1.4] font-semibold text-ink placeholder:text-ink-2"
+        class="field-sizing-content block w-full resize-none overflow-hidden rounded-sm border-2 border-line bg-surface-2 px-[11px] py-[9px] text-small leading-snug font-semibold text-ink placeholder:text-ink-2"
         @input="onInput"
         @keydown.enter="onEnter"
       />
@@ -151,7 +150,7 @@ defineExpose({ open, closeIfUntouched })
       class="flex items-start gap-2"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p class="m-0 text-[13px] leading-[1.4] font-semibold text-pretty break-words">
+        <p class="m-0 text-small leading-snug font-semibold text-pretty break-words">
           {{ note }}
         </p>
       </div>
@@ -167,7 +166,7 @@ defineExpose({ open, closeIfUntouched })
       v-else-if="voted"
       type="button"
       data-note-trigger
-      class="hit-44 inline-flex h-8 items-center gap-1 self-start rounded-md px-1 text-[13px] font-bold text-ink hover:underline underline-offset-4"
+      class="hit-44 inline-flex h-8 items-center gap-1 self-start rounded-md px-1 text-small font-bold text-ink hover:underline underline-offset-4"
       :aria-label="t('mvp.notes.addA11y')"
       @click="open()"
     >

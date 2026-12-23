@@ -162,7 +162,7 @@ describe('defaults and helpers', () => {
       handicap: null,
       poolPreview: true,
       turnSeconds: null,
-      vetoSeconds: 30,
+      vetoSeconds: 30, pairingPlan: null,
     })
     expect(GAME_COUNT_DEFAULT).toBe(10)
   })
@@ -290,7 +290,7 @@ describe('settingsFromRow', () => {
 
   it('any missing required column means not set up', () => {
     const full = { ...empty, format: 'teams' as const, teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear' as const, values: [1, 0] }, selectionMode: 'admin_pick' as const, hiddenWheel: false }
-    expect(settingsFromRow(full)).toEqual({ ...full, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, turnSeconds: null, vetoSeconds: 30 })
+    expect(settingsFromRow(full)).toEqual({ ...full, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, turnSeconds: null, vetoSeconds: 30, pairingPlan: null })
     expect(settingsFromRow({ ...full, gameCount: null })).toBeNull()
     expect(settingsFromRow({ ...full, pointsTable: null })).toBeNull()
   })
@@ -322,7 +322,7 @@ describe('settingsFromRow', () => {
   })
 
   it('keeps the wheel options of a Glücksrad Event', () => {
-    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, loserAdvantage: false, vetoAllowance: 4, handicap: null, poolPreview: false, turnSeconds: null, vetoSeconds: 30 }
+    const row = { format: 'teams' as const, teamCount: 4, teamSize: 2, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: true, loserAdvantage: false, vetoAllowance: 4, handicap: null, poolPreview: false, turnSeconds: null, vetoSeconds: 30, pairingPlan: null }
     expect(settingsFromRow(row)).toEqual(row)
   })
 })
@@ -333,7 +333,7 @@ describe('parseSettings', () => {
       ok: true,
       settings: {
         format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
-        selectionMode: 'admin_pick', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, turnSeconds: null, vetoSeconds: 30,
+        selectionMode: 'admin_pick', hiddenWheel: false, loserAdvantage: false, vetoAllowance: 0, handicap: null, poolPreview: true, turnSeconds: null, vetoSeconds: 30, pairingPlan: null,
       },
     })
   })
@@ -408,7 +408,7 @@ describe('parseSettings', () => {
     })
 
     it('reads from a stored row as it was stored', () => {
-      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 1, handicap: null, poolPreview: true, turnSeconds: null, vetoSeconds: 30 }
+      const row = { format: 'ffa' as const, teamCount: 4, teamSize: 1, gameCount: 6, pointsTable: { preset: 'linear' as const, values: [3, 2, 1, 0] }, selectionMode: 'lucky_wheel' as const, hiddenWheel: false, loserAdvantage: false, vetoAllowance: 1, handicap: null, poolPreview: true, turnSeconds: null, vetoSeconds: 30, pairingPlan: null }
 
       expect(settingsFromRow(row)).toEqual(row)
     })
@@ -852,7 +852,7 @@ describe('checkSettingsChange', () => {
   }
 
   it('names the locked settings', () => {
-    expect([...LOCKED_WHEN_RUNNING]).toEqual(['format', 'teamCount', 'pointsTable', 'selectionMode'])
+    expect([...LOCKED_WHEN_RUNNING]).toEqual(['format', 'teamCount', 'pointsTable', 'selectionMode', 'pairingPlan'])
   })
 
   it.each(Object.keys(lockedChanges))('accepts a new %s before the first Session and refuses it while running', (key) => {
@@ -1457,7 +1457,7 @@ describe('Pick & Ban (#664)', () => {
     it('is a Selection mode the rules accept, with no Vetoes, no wheel options and the Pool preview on', () => {
       expect(parsed(pickBan())).toEqual({
         format: 'teams', teamCount: 2, teamSize: 3, gameCount: 10, pointsTable: { preset: 'linear', values: [1, 0] },
-        selectionMode: 'pick_ban', hiddenWheel: false, loserAdvantage: false, vetoAllowance: null, handicap: null, poolPreview: true, turnSeconds: 60, vetoSeconds: null,
+        selectionMode: 'pick_ban', hiddenWheel: false, loserAdvantage: false, vetoAllowance: null, handicap: null, poolPreview: true, turnSeconds: 60, vetoSeconds: null, pairingPlan: null,
       })
     })
 

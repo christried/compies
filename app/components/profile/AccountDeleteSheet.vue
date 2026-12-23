@@ -48,7 +48,7 @@ const reason = computed(() => {
     :title="title"
     @close="emit('close')"
   >
-    <div class="flex flex-col gap-2 text-[14px] text-ink-2">
+    <div class="flex flex-col gap-2 text-ui text-ink-2">
       <p class="m-0 font-bold text-ink">
         {{ t('accountDelete.goes') }}
       </p>
@@ -65,31 +65,31 @@ const reason = computed(() => {
     <template v-if="person">
       <p
         v-if="person.counts && person.counts.hostedEvents > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('admin.delete.hosting', { n: person.counts.hostedEvents }, person.counts.hostedEvents) }}
       </p>
       <p
         v-if="person.counts && person.counts.games > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('admin.delete.library', { n: person.counts.games }, person.counts.games) }}
       </p>
       <p
         v-if="person.counts && person.counts.membershipsEnding > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('admin.delete.ending', { n: person.counts.membershipsEnding }, person.counts.membershipsEnding) }}
       </p>
       <p
         v-if="person.counts && person.counts.membershipsStaying > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('admin.delete.staying', { n: person.counts.membershipsStaying }, person.counts.membershipsStaying) }}
       </p>
       <p
         v-if="person.counts && person.counts.imageObjects > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('admin.delete.images', { n: person.counts.imageObjects }, person.counts.imageObjects) }}
       </p>
@@ -97,22 +97,22 @@ const reason = computed(() => {
     <template v-else>
       <p
         v-if="hosted && hosted.events > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('accountDelete.hosting', { n: hosted.events }, hosted.events) }}
       </p>
       <p
         v-if="hosted && hosted.games > 0"
-        class="m-0 text-[14px] text-pretty text-ink-2"
+        class="m-0 text-ui text-pretty text-ink-2"
       >
         {{ t('accountDelete.library') }}
       </p>
     </template>
 
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t(`${group}.stays`, { name: t('common.deletedUser') }) }}
     </p>
-    <p class="m-0 text-[14px] font-bold text-pretty text-ink">
+    <p class="m-0 text-ui font-bold text-pretty text-ink">
       {{ t(`${group}.final`) }}
     </p>
 

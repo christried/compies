@@ -6,6 +6,7 @@ Rejected: an open number of Players, where whoever sits down when a Session star
 
 ## Consequences
 
-- A Player who misses a Session blocks its start until the Host moves another Member onto their Seat, and that Member takes over the Party's points.
+- A Player who misses a Session blocks its start until the Host moves another Member onto their Seat, and that Member takes over the Party's points. The Game board says so before and after the move.
+- When the Host swaps two seated Players (0.38, #1120), their Parties change positions with them: nobody's points change hands. Only somebody from the Stands takes a Party over, in the one move that sends its Player there.
 - More than eight cannot play.
 - A Player cannot join a running free-for-all except onto an existing Seat.

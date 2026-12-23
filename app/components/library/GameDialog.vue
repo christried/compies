@@ -179,7 +179,7 @@ function onShortcut(event: KeyboardEvent) {
               v-else-if="gameBlock && canEditEvent"
               type="button"
               data-notes-edit="event"
-              class="hit-44 inline-flex h-8 items-center gap-1 self-start rounded-md px-1 text-[13px] font-bold text-ink underline-offset-4 hover:underline"
+              class="hit-44 inline-flex h-8 items-center gap-1 self-start rounded-md px-1 text-small font-bold text-ink underline-offset-4 hover:underline"
               @click="startEdit('event')"
             >
               <AppIcon
@@ -201,7 +201,7 @@ function onShortcut(event: KeyboardEvent) {
               v-if="noPencil"
               type="button"
               data-notes-edit="both"
-              class="hit-44 inline-flex h-8 items-center gap-1 self-start rounded-md px-1 text-[13px] font-bold text-ink underline-offset-4 hover:underline"
+              class="hit-44 inline-flex h-8 items-center gap-1 self-start rounded-md px-1 text-small font-bold text-ink underline-offset-4 hover:underline"
               @click="startEdit('event')"
             >
               <AppIcon

@@ -22,7 +22,7 @@ const { t } = useI18n()
 const parent = computed(() => props.crumbs.findLast(crumb => crumb.to !== undefined))
 
 // A crumb's label: one line, cut with „…“ when the crumb gives way; its tooltip shows on the link around it.
-const LABEL = 'min-w-0 truncate text-[14px] leading-5'
+const LABEL = 'min-w-0 truncate text-ui leading-5'
 </script>
 
 <template>

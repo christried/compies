@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarDays, Minus, Plus, X } from '@lucide/vue'
+import { Minus, Plus, X } from '@lucide/vue'
 import type { Component } from 'vue'
 import { reasonKey } from '~/utils/common/api-error'
 import type { EventDraft, SessionsDraft, StepLocks } from '~/utils/setup/event-draft'
 import { SESSIONS_MAX, SLOTS_MAX, slotProblems as slotRuleProblems, type SlotProblem } from '~~/shared/event'
 import { berlinToUtc, utcToBerlin } from '~~/shared/time'
+import { CalendarCheckIcon, CalendarIcon } from '~/utils/common/memphis-icons'
 
 // The Sessions and their Dates (#144; the form of the old create page, moved as it was, #49).
 // The Session count (1 to 8), then a Date poll with up to 16 Slots (at least one per Session) or one direct
@@ -74,15 +75,15 @@ useStepBlocker(blocker, () => {
 })
 
 const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Component }[]>(() => [
-  { value: 'poll', label: t('mvp.create.modePoll'), icon: CalendarDays },
-  { value: 'direct', label: t('mvp.create.modeDirect'), icon: CalendarCheck },
+  { value: 'poll', label: t('mvp.create.modePoll'), icon: CalendarIcon },
+  { value: 'direct', label: t('mvp.create.modeDirect'), icon: CalendarCheckIcon },
 ])
 </script>
 
 <template>
   <div class="flex flex-col gap-[18px]">
     <div class="flex flex-col gap-2">
-      <b class="text-[14px]">{{ t('mvp.create.sessionsLabel') }}</b>
+      <b class="text-ui">{{ t('mvp.create.sessionsLabel') }}</b>
       <div class="flex items-center gap-3">
         <IconButton
           :icon="Minus"
@@ -92,7 +93,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
         />
         <!-- eslint-disable-next-line vuejs-accessibility/form-control-has-label -- an <output> shows a value, it is not a form control -->
         <output
-          class="min-w-8 text-center font-num text-[22px]"
+          class="min-w-8 text-center font-num text-h3"
           aria-live="polite"
         >{{ dates.sessionCount }}</output>
         <IconButton
@@ -118,7 +119,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
       v-if="dates.mode === 'poll'"
       class="flex flex-col gap-2"
     >
-      <b class="text-[14px]">{{ t('mvp.create.slotsTitle') }}</b>
+      <b class="text-ui">{{ t('mvp.create.slotsTitle') }}</b>
       <div
         v-for="(_, index) in dates.slots"
         :key="index"
@@ -168,7 +169,7 @@ const MODES = computed<{ value: SessionsDraft['mode'], label: string, icon: Comp
         <span
           v-if="dates.sessionCount > 1"
           aria-hidden="true"
-          class="text-[13px] font-extrabold text-ink-2 uppercase"
+          class="text-small font-extrabold text-ink-2 uppercase"
         >{{ t('mvp.create.slotLabel', { n: index + 1 }) }}</span>
         <DateTimeField
           :model-value="dates.direct[index] ?? ''"

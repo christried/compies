@@ -1,7 +1,10 @@
 import type { BoardTeam, EventView, MemberView } from '~~/shared/event'
+import { BRACKET_PARTIES_MIN, THIRD_PLACE_PARTIES_MIN, bracketGames } from '~~/shared/bracket'
+import { LEAGUE_PARTIES_MIN, LEAGUE_POINTS_DEFAULT } from '~~/shared/league'
+import type { LeaguePoints, PairingPlan, PairingPlanKind } from '~~/shared/pairing-plan'
 import type { PoolWarning } from '~~/shared/rounds'
 import { isFullPoolGame, type PoolGame } from '~~/shared/game'
-import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_PLAYERS_MAX, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
+import { FFA_TEAM_SIZE, HOST_PICK_VETO_ALLOWANCE, TEAM_COUNT_MIN, TEAM_PLAYERS_MAX, bracketPoints, defaultSettings, defaultVetoAllowance, handicapFor, hasWheel, hasWheelOptions, isPickBan, knowsVetoes, plannedSettings, poolAlwaysShown, turnSecondsOf, vetoSecondsOf, withTeams, type EventSettings, type Format, type SettingsFloors } from '~~/shared/settings'
 
 // What the Host has entered in the stepper so far (#144). Nothing is sent until „Event erstellen“; then
 // `draftBody` is the POST body of `/api/e`. The functions below return a new draft each; the stepper assigns it.
@@ -44,6 +47,8 @@ export interface StepLocks {
  * The turn time (`turnSeconds`, #1071) stays inside too: null until the Host sets one (Pick & Ban then starts at TURN_SECONDS_DEFAULT), kept while another
  * mode is chosen, and sent with Pick & Ban only. The Veto time (`vetoSeconds`, #1123) too: shared by every mode with Vetoes (VETO_SECONDS_DEFAULT until the Host sets
  * one, `vetoSecondsOf`), kept while Pick & Ban is chosen, and sent with the modes with Vetoes only.
+ * Under a Pairing plan (#693) the Game count, the Points table and Loser's Advantage are the ones the Event had without it: `settingsOf` sends the plan's own, and they
+ * are back when the plan goes. The match for third place stays on below four Parties too, where it is sent off.
  */
 export type DraftSettings = Omit<EventSettings, 'hiddenWheel' | 'vetoAllowance' | 'poolPreview'>
 
@@ -117,12 +122,61 @@ export function withFormat(draft: EventDraft, format: Format, teamSize: number =
   return { ...draft, vetoAllowance, settings: { ...resized, format } }
 }
 
+/** The fewest Parties the draft's Format allows: a bracket (#693) and a League (#694) need one more than the others. */
+export function partyCountMin({ pairingPlan }: Pick<EventSettings, 'pairingPlan'>): number {
+  if (!pairingPlan) return TEAM_COUNT_MIN
+  return pairingPlan.kind === 'bracket' ? BRACKET_PARTIES_MIN : LEAGUE_PARTIES_MIN
+}
+
+/** The draft with another number of Parties; the Points table and the Handicap follow it (`withTeams`). */
+export function withPartyCount(draft: EventDraft, teamCount: number): EventDraft {
+  return { ...draft, settings: withTeams(draft.settings, teamCount, draft.settings.teamSize, vetoAllowanceOf(draft)) }
+}
+
+/** What each plan starts with. */
+const newPlan = (kind: PairingPlanKind): PairingPlan => (kind === 'bracket' ? { kind, thirdPlace: false } : { kind, points: LEAGUE_POINTS_DEFAULT })
+
 /**
- * The settings that are stored: only the Lucky Wheel has the Hidden wheel (#145); the modes with Vetoes have their Veto allowance (#1049) and Veto time (#1123), Pick & Ban
+ * The draft with a Pairing plan, or without one (null, #693). The plan raises the number of Parties to the fewest it needs and leaves the Format, which says who
+ * plays. Nobody trails in a bracket, so Loser's Pick gives way to the Lucky Wheel, the mode nearest to it; a League (#694) has every mode.
+ */
+export function withPairingPlan(draft: EventDraft, kind: PairingPlanKind | null): EventDraft {
+  if ((draft.settings.pairingPlan?.kind ?? null) === kind) return draft
+  const planned = { ...draft, settings: { ...draft.settings, pairingPlan: kind && newPlan(kind) } }
+  if (!kind) return planned
+  const { selectionMode, teamCount } = planned.settings
+  const possible = kind === 'bracket' && selectionMode === 'losers_pick' ? 'lucky_wheel' : selectionMode
+  return withPartyCount({ ...planned, settings: { ...planned.settings, selectionMode: possible } }, Math.max(teamCount, partyCountMin(planned.settings)))
+}
+
+/** The draft with a League's points for a win, a level game and a lost one (#694); without a League nothing changes. */
+export function withLeaguePoints(draft: EventDraft, points: LeaguePoints): EventDraft {
+  return draft.settings.pairingPlan?.kind === 'league' ? { ...draft, settings: { ...draft.settings, pairingPlan: { kind: 'league', points } } } : draft
+}
+
+/** The draft with the bracket's match for third place on or off; without a bracket nothing changes. */
+export function withThirdPlace(draft: EventDraft, on: boolean): EventDraft {
+  const { pairingPlan } = draft.settings
+  return pairingPlan?.kind === 'bracket' ? { ...draft, settings: { ...draft.settings, pairingPlan: { ...pairingPlan, thirdPlace: on } } } : draft
+}
+
+/** The settings that are stored: the chosen mode's (`modeSettings`), and under a Pairing plan the Game count and the Points table that follow from it (#693). */
+export function settingsOf(draft: EventDraft): EventSettings {
+  const settings = modeSettings(draft)
+  const { pairingPlan, teamCount } = settings
+  if (!pairingPlan) return settings
+  // A League keeps its points and Loser's Advantage (#694).
+  if (pairingPlan.kind === 'league') return { ...settings, ...plannedSettings(pairingPlan, teamCount) }
+  const thirdPlace = pairingPlan.thirdPlace && teamCount >= THIRD_PLACE_PARTIES_MIN
+  return { ...settings, pairingPlan: { ...pairingPlan, thirdPlace }, gameCount: bracketGames(teamCount, thirdPlace), pointsTable: bracketPoints(teamCount), loserAdvantage: false }
+}
+
+/**
+ * The settings with what the chosen Selection mode has: only the Lucky Wheel has the Hidden wheel (#145); the modes with Vetoes have their Veto allowance (#1049) and Veto time (#1123), Pick & Ban
  * its turn time (#1071).
  * The Pool preview is the Host's choice, except under a Hidden wheel, where it is always off (#225).
  */
-export function settingsOf(draft: EventDraft): EventSettings {
+function modeSettings(draft: EventDraft): EventSettings {
   // Loser's Advantage (#1063) is an option of the Lucky Wheel like the Hidden wheel: kept in the draft while another mode is chosen, sent off there.
   // Loser's Pick sends the Pool preview on whatever the draft keeps for the other modes (#1064, `poolAlwaysShown`): the server refuses it off.
   // Pick & Ban (#1071) sends its turn time and no Veto allowance, Handicap or Veto time, which the server refuses there; every other mode sends no turn time.
@@ -185,8 +239,11 @@ export function draftBody(draft: EventDraft) {
  * Name and dates are not edited here.
  */
 export function draftFromEvent(view: Pick<EventView, 'settings' | 'pool'>): EventDraft {
-  const { hiddenWheel, vetoAllowance, poolPreview, ...settings } = view.settings ?? defaultSettings()
-  const wheel = hasWheel(settings.selectionMode)
+  const { hiddenWheel, vetoAllowance, poolPreview, ...stored } = view.settings ?? defaultSettings()
+  const wheel = hasWheel(stored.selectionMode)
+  // A bracket's stored Game count and Points table are the plan's (#693): what is behind them in the draft starts as in a new one.
+  const { gameCount, pointsTable } = defaultSettings()
+  const settings = stored.pairingPlan ? withTeams({ ...stored, gameCount, pointsTable }, stored.teamCount, stored.teamSize) : stored
   return {
     ...newDraft(),
     settings,

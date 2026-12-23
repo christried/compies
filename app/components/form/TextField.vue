@@ -66,11 +66,9 @@ function onInput(event: Event) {
   touch()
   const input = event.target as HTMLInputElement | HTMLTextAreaElement
   let value = input.value
-  if (props.cutAtMax && props.maxlength !== undefined && characterCount(value) > props.maxlength) {
-    value = cutToCharacters(value, props.maxlength)
-    // Written back directly: when the cut value equals the current model, Vue would not patch the input.
-    input.value = value
-  }
+  if (props.cutAtMax && props.maxlength !== undefined) value = cutToCharacters(value, props.maxlength)
+  // Written back directly: when the cut value equals the current model, Vue would not patch the input.
+  if (value !== input.value) input.value = value
   emit('update:modelValue', value)
 }
 
@@ -81,9 +79,9 @@ defineExpose({ focus: () => (props.multiline ? textareaEl.value : inputEl.value)
   <div class="flex flex-col gap-1.5">
     <label
       :for="inputId"
-      class="text-[14px] font-bold"
+      class="text-ui font-bold"
     >{{ label }}<template v-if="tag">
-      {{ ' ' }}<span class="ml-1 text-[12px] font-bold text-ink-2">{{ tag }}</span>
+      {{ ' ' }}<span class="ml-1 text-caption font-bold text-ink-2">{{ tag }}</span>
     </template></label>
     <textarea
       v-if="multiline"
@@ -94,7 +92,7 @@ defineExpose({ focus: () => (props.multiline ? textareaEl.value : inputEl.value)
       :aria-describedby="describedBy"
       :disabled="disabled"
       :placeholder="placeholder"
-      class="field-sizing-content min-h-[9.5rem] resize-none overflow-hidden px-3.5 py-2.5 text-[17px] leading-[1.45] text-ink placeholder:text-ink-2 disabled:cursor-not-allowed disabled:opacity-60"
+      class="field-sizing-content min-h-[9.5rem] resize-none overflow-hidden px-3.5 py-2.5 text-body-lg leading-normal text-ink placeholder:text-ink-2 disabled:cursor-not-allowed disabled:opacity-60"
       :class="fieldBox(Boolean(message))"
       @input="onInput"
       @blur="touch"
@@ -112,7 +110,7 @@ defineExpose({ focus: () => (props.multiline ? textareaEl.value : inputEl.value)
       :aria-describedby="describedBy"
       :disabled="disabled"
       :placeholder="placeholder"
-      class="h-control-lg px-3.5 text-[17px] text-ink placeholder:text-ink-2 disabled:cursor-not-allowed disabled:opacity-60"
+      class="h-control-lg px-3.5 text-body-lg text-ink placeholder:text-ink-2 disabled:cursor-not-allowed disabled:opacity-60"
       :class="fieldBox(Boolean(message))"
       @input="onInput"
       @blur="touch"

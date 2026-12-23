@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { User } from '@lucide/vue'
 import { teamVar } from '~/utils/common/team-style'
+import { PawnIcon } from '~/utils/common/memphis-icons'
 
 // A person (DS People, Avatar.dc.html): the provider image, or the initial when there is none. With a `team` the
 // avatar carries the Team colour as a ring and the team's mark on the rim, bottom left; `lifted` is the avatar in the hand
@@ -65,7 +65,7 @@ const dot = computed(() => {
     >
       <AppIcon
         v-if="deleted"
-        :icon="User"
+        :icon="PawnIcon"
         :size="Math.round(size / 2)"
       />
       <img

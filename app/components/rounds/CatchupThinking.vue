@@ -41,7 +41,7 @@ const line = computed(() => thinking.value.line)
       :size="36"
     />
   </div>
-  <span class="flex min-w-[140px] flex-1 items-center gap-2 pl-2 text-[14px] font-extrabold">
+  <span class="flex min-w-[140px] flex-1 items-center gap-2 pl-2 text-ui font-extrabold">
     {{ line }}
     <span
       aria-hidden="true"

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Lock, Volume2 } from '@lucide/vue'
+import { Volume2 } from '@lucide/vue'
 // Imported by name: it is used only in a slot of EventRounds that is there or not, which knip's template reading does not see.
 import PickBanRoundsLine from '~/components/rounds/PickBanRoundsLine.vue'
 import { teamsStay, waitsForCeremony, type EventPageState } from '~/utils/event/event-page'
 import { catchupPills } from '~/utils/standings/catchup-pills'
 import { gamesToStart, risen, scrollsToTop, STAGE_COLUMN_CLASS, stageRoomClass, type StageCounted } from '~/utils/event/event-stage'
 import { catchupBarDue } from '~/utils/rounds/catchup-acting'
+import { leagueUpNext } from '~/utils/pairings/pairing-view'
 import { turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import { HISTORY_HEADING_ID, modalOpen, scrollToTop } from '~/utils/event/jump'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
@@ -17,6 +18,7 @@ import type { EventView } from '~~/shared/event'
 import { settingsPath } from '~~/shared/links'
 import { leadersOf } from '~~/shared/finish'
 import { settingsEditable } from '~~/shared/settings'
+import { PadlockIcon } from '~/utils/common/memphis-icons'
 
 // The stage of the Event page (#166, A4, #283): the group of blocks `eventPageState(...).blocks` lists, in its order, and the switch that
 // turns each block into its component. The Stage module (event-stage.ts, #415) is the one that lists: a block is there only when its data is, for
@@ -103,6 +105,9 @@ const started = computed(() => hasStarted(props.view.sessions))
 const { ffa } = useParties(() => props.view.teams)
 const stay = computed(() => teamsStay(props.pageState.next, props.view.event.isHost, t, ffa.value))
 
+/** The card in focus: the only one with the accent shadow (#1139). */
+const focus = computed(() => stageFocus(props.pageState.blocks, props.view))
+
 // Reduced motion (04-motion § UI enters, #441): the glide has nothing then (`REFLOW_CLASS`), so a block that moved up past another fades in at its new place. A hidden tab plays no
 // animation at all. After the render: the wrappers stand in their new order.
 const group = useTemplateRef<{ $el: HTMLElement }>('group')
@@ -156,6 +161,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         :data-block="block"
         :data-tour="TOUR_BLOCKS.has(block) ? block : undefined"
         class="min-w-0 empty:hidden"
+        :class="block === focus && '[--cp-shadow-stage:var(--cp-shadow-now)]'"
       >
         <EventPageHead
           v-if="block === 'head'"
@@ -177,6 +183,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <EventFinishedActions
           v-else-if="block === 'actions'"
           :ceremony-started="view.ceremony !== null"
+          :battle="view.pairingPlan == null"
           @share="emit('share')"
           @replay="emit('replay')"
           @battle-replay="emit('battleReplay')"
@@ -267,6 +274,29 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           </span>
         </NoticeBanner>
 
+        <!-- The bracket (#693): listed only for an Event with a Pairing plan. The League (#694) brings its own component for its kind. -->
+        <PairingMatchup
+          v-else-if="block === 'upNext'"
+          class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
+          :pairing="leagueUpNext(view)!"
+          :teams="view.teams"
+          :lead="t('pairing.next')"
+        />
+        <LeagueMatchdays
+          v-else-if="block === 'pairings' && view.pairingPlan?.kind === 'league'"
+          :plan="view.pairingPlan"
+          :teams="view.teams"
+          :results="view.results"
+          :set-walkover="actions.setWalkover"
+        />
+        <BracketTree
+          v-else-if="block === 'pairings'"
+          :plan="view.pairingPlan!"
+          :teams="view.teams"
+          :results="view.results"
+          :set-walkover="actions.setWalkover"
+        />
+
         <!-- The waiting picks of Pick & Ban (#1070): the Host plays one or takes it out. -->
         <PickBanWaiting
           v-else-if="block === 'waiting'"
@@ -291,7 +321,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <!-- The history of the finished stage is read-only for everyone: no `corrections` (#275), not even for the Host (#277). -->
         <div
           v-else-if="block === 'history'"
-          class="rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-4 shadow-card"
+          class="rounded-card border-(length:--cp-bw) border-edge bg-surface p-4 shadow-stage"
         >
           <GameHistory
             :results="view.results"
@@ -346,7 +376,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
           v-else-if="block === 'tie'"
           tone="info"
         >
-          {{ t('event.notice.tie') }}
+          {{ t(view.pairingPlan?.kind === 'league' ? 'event.notice.tieLeague' : 'event.notice.tie') }}
         </NoticeBanner>
 
         <!-- The last game needs a Session (#278): the Host's piece, so only the Host's list has it (#415). The sheet is the Sessions card's (`openAdd`). `end` is there whenever the block is. -->
@@ -359,7 +389,7 @@ watch(() => ({ kind: props.pageState.kind, blocks: props.pageState.blocks, count
         <NoticeBanner
           v-else-if="block === 'stay'"
           tone="info"
-          :icon="Lock"
+          :icon="PadlockIcon"
         >
           {{ stay }}
         </NoticeBanner>

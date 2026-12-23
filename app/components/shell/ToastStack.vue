@@ -3,9 +3,9 @@ import { X } from '@lucide/vue'
 
 // Renders the toast stack once, in app.vue (02-components § ToastStack). Errors are alerts, the
 // rest are status messages. Sits above the tab bar on phones and the dock on desktop. With a Host dock
-// on the page it lifts above the dock: above the crown button on phones, above the pill on desktop.
+// on the page it lifts above the dock: above the crown button on phones, above the pill on desktop; while the Veto bar shows, 12 px above it (#1111).
 const { toasts, dismiss, timed, holdForTab, setFocusInside } = useToast()
-const { docked } = useHostDock()
+const { docked, raised } = useHostDock()
 const { t } = useI18n()
 // A timed toast waits for the keyboard (#867): the bookkeeping is `useToast`'s, this only tells it about focus and Tab presses.
 const root = useTemplateRef<HTMLElement>('root')
@@ -48,6 +48,7 @@ function run(toast: { id: number, action?: { run: () => void } }) {
     ref="root"
     class="pointer-events-none fixed inset-x-0 layer-toast flex flex-col items-center gap-2 px-3.5"
     :class="docked ? 'bottom-44 md:bottom-24' : 'bottom-20 md:bottom-6'"
+    :style="raised > 0 ? { bottom: `${raised + 12}px` } : undefined"
     @focusin="setFocusInside(true)"
     @focusout="onFocusout"
   >

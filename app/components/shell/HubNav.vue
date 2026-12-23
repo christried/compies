@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Archive, Gamepad2, House, Shield, User } from '@lucide/vue'
 import type { Component } from 'vue'
 import { canSeeLibrary } from '~~/shared/game'
 import { canSeeAdmin, type Viewer } from '~/utils/construction/construction'
 import { phaseWord, type EventContext } from '~/utils/event/event-page'
+import { GameBoxIcon, GamepadIcon, HouseIcon, PawnIcon, ShieldIcon } from '~/utils/common/memphis-icons'
 
 // Main navigation: the header nav on desktop, the bottom tab bar (TabBar) below md.
 // On the Event page (#426) the header nav stays, with Events current (Archiv for a finished Event, #886); `context` hangs the Event's name and Phase under that tab.
@@ -21,11 +21,11 @@ const route = useRoute()
 interface NavItem { key: string, to: string, label: string, icon: Component }
 
 const items = computed<NavItem[]>(() => [
-  { key: 'events', to: '/', label: t('nav.events'), icon: House },
-  { key: 'archiv', to: '/archiv', label: t('nav.archive'), icon: Archive },
-  ...(canSeeLibrary(props.viewer) ? [{ key: 'bibliothek', to: '/bibliothek', label: t('nav.library'), icon: Gamepad2 }] : []),
-  { key: 'profil', to: '/profil', label: t('nav.profile'), icon: User },
-  ...(canSeeAdmin(props.viewer) ? [{ key: 'admin', to: '/admin', label: t('nav.admin'), icon: Shield }] : []),
+  { key: 'events', to: '/', label: t('nav.events'), icon: HouseIcon },
+  { key: 'archiv', to: '/archiv', label: t('nav.archive'), icon: GameBoxIcon },
+  ...(canSeeLibrary(props.viewer) ? [{ key: 'bibliothek', to: '/bibliothek', label: t('nav.library'), icon: GamepadIcon }] : []),
+  { key: 'profil', to: '/profil', label: t('nav.profile'), icon: PawnIcon },
+  ...(canSeeAdmin(props.viewer) ? [{ key: 'admin', to: '/admin', label: t('nav.admin'), icon: ShieldIcon }] : []),
 ])
 
 // An Event's address (/e/<slug>…) belongs to Events, or to Archiv once the Event is finished (#886): the first segment `e` is no item's key.
@@ -112,7 +112,7 @@ const FADE = `transition-opacity dur-fast ease-out ${OFF}`
         :aria-current="item.key === current ? 'page' : undefined"
         :aria-describedby="withContext(item.key) ? descId : undefined"
         :style="withContext(item.key) && floor ? { minWidth: `${floor}px` } : undefined"
-        class="relative flex h-[61px] border-b-3 px-[11px] text-[14px] no-underline hover:tint"
+        class="relative flex h-[61px] border-b-3 px-[11px] text-ui no-underline hover:tint"
         :class="[
           item.key === current ? 'border-hot font-extrabold text-ink' : 'border-transparent font-semibold text-ink-2',
           withContext(item.key) ? 'max-w-[200px] flex-col items-start justify-center gap-[3px] min-[64rem]:max-w-[280px] min-[90rem]:max-w-[340px]' : 'flex-none items-center gap-1.5',
@@ -151,7 +151,7 @@ const FADE = `transition-opacity dur-fast ease-out ${OFF}`
                   :key="context.name"
                   :text="context.name"
                   data-context-name
-                  class="min-w-0 truncate text-[12px] leading-4 font-semibold text-ink-2"
+                  class="min-w-0 truncate text-caption leading-4 font-semibold text-ink-2"
                 />
               </Transition>
               <span

@@ -12,7 +12,7 @@ import { webPushSender } from './web-push'
 // After the commit, `sendPushAfterResponse` sends them after the response, as the room publish goes (ADR 0005's `keepRunningAfterResponse`): the
 // request's Pool is ended by then (risk R1), which is why the recipients are read before it. A registration the push service reports as gone is
 // deleted on a Pool of its own (`dbAfterResponse`). Nothing here fails the write. A Host's write goes through `EventChange.push`
-// (server/utils/event-access.ts); a moment without a causer (#1088's reminder) calls the two functions itself.
+// (server/utils/event-access.ts).
 
 /** A device a Push message goes to: the push service's address and the device's keys. */
 export type PushDevice = Pick<PushRegistrationRow, 'endpoint' | 'p256dh' | 'auth'>
@@ -94,7 +94,7 @@ async function memberRegistrations(tx: Db, eventId: string): Promise<PushRegistr
 
 /**
  * The messages of a moment, one per device that gets it: read in the write's transaction (one select), to be handed to `sendPushAfterResponse`
- * after the commit. `moment.causedBy` is left out; null leaves nobody out.
+ * after the commit. `moment.causedBy` is left out.
  */
 export async function preparePush(tx: Db, eventRow: PushEventFacts & { id: string }, moment: PushMoment): Promise<PushDelivery[]> {
   const recipients = pushRecipients(eventRow, await memberRegistrations(tx, eventRow.id), moment.causedBy)

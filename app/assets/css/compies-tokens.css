@@ -1,6 +1,6 @@
 /* =====================================================================
    COMPIES design tokens · v1.0 · framework-agnostic CSS custom properties
-   Light = 3a "Memphis Klassik 3.0" · Dark = 3b "Bühne"
+   Light = 3a "Memphis Klassik 3.0" · Dark = "Gedruckt" (28-gedrucktes-dunkel.md, #1139): the same print on black paper
    Mode:   <html data-theme="light|dark|system">  (system = the dark set under prefers-color-scheme: dark, #402)
    Motion: <html data-motion="reduced">    (in-app setting; OS setting handled via media query)
    ===================================================================== */
@@ -19,12 +19,17 @@
   --cp-ink-2: #5d5650;          /* secondary text · 6.4:1 on paper */
   --cp-ink-3: #8f857a;          /* disabled only · not for reading */
   --cp-line: #151515;           /* Memphis outline */
+  /* Two outlines (28): the edge is the printed ink around what lies on the page, the line the outline that has to be found. The same ink in Hell. */
+  --cp-edge: #151515;           /* slabs, pictures, pills, whatever sits on a colour */
+  --cp-line-rest: #151515;      /* the line on paper and surface; a colour fill turns --cp-line into the edge (compies-theme.css) */
   --cp-line-soft: rgba(21,21,21,.16); /* dividers inside panels */
   /* brand */
   --cp-primary: #ffd23f;   --cp-on-primary: #151515;   /* "Sonne": primary actions */
   --cp-hot: #ff4f4f;       --cp-on-hot: #151515;       /* "Glut": danger, veto, live */
   --cp-mint: #2ec4b6;      --cp-pop: #ff70c3;   --cp-cobalt: #3a86ff;  /* decor + Compibert only */
   --cp-focus: #1f5fe0;     /* focus ring */
+  /* the own icons (30): the flat fill on paper and on a colour, and the mark drawn on that fill */
+  --cp-icon-fill: var(--cp-primary);  --cp-icon-fill-on-colour: #fffdf8;  --cp-icon-mark: currentColor;
   /* semantic: fill (with on-*) + fg (text/icon on paper or surface) */
   --cp-success: #06b46b;   --cp-on-success: #151515;  --cp-success-fg: #04794a;
   --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #8a5300;
@@ -40,6 +45,8 @@
   --cp-shadow-sm: 3px 3px 0 var(--cp-shadow-ink);
   --cp-shadow-btn: 4px 4px 0 var(--cp-shadow-ink);
   --cp-shadow-card: 6px 6px 0 var(--cp-shadow-ink);
+  --cp-shadow-now: 6px 6px 0 var(--cp-shadow-ink);     /* the one card in focus */
+  --cp-shadow-float: 10px 10px 0 var(--cp-shadow-ink);  /* menus and popovers */
   --cp-shadow-modal: 10px 10px 0 var(--cp-shadow-ink);
   --cp-shadow-lift: 9px 13px 0 var(--cp-shadow-ink);   /* dragged avatar */
   --cp-shadow-soft: 0 10px 24px rgba(60,35,10,.18);   /* tooltips + toasts only */
@@ -52,75 +59,85 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --cp-paper: #17121d;
-  --cp-paper-2: #120e17;
-  --cp-surface: #221b2b;
-  --cp-surface-2: #2d2438;
-  --cp-overlay: rgba(8,5,12,.66);
+  --cp-paper: #1c1b19;
+  --cp-paper-2: #131210;
+  --cp-surface: #37342f;
+  --cp-surface-2: #434039;
+  --cp-overlay: rgba(5,5,5,.66);
   --cp-backdrop: rgba(8,5,12,.85);
-  --cp-ink: #f7efe1;            /* 16.4:1 on paper */
-  --cp-ink-2: #b9ad9f;          /* 8.4:1 on paper */
-  --cp-ink-3: #75697f;
-  --cp-line: #f7efe1;
+  --cp-ink: #f7efe1;
+  --cp-ink-2: #c6bbac;
+  --cp-ink-3: #8d857a;          /* disabled only */
+  --cp-line: #f7efe1;           /* cream only where the ink would vanish: controls, marks */
+  --cp-edge: #050505;           /* the printed ink, under the paper's black */
+  --cp-line-rest: #f7efe1;
   --cp-line-soft: rgba(247,239,225,.18);
-  --cp-primary: #ffd23f;   --cp-on-primary: #17121d;
-  --cp-hot: #ff5a36;       --cp-on-hot: #17121d;
+  --cp-primary: #ffd23f;   --cp-on-primary: #151515;
+  --cp-hot: #ff5a36;       --cp-on-hot: #151515;
   --cp-mint: #3fd6c6;      --cp-pop: #ff7fc0;   --cp-cobalt: #6b93ff;
+  --cp-icon-mark: #151515;     /* the line is cream here, and on a fill only ink shows */
   --cp-focus: #8fb3ff;
-  --cp-success: #45d483;   --cp-on-success: #17121d;  --cp-success-fg: #5fe39a;
-  --cp-warning: #ffb020;   --cp-on-warning: #17121d;  --cp-warning-fg: #ffc552;
-  --cp-error:   #ff5a36;   --cp-on-error:   #17121d;  --cp-error-fg:   #ff8466;
-  --cp-info:    #6b93ff;   --cp-on-info:    #17121d;  --cp-info-fg:    #9bb6ff;
-  --cp-online: #45d483;    --cp-offline: #6f6478;
+  --cp-success: #45d483;   --cp-on-success: #151515;  --cp-success-fg: #5fe39a;
+  --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #ffc552;
+  --cp-error:   #ff5a36;   --cp-on-error:   #151515;  --cp-error-fg:   #ff9a80;
+  --cp-info:    #6b93ff;   --cp-on-info:    #151515;  --cp-info-fg:    #a9c0ff;
+  --cp-online: #45d483;    --cp-offline: #8d857a;
   --cp-bw: 2.5px;  --cp-bw-thin: 2px;
-  --cp-shadow-ink: #0b0810;
-  --cp-shadow-sm: 3px 3px 0 #0b0810;
-  --cp-shadow-btn: 4px 4px 0 #0b0810;
-  --cp-shadow-card: 6px 6px 0 #ff5a36;   /* the one orange stage shadow */
+  --cp-shadow-ink: #050505;
+  --cp-shadow-sm: 3px 3px 0 #050505;
+  --cp-shadow-btn: 4px 4px 0 #050505;
+  --cp-shadow-card: 6px 6px 0 #050505;
+  --cp-shadow-now: 6px 6px 0 #ff5a36;    /* the only orange one: the card in focus, and a dialog */
+  --cp-shadow-float: 10px 10px 0 #050505;
   --cp-shadow-modal: 10px 10px 0 #ff5a36;
-  --cp-shadow-lift: 9px 13px 0 #0b0810;
+  --cp-shadow-lift: 9px 13px 0 #050505;
   --cp-shadow-soft: 0 12px 28px rgba(0,0,0,.5);
-  --cp-tex-image: radial-gradient(ellipse at 50% -10%, rgba(255,176,32,.14), transparent 55%), radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.5), transparent 60%);
-  --cp-tex-size: 100% 100%;
+  --cp-tex-image: radial-gradient(rgba(247,239,225,.15) 1.4px, transparent 1.6px);
+  --cp-tex-size: 22px 22px;
   --cp-sticker-rim: #fffdf8;
   --cp-sticker-shadow: 0 4px 10px rgba(0,0,0,.55);
 }
 
 /* System (#402): the dark set again, for a device that asks for dark. A selector cannot join a media
-   query, so the block is a copy; test/unit/system-appearance.test.ts keeps it equal to the one above. */
+   query, so the block is a copy; keep it equal to the one above by hand. */
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
     color-scheme: dark;
-    --cp-paper: #17121d;
-    --cp-paper-2: #120e17;
-    --cp-surface: #221b2b;
-    --cp-surface-2: #2d2438;
-    --cp-overlay: rgba(8,5,12,.66);
+    --cp-paper: #1c1b19;
+    --cp-paper-2: #131210;
+    --cp-surface: #37342f;
+    --cp-surface-2: #434039;
+    --cp-overlay: rgba(5,5,5,.66);
     --cp-backdrop: rgba(8,5,12,.85);
     --cp-ink: #f7efe1;
-    --cp-ink-2: #b9ad9f;
-    --cp-ink-3: #75697f;
+    --cp-ink-2: #c6bbac;
+    --cp-ink-3: #8d857a;
     --cp-line: #f7efe1;
+    --cp-edge: #050505;
+    --cp-line-rest: #f7efe1;
     --cp-line-soft: rgba(247,239,225,.18);
-    --cp-primary: #ffd23f;   --cp-on-primary: #17121d;
-    --cp-hot: #ff5a36;       --cp-on-hot: #17121d;
+    --cp-primary: #ffd23f;   --cp-on-primary: #151515;
+    --cp-hot: #ff5a36;       --cp-on-hot: #151515;
     --cp-mint: #3fd6c6;      --cp-pop: #ff7fc0;   --cp-cobalt: #6b93ff;
+    --cp-icon-mark: #151515;
     --cp-focus: #8fb3ff;
-    --cp-success: #45d483;   --cp-on-success: #17121d;  --cp-success-fg: #5fe39a;
-    --cp-warning: #ffb020;   --cp-on-warning: #17121d;  --cp-warning-fg: #ffc552;
-    --cp-error:   #ff5a36;   --cp-on-error:   #17121d;  --cp-error-fg:   #ff8466;
-    --cp-info:    #6b93ff;   --cp-on-info:    #17121d;  --cp-info-fg:    #9bb6ff;
-    --cp-online: #45d483;    --cp-offline: #6f6478;
+    --cp-success: #45d483;   --cp-on-success: #151515;  --cp-success-fg: #5fe39a;
+    --cp-warning: #ffb020;   --cp-on-warning: #151515;  --cp-warning-fg: #ffc552;
+    --cp-error:   #ff5a36;   --cp-on-error:   #151515;  --cp-error-fg:   #ff9a80;
+    --cp-info:    #6b93ff;   --cp-on-info:    #151515;  --cp-info-fg:    #a9c0ff;
+    --cp-online: #45d483;    --cp-offline: #8d857a;
     --cp-bw: 2.5px;  --cp-bw-thin: 2px;
-    --cp-shadow-ink: #0b0810;
-    --cp-shadow-sm: 3px 3px 0 #0b0810;
-    --cp-shadow-btn: 4px 4px 0 #0b0810;
-    --cp-shadow-card: 6px 6px 0 #ff5a36;
+    --cp-shadow-ink: #050505;
+    --cp-shadow-sm: 3px 3px 0 #050505;
+    --cp-shadow-btn: 4px 4px 0 #050505;
+    --cp-shadow-card: 6px 6px 0 #050505;
+    --cp-shadow-now: 6px 6px 0 #ff5a36;
+    --cp-shadow-float: 10px 10px 0 #050505;
     --cp-shadow-modal: 10px 10px 0 #ff5a36;
-    --cp-shadow-lift: 9px 13px 0 #0b0810;
+    --cp-shadow-lift: 9px 13px 0 #050505;
     --cp-shadow-soft: 0 12px 28px rgba(0,0,0,.5);
-    --cp-tex-image: radial-gradient(ellipse at 50% -10%, rgba(255,176,32,.14), transparent 55%), radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.5), transparent 60%);
-    --cp-tex-size: 100% 100%;
+    --cp-tex-image: radial-gradient(rgba(247,239,225,.15) 1.4px, transparent 1.6px);
+    --cp-tex-size: 22px 22px;
     --cp-sticker-rim: #fffdf8;
     --cp-sticker-shadow: 0 4px 10px rgba(0,0,0,.55);
   }
@@ -164,25 +181,27 @@
   --cp-team-8-pattern: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27rgba(255%2C255%2C255%2C.34)%27%20stroke%3D%27rgba(255%2C255%2C255%2C.34)%27%3E%3Cpath%20d%3D%27M4%200.5%205%203%207.5%204%205%205%204%207.5%203%205%200.5%204%203%203Z%20M12%208.5%2013%2011%2015.5%2012%2013%2013%2012%2015.5%2011%2013%208.5%2012%2011%2011Z%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E");
 
   /* type */
-  --cp-font-display: "Lilita One", "Bricolage Grotesque", system-ui, sans-serif;   /* weight 400 only */
-  --cp-font-timer: "Lilita One", "Bricolage Grotesque", system-ui, sans-serif;     /* countdowns */
-  --cp-font-sans: "Bricolage Grotesque", system-ui, sans-serif;
-  --cp-font-num: "Bungee", "Bricolage Grotesque", system-ui, sans-serif;
+  --cp-font-display: "Lilita One", "Gabarito", "Gabarito Fallback", "Gabarito Fallback Android", system-ui, sans-serif;   /* weight 400 only */
+  --cp-font-timer: "Lilita One", "Gabarito", "Gabarito Fallback", "Gabarito Fallback Android", system-ui, sans-serif;     /* countdowns */
+  --cp-font-sans: "Gabarito", "Gabarito Fallback", "Gabarito Fallback Android", system-ui, sans-serif;
+  --cp-font-num: "Bungee", "Gabarito", "Gabarito Fallback", "Gabarito Fallback Android", system-ui, sans-serif;
   --cp-font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --cp-text-display-xl: clamp(56px, 4vw + 40px, 96px);
-  --cp-text-display: clamp(40px, 2.6vw + 28px, 64px);
-  --cp-text-title: clamp(32px, 1.4vw + 24px, 46px);
-  --cp-text-h2: clamp(26px, .6vw + 22px, 32px);
-  --cp-text-h3: clamp(20px, .4vw + 17px, 24px);
+  /* The headings and the large numbers grow from a phone (390) to the desktop shell (980) and stop there (#1140). */
+  --cp-text-display-xl: clamp(56px, 6.8vw + 29.4px, 96px);
+  --cp-text-display: clamp(40px, 2.72vw + 33.4px, 60px);
+  --cp-text-title: clamp(32px, 2.04vw + 24px, 44px);
+  --cp-text-h2: clamp(24px, .68vw + 21.35px, 28px);
+  --cp-text-h3: clamp(20px, .34vw + 18.67px, 22px);
   --cp-text-h4: 18px;
-  --cp-text-body-lg: 17px;
+  --cp-text-body-lg: 17px;      /* also every field: iOS zooms into one below 16 px */
   --cp-text-body: 15px;
+  --cp-text-ui: 14px;           /* controls, list rows, names */
   --cp-text-small: 13px;
   --cp-text-caption: 12px;      /* floor: nothing readable below 12px */
   --cp-text-label: 12px;        /* caps, 700, +0.08em */
   --cp-num-hero: clamp(96px, 8vw + 40px, 160px);
-  --cp-num-xl: clamp(64px, 4vw + 36px, 96px);
-  --cp-num-lg: clamp(40px, 1.6vw + 28px, 56px);
+  --cp-num-xl: clamp(68px, 4.75vw + 49.5px, 96px);
+  --cp-num-lg: clamp(48px, 2.04vw + 44px, 64px);
   --cp-num-md: 32px;
   --cp-num-sm: 20px;
   --cp-num-xs: 15px;
@@ -200,6 +219,10 @@
   --cp-control-sm: 36px;  --cp-control-md: 44px;  --cp-control-lg: 52px;
   /* radii */
   --cp-r-xs: 4px;  --cp-r-sm: 8px;  --cp-r-md: 12px;  --cp-r-lg: 14px;  --cp-r-xl: 20px;  --cp-r-pill: 999px;
+  /* The shapes that repeat (#1140). chip: a tag or stamp in a line of text. bubble: a Chat message, its tail corner is xs. card: a card, a menu, a popover. */
+  --cp-r-chip: 6px;  --cp-r-bubble: 14px;  --cp-r-card: 16px;
+  /* Inside a box with a border: outer radius minus the border, so the inner edge runs parallel. */
+  --cp-r-md-in: calc(var(--cp-r-md) - var(--cp-bw));  --cp-r-lg-in: calc(var(--cp-r-lg) - var(--cp-bw));
   /* layers · the clip overlay sits UNDER the veto bar, always; the Clip's backdrop (25) lies above the header and below the dock, the Clip and the Veto bar */
   --cp-z-decor: 1;  --cp-z-content: 2;  --cp-z-sticky: 10;  --cp-z-header: 20;  --cp-z-backdrop: 25;  --cp-z-dock: 30;  --cp-z-sheet: 40;
   --cp-z-clip: 44;  --cp-z-veto: 46;  --cp-z-modal: 50;  --cp-z-popover: 55;  --cp-z-emote: 55;  --cp-z-toast: 60;  --cp-z-confetti: 70;

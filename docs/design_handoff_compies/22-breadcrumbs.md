@@ -42,8 +42,17 @@ Every Event name and picture in the reference is made up („Herbst-Zocken“, i
 | Game edit | **Bibliothek** › **{game}** › Bearbeiten | ‹ {game} |
 | New game | **Bibliothek** › Neues Spiel | ‹ Bibliothek |
 | Event settings | **{Event}** › Einstellungen | ‹ {Event} |
+| A finished Event opened from Archiv (0.38, #1106) | **Archiv** › {Event} | ‹ Archiv |
 
 Bold = link. Links go to the parent routes (library, the game's detail page, the Event page). **No Home crumb**: the logo is Home, and the header nav marks the area (Bibliothek, or Events with the Event name under it).
+
+### Which pages have a trail (0.38, #1106)
+The rule for every page, also one added later:
+
+1. **A page below another page has the trail**, in place of a back link: its address or its content belongs to one parent (a game to the Bibliothek, the settings to their Event). A sub-page of Profil or Admin gets „**Profil** › …“ or „**Admin** › …“ the day it exists; today both are single pages with sections, so there is none.
+2. **A page the header's navigation leads to has none** (Events, Bibliothek, Archiv, Profil, Admin): the header marks it.
+3. **A page that is reached from anywhere** (Neuigkeiten, Impressum, Datenschutz, „Neues Event“) keeps its `BackLink`, which goes back to where one came from.
+4. **An Event is reached from anywhere**, so its trail goes by the way one took: opened from Archiv it shows „**Archiv** › {Event}“, opened any other way (Home, an Event link, a new tab) nothing. The origin is the address before this one in the browser's own history entry: it stays through a reload and a way back, and a copied link never carries it. The link leads back to the list with its chip and search. Only a finished Event shows it, since only those are in the Archive. On a phone it sits above the Event view, not above „Tabelle“, „Chat“ or „Aktivität“. After a reload it appears once the page is mounted, because the server does not know the way.
 
 ## Truncation
 **Ref:** A5, B5
@@ -93,6 +102,7 @@ The trail says where you are, so the kicker line above the h1 goes on these page
 breadcrumb.label        Du bist hier          (nav aria-label of the trail, ≥ md)
 common.back             Zurück                (existing; nav aria-label of the back link, < md)
 nav.library             Bibliothek            (existing; first crumb of the library trails)
+nav.archive             Archiv                (existing; first crumb of a finished Event opened from Archiv, 0.38)
 breadcrumb.edit         Bearbeiten            (current crumb, game edit)
 breadcrumb.newGame      Neues Spiel           (current crumb, new game)
 breadcrumb.settings     Einstellungen         (current crumb, Event settings)
@@ -110,5 +120,5 @@ library.create          Spiel anlegen         (existing; h1 of the new-game page
 
 ## Open questions → issues to file
 1. **Implement `PageBreadcrumb`** and use it on the four pages; remove the kicker on game edit and new game; add `library.editTitle`. Label: next.
-2. **More pages?** Other pages below a page (Profil › Einstellungen, Admin › …, Archiv › {Event}) could get the same trail. This hand-off covers the four only. Label: question.
-3. **Name length limits.** The cap works for any length, but the server limits for game and Event names are not written down anywhere; worth fixing them (and testing the trail at the limit). Label: question.
+2. **More pages?** Other pages below a page (Profil › Einstellungen, Admin › …, Archiv › {Event}) could get the same trail. This hand-off covers the four only. Label: question. **Settled (0.38, #1106):** § Which pages have a trail.
+3. **Name length limits.** The cap works for any length, but the server limits for game and Event names are not written down anywhere; worth fixing them (and testing the trail at the limit). Label: question. **Settled (0.36.3, #1107):** 60 characters each, in the README's § Length limits and the glossary; the trail is tested at the limit.

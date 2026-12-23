@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 import { CORNER_MAX, cornerBottom, flightLook, LANE_JITTER_PX, laneCentre, laneCount, pickLane, type PlayerBox } from '~/utils/emote/emote-flight'
 import { emoteSeen } from '~/utils/emote/emote-seen'
 import type { EmoteId } from '~~/shared/emote'
@@ -42,6 +42,7 @@ interface Options {
  * its lane; what is not drawn is dropped (false), never held for later. `done` takes one away when its flight ends. Each device picks its own lanes: nothing here is sent.
  * Under Reduced motion an Emote is calm and the last three stay; a fourth takes the oldest away at once.
  * `measure` reads the document for what `EmoteSky` needs: the player's box (`[data-emote-player]`) and the bars fixed at the bottom (`[data-emote-floor]`).
+ * `measureTwice` measures again after a wait, for a player that is still moving; the wait ends with the page that asked.
  */
 export function useFlyingEmotes(options: Options) {
   const flights = ref<FlyingEmoteEntry[]>([])
@@ -93,5 +94,14 @@ export function useFlyingEmotes(options: Options) {
     }
   }
 
-  return { flights, ground, fly, done, measure }
+  let again: ReturnType<typeof setTimeout> | undefined
+  function measureTwice(waitMs: number) {
+    clearTimeout(again)
+    measure()
+    again = setTimeout(measure, waitMs)
+  }
+  // Silent outside a scope: a test calls the composable on its own.
+  onScopeDispose(() => clearTimeout(again), true)
+
+  return { flights, ground, fly, done, measure, measureTwice }
 }

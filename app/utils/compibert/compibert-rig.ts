@@ -58,8 +58,8 @@ export interface Rig {
 type Timeline = ReturnType<Gsap['timeline']>
 type Animation = ReturnType<Gsap['to']> | Timeline
 
-// The production rig is the reference's `CH.F2` (profile figure), which `compibert-{full,head}.svg` are: only the `-left` eye, brow, pupil, lid,
-// ball and happy arc exist, every `-right` part is missing (null here, dropped by `some`). Eye rx = ry = 24.2 (the lid's `data-ry`).
+// The figure is drawn in three quarters: `-left` is the near eye, brow, pupil, lid, ball and happy arc, `-right` the far one. Both lids travel by
+// `data-ry` 24.2, and the asset places them so that this travel clears both eyes.
 const LID_REST = 0
 const BROW_REST = [0, 0] as const
 // How far the pupil reaches in `suspense` and `confused`: [rx · .42, ry · .36].
@@ -129,6 +129,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
   for (const lid of some(p.lidL, p.lidR)) lid.removeAttribute('transform')
   gsap.set(some(p.lidL, p.lidR), { y: (_index: number, element: Element) => lidY(element, LID_REST) })
   gsap.set(p.browL, { opacity: 1, rotation: BROW_REST[0] })
+  gsap.set(some(p.browR), { opacity: 1, rotation: BROW_REST[1] })
 
   // The head crop has no body, tail or limbs: it gets no breath and no tail loops. The bust is the full figure cropped, so it has them.
   if (options.variant !== 'head') {
@@ -171,6 +172,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
     tl.to(some(p.root, p.torso, p.head, p.armL, p.armR, p.legL, p.legR, p.shinL, p.shinR, p.jaw), { rotation: 0, x: 0, y: 0, scaleX: 1, scaleY: 1, scale: 1, duration, ease: 'power2.out' }, 0)
     if (p.shadow) tl.to(p.shadow, { scaleX: 1, scaleY: 1, opacity: 0.14, duration }, 0)
     tl.to(p.browL, { opacity: 1, rotation: BROW_REST[0], y: 0, duration }, 0)
+    if (p.browR) tl.to(p.browR, { opacity: 1, rotation: BROW_REST[1], y: 0, duration }, 0)
     tl.to(some(p.ballL, p.ballR), { opacity: 1, duration: 0.12 }, 0).to(some(p.hapL, p.hapR), { opacity: 0, duration: 0.12 }, 0).to(fx, { opacity: 0, duration: 0.15 }, 0)
     if (pupilsMoved) {
       pupilsMoved = false
@@ -224,7 +226,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
       mouth('grin', 0.1, tl, 0.05)
       setLids(0, 0.15, tl, 0.05)
       speed(2.6)
-      tl.to(p.browL, { y: -7, duration: 0.2 }, 0.05).to(p.armL, { rotation: -60, duration: 0.2 }, 0.05).to(p.armR, { rotation: -130, duration: 0.2 }, 0.05).to(p.head, { rotation: 2, duration: 0.2 }, 0.05)
+      tl.to(some(p.browL, p.browR), { y: -7, duration: 0.2 }, 0.05).to(p.armL, { rotation: -60, duration: 0.2 }, 0.05).to(p.armR, { rotation: -130, duration: 0.2 }, 0.05).to(p.head, { rotation: 2, duration: 0.2 }, 0.05)
       const pump = gsap.timeline({ repeat: -1 })
       pump.to(p.armL, { rotation: -130, duration: 0.2, ease: 'power2.out' }, 0).to(p.armR, { rotation: -60, duration: 0.2, ease: 'power2.out' }, 0)
         .to(p.root, { y: -12, duration: 0.2, ease: 'power2.out' }, 0).to(p.head, { rotation: -5, duration: 0.2 }, 0)
@@ -238,7 +240,8 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
       mouth('o', 0.1, tl, 0.05)
       setLids(0, 0.15, tl, 0.05)
       speed(0.2)
-      tl.to(p.pupL, { x: reach * 0.7, y: 0, duration: 0.25 }, 0.05).to(p.browL, { opacity: 1, y: -8, rotation: -10, duration: 0.25 }, 0.05)
+      tl.to(some(p.pupL, p.pupR), { x: reach * 0.7, y: 0, duration: 0.25 }, 0.05).to(p.browL, { opacity: 1, y: -8, rotation: -10, duration: 0.25 }, 0.05)
+        .to(some(p.browR), { opacity: 1, y: -6, rotation: 8, duration: 0.25 }, 0.05)
         .to(p.armL, { rotation: -80, duration: 0.4, ease: 'power2.out' }, 0.05).to(p.armR, { rotation: -90, duration: 0.4, ease: 'power2.out' }, 0.05)
         .to(p.torso, { rotation: -3, duration: 0.5 }, 0.05).to(p.head, { rotation: 3, duration: 0.5 }, 0.05)
       tl.add(gsap.to(p.root, { x: 1.6, duration: 0.05, yoyo: true, repeat: -1, ease: 'none' }), 0.3)
@@ -282,7 +285,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
       pupilsMoved = true
       mouth('wobble', 0.1, tl, 0.05)
       speed(0.6)
-      tl.to(p.pupL, { x: -reachX * 0.5, y: -reachY * 0.6, duration: 0.3 }, 0.05).to(p.browL, { opacity: 1, y: -6, rotation: 14, duration: 0.25 }, 0.05)
+      tl.to(some(p.pupL, p.pupR), { x: -reachX * 0.5, y: -reachY * 0.6, duration: 0.3 }, 0.05).to(p.browL, { opacity: 1, y: -6, rotation: 14, duration: 0.25 }, 0.05)
         .to(p.armL, { rotation: -55, duration: 0.3, ease: 'back.out(2)' }, 0.05).to(p.armR, { rotation: -65, duration: 0.3, ease: 'back.out(2)' }, 0.05)
         .to(p.head, { rotation: -12, duration: 0.4, ease: 'sine.inOut' }, 0.05)
       if (p.q) {
@@ -311,7 +314,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
       mouth('frown', 0.1, tl, 0.05)
       setLids(0.3, 0.15, tl, 0.05)
       speed(2.6)
-      tl.to(p.browL, { opacity: 1, rotation: 16, y: 5, duration: 0.15 }, 0.05).to(p.torso, { rotation: 6, duration: 0.3 }, 0.05).to(p.head, { rotation: 4, duration: 0.3 }, 0.05)
+      tl.to(p.browL, { opacity: 1, rotation: 16, y: 5, duration: 0.15 }, 0.05).to(some(p.browR), { opacity: 1, rotation: -16, y: 4, duration: 0.15 }, 0.05).to(p.torso, { rotation: 6, duration: 0.3 }, 0.05).to(p.head, { rotation: 4, duration: 0.3 }, 0.05)
         .to(p.armL, { rotation: -48, duration: 0.2 }, 0.05).to(p.armR, { rotation: -56, duration: 0.2 }, 0.05).to(p.anger, { opacity: 1, duration: 0.1 }, 0.1)
       tl.add(gsap.to(p.anger, { scale: 1.2, duration: 0.22, yoyo: true, repeat: -1, ease: 'sine.inOut' }), 0.1)
       const roar = gsap.timeline({ repeat: -1, repeatDelay: 1.1 })
@@ -327,7 +330,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
       mouth('frown', 0.15, tl, 0.05)
       setLids(0.38, 0.3, tl, 0.05)
       speed(0.4)
-      tl.to(p.browL, { opacity: 1, rotation: -14, y: -2, duration: 0.3 }, 0.05).to(p.head, { rotation: 12, duration: 0.6, ease: 'sine.inOut' }, 0.05)
+      tl.to(p.browL, { opacity: 1, rotation: -14, y: -2, duration: 0.3 }, 0.05).to(some(p.browR), { opacity: 1, rotation: 14, y: -2, duration: 0.3 }, 0.05).to(p.head, { rotation: 12, duration: 0.6, ease: 'sine.inOut' }, 0.05)
         .to(p.torso, { rotation: 5, duration: 0.6, ease: 'sine.inOut' }, 0.05).to(some(p.armL, p.armR), { rotation: 12, duration: 0.5 }, 0.05)
       if (p.tear) tl.add(gsap.fromTo(p.tear, { opacity: 1, y: 0, scale: 0.6 }, { y: 46, opacity: 0, scale: 1, duration: 1.3, ease: 'power1.in', repeat: -1, repeatDelay: 0.5 }), 0.4)
     },
@@ -355,7 +358,7 @@ export function mountRig(gsap: Gsap, host: HTMLElement, options: { variant: RigV
     roar(tl, reduced) {
       // Wind up (mouth an O, head back), roar (mouth wide, head forward and shaking), settle: every 2.4 s (#928, the reference's `STATES.roar`).
       speed(2.4)
-      tl.to(p.browL, { opacity: 1, rotation: 16, y: 5, duration: 0.15 }, 0.05)
+      tl.to(p.browL, { opacity: 1, rotation: 16, y: 5, duration: 0.15 }, 0.05).to(some(p.browR), { opacity: 1, rotation: -16, y: 4, duration: 0.15 }, 0.05)
       if (reduced) {
         // The entry is only the brows, which holds a face that does not roar: the held pose is the roar's peak, with no shake.
         mouth('roar', 0.04, tl, 0.05)

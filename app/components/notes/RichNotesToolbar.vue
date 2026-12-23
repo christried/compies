@@ -107,7 +107,7 @@ function onKeydown(event: KeyboardEvent) {
       role="toolbar"
       :aria-label="t('notesEditor.toolbar')"
       :aria-controls="controls"
-      class="flex flex-wrap items-center rounded-t-[9px] border-b-2 border-line-soft p-1"
+      class="flex flex-wrap items-center rounded-t-md-in border-b-2 border-line-soft p-1"
       :class="disabled ? 'bg-paper-2' : 'bg-surface'"
       @keydown="onKeydown"
     >
@@ -120,7 +120,7 @@ function onKeydown(event: KeyboardEvent) {
         <span
           v-if="groupIndex > 0"
           aria-hidden="true"
-          class="mx-[3px] h-6 w-0.5 flex-none rounded-[1px] bg-line-soft @max-[296px]:hidden"
+          class="mx-[3px] h-6 w-0.5 flex-none bg-line-soft @max-[296px]:hidden"
         />
         <button
           v-for="button in group"
@@ -141,7 +141,7 @@ function onKeydown(event: KeyboardEvent) {
           @focus="stop = button.key"
           @click="run(button.key)"
         >
-          <span class="cp-note-tb-square grid size-9 place-items-center rounded-[8px]">
+          <span class="cp-note-tb-square grid size-9 place-items-center rounded-sm">
             <AppIcon
               :icon="button.icon"
               :size="20"
@@ -151,7 +151,7 @@ function onKeydown(event: KeyboardEvent) {
             {{ button.label }}
             <span
               v-if="button.shortcut"
-              class="font-mono text-[12px] opacity-80"
+              class="font-mono text-caption opacity-80"
             >{{ noteShortcutLabel(button.shortcut, apple) }}</span>
             <span
               v-if="button.key === 'bold' && active.heading"

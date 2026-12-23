@@ -2,6 +2,7 @@ import { apiFailure } from '~/utils/common/api-error'
 import { POLL_INTERVAL_MS } from '~/composables/event/usePollRefresh'
 import { eventDataKey } from '~/utils/event/event-data'
 import type { EventView } from '~~/shared/event'
+import { eventRequestPath } from '~~/shared/links'
 
 /**
  * The one owner of the Event read (`GET /api/e/<slug>`, #156, review 1.3 Part 4 row 5): the Event page and the settings
@@ -22,7 +23,7 @@ import type { EventView } from '~~/shared/event'
  */
 export function useEventView(slug: MaybeRefOrGetter<string>) {
   const room = useEventRoom(slug)
-  const fetched = useFetch<EventView>(() => `/api/e/${toValue(slug)}`, { key: () => eventDataKey(toValue(slug)) })
+  const fetched = useFetch<EventView>(() => eventRequestPath(toValue(slug)), { key: () => eventDataKey(toValue(slug)) })
   const { data: fetchedData, error: fetchedError, refresh } = fetched
 
   const lastLoaded = shallowRef<EventView>()

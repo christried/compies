@@ -152,6 +152,18 @@ describe('setRejection', () => {
     expect(setRejection(input({ isHost: false }))).toBe('not_host')
   })
 
+  it('asks only the next Pairing\'s two Parties, and says when none can be played (#693)', () => {
+    const next = { number: 2, parties: [1, 3] as [number, number] }
+    const four = { settings: { teamCount: 4, gameCount: 3 }, seats: { 1: 2, 2: 1, 3: 2 } }
+    expect(setRejection(input(four))).toBe('teams_empty')
+    expect(setRejection(input({ ...four, next }))).toBeNull()
+    expect(setRejection(input({ ...four, seats: { 1: 2, 2: 2, 3: 1, 4: 2 }, next }))).toBe('teams_uneven')
+    // Without a Pairing to play the teams are not asked: what is missing is a Result, or nothing.
+    expect(setRejection(input({ ...four, next: 'pairing_waits' }))).toBe('pairing_waits')
+    expect(setRejection(input({ ...four, next: 'game_count_reached' }))).toBe('game_count_reached')
+    expect(setRejection(input({ ...four, sessions: [], next: 'pairing_waits' }))).toBe('no_running_session')
+  })
+
   it('refuses without a running Session: none started, or the Session ended', () => {
     expect(setRejection(input({ sessions: [{ startsAt: at(18), startedAt: null, endedAt: null }] }))).toBe('no_running_session')
     expect(setRejection(input({ sessions: [{ startsAt: at(18), startedAt: at(19), endedAt: at(22) }] }))).toBe('no_running_session')
@@ -313,6 +325,13 @@ describe('vetoRejection', () => {
 
   it('lets a Player of a Party with a Veto left cast one while the window is open', () => {
     expect(vetoRejection(input())).toBeNull()
+  })
+
+  it('refuses a Party that only watches the Pairing, after the window\'s own reasons (#693)', () => {
+    expect(vetoRejection(input({ parties: [1, 3] }))).toBeNull()
+    expect(vetoRejection(input({ parties: [2, 3] }))).toBe('not_in_pairing')
+    expect(vetoRejection(input({ parties: [2, 3], left: 0 }))).toBe('not_in_pairing')
+    expect(vetoRejection(input({ parties: [2, 3], draw: null }))).toBe('no_veto_window')
   })
 
   it('refuses the picking Party on its own pick, and lets every other Party cast (#665)', () => {

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Check, ChevronDown, Minus, Users } from '@lucide/vue'
+import { Check, ChevronDown, Minus } from '@lucide/vue'
 import type { PollSlotView } from '~/components/poll/PollSlotCard.vue'
 import type { OptimisticVotes } from '~/composables/poll/useOptimisticVotes'
 import { pollHeadingId } from '~/utils/event/jump'
 import { voteCountTone } from '~/utils/poll/vote-look'
 import type { EventView } from '~~/shared/event'
+import { PawnsIcon } from '~/utils/common/memphis-icons'
 
 // The Date poll on the Event page (screen M3, #166, 11-event-seite § EventPoll), while it is open: its title with the vote
 // count, the Dates still missing, the legend, a card per Slot and "Wer kann wann?". The Votes are drawn as the page's
@@ -67,12 +68,12 @@ function removeMissing() {
         <h2
           :id="headingId"
           tabindex="-1"
-          class="m-0 scroll-mt-20 font-display text-[24px] leading-none font-normal outline-none md:text-[30px]"
+          class="m-0 scroll-mt-20 font-display text-h2 leading-none font-normal outline-none"
         >
           {{ number === null ? t('phase.poll') : t('event.poll.title', { n: number }) }}
         </h2>
         <span
-          class="text-[13px] font-bold"
+          class="text-small font-bold"
           :class="voteCountTone(view.progress)"
         >{{ t('event.sessions.voted', view.progress) }}</span>
       </div>
@@ -93,7 +94,7 @@ function removeMissing() {
         v-if="missing > 0"
         class="flex flex-wrap items-center gap-3"
       >
-        <p class="m-0 font-display text-[26px] leading-[1.05] max-sm:text-[22px]">
+        <p class="m-0 font-display text-h2">
           {{ t('mvp.poll.missingDates', { n: missing }, missing) }}
         </p>
         <IconButton
@@ -108,9 +109,9 @@ function removeMissing() {
 
       <div
         v-if="slots.length === 0"
-        class="flex flex-col gap-1 rounded-[20px] border-2 border-dashed border-line bg-surface p-5 text-ink-2"
+        class="flex flex-col gap-1 rounded-xl border-2 border-dashed border-line bg-surface p-5 text-ink-2"
       >
-        <h3 class="m-0 text-[18px] text-ink">
+        <h3 class="m-0 text-h4 text-ink">
           {{ t('mvp.reopen.noSlotsTitle') }}
         </h3>
         <p class="m-0 text-pretty">
@@ -148,13 +149,13 @@ function removeMissing() {
     <button
       v-if="slots.length > 0 && compact"
       type="button"
-      class="outline-memphis inline-flex h-11 items-center gap-2 self-start rounded-pill border-(length:--cp-bw) border-line bg-surface px-4 text-[14px] font-extrabold text-ink"
+      class="outline-memphis inline-flex h-11 items-center gap-2 self-start rounded-pill border-(length:--cp-bw) border-line bg-surface px-4 text-ui font-extrabold text-ink"
       :aria-expanded="matrixOpen"
       :aria-controls="matrixId"
       @click="matrixOpen = !matrixOpen"
     >
       <AppIcon
-        :icon="Users"
+        :icon="PawnsIcon"
         :size="16"
       />
       {{ t('event.poll.matrixToggle', view.progress) }}
@@ -171,7 +172,7 @@ function removeMissing() {
       class="flex flex-col gap-2"
     >
       <template v-if="showMatrix">
-        <h2 class="m-0 font-display text-[24px] leading-none font-normal md:text-[30px]">
+        <h2 class="m-0 font-display text-h2 leading-none font-normal">
           {{ t('mvp.poll.whoWhen') }}
         </h2>
         <PollMatrix

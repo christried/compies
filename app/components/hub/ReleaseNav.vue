@@ -53,7 +53,7 @@ function choosePill(version: string) {
   <nav
     v-if="variant === 'rail'"
     :aria-label="t('news.rail')"
-    class="outline-memphis flex max-h-[calc(100dvh-112px)] flex-col rounded-xl bg-surface p-2 shadow-card"
+    class="outline-slab flex max-h-[calc(100dvh-112px)] flex-col rounded-xl bg-surface p-2 shadow-card"
   >
     <span class="label flex-none px-3 pt-2 pb-1.5 text-ink-2">{{ t('news.rail') }}</span>
     <div
@@ -72,22 +72,22 @@ function choosePill(version: string) {
         @click.prevent="emit('jump', item.version)"
       >
         <span class="flex min-w-0 items-baseline gap-2">
-          <span class="flex-none font-num text-[15px] leading-none">{{ item.version }}</span>
+          <span class="flex-none font-num text-body leading-none">{{ item.version }}</span>
           <CutText
             :text="item.name"
-            class="min-w-0 truncate text-[14px]"
+            class="min-w-0 truncate text-ui"
             data-release-name
             :class="item.version === current ? 'font-extrabold' : 'font-bold'"
           />
         </span>
         <span
-          class="flex items-center gap-1.5 text-[12px] font-semibold"
+          class="flex items-center gap-1.5 text-caption font-semibold"
           :class="item.version !== current && 'text-ink-2'"
         >
           {{ item.date }}
           <span
             v-if="item.newest"
-            class="inline-flex h-[18px] items-center rounded-pill bg-primary px-1.5 text-[12px] leading-none font-extrabold text-on-primary"
+            class="inline-flex h-[18px] items-center rounded-pill bg-primary px-1.5 text-caption leading-none font-extrabold text-on-primary"
             :class="item.version !== current && 'border-[1.5px] border-line'"
           >{{ t('news.new') }}</span>
         </span>
@@ -111,7 +111,7 @@ function choosePill(version: string) {
         :key="item.version"
         :href="`#${item.version}`"
         :aria-label="item.label"
-        class="inline-flex h-11 flex-none items-center rounded-pill border-2 border-line px-3.5 font-num text-[14px] leading-none no-underline shadow-sm"
+        class="inline-flex h-11 flex-none items-center rounded-pill border-2 border-line px-3.5 font-num text-ui leading-none no-underline shadow-sm"
         :class="item.newest ? 'bg-primary text-on-primary' : 'bg-surface text-ink'"
         @click.prevent="choosePill(item.version)"
       >{{ item.version }}</a>

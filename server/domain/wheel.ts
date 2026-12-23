@@ -27,7 +27,7 @@ export const WHEEL_UNKNOWN: string = de.wheel.placeholderQ
 const OFFSET_STEPS = 600
 
 /** Fisher-Yates over a copy: every order is as likely as the source makes it. */
-function shuffled<T>(items: readonly T[], randomInt: (n: number) => number): T[] {
+export function shuffled<T>(items: readonly T[], randomInt: (n: number) => number): T[] {
   const copy = [...items]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = randomInt(i + 1)

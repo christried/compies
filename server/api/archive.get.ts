@@ -2,11 +2,13 @@ import { and, eq, inArray, isNull, isNotNull } from 'drizzle-orm'
 import { defineEventHandler } from 'h3'
 import { eventMembers, events, eventTeams, roundPlaces, rounds, users } from '../db/schema'
 import { archiveEntry, archiveResult, arrangeArchive } from '../domain/archive'
+import { pairingsOf } from '../domain/pairings'
 import { useClock } from '../utils/clock'
 import { useDb } from '../utils/db'
 import { requireUser } from '../utils/user'
 import type { ArchiveView } from '../../shared/archive'
 import { readPerson } from '../../shared/auth'
+import { settingsFromRow } from '../../shared/settings'
 
 // The Archive (#882, spec #683): every finished, not deleted Event the User is a Member of, newest Finish first. It is the viewer's own
 // memberships and nothing else, the Platform admin's too (ADR 0006: an Event is opened by its link, only Members). A finished Event stays
@@ -39,6 +41,10 @@ export default defineEventHandler(async (event): Promise<ArchiveView> => {
       vetoAllowance: events.vetoAllowance,
       handicap: events.handicap,
       poolPreview: events.poolPreview,
+      // The Pairing plan (#693), whose Pairings the Standings of such an Event come from.
+      pairingPlan: events.pairingPlan,
+      seeding: events.seeding,
+      walkovers: events.walkovers,
       ceremonyShown: events.ceremonyShown,
       ceremonyStartsAt: events.ceremonyStartsAt,
       ceremonyGag: events.ceremonyGag,
@@ -53,7 +59,7 @@ export default defineEventHandler(async (event): Promise<ArchiveView> => {
   // A game is a Round with a Result; a Round set but never played does not count. The Places come with it (a Round whose Result has no Places
   // still counts as a game), one row per Place, so a Round is counted once however many Places it has.
   const resultRows = await db
-    .select({ eventId: rounds.eventId, roundId: rounds.id, team: roundPlaces.team, place: roundPlaces.place })
+    .select({ eventId: rounds.eventId, roundId: rounds.id, pairing: rounds.pairing, team: roundPlaces.team, place: roundPlaces.place })
     .from(rounds)
     .leftJoin(roundPlaces, eq(roundPlaces.roundId, rounds.id))
     .where(and(inArray(rounds.eventId, eventIds), isNotNull(rounds.resultAt)))
@@ -81,17 +87,22 @@ export default defineEventHandler(async (event): Promise<ArchiveView> => {
 
   const items = rows.map((row) => {
     const results = resultsOf.get(row.id) ?? []
-    // The Places of each Round with a Result: one list per Round, as the Event page's Standings take them.
-    const groups = [...Map.groupBy(results, round => round.roundId).values()]
-      .map(places => places.flatMap(place => place.team === null || place.place === null ? [] : [{ team: place.team, place: place.place }]))
+    // The Rounds with a Result and their Places: one list per Round, as the Event page's Standings take them.
+    const played = [...Map.groupBy(results, round => round.roundId).entries()].map(([id, places]) => ({
+      id,
+      pairing: places[0]!.pairing,
+      // Only a Round that stands has a Result (rounds_result_stands_check).
+      putBackAt: null,
+      places: places.flatMap(place => place.team === null || place.place === null ? [] : [{ team: place.team, place: place.place }]),
+    }))
     const members = membersOf.get(row.id) ?? []
     return {
       entry: archiveEntry({
         row,
-        gameCount: groups.length,
+        gameCount: played.length,
         memberCount: members.length,
         viewerId: user.id,
-        result: archiveResult({ row, groups, members, people: row.format === 'ffa' ? members.map(member => ({ zone: member.zone, team: member.team, ...readPerson(member) })) : [], stored: storedOf.get(row.id) ?? [], now }),
+        result: archiveResult({ row, groups: played.map(round => round.places), pairings: pairingsOf(row, settingsFromRow(row), played), members, people: row.format === 'ffa' ? members.map(member => ({ zone: member.zone, team: member.team, ...readPerson(member) })) : [], stored: storedOf.get(row.id) ?? [], now }),
       }),
       finishedAt: row.finishedAt,
       createdAt: row.createdAt,

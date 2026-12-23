@@ -328,7 +328,7 @@ export function countdownBurst(parts: CountdownBurstParts, elapsedMs: number): b
     { el: parts.ringB, frames: ring, delay: 160, duration: slower, easing: easeOut },
     { el: parts.digits, frames: [{ transform: 'scale(1.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], delay: 80, duration: base, easing: easeOut },
     { el: parts.stamp, frames: [{ transform: 'translate(-50%, -50%) rotate(-14deg) scale(2.4)', opacity: 0 }, { transform: BURST_STAMP_REST, opacity: 1 }], delay: 200, duration: slow, easing: easePop },
-    { el: parts.card, frames: [{ boxShadow: 'var(--cp-shadow-card)' }, { boxShadow: BURST_CARD_SHADOW }], delay: 200, duration: base, easing: easeSnap },
+    { el: parts.card, frames: [{ boxShadow: 'var(--cp-shadow-stage, var(--cp-shadow-card))' }, { boxShadow: BURST_CARD_SHADOW }], delay: 200, duration: base, easing: easeSnap },
   ]
   const end = Math.max(...tracks.map(track => track.delay + track.duration))
   if (elapsedMs < 0 || elapsedMs >= end) return false

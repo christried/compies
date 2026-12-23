@@ -33,11 +33,11 @@ useHead({ title: () => t(`${copy.value}.title`) })
     <h1
       ref="heading"
       tabindex="-1"
-      class="m-0 text-[36px] leading-none md:text-[44px]"
+      class="m-0 text-title leading-none"
     >
       {{ t(`${copy}.title`) }}
     </h1>
-    <p class="m-0 text-[16px] text-ink-2">
+    <p class="m-0 text-body-lg text-ink-2">
       {{ t(`${copy}.text`) }}
     </p>
     <div class="mt-1.5 flex flex-wrap justify-center gap-2.5">

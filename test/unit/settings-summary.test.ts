@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import de from '~~/i18n/locales/de.json'
 import { modeText, pointsText, settingsSentence, summaryRows, type Translate } from '../../app/utils/setup/settings-summary'
-import { defaultSettings, type EventSettings } from '../../shared/settings'
+import { defaultSettings, lockedWhenRunning, type EventSettings } from '../../shared/settings'
 
 // The sentence and the key/value list that the Fertig screen (#144) and later the Event page (#148) show.
 
@@ -35,6 +35,44 @@ describe('settingsSentence', () => {
   it('says when the Pool preview is off (#225)', () => {
     expect(settingsSentence(settings({ poolPreview: false }), t)).toBe('2 Teams à 3, Host-Wahl, Spiele erst beim Setzen, 10 Spiele.')
     expect(settingsSentence(settings({ selectionMode: 'lucky_wheel', vetoAllowance: 3, poolPreview: false }), t)).toBe('2 Teams à 3, Glücksrad, Spiele erst am Rad, 10 Spiele.')
+  })
+})
+
+describe('a bracket (#693)', () => {
+  const bracket = settings({ teamCount: 5, teamSize: 2, gameCount: 5, selectionMode: 'lucky_wheel', vetoAllowance: 2, pairingPlan: { kind: 'bracket', thirdPlace: true } })
+
+  it('names the Turnierbaum with its teams or its Players', () => {
+    expect(settingsSentence({ ...bracket, gameCount: 4, pairingPlan: { kind: 'bracket', thirdPlace: false } }, t)).toBe('Turnierbaum mit 5 Teams à 2, Glücksrad, 4 Spiele.')
+    expect(settingsSentence({ ...bracket, format: 'ffa', teamCount: 3, teamSize: 1, gameCount: 2 }, t)).toMatch(/^Turnierbaum mit 3 Spielenden, /)
+  })
+
+  it('says that third place is played for, and has no row for the points', () => {
+    const rows = summaryRows(bracket, t)
+
+    expect(rows.find(row => row.key === 'games')).toMatchObject({ value: '5 Spiele, mit Spiel um Platz 3' })
+    expect(rows.map(row => row.key)).toEqual(['format', 'games', 'mode', 'vetoes', 'vetoTime'])
+  })
+
+  it('locks the Format and the Game count once the Event runs', () => {
+    const locked = summaryRows(bracket, t).filter(row => lockedWhenRunning(row.settings)).map(row => row.key)
+
+    expect(locked).toEqual(['format', 'games', 'mode'])
+  })
+})
+
+describe('a League (#694)', () => {
+  const league = settings({ teamCount: 4, teamSize: 2, gameCount: 6, selectionMode: 'admin_pick', pairingPlan: { kind: 'league', points: { win: 3, level: 1, lost: 0 } } })
+
+  it('names the Liga with its teams or its Players, and its Matchdays', () => {
+    expect(settingsSentence(league, t)).toBe('Liga mit 4 Teams à 2, Host-Wahl, 6 Spiele an 3 Spieltagen.')
+    expect(settingsSentence({ ...league, format: 'ffa', teamCount: 5, teamSize: 1, gameCount: 10 }, t)).toBe('Liga mit 5 Spielenden, Host-Wahl, 10 Spiele an 5 Spieltagen.')
+  })
+
+  it('says what a game brings, fixed with the plan', () => {
+    const points = summaryRows(league, t).find(row => row.key === 'points')
+
+    expect(points).toMatchObject({ label: 'Punkte', value: 'Sieg 3, Unentschieden 1, Niederlage 0' })
+    expect(lockedWhenRunning(points!.settings)).toBe(true)
   })
 })
 

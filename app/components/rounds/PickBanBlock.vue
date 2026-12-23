@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { Ban, Check, Clock, Eye, FerrisWheel, Gamepad2, History, LayoutGrid, Lock, X } from '@lucide/vue'
+import { Ban, Check, Clock, Eye, History, LayoutGrid, X } from '@lucide/vue'
+import { leagueUpNext, pairingOnStage } from '~/utils/pairings/pairing-view'
 import { reasonKey } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { clockTick, revealTile } from '~/utils/common/motion'
 import type { PickBanGameFace } from '~/composables/rounds/usePickBanNames'
 import { catchupStamp, resultRowIn } from '~/utils/rounds/catchup-motion'
 import { clockText } from '~/utils/rounds/veto-bar'
-import { drawSpins, drawStep, pickBanFace, revealHoldEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
+import { gamesToPlay, placesFree } from '~/utils/rounds/pick-ban-places'
+import { drawSpins, drawStep, needsLastGame, pickBanFace, revealHoldEnd, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
 import type { PickBanTileState } from '~/components/rounds/PickBanTile.vue'
 import { leadersOf } from '~~/shared/finish'
 import { msOf } from '~~/shared/instant'
+import { partiesOf as pairingParties } from '~~/shared/pairing-plan'
 import type { EventView } from '~~/shared/event'
 import type { PickBanKind, TurnStartRejection } from '~~/shared/pick-ban'
 import { turnSecondsOf } from '~~/shared/settings'
 import type { PickBanChoiceView } from '~~/shared/stage'
+import { GamepadIcon, PadlockIcon, WheelIcon } from '~/utils/common/memphis-icons'
 
 // The Pick & Ban block of the stage (#1069, spec #1066 stories 7 to 24, 25-pick-und-ban § PickBanBoard, frames A1 to C6, E1 and E2), in the
 // AufholjagdBlock shell. One block with three faces (`pickBanFace`):
@@ -47,6 +51,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const { toast } = useToast()
 const { ffa, faceOf, nameOf } = useParties(() => props.view.teams)
+const pairingTitle = usePairingTitle()
 
 const pb = computed(() => props.view.pickBan!)
 const turn = computed(() => pb.value.turn)
@@ -54,13 +59,18 @@ const last = computed(() => pb.value.last)
 const isHost = computed(() => props.view.event.isHost)
 const hostName = computed(() => props.view.members.find(member => member.isHost)?.name ?? '')
 const turnSeconds = computed(() => turnSecondsOf(props.view.settings ?? {}))
-const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
+const gameCount = computed(() => gamesToPlay(props.view))
+const places = computed(() => placesFree(props.view))
+/** The Pairing the turns are for; a reveal's is the one that follows from its choices, so there is none then. */
+const pairing = computed(() => (face.value === 'calm' || face.value === 'turn' ? pairingOnStage(props.view.pairingPlan, props.view.rounds) : null))
+/** The same, named above the tiles, unless a League's `upNext` block names it (#694). */
+const namedPairing = computed(() => (leagueUpNext(props.view) ? null : pairing.value))
 
 // The clock: a turn counts down to its end, a reveal holds until it folds into calm. Read often enough for the timer's bar.
 const holdEnd = computed(() => (turn.value ? msOf(turn.value.endsAt) : revealHoldEnd(pb.value)))
 const ticker = useServerTicker(props.serverNow, { until: () => holdEnd.value, every: 100 })
 const now = computed(() => ticker.value ?? props.serverNow())
-const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value, props.view.end?.tie != null))
+const face = computed(() => pickBanFace(pb.value, props.view.rounds, now.value, needsLastGame(props.view)))
 
 // The viewer's own Party: the turn's word while one runs (the read's), else the Seat the read gives the viewer.
 const { ownTeam, partyOf, poolGameOf } = usePickBanNames(() => props.view, () => (turn.value ? turn.value.own?.team ?? null : undefined))
@@ -78,14 +88,33 @@ function gameOf(id: string): PickBanGameFace {
 }
 
 const openGames = computed(() => pb.value.open.map(gameOf))
-const parties = computed(() => props.view.teams.map(team => team.position))
+/** The Parties with a tile: all of them, or under a Pairing plan the two the turn is for, in the reveal the two that chose. */
+const parties = computed(() => {
+  if (!props.view.pairingPlan) return props.view.teams.map(team => team.position)
+  return face.value === 'reveal' ? (last.value?.choices ?? []).map(choice => choice.team) : (turn.value?.parties ?? pb.value.parties)
+})
 
 // ---- calm ----
+/** Under a Pairing plan (#693), why no turn can start now although turns may still come: a pick waits for its Pairing, or the Pairings left wait for a Result. */
+const calmPairing = computed(() => {
+  const plan = props.view.pairingPlan
+  if (!plan || pb.value.places > 0) return null
+  const next = plan.pairings.find(entry => entry.number === plan.next)
+  const pick = pb.value.waiting[0]
+  if (next && pick) {
+    const more = plan.pairings.some(entry => entry.number !== next.number && (entry.state === 'ready' || entry.state === 'waiting'))
+    const waits = t('pickBan.calm.waitsText', { pairing: pairingTitle(next, plan.pairings), game: gameOf(pick.gameId).name })
+    return { title: t('pickBan.calm.waitsTitle'), text: more ? `${waits} ${t('pickBan.calm.waitsNext')}` : waits }
+  }
+  return plan.pairings.some(entry => entry.state === 'waiting') ? { title: t('pickBan.calm.resultTitle'), text: t('pickBan.calm.resultText') } : null
+})
 const calmTitle = computed(() => {
+  if (calmPairing.value) return calmPairing.value.title
   if (pb.value.places === 0) return t('pickBan.calm.fullTitle')
   return last.value === null && pb.value.started === 0 ? t('pickBan.calm.firstTitle') : t('pickBan.calm.title')
 })
 const calmText = computed(() => {
+  if (calmPairing.value) return calmPairing.value.text
   if (pb.value.places === 0) return t('pickBan.calm.fullText')
   return last.value === null && pb.value.started === 0 ? hostForm('pickBan.calm.firstText') : hostForm('pickBan.calm.text')
 })
@@ -93,7 +122,7 @@ const counts = computed(() => [
   { key: 'open', value: pb.value.open.length, label: t('pickBan.count.open'), sub: t('pickBan.count.openSub'), strong: false },
   { key: 'banned', value: pb.value.banned.length, label: t('pickBan.count.banned'), sub: t('pickBan.count.bannedSub'), strong: false },
   { key: 'waiting', value: pb.value.waiting.length, label: t('pickBan.count.waiting'), sub: t('pickBan.count.waitingSub'), strong: false },
-  { key: 'places', value: pb.value.places, label: t('pickBan.count.places', pb.value.places), sub: t('pickBan.count.placesSub', { n: gameCount.value }, gameCount.value), strong: true },
+  { key: 'places', value: places.value, label: t('pickBan.count.places', places.value), sub: t('pickBan.count.placesSub', { n: gameCount.value }, gameCount.value), strong: true },
 ])
 
 /** The groups of a reveal: each chosen game once, with the Parties that chose it, ascending. */
@@ -122,6 +151,7 @@ const lastLine = computed(() => {
 const stands = computed(() => !isHost.value && ownTeam.value === null)
 const calmNotice = computed(() => {
   if (last.value?.outcome === 'cancelled') return { icon: X, text: hostForm('pickBan.cancelled', { turn: turnWord(last.value.kind) }) }
+  if (last.value?.outcome === 'dropped') return { icon: X, text: t('pickBan.dropped', { turn: turnWord(last.value.kind) }) }
   return stands.value ? { icon: Eye, text: t('pickBan.noticeStands') } : null
 })
 
@@ -141,9 +171,11 @@ function blockedText(rejection: TurnStartRejection): string {
 const reasonIds = { ban: useId(), pick: useId() }
 const starts = computed(() => (['ban', 'pick'] as const).map((kind) => {
   const rejection = pb.value.start?.[kind] ?? null
-  const help = kind === 'ban'
-    ? t('pickBan.startBanHelp', { s: turnSeconds.value })
-    : t('pickBan.startPickHelp', { n: pb.value.places, s: turnSeconds.value }, pb.value.places)
+  const help = props.view.pairingPlan
+    ? t(kind === 'ban' ? 'pickBan.startBanHelpPairing' : 'pickBan.startPickHelpPairing', { s: turnSeconds.value })
+    : kind === 'ban'
+      ? t('pickBan.startBanHelp', { s: turnSeconds.value })
+      : t('pickBan.startPickHelp', { n: pb.value.places, s: turnSeconds.value }, pb.value.places)
   return { kind, label: t(kind === 'ban' ? 'pickBan.startBan' : 'pickBan.startPick'), icon: kind === 'ban' ? Ban : Check, blocked: rejection !== null, line: rejection === null ? help : blockedText(rejection), id: reasonIds[kind] }
 }))
 const starting = ref(false)
@@ -177,11 +209,17 @@ const turnText = computed(() => {
     case 'open': return `${t(form('pickBan.doText'))} ${t(current.kind === 'ban' ? 'pickBan.effectBan' : 'pickBan.effectPick')}`
     case 'chosen': return t(form('pickBan.choseText'), { game: gameOf(own.value.gameId ?? '').name })
     case 'party_chose': return t(current.kind === 'ban' ? 'pickBan.mateBan' : 'pickBan.matePick')
-    default: return t(current.kind === 'ban' ? 'pickBan.watchBan' : 'pickBan.watchPick')
+    default:
+      if (props.view.pairingPlan) return t(current.kind === 'ban' ? 'pickBan.watchBanPairing' : 'pickBan.watchPickPairing', { parties: partiesOf(current.parties) }, current.parties.length)
+      return t(current.kind === 'ban' ? 'pickBan.watchBan' : 'pickBan.watchPick')
   }
 })
 const turnNotice = computed(() => {
-  if (own.value?.state === 'not_counted') return t(form('pickBan.noticeLater'))
+  if (own.value?.state === 'not_counted') {
+    // Under a Pairing plan (#693) a Party outside the turn's Pairing has no next turn to be promised: it may be out.
+    const outside = pairing.value !== null && !pairingParties(pairing.value)?.includes(own.value.team)
+    return t(form(outside ? 'pickBan.noticeOther' : 'pickBan.noticeLater'))
+  }
   if (own.value !== null) return null
   return isHost.value ? t('pickBan.noticeHostOut') : t('pickBan.noticeStands')
 })
@@ -269,7 +307,7 @@ const STATUS = {
   out: { icon: Ban, classes: 'bg-hot text-on-hot' },
   waits: { icon: Check, classes: 'bg-primary text-on-primary' },
   place: { icon: Check, classes: 'bg-primary text-on-primary' },
-  inWheel: { icon: FerrisWheel, classes: 'bg-paper-2 text-ink' },
+  inWheel: { icon: WheelIcon, classes: 'bg-paper-2 text-ink' },
   stays: { icon: LayoutGrid, classes: 'bg-surface text-ink' },
 } as const
 const resultsHead = computed(() => t(last.value?.kind === 'ban' ? 'pickBan.headBan' : last.value?.draw ? 'pickBan.headDraw' : 'pickBan.headPick'))
@@ -295,7 +333,7 @@ const inWheel = computed(() => pb.value.tieSpin?.slices.length ?? pb.value.open.
 // ---- the shell ----
 const shell = computed(() => {
   if (face.value === 'lastGame') {
-    return { kicker: t('pickBan.lastGame.kicker'), icon: FerrisWheel, title: t('pickBan.lastGame.title'), text: lastGameText.value, pill: t('pickBan.lastGame.pill', { n: inWheel.value }, inWheel.value), pillTone: 'paper' as const, emphasis: 'result' as const }
+    return { kicker: t('pickBan.lastGame.kicker'), icon: WheelIcon, title: t('pickBan.lastGame.title'), text: lastGameText.value, pill: t('pickBan.lastGame.pill', { n: inWheel.value }, inWheel.value), pillTone: 'paper' as const, emphasis: 'result' as const }
   }
   if (face.value === 'turn') {
     const current = turn.value!
@@ -304,7 +342,7 @@ const shell = computed(() => {
       icon: current.kind === 'ban' ? Ban : Check,
       title: turnTitle.value,
       text: turnText.value,
-      pill: current.kind === 'ban' ? t('pickBan.pillOpen', { n: pb.value.open.length }) : t('pickBan.pillPlaces', { n: pb.value.places }, pb.value.places),
+      pill: current.kind === 'ban' ? t('pickBan.pillOpen', { n: pb.value.open.length }) : t('pickBan.pillPlaces', { n: places.value }, places.value),
       pillTone: 'paper' as const,
       emphasis: acting.value ? 'act' as const : 'wait' as const,
     }
@@ -313,7 +351,7 @@ const shell = computed(() => {
     const current = last.value!
     return {
       kicker: t('pickBan.kickerTurn', { turn: turnWord(current.kind) }),
-      icon: current.draw ? FerrisWheel : current.kind === 'ban' ? Ban : Check,
+      icon: current.draw ? WheelIcon : current.kind === 'ban' ? Ban : Check,
       title: revealTitle.value,
       text: revealText.value,
       pill: t('pickBan.pillRevealed'),
@@ -332,6 +370,7 @@ watch(() => turn.value?.id ?? null, (id) => {
 watch(() => last.value?.id, () => {
   const current = last.value
   if (current?.outcome === 'cancelled' && current.id === watchedTurn.value) toast({ tone: 'info', text: hostForm('pickBan.cancelToast', { turn: turnWord(current.kind) }) })
+  if (current?.outcome === 'dropped' && current.id === watchedTurn.value) toast({ tone: 'info', text: t('pickBan.dropToast', { turn: turnWord(current.kind) }) })
   if (current && current.id === watchedTurn.value) watchedTurn.value = null
 })
 
@@ -358,8 +397,15 @@ watch(face, (next, before) => {
     :pill="shell.pill"
     :pill-tone="shell.pillTone"
     :emphasis="shell.emphasis"
+    :turn-runs="face === 'turn'"
     :tone="face === 'lastGame' ? 'primary' : kind === 'ban' ? 'hot' : 'primary'"
   >
+    <PairingMatchup
+      v-if="namedPairing"
+      :pairing="namedPairing"
+      :teams="view.teams"
+      :lead="t('pairing.next')"
+    />
     <!-- ================= lastGame ================= -->
     <PickBanLastGame
       v-if="face === 'lastGame'"
@@ -383,22 +429,22 @@ watch(face, (next, before) => {
           v-for="count in counts"
           :key="count.key"
           :data-count="count.key"
-          class="flex min-h-14 items-center gap-2.5 rounded-[14px] px-3 py-1.5"
-          :class="count.strong ? 'border-[3px] border-line bg-surface' : 'border-2 border-line bg-paper-2'"
+          class="flex min-h-14 items-center gap-2.5 rounded-lg px-3 py-1.5"
+          :class="count.strong ? 'border-[3px] border-line bg-surface' : 'border-2 border-edge bg-paper-2'"
         >
-          <dd class="m-0 font-num text-[26px] leading-none">
+          <dd class="m-0 font-num text-h2 leading-none">
             <CpNum :value="count.value" />
           </dd>
-          <dt class="flex flex-col leading-[1.2]">
-            <b class="text-[14px] font-extrabold">{{ count.label }}</b>
-            <span class="text-[12px] font-bold text-ink-2">{{ count.sub }}</span>
+          <dt class="flex flex-col leading-tight">
+            <b class="text-ui font-extrabold">{{ count.label }}</b>
+            <span class="text-caption font-bold text-ink-2">{{ count.sub }}</span>
           </dt>
         </div>
       </dl>
       <p
         v-if="lastLine"
         data-last
-        class="m-0 flex items-start gap-2 text-[14px] font-bold text-pretty"
+        class="m-0 flex items-start gap-2 text-ui font-bold text-pretty"
       >
         <AppIcon
           :icon="History"
@@ -434,19 +480,19 @@ watch(face, (next, before) => {
             {{ entry.label }}
             <AppIcon
               v-if="entry.blocked"
-              :icon="Lock"
+              :icon="PadlockIcon"
               :size="15"
             />
           </AppButton>
           <span
             :id="entry.id"
-            class="text-center text-[13px] font-bold text-pretty"
+            class="text-center text-small font-bold text-pretty"
             :class="entry.blocked ? 'text-ink' : 'text-ink-2'"
           >{{ entry.line }}</span>
         </div>
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolOpen', { n: openGames.length }) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolOpen', { n: openGames.length }) }}</span>
         <ul
           :aria-label="t('pickBan.openGames')"
           class="m-0 flex list-none flex-wrap gap-2 p-0"
@@ -455,29 +501,29 @@ watch(face, (next, before) => {
             v-for="game in openGames"
             :key="game.id"
             data-open-chip
-            class="inline-flex h-[38px] items-center gap-2 rounded-pill border-2 border-line bg-surface pr-3 pl-1"
+            class="inline-flex h-[38px] items-center gap-2 rounded-pill border-2 border-edge bg-surface pr-3 pl-1"
           >
             <img
               v-if="game.cover"
               :src="game.cover"
               alt=""
-              class="size-7 rounded-pill border-2 border-line object-cover"
+              class="size-7 rounded-pill border-2 border-edge object-cover"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid size-7 place-items-center rounded-pill border-2 border-line bg-paper"
+              class="grid size-7 place-items-center rounded-pill border-2 border-edge bg-paper"
             >
               <AppIcon
-                :icon="Gamepad2"
+                :icon="GamepadIcon"
                 :size="13"
               />
             </span>
-            <b class="text-[14px] font-extrabold">{{ game.name }}</b>
+            <b class="text-ui font-extrabold">{{ game.name }}</b>
           </li>
           <li
             v-if="openGames.length === 0"
-            class="inline-flex h-[38px] items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-3.5 text-[14px] font-bold text-ink-2"
+            class="inline-flex h-[38px] items-center rounded-pill border-2 border-dashed border-ink-3 bg-paper-2 px-3.5 text-ui font-bold text-ink-2"
           >
             {{ t('pickBan.poolNone') }}
           </li>
@@ -497,14 +543,14 @@ watch(face, (next, before) => {
       <div class="flex flex-col gap-2">
         <div class="flex items-end justify-between gap-3">
           <span class="flex flex-col gap-0.5">
-            <span class="text-[13px] font-bold text-ink-2">{{ t('pickBan.timerLabel') }}</span>
-            <b class="text-[15px] font-extrabold">{{ acting ? t(form('pickBan.timerAct')) : t('pickBan.timerWatch') }}</b>
+            <span class="text-small font-bold text-ink-2">{{ t('pickBan.timerLabel') }}</span>
+            <b class="text-body font-extrabold">{{ acting ? t(form('pickBan.timerAct')) : t('pickBan.timerWatch') }}</b>
           </span>
           <span
             ref="timer"
             role="timer"
             :aria-label="t('pickBan.timerLeft', { n: secondsLeft }, secondsLeft)"
-            class="inline-block origin-right font-num text-[52px] leading-[.9] tabular-nums transition-colors dur-base md:text-[64px]"
+            class="inline-block origin-right font-num text-num-lg tabular-nums transition-colors dur-base"
             :class="lastTen ? 'text-hot' : 'text-ink'"
           >{{ clockText(secondsLeft) }}</span>
         </div>
@@ -522,8 +568,8 @@ watch(face, (next, before) => {
       </div>
       <div class="flex flex-col gap-2">
         <div class="flex flex-wrap items-baseline gap-x-2.5">
-          <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesTitle') }}</span>
-          <span class="text-[13px] font-bold text-ink-2">{{ t('pickBan.tilesSub') }}</span>
+          <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesTitle') }}</span>
+          <span class="text-small font-bold text-ink-2">{{ t('pickBan.tilesSub') }}</span>
         </div>
         <ul
           :aria-label="t('pickBan.tilesTitle')"
@@ -543,7 +589,7 @@ watch(face, (next, before) => {
         </ul>
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t(turn.kind === 'ban' ? 'pickBan.poolBan' : 'pickBan.poolPick', { n: openGames.length }, openGames.length) }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t(turn.kind === 'ban' ? 'pickBan.poolBan' : 'pickBan.poolPick', { n: openGames.length }, openGames.length) }}</span>
         <ul
           :aria-label="t('pickBan.openGames')"
           class="m-0 grid list-none grid-cols-3 gap-2 p-0 md:gap-3"
@@ -555,30 +601,30 @@ watch(face, (next, before) => {
             :data-card="game.id"
             :role="acting ? 'group' : undefined"
             :aria-label="own?.gameId === game.id ? t('pickBan.cardMine', { game: game.name }) : game.name"
-            class="relative flex min-w-0 flex-col rounded-[14px] bg-surface"
+            class="relative flex min-w-0 flex-col rounded-lg bg-surface"
             :class="own?.state === 'chosen' && own.gameId === game.id ? 'border-[3px] border-line shadow-card' : 'border-2 border-line shadow-sm'"
           >
             <img
               v-if="game.cover"
               :src="game.cover"
               alt=""
-              class="h-11 w-full rounded-t-[11px] border-b-2 border-line object-cover md:h-[52px]"
+              class="h-11 w-full rounded-t-lg-in border-b-2 border-edge object-cover md:h-[52px]"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid h-11 w-full place-items-center rounded-t-[11px] border-b-2 border-line bg-paper text-ink-2 md:h-[52px]"
+              class="grid h-11 w-full place-items-center rounded-t-lg-in border-b-2 border-edge bg-paper text-ink-2 md:h-[52px]"
             >
               <AppIcon
-                :icon="Gamepad2"
+                :icon="GamepadIcon"
                 :size="20"
               />
             </span>
             <span class="flex flex-1 flex-col gap-px px-2 pt-1.5 pb-2">
-              <b class="line-clamp-2 text-[13px] leading-[1.25] font-extrabold hyphens-auto [overflow-wrap:break-word] md:text-[14px]">{{ game.name }}</b>
+              <b class="line-clamp-2 text-small leading-tight font-extrabold hyphens-auto [overflow-wrap:break-word] md:text-ui">{{ game.name }}</b>
               <span
                 v-if="game.players"
-                class="text-[12px] leading-[1.3] font-bold text-ink-2"
+                class="text-caption leading-tight font-bold text-ink-2"
               >{{ game.players }}</span>
             </span>
             <Transition
@@ -614,7 +660,7 @@ watch(face, (next, before) => {
               v-if="own?.state === 'chosen' && own.gameId === game.id"
               data-badge
               aria-hidden="true"
-              class="absolute -top-2.5 -right-2 inline-flex h-[26px] items-center gap-1 rounded-pill border-[2.5px] border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap shadow-sm"
+              class="absolute -top-2.5 -right-2 inline-flex h-[26px] items-center gap-1 rounded-pill border-[2.5px] border-line px-[9px] text-caption font-extrabold whitespace-nowrap shadow-sm"
               :class="turn.kind === 'ban' ? 'bg-hot text-on-hot' : 'bg-primary text-on-primary'"
             >
               <AppIcon
@@ -638,7 +684,7 @@ watch(face, (next, before) => {
     <!-- ================= reveal ================= -->
     <template v-else-if="face === 'reveal' && last">
       <div class="flex flex-col gap-2">
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesRevealed') }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.tilesRevealed') }}</span>
         <ul
           :aria-label="t('pickBan.tilesRevealed')"
           class="m-0 grid list-none grid-cols-2 gap-2.5 p-0"
@@ -661,7 +707,7 @@ watch(face, (next, before) => {
         v-if="rows.length > 0"
         class="flex flex-col gap-2"
       >
-        <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ resultsHead }}</span>
+        <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ resultsHead }}</span>
         <ul class="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
           <li
             v-for="row in rows"
@@ -670,42 +716,42 @@ watch(face, (next, before) => {
             :data-game="row.game.id"
             :data-status="row.status"
             :aria-label="row.aria"
-            class="flex min-h-[60px] items-center gap-2.5 rounded-[14px] px-2.5 py-2"
-            :class="row.status === 'stays' ? 'border-2 border-dashed border-ink-3 bg-paper-2' : row.status === 'place' ? 'border-[3px] border-line bg-surface' : 'border-2 border-line bg-surface'"
+            class="flex min-h-[60px] items-center gap-2.5 rounded-lg px-2.5 py-2"
+            :class="row.status === 'stays' ? 'border-2 border-dashed border-ink-3 bg-paper-2' : row.status === 'place' ? 'border-[3px] border-line bg-surface' : 'border-2 border-edge bg-surface'"
           >
             <img
               v-if="row.game.cover"
               :src="row.game.cover"
               alt=""
-              class="size-11 flex-none rounded-[10px] border-2 border-line object-cover"
+              class="size-11 flex-none rounded-sm border-2 border-edge object-cover"
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
             <span
               v-else
               aria-hidden="true"
-              class="grid size-11 flex-none place-items-center rounded-[10px] border-2 border-line bg-paper text-ink-2"
+              class="grid size-11 flex-none place-items-center rounded-sm border-2 border-edge bg-paper text-ink-2"
               :class="row.status === 'out' ? 'opacity-50' : ''"
             >
               <AppIcon
-                :icon="Gamepad2"
+                :icon="GamepadIcon"
                 :size="18"
               />
             </span>
             <span
               aria-hidden="true"
-              class="flex min-w-0 flex-1 flex-col gap-[3px] leading-[1.25]"
+              class="flex min-w-0 flex-1 flex-col gap-[3px] leading-tight"
             >
               <span class="flex flex-wrap items-center gap-1.5">
                 <b
-                  class="text-[15px] font-extrabold [overflow-wrap:anywhere]"
+                  class="text-body font-extrabold [overflow-wrap:anywhere]"
                   :class="row.status === 'out' ? 'line-through' : ''"
                 >{{ row.game.name }}</b>
                 <span
                   v-if="row.by.length > 1"
-                  class="grid h-5 place-items-center rounded-pill bg-ink px-[7px] font-num text-[11px] text-paper"
+                  class="grid h-5 place-items-center rounded-pill bg-ink px-[7px] font-num text-caption text-paper"
                 >{{ t('pickBan.times', { n: row.by.length }) }}</span>
               </span>
-              <span class="flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-ink-2">
+              <span class="flex flex-wrap items-center gap-1.5 text-caption font-bold text-ink-2">
                 <span class="flex gap-0.5">
                   <PartyMark
                     v-for="team in row.by"
@@ -721,7 +767,7 @@ watch(face, (next, before) => {
             <span
               data-status-pill
               aria-hidden="true"
-              class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 border-line px-[9px] text-[12px] font-extrabold whitespace-nowrap"
+              class="inline-flex h-[26px] flex-none items-center gap-[5px] rounded-pill border-2 border-edge px-[9px] text-caption font-extrabold whitespace-nowrap"
               :class="STATUS[row.status].classes"
             >
               <AppIcon
@@ -743,7 +789,7 @@ watch(face, (next, before) => {
       <p
         v-if="!drawing"
         data-back
-        class="m-0 flex items-center gap-2 text-[13px] font-bold text-ink-2"
+        class="m-0 flex items-center gap-2 text-small font-bold text-ink-2"
       >
         <AppIcon
           :icon="Clock"
@@ -758,7 +804,7 @@ watch(face, (next, before) => {
       v-if="(face === 'calm' || face === 'turn') && pb.banned.length > 0"
       class="flex flex-wrap items-center gap-2 border-t-2 border-line-soft pt-3"
     >
-      <span class="text-[12px] font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolBanned', { n: pb.banned.length }) }}</span>
+      <span class="text-caption font-extrabold tracking-[.08em] text-ink-2 uppercase">{{ t('pickBan.poolBanned', { n: pb.banned.length }) }}</span>
       <span
         v-for="game in pb.banned"
         :key="game.id"
@@ -770,7 +816,7 @@ watch(face, (next, before) => {
           :size="13"
           class="text-ink-2"
         />
-        <span class="text-[13px] font-bold line-through">{{ game.name }}</span>
+        <span class="text-small font-bold line-through">{{ game.name }}</span>
       </span>
     </div>
   </AufholjagdBlock>

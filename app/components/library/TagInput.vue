@@ -189,7 +189,7 @@ defineExpose({ commit })
   <div class="flex flex-col gap-1.5">
     <label
       :for="inputId"
-      class="text-[14px] font-bold"
+      class="text-ui font-bold"
     >{{ label }}</label>
     <!-- The box is the field to the eye: a tap anywhere in it lands in the input. -->
     <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions, vuejs-accessibility/click-events-have-key-events -- a click anywhere in the box focuses the input, which takes the keyboard -->
@@ -230,7 +230,7 @@ defineExpose({ commit })
         :aria-activedescendant="listShown && active >= 0 ? optionId(active) : undefined"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
-        class="h-8 min-w-[8ch] flex-1 border-0 bg-transparent text-[17px] text-ink outline-none"
+        class="h-8 min-w-[8ch] flex-1 border-0 bg-transparent text-body-lg text-ink outline-none"
         @input="onInput"
         @keydown.enter="onEnter"
         @keydown.backspace="onBackspace"
@@ -244,7 +244,7 @@ defineExpose({ commit })
       :id="listId"
       role="listbox"
       :aria-label="t('gameEdit.tagSuggestions')"
-      class="m-0 flex list-none flex-col overflow-hidden rounded-[12px] border-(length:--cp-bw) border-line bg-surface p-0 shadow-card"
+      class="m-0 flex list-none flex-col overflow-hidden rounded-md border-(length:--cp-bw) border-edge bg-surface p-0 shadow-card"
     >
       <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/interactive-supports-focus -- the options are reached with aria-activedescendant, and the input takes the keys; the click is for a tap -->
       <li
@@ -253,7 +253,7 @@ defineExpose({ commit })
         :key="option.key"
         role="option"
         :aria-selected="index === active ? 'true' : 'false'"
-        class="cursor-pointer truncate px-3.5 py-2 text-[15px] font-bold"
+        class="cursor-pointer truncate px-3.5 py-2 text-body font-bold"
         :class="index === active ? 'bg-ink text-paper' : 'hover:bg-paper-2'"
         @mousedown.prevent
         @click="pick(option)"

@@ -5,7 +5,7 @@ import { CEREMONY_ROW_MS, CEREMONY_RUN_MS, CHIP_STEP_MS, GRID_FROM_WINNERS, cere
 
 // The Award ceremony's cue plan (#743, spec #718): which sound is due at which instant of the run, a pure function of the run's start, its shape on
 // this screen and reduced motion. Every instant is the start plus a field of `ceremonyTimeline`, the function the GSAP tweens are built from (its own
-// cases are in test/unit/ceremony.test.ts); the plan's instants equal the tweens' start times in test/nuxt/ceremony-run-tweens.test.ts. The laugh of
+// cases are in test/unit/ceremony.test.ts). The laugh of
 // #746 is a cue of this plan, so its cases are here too.
 
 const START = Date.UTC(2090, 10, 7, 20, 0, 0)

@@ -19,7 +19,7 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `BETTER_AUTH_SECRET` | Random string, at least 32 characters (`openssl rand -base64 32`) |
    | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth app; its redirect URIs include `<origin>/api/auth/callback/discord` |
    | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Twitch OAuth app; its redirect URIs include `<origin>/api/auth/callback/twitch` |
-   | `ADMIN_PROVIDER_IDS` | The Platform admin: `discord:<user id>,twitch:<user id>` (ADR 0002); also gets the Host permission, which is otherwise granted in the app |
+   | `ADMIN_PROVIDER_IDS` | The Platform admin: `discord:<user id>,twitch:<user id>` (ADR 0002). Every deployment applies the list to all Users: who is on it has the role, who left it loses it. A Platform admin also gets the Host permission, which is otherwise granted in the app |
    | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Cloudflare account id and R2 API token (object read and write) for game images |
    | `R2_BUCKET` | Bucket of this environment: `compies-staging` or `compies-production` |
    | `R2_JURISDICTION` | Optional: `eu` when the buckets use the EU jurisdiction, else empty |
@@ -29,13 +29,12 @@ Requirements: Node 24 (`.nvmrc`) and pnpm (the version is pinned in `package.jso
    | `ROOM_TOKEN_SECRET_PREVIOUS`, `ROOM_INTERNAL_SECRET_PREVIOUS` | Optional, only while a key rotates: the old value, accepted next to the new one (the Worker reads them) |
    | `VAPID_PUBLIC_KEY` | Public half of the app's key pair for Push messages (VAPID, base64url, 87 characters), read at build time; the page subscribes with it (`runtimeConfig.public.vapidPublicKey`; the server's sender reads the same name, so set no other). Empty: push is unavailable, nothing fails |
    | `VAPID_PRIVATE_KEY` | Private half of that pair (base64url `d`, 43 characters); the server signs and encrypts Push messages with it. Empty: nothing is sent |
-   | `PUSH_REMINDER_SECRET` | Random string that signs the realtime Worker's call to the reminder route, made when the next reminder is due (#1088); the Worker holds the same value. Empty: the route refuses every call, no reminder is sent |
    | `FEEDBACK_URL` | christried-feedback, the shared service the server forwards a Feedback to (#1144): `https://feedback.christried.me` in every environment |
    | `FEEDBACK_KEY` | This environment's Caller's key for christried-feedback, sent by the server only; the same value as the service's `CALLER_KEY_COMPIES_PRODUCTION` or `CALLER_KEY_COMPIES_STAGING` (christried-feedback `docs/integrating.md`). Empty: the Feedback dialog shows with its send button off and the route sends nothing |
 
-   The admin list applies at each sign-in, so a change takes effect at that User's next sign-in.
+   Every deployment applies the admin list to all Users (`pnpm db:admins`), and each sign-in applies it to its User. A change of the list takes effect with the next deployment; locally, at that User's next sign-in.
 
-   The two VAPID variables and `PUSH_REMINDER_SECRET` are set in Vercel, each environment with its own values (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
+   The two VAPID variables are set in Vercel, each environment with its own values (Production, and Preview limited to the git branch `staging`; #1086 walks through it). Leave them empty locally: there is no service worker in `pnpm dev`, so push can only be tried on a build (`pnpm build && pnpm preview`) or on staging.
 
    `FEEDBACK_URL` and `FEEDBACK_KEY` are set in Vercel, each environment with its own key (Production, and Preview limited to the git branch `staging`). Leave the key empty locally; tests fake the service, so CI needs neither.
 
@@ -65,8 +64,6 @@ The workflow needs these GitHub Actions secrets:
 
 Each Worker's own `ROOM_TOKEN_SECRET` and `ROOM_INTERNAL_SECRET` are Worker secrets (`wrangler secret put … --env staging|production`, from `realtime/`), and the same pair, with `REALTIME_URL`, is set in Vercel per environment.
 
-The reminder an hour before a Session (#1088, ADR 0013): each Worker's timer, the `ReminderTimer` Durable Object, posts to the app's `/api/push/reminders` at `APP_URL`, a committed var per environment in `realtime/wrangler.jsonc`, when the next reminder is due. The app's answer says when that is, a write that sets a Date wakes the timer earlier (`POST /reminders` on the Worker, signed with `ROOM_INTERNAL_SECRET`), and an hourly Cron Trigger (`triggers` in the same file) makes it call when it has not for a day. While no reminder is due, the app and Neon are woken once a day. The call is signed with `PUSH_REMINDER_SECRET`, a Worker secret with the same value as in Vercel; without it the timer does nothing. Staging sits behind Vercel Authentication, so the staging Worker also has the secret `VERCEL_PROTECTION_BYPASS` (Vercel → Deployment Protection → Protection Bypass for Automation), sent as `x-vercel-protection-bypass`. `scripts/push-setup.sh` walks through both. Locally: put `PUSH_REMINDER_SECRET` in `realtime/.dev.vars` and `.env`, run `wrangler dev --test-scheduled` from `realtime/`, then `curl "http://localhost:8787/__scheduled?cron=0+*+*+*+*"`.
-
 Without the Worker the page polls every 15 s, as before. The Worker's checks: `pnpm --dir realtime typecheck` and `pnpm --dir realtime test` (workerd). To rotate a secret, set the new value in Vercel and as the Worker's secret, and the old one as the Worker's `ROOM_TOKEN_SECRET_PREVIOUS` or `ROOM_INTERNAL_SECRET_PREVIOUS` until open tokens and calls have expired.
 
 ## Database changes
@@ -82,11 +79,13 @@ Edit `server/db/schema.ts`, then run `pnpm db:generate` and commit the generated
 | `pnpm knip` | Unused files, exports and dependencies (`knip.jsonc`); an export only a test uses counts as unused |
 | `pnpm test` | All Vitest projects; `pnpm vitest --project unit` (or `integration`, `nuxt`) runs one |
 
-The test projects:
+Tests guard the core only (ADR 0024); what gets a test and what doesn't: `CODING_STANDARDS.md` § Tests. The test projects:
 
-- `unit` (`test/unit/`): pure domain rules from `server/domain/`.
+- `unit` (`test/unit/`): logic with real branches from `shared/`, `server/` and `app/utils/`, as plain functions.
 - `integration` (`test/integration/`): server handlers called over HTTP against an in-memory PGlite with the committed migrations applied, via `test/integration/harness.ts`. No Neon needed. Server code imports `h3` and its own modules explicitly instead of relying on Nitro auto-imports, so these tests can load it.
-- `nuxt` (`test/nuxt/`): pages and components in a Nuxt runtime.
+- `nuxt` (`test/nuxt/`): client logic that needs a Nuxt runtime: the stores and composables, the queues and reconnects, and the guards that live only in the client (ADR 0024 lists them).
+
+`pnpm test:guards` runs what a change can break far from its own files. `pnpm test:build` builds the app and checks the built server (`test/build/`). There are no browser tests.
 
 CI runs all three checks on pull requests into and pushes to `staging` and `main`, and the Worker's typecheck and tests (`realtime/`) after them.
 
@@ -99,8 +98,10 @@ Only `staging` and `main` build on Vercel (`vercel.json`); feature branches don'
 | `staging` | https://staging.compies.christried.me (behind Vercel login) | Neon `staging` branch |
 | `main` | https://compies.christried.me | Neon `main` branch |
 
+**Until January 2027 nothing can be tested live** (Chris, 2026-12-23). Neon's quota is used up, and until then neither the plan nor the database changes. Every deploy fails at `drizzle-kit migrate`, whose output does not name the reason, and the deployment before it stays. Specs still merge into `staging` once CI is green. In January: redeploy `staging`, so that all the waiting migrations run there, check every version since 0.36.3 on it, and only then release into `main`. Then delete this paragraph and its line in `AGENTS.md`.
+
 Flow: feature branch cut from `staging` → PR into `staging` → check on staging → release PR `staging` → `main`. Both branches are protected: changes land only through a PR with green CI, and force pushes are blocked.
 
-The Vercel build command is `pnpm db:migrate && pnpm build`, so each deploy first applies the committed migrations to that environment's `DATABASE_URL`. drizzle-kit runs all pending migrations in one transaction. If one fails, nothing is applied, the build fails, and the previous deployment keeps serving. Fix forward with a new migration; never edit a migration that has already run on staging.
+The Vercel build command is `pnpm db:migrate && pnpm build && pnpm db:admins`, so each deploy first applies the committed migrations to that environment's `DATABASE_URL`. drizzle-kit runs all pending migrations in one transaction. If one fails, nothing is applied, the build fails, and the previous deployment keeps serving. Fix forward with a new migration; never edit a migration that has already run on staging. The last step applies the admin list to all Users (ADR 0002); if it fails, the deploy fails.
 
 ESLint rejects `@vercel/*` imports, because the app must not depend on Vercel-only runtime APIs (ADR 0005).

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { setLucideProps } from '@lucide/vue'
 
-// Handoff rule: every Lucide icon uses stroke 2.5.
-setLucideProps({ strokeWidth: 2.5 })
+// Every icon, Lucide's and our own, uses stroke 2.75 (30-eigene-icons.md); caps and corners are `.lucide` in compies-theme.css.
+setLucideProps({ strokeWidth: 2.75 })
 
 // The installed app's splash (#674): decided once on the server, after the auth middleware has loaded the User; the layer is in the first byte.
 const bootDue = useBootSplash()

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Crown, Medal, Trophy } from '@lucide/vue'
 import { archiveWinnerName } from '~/utils/board/party-face'
 import { teamSurfaceStyle, teamVar } from '~/utils/common/team-style'
 import { teamsText } from '~/utils/setup/settings-summary'
@@ -7,6 +6,7 @@ import type { ArchiveEntry } from '~~/shared/archive'
 import { eventPath } from '~~/shared/links'
 import { isFfa } from '~~/shared/settings'
 import { berlinDay } from '~~/shared/time'
+import { CrownIcon, MedalIcon, TrophyIcon } from '~/utils/common/memphis-icons'
 
 // One finished Event in the Archive (#882, spec #683; artboard „App Ende & Archiv“): the Winner strip or, until the Award ceremony has run, the
 // sentence that holds it back (#883), the name, the day it was finished with its games and people, and the viewer's own part in one row of
@@ -31,14 +31,14 @@ const meta = computed(() => {
 
 const ffa = computed(() => isFfa(props.entry.format))
 
-const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-line px-2 text-[11px] font-extrabold'
+const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-edge px-2 text-caption font-extrabold'
 </script>
 
 <template>
   <NuxtLink
     :to="eventPath(entry.slug)"
     :aria-labelledby="nameId"
-    class="flex h-full min-w-0 flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink no-underline shadow-sm lift focus-visible:focus-ring"
+    class="flex h-full min-w-0 flex-col gap-2.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink no-underline shadow-sm lift focus-visible:focus-ring"
   >
     <div
       v-if="entry.winners?.length"
@@ -49,7 +49,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
         :key="winner.position"
         data-part="winner"
         :data-team="winner.position"
-        class="flex items-center gap-2.5 rounded-[12px] border-[2.5px] border-line px-2.5 py-2"
+        class="flex items-center gap-2.5 rounded-md on-fill border-[2.5px] border-line px-2.5 py-2"
         :style="teamSurfaceStyle(winner.position)"
       >
         <TeamMark
@@ -59,11 +59,11 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
         <CutText
           :text="archiveWinnerName(winner, ffa, t)"
           data-part="winner-name"
-          class="min-w-0 truncate rounded-[8px] px-2 py-px font-display text-[17px]"
+          class="min-w-0 truncate rounded-sm px-2 py-px font-display text-body-lg"
           :style="{ backgroundColor: teamVar(winner.position), color: teamVar(winner.position, 'ink') }"
         />
         <AppIcon
-          :icon="Trophy"
+          :icon="TrophyIcon"
           :size="18"
           data-part="trophy"
           class="ml-auto"
@@ -73,7 +73,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
     <p
       v-else-if="!entry.resultOpen"
       data-part="pending"
-      class="m-0 rounded-[12px] border-2 border-line-soft bg-paper-2 px-2.5 py-2 text-[13px] text-ink-2"
+      class="m-0 rounded-md border-2 border-line-soft bg-paper-2 px-2.5 py-2 text-small text-ink-2"
     >
       {{ t('ceremony.pending.member') }}
     </p>
@@ -81,9 +81,9 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
     <div class="flex min-w-0 flex-col gap-0.5">
       <b
         :id="nameId"
-        class="text-[16px] leading-[1.3] font-bold text-pretty [overflow-wrap:anywhere]"
+        class="text-body-lg leading-tight font-bold text-pretty [overflow-wrap:anywhere]"
       >{{ entry.name }}</b>
-      <span class="text-[12px] text-ink-2">{{ meta }}</span>
+      <span class="text-caption text-ink-2">{{ meta }}</span>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -92,7 +92,7 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
         :class="[PILL, 'bg-primary text-on-primary']"
       >
         <AppIcon
-          :icon="Medal"
+          :icon="MedalIcon"
           :size="12"
         />
         {{ t('archiveList.place', { n: entry.rank }) }}
@@ -106,14 +106,14 @@ const PILL = 'inline-flex h-6 items-center gap-1 rounded-pill border-2 border-li
         :class="PILL"
       >
         <AppIcon
-          :icon="Crown"
+          :icon="CrownIcon"
           :size="12"
         />
         {{ t('common.host') }}
       </span>
       <span
         v-if="entry.format"
-        class="text-[12px] text-ink-2"
+        class="text-caption text-ink-2"
       >{{ teamsText(entry.format, t) }}</span>
     </div>
   </NuxtLink>

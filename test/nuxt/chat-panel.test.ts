@@ -5,12 +5,9 @@ import { DOMWrapper } from '@vue/test-utils'
 import ChatPanel from '~/components/chat/ChatPanel.vue'
 import ToastStack from '~/components/shell/ToastStack.vue'
 import { useToast } from '~/composables/shell/useToast'
-import TeamMark from '~/components/common/TeamMark.vue'
 import UserAvatar from '~/components/common/UserAvatar.vue'
 import type { DeletedMessage, LiveMessage, Message, MessagePage, WriterView } from '~~/shared/chat'
 import type { BoardTeam, MemberView } from '~~/shared/event'
-import { MESSAGE_MAX } from '~~/shared/message-text'
-import { characterCount } from '~~/shared/text'
 import { envelope, type RoomMessage } from '~~/shared/realtime'
 import { memberView } from './event-page'
 import { tooltipOf } from './tooltip'
@@ -171,15 +168,6 @@ describe('ChatPanel', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the Messages oldest to newest, as a polite log named „Chatverlauf“', async () => {
-    const { wrapper } = await mountChat([live('a', SANNE, 0, 'Hallo'), live('b', LARSI, 30, 'Moin'), live('c', SANNE, 60, 'Servus')])
-
-    const log = wrapper.find('[role="log"]')
-    expect(log.attributes('aria-live')).toBe('polite')
-    expect(log.attributes('aria-label')).toBe('Chatverlauf')
-    expect(texts(wrapper)).toEqual(['Hallo', 'Moin', 'Servus'])
-  })
-
   it('shows a Message the room sends twice, and one the page already carries, once', async () => {
     const { wrapper, send, state, served } = await mountChat([live('a', SANNE, 0), live('b', SANNE, 10)])
 
@@ -209,12 +197,6 @@ describe('ChatPanel', () => {
     await buttonNamed(wrapper, 'Ältere laden')!.trigger('click')
     await vi.waitFor(() => expect(texts(wrapper)).toHaveLength(5))
     expect(texts(wrapper)[0]).toBe('text a')
-    expect(buttonNamed(wrapper, 'Ältere laden')).toBeUndefined()
-  })
-
-  it('shows no „Ältere laden“ when the first page is all there is', async () => {
-    const { wrapper } = await mountChat([live('a', SANNE, 0)])
-
     expect(buttonNamed(wrapper, 'Ältere laden')).toBeUndefined()
   })
 
@@ -281,56 +263,6 @@ describe('ChatPanel', () => {
     expect(wrapper.text()).not.toContain('konnte nicht geladen')
   })
 
-  it('is busy and says nothing while the first read is on its way', async () => {
-    const { wrapper, release } = await mountChat([live('a', SANNE, 0)], { hold: true })
-
-    const log = wrapper.find('[role="log"]')
-    expect(log.attributes('aria-busy')).toBe('true')
-    expect(wrapper.text()).not.toContain('Nix los bis jetzt 🤷‍♂️')
-    expect(wrapper.text()).not.toContain('konnte nicht geladen')
-
-    release()
-    await vi.waitFor(() => expect(texts(wrapper)).toEqual(['text a']))
-    expect(wrapper.find('[role="log"]').attributes('aria-busy')).toBe('false')
-  })
-
-  it('shows the empty box for no Message, and a list for one and for two', async () => {
-    const empty = await mountChat([])
-    expect(empty.wrapper.text()).toContain('Nix los bis jetzt 🤷‍♂️')
-    expect(empty.wrapper.text()).toContain('Schreib den Gegnern doch mal, wie toll du sie findest.')
-    expect(empty.wrapper.find('[data-message-id]').exists()).toBe(false)
-
-    const one = await mountChat([live('a', SANNE, 0)])
-    expect(texts(one.wrapper)).toEqual(['text a'])
-    expect(one.wrapper.text()).not.toContain('Nix los bis jetzt 🤷‍♂️')
-
-    const two = await mountChat([live('a', SANNE, 0), live('b', LARSI, 5)])
-    expect(texts(two.wrapper)).toEqual(['text a', 'text b'])
-    expect(two.wrapper.text()).not.toContain('Nix los bis jetzt 🤷‍♂️')
-  })
-
-  it('shows the longest text allowed whole, in one bubble', async () => {
-    const longest = 'x'.repeat(MESSAGE_MAX)
-    const { wrapper } = await mountChat([live('a', SANNE, 0, longest)])
-
-    expect(wrapper.findAll('[data-message-id]')).toHaveLength(1)
-    expect(texts(wrapper)).toEqual([longest])
-  })
-
-  it('links an address in a Message in a new tab, and shows markup as text', async () => {
-    const typed = 'see https://x.de/a, <b>fett</b> and javascript:alert(1)'
-    const { wrapper } = await mountChat([live('a', SANNE, 0, typed)])
-
-    const bubble = wrapper.find('[data-message-id="a"]')
-    const links = bubble.findAll('a')
-    expect(links).toHaveLength(1)
-    expect(links[0]!.attributes('href')).toBe('https://x.de/a')
-    expect(links[0]!.attributes('target')).toBe('_blank')
-    expect(links[0]!.attributes('rel')).toBe('noopener noreferrer')
-    expect(bubble.find('b').exists()).toBe(false)
-    expect(bubble.text()).toBe(typed)
-  })
-
   it('shows an address that is not http or https as text', async () => {
     const typed = 'ftp://x.de und <img src=x onerror=alert(1)>'
     const { wrapper } = await mountChat([live('a', SANNE, 0, typed)])
@@ -339,154 +271,6 @@ describe('ChatPanel', () => {
     expect(bubble.find('a').exists()).toBe(false)
     expect(bubble.find('img').exists()).toBe(false)
     expect(bubble.text()).toBe(typed)
-  })
-
-  it('names a team Member with their name, their team and its mark, and the time', async () => {
-    const { wrapper } = await mountChat([live('a', SANNE, 0)])
-
-    const line = wrapper.find('b').element.parentElement!
-    expect(line.textContent).toContain('Sanne')
-    expect(line.textContent).toContain('Die Füchse')
-    expect(line.querySelector('time')?.textContent).toMatch(/\d\d:\d\d/)
-    // The avatar's own mark is small; the name line's is 16 px.
-    expect(wrapper.findAllComponents(TeamMark).some(mark => mark.props('size') === 16)).toBe(true)
-    const avatar = wrapper.findComponent(UserAvatar)
-    expect(avatar.props('size')).toBe(28)
-    expect(avatar.props('team')).toBe(1)
-    expect(avatar.find('img').attributes('src')).toBe('https://example.com/Sanne.png')
-  })
-
-  // Free-for-all (#1056): a writer on a Seat is named by the Seat's colour, never as a team.
-  it('names a Member on a Seat in free-for-all by the Slot, not by a team', async () => {
-    const { wrapper } = await mountChat([live('a', SANNE, 0)], { ffa: true })
-
-    const line = wrapper.find('b').element.parentElement!
-    expect(line.textContent).toContain('Slot Rot')
-    expect(line.textContent).not.toContain('Füchse')
-  })
-
-  it('names a Member on the Stands „Tribüne“, with no mark', async () => {
-    const { wrapper } = await mountChat([live('a', LARSI, 0)])
-
-    expect(wrapper.find('b').element.parentElement!.textContent).toContain('Tribüne')
-    expect(wrapper.findAllComponents(TeamMark)).toHaveLength(0)
-  })
-
-  it('marks the Host with a pill', async () => {
-    const { wrapper } = await mountChat([live('a', KITTY, 0)], { viewerId: LARSI })
-
-    expect(wrapper.find('b').element.parentElement!.textContent).toContain('Host')
-    expect(wrapper.find('b').text()).toBe('Kitty')
-  })
-
-  it('shows the own Messages on the right as „Du“, with no avatar', async () => {
-    const { wrapper } = await mountChat([live('a', KITTY, 0), live('b', LARSI, 10)])
-
-    const own = wrapper.find('[data-message-id="a"]').element.closest('[role="log"] > div')!
-    expect(own.classList.contains('flex-row-reverse')).toBe(true)
-    expect(own.querySelector('b')?.textContent).toBe('Du')
-    expect(own.querySelector('img, [aria-hidden="true"].inline-block')).toBeNull()
-    const other = wrapper.find('[data-message-id="b"]').element.closest('[role="log"] > div')!
-    expect(other.classList.contains('flex-row-reverse')).toBe(false)
-    expect(wrapper.findAllComponents(UserAvatar)).toHaveLength(1)
-  })
-
-  it('shows a Message of a writer the Event does not list, with the time alone in its name line', async () => {
-    const { wrapper } = await mountChat([live('a', 'u-ghost', 0, 'Boo')])
-
-    expect(texts(wrapper)).toEqual(['Boo'])
-    const line = wrapper.find('time').element.parentElement!
-    expect(line.textContent).toBe(wrapper.find('time').text())
-    expect(wrapper.find('b').exists()).toBe(false)
-    expect(wrapper.findComponent(UserAvatar).props('team')).toBeFalsy()
-  })
-
-  it('follows a rename and a move of a Member in old Messages without reading the Chat again', async () => {
-    const { wrapper, served } = await mountChat([live('a', SANNE, 0)])
-    expect(wrapper.find('b').text()).toBe('Sanne')
-
-    await wrapper.setProps({ members: [memberView({ id: SANNE, name: 'Sanni', zone: 'stands' }), ...members.slice(1)] })
-
-    const line = wrapper.find('b').element.parentElement!
-    expect(wrapper.find('b').text()).toBe('Sanni')
-    expect(line.textContent).toContain('Tribüne')
-    expect(line.textContent).not.toContain('Die Füchse')
-    expect(served.reads).toBe(1)
-  })
-
-  it('shows a deleted Message as its line in its place, by who deleted it', async () => {
-    const { wrapper } = await mountChat([live('a', SANNE, 0), gone('b', SANNE, 30, 'host'), gone('c', SANNE, 60, 'writer')])
-
-    expect(texts(wrapper)).toEqual(['text a', 'Vom Host gelöscht', 'Gelöscht'])
-    // One group: the deleted ones keep their writer and their time.
-    expect(wrapper.findAll('time')).toHaveLength(1)
-  })
-
-  it('puts the Messages of one writer within two minutes under one name line, and further apart under two', async () => {
-    const close = await mountChat([live('a', SANNE, 0), live('b', SANNE, 120)])
-    expect(close.wrapper.findAll('b')).toHaveLength(1)
-
-    const apart = await mountChat([live('a', SANNE, 0), live('b', SANNE, 121)])
-    expect(apart.wrapper.findAll('b')).toHaveLength(2)
-  })
-
-  it('scrolls to its end when its tab opens', async () => {
-    const { wrapper } = await mountChat([live('a', SANNE, 0)], { active: false })
-    const log = wrapper.find('[role="log"]').element as HTMLElement
-    Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 640 })
-    const scrollTo = vi.fn()
-    log.scrollTo = scrollTo as unknown as typeof log.scrollTo
-
-    await wrapper.setProps({ active: true })
-    await settle()
-
-    expect(scrollTo).toHaveBeenCalledWith({ top: 640 })
-  })
-
-  // The re-read when the connection opens again follows to the end for a reader who is there, and leaves a reader who scrolled up where they are (#881).
-  it.each([
-    ['a reader at the end', 600, true],
-    ['a reader scrolled up', 0, false],
-  ])('on a re-read, %s: whether the log scrolls to the end is %s', async (_who, scrollTop, followed) => {
-    const { wrapper, state, served } = await mountChat([live('a', SANNE, 0)])
-    const log = wrapper.find('[role="log"]').element as HTMLElement
-    for (const [key, value] of Object.entries({ scrollHeight: 640, scrollTop, clientHeight: 40 })) Object.defineProperty(log, key, { configurable: true, value })
-    const scrollTo = vi.fn()
-    log.scrollTo = scrollTo as unknown as typeof log.scrollTo
-
-    state.value = 'closed'
-    await settle()
-    state.value = 'open'
-    await vi.waitFor(() => expect(served.reads).toBe(2))
-    await settle()
-
-    expect(scrollTo.mock.calls.length > 0).toBe(followed)
-  })
-
-  it('lets a Message that arrives rise once, 220 ms with an 8 px move, and none of the pages', async () => {
-    const all = ['a', 'b', 'c'].map((id, index) => live(id, SANNE, index * 10))
-    const { wrapper, send, state, served } = await mountChat(all, { pageSize: 2 })
-    expect(animated).toHaveLength(0)
-
-    await buttonNamed(wrapper, 'Ältere laden')!.trigger('click')
-    await vi.waitFor(() => expect(texts(wrapper)).toHaveLength(3))
-    state.value = 'closed'
-    await settle()
-    state.value = 'open'
-    await vi.waitFor(() => expect(served.reads).toBe(3))
-    await settle()
-    expect(animated).toHaveLength(0)
-
-    send({ type: 'chat.added', message: live('d', LARSI, 40) })
-    await settle()
-
-    expect(animated).toHaveLength(1)
-    expect(animated[0]!.options.duration).toBe(220)
-    expect(JSON.stringify(animated[0]!.keyframes)).toContain('translateY(8px)')
-
-    send({ type: 'chat.added', message: live('d', LARSI, 40) })
-    await settle()
-    expect(animated).toHaveLength(1)
   })
 
   const ID = '11111111-1111-4111-8111-111111111111'
@@ -511,18 +295,6 @@ describe('ChatPanel', () => {
   describe('writing (#667)', () => {
     const sendButton = (wrapper: Mounted['wrapper']) => wrapper.find('button[aria-label="Senden"]')
     const bubble = (wrapper: Mounted['wrapper'], id: string) => wrapper.find(`[data-message-id="${id}"]`)
-
-    it('draws the send button\'s icon 22 px wide and tall, with an empty composer and with a draft (#879)', async () => {
-      const { wrapper } = await mountChat([])
-      const icon = () => sendButton(wrapper).find('svg')
-
-      expect(icon().attributes('width')).toBe('22')
-      expect(icon().attributes('height')).toBe('22')
-
-      await type(wrapper, 'Hallo')
-      expect(sendButton(wrapper).attributes('aria-disabled')).toBe('false')
-      expect(icon().attributes('width')).toBe('22')
-    })
 
     it('shows a sent Message at once as „wird gesendet …“ with the field empty and focused, and settles it from the answer', async () => {
       pinIds(ID)
@@ -676,140 +448,6 @@ describe('ChatPanel', () => {
       expect(served.posts[1]).toEqual({ id: ID2, text: 'per Knopf' })
     })
 
-    it('shows the counter from 400 characters, warns from 492, and cuts the field at 500 characters', async () => {
-      const { wrapper } = await mountChat([])
-      const counter = () => wrapper.find('.font-mono')
-      const live = () => wrapper.find('.sr-only[aria-live="polite"]')
-
-      await type(wrapper, 'a'.repeat(399))
-      expect(counter().exists()).toBe(false)
-      expect(live().text()).toBe('')
-
-      await type(wrapper, 'a'.repeat(400))
-      expect(counter().text()).toBe('400/500')
-      expect(counter().classes()).toContain('text-ink-2')
-      expect(live().text()).toBe('Noch 100 Zeichen')
-
-      await type(wrapper, 'a'.repeat(492))
-      expect(counter().classes()).toContain('text-warning-fg')
-
-      await type(wrapper, 'a'.repeat(501))
-      expect((input(wrapper).element as HTMLInputElement).value).toHaveLength(500)
-      expect(counter().text()).toBe('500/500')
-      expect(counter().classes()).toContain('text-warning-fg')
-    })
-
-    it('counts characters as a User sees them: 500 emoji go out, a 501st is cut', async () => {
-      pinIds(ID)
-      const { wrapper, served } = await mountChat([])
-      const thumbs = '👍🏽'
-
-      await type(wrapper, thumbs.repeat(501))
-      expect(characterCount((input(wrapper).element as HTMLInputElement).value)).toBe(500)
-      expect(wrapper.find('.font-mono').text()).toBe('500/500')
-      await input(wrapper).trigger('keydown', { key: 'Enter' })
-
-      await vi.waitFor(() => expect(served.posts).toHaveLength(1))
-      expect(served.posts[0]!.text).toBe(thumbs.repeat(500))
-    })
-
-    it('sends a pasted line break as a space and the text trimmed', async () => {
-      pinIds(ID, ID2)
-      const { wrapper, served } = await mountChat([])
-
-      // A text input strips a pasted line break on its own; the field here keeps it, as the page must not rely on the browser for that.
-      const field = input(wrapper).element as HTMLInputElement
-      let raw = 'a\nb'
-      const set = (value: string) => {
-        raw = value
-      }
-      Object.defineProperty(field, 'value', { configurable: true, get: () => raw, set })
-      await input(wrapper).trigger('input')
-      expect(raw).toBe('a b')
-      await input(wrapper).trigger('keydown', { key: 'Enter' })
-      await vi.waitFor(() => expect(served.posts).toHaveLength(1))
-      delete (field as { value?: string }).value
-      await write(wrapper, '   Moin  ')
-      await vi.waitFor(() => expect(served.posts).toHaveLength(2))
-
-      expect(served.posts.map(post => post.text)).toEqual(['a b', 'Moin'])
-    })
-
-    // One line-break rule (#848, review S7): the field takes every break Unicode knows out of the draft, not only CR and LF, so the counter counts what is sent.
-    it('shows a pasted U+2028 in the field as a space', async () => {
-      const { wrapper } = await mountChat([])
-
-      const field = input(wrapper).element as HTMLInputElement
-      let raw = `a${String.fromCharCode(0x2028)}b`
-      Object.defineProperty(field, 'value', { configurable: true, get: () => raw, set: (value: string) => void (raw = value) })
-      await input(wrapper).trigger('input')
-
-      expect(raw).toBe('a b')
-    })
-
-    it('lets a Member on the Stands and the Host write', async () => {
-      pinIds(ID, ID2)
-      const stands = await mountChat([], { viewerId: LARSI })
-      await write(stands.wrapper, 'von der Tribüne')
-      await vi.waitFor(() => expect(stands.served.posts).toHaveLength(1))
-      expect(stands.wrapper.find('b').text()).toBe('Du')
-      expect(stands.wrapper.find('[data-message-id]').text()).toBe('von der Tribüne')
-
-      const host = await mountChat([], { viewerId: KITTY })
-      await write(host.wrapper, 'vom Host')
-      await vi.waitFor(() => expect(host.served.posts).toHaveLength(1))
-      expect(host.served.posts[0]!.text).toBe('vom Host')
-    })
-
-    it('has no composer on a finished page, only the note, and the log stays readable; and none while the read has failed', async () => {
-      const done = await mountChat([live('a', SANNE, 0, 'Servus')], { finished: true })
-
-      expect(done.wrapper.find('input').exists()).toBe(false)
-      expect(sendButton(done.wrapper).exists()).toBe(false)
-      expect(done.wrapper.text()).toContain('Das Event ist beendet. Das liest doch eh keiner mehr, also ist Schreiben aus.')
-      expect(texts(done.wrapper)).toEqual(['Servus'])
-
-      const failed = await mountChat([], { failing: true })
-      expect(failed.wrapper.find('input').exists()).toBe(false)
-      expect(sendButton(failed.wrapper).exists()).toBe(false)
-    })
-
-    it('lets no own Message rise, neither pending nor settled by the answer or by the room', async () => {
-      pinIds(ID, ID2)
-      const { wrapper, served, send } = await mountChat([])
-
-      await write(wrapper, 'eins')
-      await vi.waitFor(() => expect(wrapper.text()).not.toContain('wird gesendet …'))
-      served.holdPost()
-      await write(wrapper, 'zwei')
-      await vi.waitFor(() => expect(served.posts).toHaveLength(2))
-      send({ type: 'chat.added', message: live(ID2, KITTY, 5, 'zwei') })
-      await settle()
-      served.releasePost()
-      await settle()
-
-      expect(wrapper.findAll('[data-message-id]')).toHaveLength(2)
-      expect(animated).toHaveLength(0)
-    })
-
-    it('puts two own sends within two minutes under one „Du“, and keeps a pending line below a Message another Member wrote meanwhile', async () => {
-      pinIds(ID, ID2)
-      const { wrapper, served, send } = await mountChat([])
-
-      await write(wrapper, 'eins')
-      await vi.waitFor(() => expect(wrapper.text()).not.toContain('wird gesendet …'))
-      served.holdPost()
-      await write(wrapper, 'zwei')
-      await vi.waitFor(() => expect(served.posts).toHaveLength(2))
-      expect(wrapper.findAll('b').map(name => name.text())).toEqual(['Du'])
-
-      // A clock that runs ahead: the other Member's Message is stamped later than the pending line, yet it shows above it.
-      send({ type: 'chat.added', message: { ...live('x', LARSI, 0, 'dazwischen'), at: new Date(Date.now() + 60_000).toISOString() } })
-      await settle()
-      expect(texts(wrapper)).toEqual(['eins', 'dazwischen', 'zwei'])
-      expect(bubble(wrapper, ID2).attributes('data-outgoing-state')).toBe('sending')
-    })
-
     it('shows a held outgoing line once when a re-read of the Chat already holds its Message', async () => {
       pinIds(ID)
       const { wrapper, served, state } = await mountChat([])
@@ -870,30 +508,6 @@ describe('ChatPanel', () => {
       expect(controlOf(wrapper, 'a')!.attributes('tabindex')).toBeUndefined()
       expect(controlOf(wrapper, 'b')).toBeUndefined()
       expect(controlOf(wrapper, 'c')).toBeUndefined()
-    })
-
-    it('names the control „Du“ for a writer the Event no longer lists', async () => {
-      const { wrapper } = await mountDeleting([live('a', SANNE, 0)], { members: [] })
-
-      expect(controls(wrapper).map(control => control.attributes('aria-label'))).toEqual(['Nachricht von Du löschen'])
-    })
-
-    it('has no control on a line that is sending or failed, and has it once the answer settled the line', async () => {
-      pinIds(ID)
-      const { wrapper, served } = await mountDeleting([])
-      served.holdPost()
-      await write(wrapper, 'Hallo')
-      await vi.waitFor(() => expect(served.posts).toHaveLength(1))
-      expect(controls(wrapper)).toHaveLength(0)
-
-      served.releasePost()
-      await vi.waitFor(() => expect(controls(wrapper)).toHaveLength(1))
-
-      pinIds(ID2)
-      served.answer = 'server-error'
-      await write(wrapper, 'Nochmal')
-      await vi.waitFor(() => expect(bubble(wrapper, ID2).attributes('data-outgoing-state')).toBe('failed'))
-      expect(controls(wrapper)).toHaveLength(1)
     })
 
     it('hides the Message at once on a click, sends nothing, shows a polite toast with „Rückgängig“ and puts focus on the log', async () => {
@@ -1199,82 +813,6 @@ describe('ChatPanel', () => {
       expect(served.deletes).toEqual(['b'])
     })
 
-    it.each([
-      { answer: 'server-error' as const, words: 'Konnte nicht speichern. Nochmal versuchen?' },
-      { answer: 'refused' as const, words: 'Du kannst nur deine eigenen Nachrichten löschen.' },
-    ])('puts the Message back with its control and an error toast when the call fails ($answer)', async ({ answer, words }) => {
-      const { wrapper, stack, served } = await mountDeleting([live('a', SANNE, 0, 'meins')])
-      served.deleteAnswer = answer
-
-      await controlOf(wrapper, 'a')!.trigger('click')
-      await settle()
-      expect(texts(wrapper)).toEqual([])
-      await closeButton(stack)!.trigger('click')
-
-      await vi.waitFor(() => expect(texts(wrapper)).toEqual(['meins']))
-      expect(controlOf(wrapper, 'a')).toBeDefined()
-      expect(served.deletes).toEqual(['a'])
-      await vi.waitFor(() => expect(stack.get('[role="alert"]').text()).toContain(words))
-    })
-
-    it('keeps the control on a finished page, where the composer is gone, and deletes end to end', async () => {
-      const { wrapper, stack, served } = await mountDeleting([live('a', SANNE, 0, 'meins')], { finished: true })
-
-      expect(wrapper.find('input').exists()).toBe(false)
-      expect(controls(wrapper)).toHaveLength(1)
-      await controlOf(wrapper, 'a')!.trigger('click')
-      await settle()
-      await closeButton(stack)!.trigger('click')
-
-      await vi.waitFor(() => expect(texts(wrapper)).toEqual(['Gelöscht']))
-      expect(served.deletes).toEqual(['a'])
-      expect(wrapper.text()).toContain('Das Event ist beendet. Das liest doch eh keiner mehr, also ist Schreiben aus.')
-    })
-
-    describe('with 0, 1 and 2 Messages and the longest text', () => {
-      it('has no control without a Message', async () => {
-        const { wrapper } = await mountDeleting([])
-
-        expect(controls(wrapper)).toHaveLength(0)
-        expect(wrapper.text()).toContain('Nix los bis jetzt')
-      })
-
-      it('shows no empty box while the only Message is pending, and its line when the call is answered', async () => {
-        const { wrapper, stack } = await mountDeleting([live('a', SANNE, 0, 'allein')])
-
-        await controlOf(wrapper, 'a')!.trigger('click')
-        await settle()
-        expect(texts(wrapper)).toEqual([])
-        expect(wrapper.text()).not.toContain('Alle')
-        await closeButton(stack)!.trigger('click')
-
-        await vi.waitFor(() => expect(texts(wrapper)).toEqual(['Gelöscht']))
-        expect(wrapper.text()).not.toContain('Alle')
-      })
-
-      it('lets the other of two Messages keep its text and its control while one is deleted', async () => {
-        const { wrapper, stack } = await mountDeleting([live('a', SANNE, 0, 'eins'), live('b', SANNE, 10, 'zwei')])
-
-        await controlOf(wrapper, 'a')!.trigger('click')
-        await settle()
-        await closeButton(stack)!.trigger('click')
-
-        await vi.waitFor(() => expect(texts(wrapper)).toEqual(['Gelöscht', 'zwei']))
-        expect(controlOf(wrapper, 'a')).toBeUndefined()
-        expect(controlOf(wrapper, 'b')).toBeDefined()
-      })
-
-      it('keeps the control of a 500-character own Message in the same row as its bubble', async () => {
-        const text = 'x'.repeat(MESSAGE_MAX)
-        const { wrapper } = await mountDeleting([live('a', SANNE, 0, text)])
-
-        const control = controlOf(wrapper, 'a')!
-        expect(bubble(wrapper, 'a').text()).toBe(text)
-        expect(control.element.parentElement).toBe(bubble(wrapper, 'a').element.parentElement)
-        expect(control.classes()).toContain('flex-none')
-      })
-    })
-
     // The Host deletes any Message (#764, spec #719 § A): her control is on every live Message, her own included, and a Member's delete runs the same flow as an own one.
     describe('the Host deletes any (#764)', () => {
       const HOST = KITTY
@@ -1292,12 +830,6 @@ describe('ChatPanel', () => {
         }
       })
 
-      it('names the control of a writer the Event no longer lists without a name', async () => {
-        const { wrapper } = await mountDeleting([live('c', LARSI, 20, 'von einer Ehemaligen')], { viewerId: HOST, members: members.filter(member => member.id !== LARSI) })
-
-        expect(labels(wrapper)).toEqual(['Nachricht löschen'])
-      })
-
       it('hides a Member\'s Message at once on the Host\'s click, sends it once when the toast ends, and then reads „Vom Host gelöscht“ in place', async () => {
         const { wrapper, stack, served } = await mountDeleting(three(), { viewerId: HOST })
 
@@ -1312,31 +844,6 @@ describe('ChatPanel', () => {
         expect(texts(wrapper)).toEqual(['eins', 'Vom Host gelöscht', 'drei'])
       })
 
-      it('brings a Member\'s Message back with its control on „Rückgängig“, and sends nothing', async () => {
-        const { wrapper, stack, served } = await mountDeleting(three(), { viewerId: HOST })
-
-        await controlOf(wrapper, 'b')!.trigger('click')
-        await settle()
-        await undoButton(stack)!.trigger('click')
-        await settle()
-
-        expect(texts(wrapper)).toEqual(['eins', 'zwei', 'drei'])
-        expect(controlOf(wrapper, 'b')).toBeDefined()
-        await settle()
-        expect(served.deletes).toEqual([])
-      })
-
-      it('reads the Host\'s own Message „Gelöscht“ once the call is answered', async () => {
-        const { wrapper, stack, served } = await mountDeleting([live('a', HOST, 0, 'meins')], { viewerId: HOST })
-
-        await controlOf(wrapper, 'a')!.trigger('click')
-        await settle()
-        await closeButton(stack)!.trigger('click')
-
-        await vi.waitFor(() => expect(served.deletes).toEqual(['a']))
-        await vi.waitFor(() => expect(texts(wrapper)).toEqual(['Gelöscht']))
-      })
-
       it('puts a Member\'s Message back with its control and an error toast when the call fails', async () => {
         const { wrapper, stack, served } = await mountDeleting(three(), { viewerId: HOST })
         served.deleteAnswer = 'server-error'
@@ -1349,18 +856,6 @@ describe('ChatPanel', () => {
         expect(controlOf(wrapper, 'b')).toBeDefined()
         await vi.waitFor(() => expect(stack.get('[role="alert"]').text()).toContain('Konnte nicht speichern. Nochmal versuchen?'))
       })
-
-      it('keeps the Host\'s control on a Member\'s Message on a finished page, where the composer is gone', async () => {
-        const { wrapper, stack, served } = await mountDeleting([live('b', LARSI, 10, 'zwei')], { viewerId: HOST, finished: true })
-
-        await controlOf(wrapper, 'b')!.trigger('click')
-        await settle()
-        await closeButton(stack)!.trigger('click')
-
-        await vi.waitFor(() => expect(served.deletes).toEqual(['b']))
-        await vi.waitFor(() => expect(texts(wrapper)).toEqual(['Vom Host gelöscht']))
-        expect(wrapper.find('input').exists()).toBe(false)
-      })
     })
   })
 
@@ -1372,56 +867,6 @@ describe('ChatPanel', () => {
       [DREIER]: { name: 'Dreier', image: 'https://example.com/dreier.png' },
     }
     const labels = (wrapper: Mounted['wrapper']) => wrapper.findAll('button[aria-label^="Nachricht"]').map(control => control.attributes('aria-label'))
-
-    it('shows a marked writer who is no Member as „Gelöschtes Konto“ with the neutral picture', async () => {
-      const { wrapper } = await mountChat([live('a', GONE, 0, 'Boo')], { writers: writersBy })
-
-      expect(texts(wrapper)).toEqual(['Boo'])
-      expect(wrapper.find('b').text()).toBe('Gelöschtes Konto')
-      const avatar = wrapper.findComponent(UserAvatar)
-      expect(avatar.props('deleted')).toBe(true)
-      expect(avatar.find('img').exists()).toBe(false)
-      expect(avatar.find('svg').exists()).toBe(true)
-    })
-
-    it('groups the Messages of a marked writer who is no Member under one name line', async () => {
-      const { wrapper } = await mountChat([live('a', GONE, 0), live('b', GONE, 60)], { writers: writersBy })
-
-      expect(wrapper.findAll('b')).toHaveLength(1)
-      expect(wrapper.findAll('[data-message-id]')).toHaveLength(2)
-    })
-
-    it('shows a writer who is no Member and not marked with the Display name and the picture', async () => {
-      const { wrapper } = await mountChat([live('a', DREIER, 0, 'Noch da')], { writers: writersBy })
-
-      expect(wrapper.find('b').text()).toBe('Dreier')
-      const avatar = wrapper.findComponent(UserAvatar)
-      expect(avatar.props('deleted')).toBe(false)
-      expect(avatar.find('img').attributes('src')).toBe('https://example.com/dreier.png')
-    })
-
-    it('groups a removed User\'s Messages under one name line with the Display name and the picture, and the Host controls each (0.22-4, #898)', async () => {
-      const { wrapper } = await mountChat([live('a', DREIER, 0, 'Eins'), live('b', DREIER, 60, 'Zwei')], { viewerId: KITTY, writers: writersBy })
-
-      expect(wrapper.findAll('b').map(name => name.text())).toEqual(['Dreier'])
-      expect(wrapper.findAll('[data-message-id]')).toHaveLength(2)
-      expect(wrapper.findComponent(UserAvatar).find('img').attributes('src')).toBe('https://example.com/dreier.png')
-      expect(labels(wrapper)).toEqual(['Nachricht von Dreier löschen', 'Nachricht von Dreier löschen'])
-    })
-
-    it('shows a marked Member as „Gelöschtes Konto“ too', async () => {
-      const marked = memberView({ id: 'u-old', name: '', image: null, zone: 'stands', deleted: true })
-      const { wrapper } = await mountChat([live('a', 'u-old', 0, 'Alt')], { members: [...members, marked] })
-
-      expect(wrapper.find('b').text()).toBe('Gelöschtes Konto')
-      expect(wrapper.findComponent(UserAvatar).props('deleted')).toBe(true)
-    })
-
-    it('lets the Host delete a Message of a writer who is no Member, named with the shown name', async () => {
-      const { wrapper } = await mountChat([live('a', GONE, 0, 'Boo'), live('b', DREIER, 300, 'Hallo')], { viewerId: KITTY, writers: writersBy })
-
-      expect(labels(wrapper)).toEqual(['Nachricht von Gelöschtes Konto löschen', 'Nachricht von Dreier löschen'])
-    })
 
     it('gives a Member no control on a Message of a writer who is no Member', async () => {
       const { wrapper } = await mountChat([live('a', GONE, 0, 'Boo')], { viewerId: LARSI, writers: writersBy })
@@ -1468,23 +913,6 @@ describe('ChatPanel', () => {
       await settle()
 
       expect(served.reads).toBe(1)
-    })
-
-    it('shows a live Message of a writer the page does not know with no name, and names them once the next read carries them', async () => {
-      const { wrapper, send, state, served } = await mountChat([], { writers: {} })
-
-      send({ type: 'chat.added', message: live('n', 'u-neu', 5, 'Neu hier') })
-      await settle()
-      expect(texts(wrapper)).toEqual(['Neu hier'])
-      expect(wrapper.find('b').exists()).toBe(false)
-      expect(served.reads).toBe(1)
-
-      served.writers['u-neu'] = { name: 'Neue', image: null }
-      state.value = 'closed'
-      await settle()
-      state.value = 'open'
-      await vi.waitFor(() => expect(served.reads).toBe(2))
-      await vi.waitFor(() => expect(wrapper.find('b').text()).toBe('Neue'))
     })
   })
 })

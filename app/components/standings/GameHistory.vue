@@ -30,11 +30,15 @@ const { t } = useI18n()
 const ownId = useId()
 const headingId = computed(() => props.jumpId ?? ownId)
 
-const { faceOf, nameOf } = useParties(() => props.teams)
+const { ffa, faceOf, nameOf } = useParties(() => props.teams)
+// Under a Pairing plan (#693) a Round is a Pairing's: the row names it, and a Correction opens the sheet for two. A
+// bracket's lines have no points; a League's (#694) have the plan's, and a game that ended level names nobody as its winner.
+const { countsWins, pairingOf, titleOf } = usePairingPlan()
 
 /** The Result whose sheet is open (#275): the button sets it, closing clears it. */
 const correctionFor = ref<string | null>(null)
 const chosen = computed(() => props.corrections ? props.results.find(result => result.roundId === correctionFor.value) ?? null : null)
+const chosenPairing = computed(() => (chosen.value ? pairingOf(chosen.value.roundId) : null))
 // The Event can finish while the sheet is open: the sheet goes, and `correctionFor` with it, so a later `corrections` cannot pop it open again.
 watch(() => props.corrections, (corrections) => {
   if (!corrections) correctionFor.value = null
@@ -62,7 +66,10 @@ function scoresOf(result: ResultView): string | null {
 // Each numbered row with what the template shows of it, computed once per change instead of per use (#288).
 const rows = computed(() => props.results.map((result) => {
   const winners = winnersOf(result.places)
-  return { result, winners, names: joinNames(winners.map(nameOf)), text: winnerText(winners), scores: scoresOf(result) }
+  const pairing = pairingOf(result.roundId)
+  const level = pairing?.level === true
+  const names = level ? t('history.levelBy', { names: joinNames(winners.map(nameOf)) }) : joinNames(winners.map(nameOf))
+  return { result, pairing: pairing ? titleOf(pairing) : null, winners, level, names, text: level ? names : winnerText(winners), scores: scoresOf(result) }
 }))
 </script>
 
@@ -74,7 +81,7 @@ const rows = computed(() => props.results.map((result) => {
     <h2
       :id="headingId"
       :tabindex="jumpId ? -1 : undefined"
-      class="m-0 text-[16px] font-bold"
+      class="m-0 text-body-lg font-bold"
     >
       {{ t('history.title') }}
     </h2>
@@ -92,32 +99,41 @@ const rows = computed(() => props.results.map((result) => {
       class="m-0 flex list-none flex-col gap-2 p-0"
     >
       <li
-        v-for="{ result, winners, names, text, scores } in rows"
+        v-for="{ result, pairing, winners, level, names, text, scores } in rows"
         :key="result.roundId"
         class="@container relative min-w-0"
       >
-        <details class="group rounded-[12px] border-2 border-line bg-surface">
+        <details class="group rounded-md border-2 border-edge bg-surface">
           <summary
             class="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-1.5 pl-3 marker:content-none [&::-webkit-details-marker]:hidden @max-[440px]:flex-wrap @max-[440px]:gap-y-0.5"
             :class="corrections ? 'pr-14' : 'pr-3'"
           >
             <span
               data-number
-              class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-line text-[12px] font-extrabold"
+              class="grid size-[26px] flex-none place-items-center rounded-full border-2 border-edge text-caption font-extrabold"
             >{{ result.number }}</span>
             <span class="flex min-w-24 flex-1 flex-col leading-tight @max-[440px]:relative">
               <CutText
                 as="b"
                 :text="result.game.name"
                 data-game
-                class="truncate text-[13px]"
+                class="truncate text-small"
                 :class="result.corrected && '@max-[440px]:pr-16'"
               />
               <span
+                v-if="pairing"
+                data-pairing-title
+                class="text-caption font-bold text-ink-2"
+              >{{ pairing }}</span>
+              <span
                 data-winners
-                class="flex items-start gap-1.5 text-[12px] font-bold"
+                class="flex gap-1.5 text-caption font-bold"
+                :class="pairing ? ffa ? 'mt-1.5 items-center' : 'items-center' : 'items-start'"
               >
-                <span class="sr-only">{{ t('history.wonBy') }}</span>
+                <span
+                  v-if="!level"
+                  class="sr-only"
+                >{{ t('history.wonBy') }}</span>
                 <span class="flex flex-none -space-x-1.5 pt-px">
                   <PartyMark
                     v-for="team in winners.slice(0, MARKS_MAX)"
@@ -129,7 +145,8 @@ const rows = computed(() => props.results.map((result) => {
                 </span>
                 <span
                   data-names
-                  class="line-clamp-2 min-w-0"
+                  class="min-w-0"
+                  :class="level ? 'wrap-anywhere' : 'line-clamp-2'"
                   :aria-hidden="winners.length > NAMES_MAX ? 'true' : undefined"
                 >{{ text }}<AppTooltip :cut="text === names">{{ names }}</AppTooltip></span>
                 <span
@@ -138,7 +155,7 @@ const rows = computed(() => props.results.map((result) => {
                 >{{ names }}</span>
                 <span
                   v-if="result.corrected"
-                  class="flex-none rounded-[6px] border-[1.5px] border-line px-1.5 text-[10px] font-extrabold @max-[440px]:absolute @max-[440px]:top-0 @max-[440px]:right-0"
+                  class="flex-none rounded-chip border-[1.5px] border-edge px-1.5 text-caption font-extrabold @max-[440px]:absolute @max-[440px]:top-0 @max-[440px]:right-0"
                 >{{ t('history.corrected') }}</span>
               </span>
             </span>
@@ -146,7 +163,7 @@ const rows = computed(() => props.results.map((result) => {
               v-if="scores"
               :text="scores"
               data-scores
-              class="shrink-[4] truncate font-num text-[13px] text-ink-2 @max-[440px]:order-1 @max-[440px]:basis-full @max-[440px]:max-w-full @max-[440px]:pl-9"
+              class="shrink-[4] truncate font-num text-small text-ink-2 @max-[440px]:order-1 @max-[440px]:basis-full @max-[440px]:max-w-full @max-[440px]:pl-9"
               :class="corrections ? 'max-w-[30%]' : 'max-w-[38%]'"
             />
             <AppIcon
@@ -159,11 +176,11 @@ const rows = computed(() => props.results.map((result) => {
             <li
               v-for="line in result.places"
               :key="line.team"
-              class="flex items-center gap-2 text-[13px]"
+              class="flex items-center gap-2 text-small"
             >
               <span
                 data-place
-                class="w-6 flex-none font-display text-[15px]"
+                class="w-6 flex-none font-display text-body"
               >{{ line.place }}.</span>
               <PartyMark
                 :face="faceOf(line.team)"
@@ -180,6 +197,7 @@ const rows = computed(() => props.results.map((result) => {
                 <YouTag v-if="isOwn(faceOf(line.team))" />
               </span>
               <span
+                v-if="!countsWins"
                 data-earns
                 class="flex-none font-num text-ink-2"
               >{{ t('result.earns', { n: line.points }, line.points) }}</span>
@@ -206,7 +224,7 @@ const rows = computed(() => props.results.map((result) => {
       <li
         v-for="round in open"
         :key="round.id"
-        class="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[12px] border-2 border-dashed border-ink-3 px-3 py-1.5 text-ink-2"
+        class="flex min-h-11 min-w-0 items-center gap-2.5 rounded-md border-2 border-dashed border-ink-3 px-3 py-1.5 text-ink-2"
       >
         <span
           class="size-[26px] flex-none rounded-full border-2 border-dashed border-ink-3"
@@ -216,22 +234,32 @@ const rows = computed(() => props.results.map((result) => {
           as="b"
           :text="round.game.name"
           data-game
-          class="min-w-0 flex-1 truncate text-[13px]"
+          class="min-w-0 flex-1 truncate text-small"
         />
-        <span class="flex-none rounded-pill border-2 border-line bg-primary px-2.5 py-0.5 text-[12px] font-extrabold whitespace-nowrap text-on-primary">
+        <span class="flex-none rounded-pill border-2 border-line bg-primary px-2.5 py-0.5 text-caption font-extrabold whitespace-nowrap text-on-primary">
           {{ t('rounds.playing') }}
         </span>
       </li>
     </ol>
 
+    <PairingResultSheet
+      v-if="corrections && chosenPairing"
+      open
+      :pairing="chosenPairing"
+      :game="chosen?.game ?? null"
+      :correction="chosen"
+      :teams="teams"
+      :save="(places, seen) => corrections!.save(chosen!.roundId, places, seen)"
+      @close="correctionFor = null"
+    />
     <ResultEntry
       v-if="corrections"
-      :open="chosen !== null"
+      :open="chosen !== null && chosenPairing === null"
       :game="chosen?.game ?? null"
       :correction="chosen"
       :teams="teams"
       :points-table="corrections.pointsTable"
-      :save="places => corrections!.save(chosen!.roundId, places)"
+      :save="(places, seen) => corrections!.save(chosen!.roundId, places, seen)"
       @close="correctionFor = null"
     />
   </section>

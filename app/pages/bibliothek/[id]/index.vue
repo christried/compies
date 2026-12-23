@@ -80,9 +80,9 @@ const updatedMonth = computed(() => (game.value ? formatMonthYear(new Date(game.
             v-if="game.imageUrl && game.youtubeId"
             :src="game.imageUrl"
             alt=""
-            class="aspect-[16/10] w-40 rounded-[12px] border-(length:--cp-bw) border-line object-cover shadow-card"
+            class="aspect-[16/10] w-40 rounded-md border-(length:--cp-bw) border-edge object-cover shadow-card"
           >
-          <h1 class="m-0 font-display text-[32px] leading-none text-balance [overflow-wrap:anywhere] md:text-[44px]">
+          <h1 class="m-0 font-display text-title leading-none text-balance [overflow-wrap:anywhere]">
             {{ game.name }}
           </h1>
           <GameFacts
@@ -96,7 +96,7 @@ const updatedMonth = computed(() => (game.value ? formatMonthYear(new Date(game.
             :help="t('library.archiveHelp')"
             @update:model-value="setArchived(game.id, $event)"
           />
-          <p class="m-0 text-[13px] text-ink-2">
+          <p class="m-0 text-small text-ink-2">
             {{ t('library.updatedAt', { month: updatedMonth }) }}
           </p>
           <AppButton

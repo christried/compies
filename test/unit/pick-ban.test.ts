@@ -19,6 +19,7 @@ import {
   type TurnFacts,
   type TurnStartInput,
 } from '../../shared/pick-ban'
+import { bracketPairings } from '../../shared/bracket'
 import type { DrawFacts, RoundFacts } from '../../shared/rounds'
 import type { SessionTimes } from '../../shared/session-state'
 
@@ -31,7 +32,7 @@ const settings = { teamCount: 3, gameCount: 5, selectionMode: 'pick_ban' } as co
 
 const round = (id: string, fields: Partial<RoundFacts> = {}): RoundFacts => ({ id, setAt: at(19), putBackAt: null, resultAt: null, ...fields })
 const draw = (roundId: string, gameId: string, fields: Partial<DrawFacts> = {}): DrawFacts => ({ roundId, gameId, source: 'pool', outcome: 'set', ...fields })
-const turn = (id: string, fields: Partial<TurnFacts> = {}): TurnFacts => ({ id, kind: 'pick', startedAt: at(20), endsAt: at(20, 1), parties: [1, 2, 3], outcome: 'revealed', settledAt: at(20, 1), ...fields })
+const turn = (id: string, fields: Partial<TurnFacts> = {}): TurnFacts => ({ id, kind: 'pick', startedAt: at(20), endsAt: at(20, 1), parties: [1, 2, 3], pairing: null, outcome: 'revealed', settledAt: at(20, 1), ...fields })
 const choice = (turnId: string, team: number, gameId: string, result: ChoiceFacts['result'] = 'picked', leftPoolAt: number | null = null): ChoiceFacts => ({ turnId, team, gameId, result, leftPoolAt })
 
 /** A random source that answers these numbers in turn, and refuses one the draw could not use. */
@@ -76,6 +77,31 @@ describe('the waiting picks', () => {
     const turns = [turn('t1'), turn('t2', { kind: 'ban' }), turn('t3', { outcome: null, settledAt: null })]
     const choices = [choice('t1', 1, 'gone'), choice('t2', 1, 'halo', 'banned'), choice('t3', 2, 'uno', null)]
     expect(waitingPicks({ turns, choices, pool, draws: [], rounds: [] })).toEqual([])
+  })
+})
+
+describe('a waiting pick under a Pairing plan (#693)', () => {
+  const kart = [choice('t1', 2, 'kart')]
+  const turns = [turn('t1', { pairing: 3, parties: [2, 3] })]
+  /** Five Parties on their own numbers as Seeds: Pairing 3 is 2 against 3, and Pairing 2 waits for the winner of Pairing 1. */
+  const plan = (played: Record<number, number | null>, respinRoundId: string | null = null) => ({
+    respinRoundId,
+    pairings: bracketPairings({ teamCount: 5, thirdPlace: false, seeding: [1, 2, 3, 4, 5], walkovers: [], rounds: Object.entries(played).map(([pairing, winner]) => ({ id: `r${pairing}`, pairing: Number(pairing), putBackAt: null, winner })) }),
+  })
+  const waits = (now: ReturnType<typeof plan>, of = turns) => waitingPicks({ turns: of, choices: kart, pool: ['kart'], draws: [], rounds: [], plan: now })
+
+  it('waits for the Pairing of its turn, until that has a game', () => {
+    expect(waits(plan({ 1: 5 }))).toEqual([{ gameId: 'kart', by: [2], at: at(20, 1), pairing: 3 }])
+    expect(waits(plan({ 3: null }))).toEqual([])
+    expect(waits(plan({ 3: null }, 'r3'))).toHaveLength(1)
+    expect(waits(plan({ 3: 2 }))).toEqual([])
+  })
+
+  it('waits no more once one of the turn\'s Parties is not in the Pairing', () => {
+    const semi = [turn('t1', { pairing: 2, parties: [1, 5] })]
+    expect(waits(plan({ 1: 5 }), semi)).toHaveLength(1)
+    expect(waits(plan({ 1: 4 }), semi)).toEqual([])
+    expect(waits(plan({}), semi)).toEqual([])
   })
 })
 
@@ -160,6 +186,20 @@ describe('what a turn needs', () => {
     expect(turnStartRejection(input({ kind: 'ban', open: 4 }))).toBeNull()
     // An empty Team does not count: two Parties need three open games.
     expect(turnStartRejection(input({ kind: 'ban', open: 3, seats: { 1: 1, 3: 2 } }))).toBeNull()
+  })
+
+  it('is for the next Pairing under a Pairing plan, whose two Parties alone count (#693)', () => {
+    const next = { number: 2, parties: [1, 3] as [number, number] }
+    expect(turnStartRejection(input({ next }))).toBeNull()
+    expect(turnStartRejection(input({ next, seats: { 2: 1 } }))).toBe('no_party_playing')
+    // Two Parties ban, so three open games are enough, whoever else is seated.
+    expect(turnStartRejection(input({ kind: 'ban', open: 3, next }))).toBeNull()
+    expect(turnStartRejection(input({ next: 'pairing_waits', places: 0 }))).toBe('pairing_waits')
+    expect(turnStartRejection(input({ next: 'game_count_reached', places: 0 }))).toBe('places_full')
+    expect(turnStartRejection(input({ next: 'pairing_waits', running: true }))).toBe('turn_running')
+    // One pick waits at a time: the Pairings after it still get their turns, so the places are not full.
+    expect(turnStartRejection(input({ next, places: 0 }))).toBe('pick_waits')
+    expect(turnStartRejection(input({ kind: 'ban', open: 9, next, places: 0 }))).toBe('pick_waits')
   })
 
   it('needs a free place for a ban turn too', () => {

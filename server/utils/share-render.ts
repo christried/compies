@@ -14,9 +14,9 @@ import { SHARE_FONTS, type ShareAssets } from './share-assets'
 // one tree with other hex values. Each edge is a `line` (on the paper) or a `seam` (between colour fields), as the note sorts them.
 
 // Each family names its Latin-ext file as a second family (share-assets.ts), so a „Ł“ or „ğ“ in a free-text Team name has a glyph.
-const LILITA = 'Lilita One, Lilita One Ext, Bricolage Grotesque Ext'
-const BUNGEE = 'Bungee, Bungee Ext, Bricolage Grotesque Ext'
-const BRICOLAGE = 'Bricolage Grotesque, Bricolage Grotesque Ext'
+const LILITA = 'Lilita One, Lilita One Ext, Gabarito Ext'
+const BUNGEE = 'Bungee, Bungee Ext, Gabarito Ext'
+const GABARITO = 'Gabarito, Gabarito Ext'
 
 /** The numbers of the note, per format. */
 const LAYOUT = {
@@ -26,7 +26,7 @@ const LAYOUT = {
     panel: { width: 600, border: 6 },
     winner: {
       padding: '30px 36px', mark: { size: 30, symbol: 16, border: 2.5 }, labelGap: 12, label: 18, labelSpacing: '0.14em', nameTop: 18, nameLine: 1.04,
-      points: { value: 72, unit: 22, gap: 12, spacing: '0.1em' }, dance: { width: 200, height: 170, right: 20, bottom: 0 },
+      points: { value: 72, unit: 22, gap: 12, spacing: '0.1em' }, figure: { width: 200, height: 170, right: 20, bottom: 0 },
     },
     tie: { bar: { height: 52, padding: '0 28px', font: 17, spacing: '0.12em', value: 22, gap: 7 }, band: { border: 3, padding: '0 28px', gap: 16, mark: { size: 34, symbol: 18, border: 2.5 } } },
     right: { padding: '26px 30px' },
@@ -41,7 +41,7 @@ const LAYOUT = {
     panel: { height: 420, border: 8 },
     winner: {
       padding: '36px 44px', mark: { size: 36, symbol: 20, border: 3 }, labelGap: 14, label: 22, labelSpacing: '0.14em', nameTop: 18, nameWidth: 640, nameLine: 1.04,
-      points: { value: 80, unit: 26, gap: 14, spacing: '0.1em' }, burst: { size: 340, right: 24, bottom: 12 }, dance: { width: 260, height: 221, left: 40, bottom: 22 },
+      points: { value: 80, unit: 26, gap: 14, spacing: '0.1em' }, burst: { size: 340, right: 24, bottom: 12 }, figure: { width: 260, height: 221, left: 40, bottom: 22 },
     },
     tie: { bar: { height: 64, padding: '0 44px', font: 22, spacing: '0.12em', value: 28, gap: 9 }, band: { border: 3.5, padding: '0 44px', gap: 20, mark: { size: 44, symbol: 24, border: 3 } } },
     bottom: { padding: '32px 44px', gap: 44 },
@@ -67,10 +67,9 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
-/** An SVG file as the `src` of an `<img>`: a data URI, never a URL (nothing leaves the server). */
-function svgSource(svg: string): string {
-  return `data:image/svg+xml;base64,${base64(new TextEncoder().encode(svg))}`
-}
+// A file as the `src` of an `<img>`: a data URI, never a URL (nothing leaves the server).
+const svgSource = (svg: string) => `data:image/svg+xml;base64,${base64(new TextEncoder().encode(svg))}`
+const pngSource = (png: Uint8Array) => `data:image/png;base64,${base64(png)}`
 
 // --- the parts ---
 
@@ -113,7 +112,7 @@ function pointsLine(points: SharePoints, size: { value: number, unit: number, ga
 
 type ImageFormat = ShareImageModel['format']
 
-interface Pictures { head: string, burst: string, dance: string }
+interface Pictures { head: string, burst: string, figure: string }
 
 function picture(src: string, style: Style, size: { width: number, height: number }): Node {
   return el('img', { display: 'flex', ...style, width: size.width, height: size.height }, undefined, { src, width: size.width, height: size.height })
@@ -163,21 +162,21 @@ function winnerPanel(panel: ShareWinnerPanel, format: ImageFormat, pictures: Pic
   const frame = { display: 'flex', flexDirection: 'column', position: 'relative', boxSizing: 'border-box', overflow: 'hidden', padding: layout.padding, background: panel.fill, color: panel.ink } as const
   if (format === 'wide') {
     const wide = LAYOUT.wide
-    const { dance } = wide.winner
+    const { figure } = wide.winner
     return el('div', { ...frame, flexShrink: 0, width: wide.panel.width, borderRight: `${wide.panel.border}px solid ${palette.line}` }, [
       label,
       nameLines(panel.name, { marginTop: layout.nameTop, lineHeight: layout.nameLine }),
       el('div', { display: 'flex', flex: 1, minHeight: 0 }),
       pointsLine(panel.points, wide.winner.points),
-      picture(pictures.dance, { position: 'absolute', right: dance.right, bottom: dance.bottom }, dance),
+      picture(pictures.figure, { position: 'absolute', right: figure.right, bottom: figure.bottom }, figure),
     ])
   }
   const square = LAYOUT.square
-  const { burst, dance } = square.winner
+  const { burst, figure } = square.winner
   return el('div', { ...frame, flexShrink: 0, height: square.panel.height, borderBottom: `${square.panel.border}px solid ${palette.line}` }, [
     el('div', { display: 'flex', position: 'absolute', right: burst.right, bottom: burst.bottom, width: burst.size, height: burst.size }, [
       picture(pictures.burst, { position: 'absolute', left: 0, top: 0 }, { width: burst.size, height: burst.size }),
-      picture(pictures.dance, { position: 'absolute', left: dance.left, bottom: dance.bottom }, dance),
+      picture(pictures.figure, { position: 'absolute', left: figure.left, bottom: figure.bottom }, figure),
     ]),
     label,
     nameLines(panel.name, { marginTop: layout.nameTop, width: square.winner.nameWidth, lineHeight: layout.nameLine }),
@@ -286,7 +285,7 @@ export function shareTree(model: ShareImageModel, pictures: Pictures): Node {
   const { format, panel, standings } = model
   const layout = LAYOUT[format]
   const palette = SHARE_PALETTES[model.look]
-  const frame = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', width: model.width, height: model.height, border: `${layout.border}px solid ${palette.line}`, overflow: 'hidden', background: palette.paper, fontFamily: BRICOLAGE, color: palette.ink } as const
+  const frame = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', width: model.width, height: model.height, border: `${layout.border}px solid ${palette.line}`, overflow: 'hidden', background: palette.paper, fontFamily: GABARITO, color: palette.ink } as const
   const panelNode = panel.kind === 'winner' ? winnerPanel(panel, format, pictures, palette) : tiePanel(panel, format, palette)
 
   if (format === 'wide') {
@@ -350,9 +349,9 @@ function resvgReady(assets: ShareAssets): Promise<void> {
 
 /** The picture of `model` as PNG bytes, made from scratch on every call. */
 export async function renderShareImage(model: ShareImageModel, assets: ShareAssets): Promise<Uint8Array> {
-  const [fonts, burst, dance, head] = await Promise.all([fontsOf(assets), assets.svg('sunburst'), assets.svg('dance'), assets.svg('head'), resvgReady(assets)])
+  const [fonts, burst, figure, head] = await Promise.all([fontsOf(assets), assets.svg('sunburst'), assets.figure(), assets.svg('head'), resvgReady(assets)])
   const svg = await satori(
-    shareTree(model, { head: svgSource(head), burst: svgSource(burst), dance: svgSource(dance) }) as never,
+    shareTree(model, { head: svgSource(head), burst: svgSource(burst), figure: pngSource(figure) }) as never,
     { width: model.width, height: model.height, fonts },
   )
   const resvg = new Resvg(svg, { fitTo: { mode: 'original' } })

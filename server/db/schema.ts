@@ -10,6 +10,7 @@ import { COIN_SIDES, DRAW_KINDS, DRAW_OUTCOMES, DRAW_SOURCES } from '../../share
 import { TURN_KINDS } from '../../shared/catchup'
 import { CHOICE_RESULTS, PICK_BAN_KINDS, PICK_BAN_OUTCOMES } from '../../shared/pick-ban'
 import { CEREMONY_GAGS } from '../../shared/ceremony'
+import type { PairingPlan, Walkover } from '../../shared/pairing-plan'
 import { FORMATS, SELECTION_MODES, TURN_SECONDS_MAX, TURN_SECONDS_MIN, TURN_SECONDS_STEP, VETO_SECONDS_MAX, VETO_SECONDS_MIN, VETO_SECONDS_STEP, type PointsTable } from '../../shared/settings'
 
 const TURN_SECONDS = { min: TURN_SECONDS_MIN, max: TURN_SECONDS_MAX, step: TURN_SECONDS_STEP }
@@ -29,7 +30,7 @@ const secondsInRange = (column: AnyPgColumn, { min, max, step }: { min: number, 
 
 // Better Auth's core user model, renamed to `users` (ADR 0004). `name` and `image` mirror the
 // provider; `displayName` is ours and NULL until profile setup is done. `isAdmin` comes from the env
-// admin list at every sign-in, which also switches `canHost` on; `canHost` is otherwise granted and
+// admin list at every sign-in and every deployment, which also switches `canHost` on; `canHost` is otherwise granted and
 // taken in the app and stays as stored (ADR 0002, amendment of 2026-11-20).
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -156,6 +157,13 @@ export const events = pgTable('events', {
   // 0054 (#1123): the Veto time in seconds (GLOSSARY: Veto time). Null under Pick & Ban, on every row from before 0.31, and what the previous deployment keeps writing
   // (it does not know the column, ADR 0007): settingsFromRow reads a null as 30 in a mode with Vetoes and ignores the column under Pick & Ban.
   vetoSeconds: integer('veto_seconds'),
+  // 0060 (#693, ADR 0022): the Pairing plan, a setting beside the Format. Null = none: every row from before 0.39, and what the previous deployment keeps writing (it does
+  // not know the column, ADR 0007). A bracket's Game count and Points table are in their own columns, so a reader that knows no plan still finds them.
+  pairingPlan: jsonb('pairing_plan').$type<PairingPlan>(),
+  // 0060 (#693): what the plan's Pairings are worked out from besides the Results (shared/bracket.ts): the team positions by Seed, drawn at the first Session start, and the
+  // Walkovers the Host gave. Null = none. Both are written under the Event lock alone.
+  seeding: integer('seeding').array(),
+  walkovers: jsonb('walkovers').$type<Walkover[]>(),
   // 0053 (#1068, for #1070): the instant the Host last took „Letztes Spiel“ in Pick & Ban (the request's clock, ADR 0013); null before the first. The game it brought decides
   // a Tie: until a Round has its Result at or after this instant, no turn starts and no waiting pick is offered (`tieGamePending` in shared/pick-ban.ts). Nothing clears it.
   lastGameAt: timestamp('last_game_at', { withTimezone: true }),
@@ -191,7 +199,6 @@ export const events = pgTable('events', {
 // Session's own calendar SEQUENCE. `removedAt` is set when the Host removed a Session that has, or had, a
 // Date (#65): the row stays only for its notice and counts nowhere else. `startedAt` and `endedAt` (#164) are the
 // Host's start and end: a Session with `startedAt` and no `endedAt` is the Running Session, at most one per Event.
-// `remindedFor` is the Date whose reminder went out (#1088): the Session is due again only once its Date differs, so a Reschedule needs no clearing.
 export const sessions = pgTable('sessions', {
   id: uuid('id').defaultRandom().primaryKey(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
@@ -202,12 +209,9 @@ export const sessions = pgTable('sessions', {
   removedAt: timestamp('removed_at', { withTimezone: true }),
   startedAt: timestamp('started_at', { withTimezone: true }),
   endedAt: timestamp('ended_at', { withTimezone: true }),
-  remindedFor: timestamp('reminded_for', { withTimezone: true }),
 }, table => [
   check('sessions_ended_after_started_check', sql`${table.endedAt} IS NULL OR ${table.startedAt} IS NOT NULL`),
   uniqueIndex('sessions_one_running_per_event_idx').on(table.eventId).where(sql`${table.startedAt} IS NOT NULL AND ${table.endedAt} IS NULL AND ${table.removedAt} IS NULL`),
-  // The reminder's search (#1088): the Dates of the Sessions that have not started.
-  index('sessions_reminder_due_idx').on(table.startsAt).where(sql`${table.startedAt} IS NULL AND ${table.removedAt} IS NULL`),
 ])
 
 // The names the first Session start froze (#164), read only in an Event finished before 0.12 (#438): one row per team
@@ -445,9 +449,14 @@ export const rounds = pgTable('rounds', {
   number: integer('number'),
   resultAt: timestamp('result_at', { withTimezone: true }),
   correctedAt: timestamp('corrected_at', { withTimezone: true }),
+  // 0060 (#693, ADR 0022): the number of the Pairing the Round plays under a Pairing plan, given with its first draw; null in every other Event. One Round stands per Pairing.
+  pairing: integer('pairing'),
 }, table => [
   check('rounds_set_game_check', sql`(${table.setAt} IS NULL) = (${table.gameId} IS NULL)`),
-  check('rounds_put_back_after_set_check', sql`${table.putBackAt} IS NULL OR ${table.setAt} IS NOT NULL`),
+  // Only a Round with its game is put back; a Walkover (#693) also takes along the Pairing's Round that waits for a respin.
+  check('rounds_put_back_after_set_check', sql`${table.putBackAt} IS NULL OR ${table.setAt} IS NOT NULL OR ${table.pairing} IS NOT NULL`),
+  check('rounds_pairing_check', sql`${table.pairing} IS NULL OR ${table.pairing} >= 1`),
+  uniqueIndex('rounds_one_per_pairing_idx').on(table.eventId, table.pairing).where(sql`${table.putBackAt} IS NULL`),
   uniqueIndex('rounds_one_drawn_per_event_idx').on(table.eventId).where(sql`${table.setAt} IS NULL AND ${table.putBackAt} IS NULL`),
   // The Event read lists an Event's Rounds in start order; the image route and the feed look a Round up by its game.
   index('rounds_event_id_started_at_idx').on(table.eventId, table.startedAt),
@@ -635,9 +644,10 @@ export const countdowns = pgTable('countdowns', {
 // A turn of Pick & Ban (GLOSSARY: Ban turn, Pick turn; 0053, #1068): the Host starts it in the Running Session (`sessionId`), and it runs from `startedAt` to
 // `endsAt`, the Event's turn time later. `parties` are the Parties that count in it: those with a Player when it started. `outcome` and `settledAt` are null while it
 // runs: it is revealed when every counted Party that still has a Player has chosen or at `endsAt` (the first read or write after it settles it, stamped with
-// `endsAt`), cancelled by the Host, or discarded by its Session's end or the Finish. A pick turn's reveal stores the `places` it counted, and `drawn` when there
+// `endsAt`), cancelled by the Host, discarded by its Session's end or the Finish, or dropped when its Pairing changed (0062, #694). A pick turn's reveal stores the `places` it counted, and `drawn` when there
 // were more different picks than places: the games the server drew, in order, so every device shows the same draw. Only one turn per Event runs at a time
-// (the partial unique index, which also serves the search for the running turn).
+// (the partial unique index, which also serves the search for the running turn). `pairing` (0060, #693) is the number of the Pairing the turn is for, null without
+// a Pairing plan: the turn and the pick that waits from it stay that Pairing's.
 export const pickbanTurns = pgTable('pickban_turns', {
   id: uuid('id').defaultRandom().primaryKey(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
@@ -650,6 +660,7 @@ export const pickbanTurns = pgTable('pickban_turns', {
   settledAt: timestamp('settled_at', { withTimezone: true }),
   places: integer('places'),
   drawn: uuid('drawn').array(),
+  pairing: integer('pairing'),
 }, table => [
   check('pickban_turns_kind_check', sql`${table.kind} IN (${literals(PICK_BAN_KINDS)})`),
   check('pickban_turns_outcome_check', sql`${table.outcome} IS NULL OR ${table.outcome} IN (${literals(PICK_BAN_OUTCOMES)})`),
@@ -658,6 +669,7 @@ export const pickbanTurns = pgTable('pickban_turns', {
   // Only a revealed pick turn counted places, and only one with places drew.
   check('pickban_turns_places_check', sql`${table.places} IS NULL OR (${table.places} >= 0 AND ${table.kind} = 'pick' AND ${table.outcome} = 'revealed')`),
   check('pickban_turns_drawn_check', sql`${table.drawn} IS NULL OR ${table.places} IS NOT NULL`),
+  check('pickban_turns_pairing_check', sql`${table.pairing} IS NULL OR ${table.pairing} >= 1`),
   uniqueIndex('pickban_turns_one_running_per_event_idx').on(table.eventId).where(sql`${table.outcome} IS NULL`),
   // The Event state reads an Event's turns in start order.
   index('pickban_turns_event_id_started_at_idx').on(table.eventId, table.startedAt),

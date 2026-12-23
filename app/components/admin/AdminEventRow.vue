@@ -30,14 +30,14 @@ const target = computed(() => props.event.path
     <component
       :is="target.is"
       v-bind="target.attrs"
-      class="flex h-full min-w-0 flex-col gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink no-underline shadow-sm"
+      class="flex h-full min-w-0 flex-col gap-2.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink no-underline shadow-sm"
     >
       <div class="flex min-w-0 flex-col gap-0.5">
         <b
           :id="nameId"
-          class="text-[16px] leading-[1.3] font-bold text-pretty [overflow-wrap:anywhere]"
+          class="text-body-lg leading-tight font-bold text-pretty [overflow-wrap:anywhere]"
         >{{ event.name }}</b>
-        <span class="text-[12px] text-ink-2 [overflow-wrap:anywhere]">{{ host }}</span>
+        <span class="text-caption text-ink-2 [overflow-wrap:anywhere]">{{ host }}</span>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -47,12 +47,12 @@ const target = computed(() => props.event.path
         />
         <span
           v-if="event.deletedAt"
-          class="inline-flex h-6 items-center rounded-pill border-2 border-line bg-ink px-2 text-[11px] font-extrabold text-paper"
+          class="inline-flex h-6 items-center rounded-pill border-2 border-line bg-ink px-2 text-caption font-extrabold text-paper"
         >{{ t('admin.eventDeleted', { date: day(event.deletedAt) }) }}</span>
-        <span class="text-[12px] text-ink-2">{{ counts }}</span>
+        <span class="text-caption text-ink-2">{{ counts }}</span>
       </div>
 
-      <span class="text-[12px] text-ink-2">{{ dates }}</span>
+      <span class="text-caption text-ink-2">{{ dates }}</span>
     </component>
   </li>
 </template>

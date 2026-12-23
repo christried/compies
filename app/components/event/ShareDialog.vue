@@ -104,7 +104,7 @@ async function share() {
     </div>
 
     <div
-      class="relative w-full overflow-hidden rounded-xl border-(length:--cp-bw) border-line bg-paper-2"
+      class="relative w-full overflow-hidden rounded-xl border-(length:--cp-bw) border-edge bg-paper-2"
       :style="{ aspectRatio: aspect }"
       :aria-busy="image.status.value === 'loading'"
     >

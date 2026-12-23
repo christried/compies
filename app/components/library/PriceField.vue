@@ -121,7 +121,7 @@ async function confirmPrice() {
 
 <template>
   <fieldset class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
-    <legend class="mb-1.5 text-[14px] font-bold">
+    <legend class="mb-1.5 text-ui font-bold">
       {{ t('gameEdit.price') }}
     </legend>
     <FieldGroup>
@@ -143,7 +143,7 @@ async function confirmPrice() {
           <div class="flex min-w-0 flex-col gap-1.5">
             <label
               :for="sourceId"
-              class="text-[14px] font-bold"
+              class="text-ui font-bold"
             >{{ t('gameEdit.priceSource') }}</label>
             <FilterSelect
               :id="sourceId"

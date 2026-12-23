@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { Armchair, Users } from '@lucide/vue'
+import { Armchair } from '@lucide/vue'
 import { activityIcon, activityParts, feedSessions, groupActivity, readEntry } from '../../app/utils/chat/activity'
+import { GameBoxIcon, PawnsIcon, TakeOutIcon } from '../../app/utils/common/memphis-icons'
 import { formatActivityTime } from '../../app/utils/common/berlin-time'
 import de from '../../i18n/locales/de.json'
 import { ACTIVITY_TYPES, type ActivityEntry } from '../../shared/activity'
+import type { Place } from '../../shared/board'
 import type { BoardTeam } from '../../shared/event'
 
 // The Activity feed's pure parts (#159): which group an entry sits in, what an entry says, which messages count.
@@ -148,7 +150,7 @@ describe('the sentence of an entry', () => {
     expect(text({ ...own, type: 'member_moved', params: old({ zone: 'bench' }) })).toBe('Sanne ist jetzt auf der Tribüne')
     expect(text({ ...byHost, type: 'member_moved', params: old({ zone: 'bench' }) })).toBe('Hostess hat Sanne auf die Tribüne verschoben')
     expect(activityIcon({ ...own, type: 'member_moved', params: old({ zone: 'bench' }) }).icon).toBe(Armchair)
-    expect(activityIcon({ ...own, type: 'member_moved', params: old({ zone: 'team', team: 2 }) }).icon).toBe(Users)
+    expect(activityIcon({ ...own, type: 'member_moved', params: old({ zone: 'team', team: 2 }) }).icon).toBe(PawnsIcon)
   })
 
   it('says who moved a Member when the Host did (#160)', () => {
@@ -258,6 +260,34 @@ describe('the sentence of an entry', () => {
     })
   })
 
+  describe('the entries of a Pairing plan (#693)', () => {
+    const drawn = { ...base, actor: null, type: 'pairings_drawn', params: {} } as ActivityEntry
+    const given = { ...base, type: 'walkover_given', params: { pairing: 2, team: 3, teamNames: { 3: 'Wilde Gurken' } } } as ActivityEntry
+    const revoked = { ...base, type: 'walkover_revoked', params: { pairing: 2 } } as ActivityEntry
+
+    it('says that the Pairings are drawn, who got a Walkover and who took it back', () => {
+      expect(text(drawn)).toBe('Die Begegnungen sind ausgelost')
+      expect(text(given)).toBe('Sanne hat Wilde Gurken kampflos gewinnen lassen')
+      expect(text(revoked)).toBe('Sanne hat einen kampflosen Sieg zurückgenommen')
+    })
+
+    it('says why a running turn of Pick & Ban is over', () => {
+      const dropped = (kind: 'ban' | 'pick') => text({ ...base, actor: null, type: 'turn_dropped', params: { turnId: 't', kind, pairing: 3 } } as ActivityEntry)
+      expect(dropped('pick')).toBe('Der laufende Pick-Zug ist abgebrochen: Seine Begegnung hat sich geändert')
+      expect(dropped('ban')).toBe('Der laufende Bann-Zug ist abgebrochen: Seine Begegnung hat sich geändert')
+    })
+
+    it('names the Player in free-for-all', () => {
+      expect(text({ ...given, people: { k: 'Kiki' }, params: { pairing: 2, team: 1, teamNames: { 1: null }, partyPlayers: { 1: 'k' } } } as ActivityEntry)).toBe('Sanne hat Kiki kampflos gewinnen lassen')
+    })
+
+    it('draws the draw with the primary disc and the Walkover quietly', () => {
+      expect(activityIcon(drawn).tone).toBe('primary')
+      expect(activityIcon(given).tone).toBe('surface')
+      expect(activityIcon(revoked).tone).toBe('surface')
+    })
+  })
+
   // Pick & Ban (#1068, spec #1066 § The Activity feed): a turn's ban and pick name the Party by the name the entry stored, never who chose, and a pick
   // says when the draw did not take it; „Herausnehmen“ names the Host.
   describe('the entries of a turn of Pick & Ban (#1068)', () => {
@@ -286,6 +316,9 @@ describe('the sentence of an entry', () => {
       expect(activityIcon(banned).tone).toBe('hot')
       expect(activityIcon(picked).tone).toBe('primary')
       expect(activityIcon(takenOut).tone).toBe('surface')
+      // The Archiv's box stands for the Archiv alone.
+      expect(activityIcon(takenOut).icon).toBe(TakeOutIcon)
+      expect(TakeOutIcon).not.toBe(GameBoxIcon)
     })
   })
 
@@ -341,6 +374,11 @@ describe('the sentence of a Result (#273)', () => {
   it('says „gewinnen“ for two winners, and lists three with „und“', () => {
     expect(text(resultOf([1, 6]))).toBe('Spiel 3: Mario Kart, Team Rot und Team Blau gewinnen')
     expect(text(resultOf([1, 2, 6]))).toBe('Spiel 3: Mario Kart, Team Rot, Team Orange und Team Blau gewinnen')
+  })
+
+  it('names nobody as the winner of a League\'s level game (#694)', () => {
+    const entry = resultOf([1, 6])
+    expect(text({ ...entry, params: { ...entry.params, level: true } } as ActivityEntry)).toBe('Spiel 3: Mario Kart, unentschieden zwischen Team Rot und Team Blau')
   })
 
   it('reads the singular form for a Round number of 1 with one winner, and the plural with two', () => {
@@ -697,6 +735,30 @@ describe('the Players of an entry in free-for-all (#1057)', () => {
 
     expect(text(moved('k'))).toBe('Kiki sitzt jetzt auf Slot Rot')
     expect(text(moved('u1'))).toBe('Sanne hat Kiki auf Slot Rot gesetzt')
+  })
+
+  // #1120: the entry of a swap holds who was on the Seat, so it names both. The Slot keeps its colour name and mark.
+  describe('a swap', () => {
+    const swap = (actorId: string, from: Place, more: Partial<ActivityEntry> = {}) => ({ ...base, actor: { id: actorId, name: ({ k: 'Kiki', b: 'Bo' } as Record<string, string>)[actorId] ?? 'Sanne' }, people, ...more, type: 'member_moved', params: { userId: 'k', from, to: { zone: 'team', team: 1 }, teamNames: { 1: null }, partyPlayers: { 1: 'b' } } }) as ActivityEntry
+    const other: Place = { zone: 'team', team: 2 }
+
+    it('from Slot to Slot: who changed places, and who did it', () => {
+      expect(text(swap('h', other))).toBe('Sanne hat Kiki und Bo die Slots tauschen lassen')
+      expect(text(swap('k', other))).toBe('Kiki hat mit Bo den Slot getauscht')
+      expect(text(swap('b', other))).toBe('Bo hat mit Kiki den Slot getauscht')
+    })
+
+    it('from the Tribüne: who took whose Slot', () => {
+      expect(text(swap('h', { zone: 'stands' }))).toBe('Sanne hat Kiki für Bo auf Slot Rot gesetzt')
+      expect(text(swap('k', { zone: 'stands' }))).toBe('Kiki sitzt jetzt für Bo auf Slot Rot')
+      expect(text(swap('b', { zone: 'stands' }))).toBe('Bo hat Slot Rot an Kiki abgegeben')
+      expect(activityParts(swap('h', { zone: 'stands' }), t)).toContainEqual({ text: 'Rot', strong: true, team: 1 })
+      expect(activityParts(swap('h', { zone: 'stands' }), t)).toContainEqual({ text: 'Bo', strong: true })
+    })
+
+    it('names a Deleted User on either side „Gelöschtes Konto“', () => {
+      expect(text(swap('h', other, { people: { k: 'Kiki', b: '' }, deleted: ['b'] }))).toBe('Sanne hat Kiki und Gelöschtes Konto die Slots tauschen lassen')
+    })
   })
 
   it('puts the Seat\'s position on a Player\'s piece, so the feed sets the Seat\'s mark before the name', () => {

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Clock, Euro, Swords, Tag, Users } from '@lucide/vue'
+import { Clock, Euro, Swords, Tag } from '@lucide/vue'
 import { describeGame } from '~/utils/library/describe-game'
 import { priceLine } from '~/utils/library/price'
 import type { GameTag, PoolGame } from '~~/shared/game'
 import { colorTags } from '~~/shared/tag-colors'
+import { PawnsIcon } from '~/utils/common/memphis-icons'
 
 // A game's facts as pills and its Tags as chips (screen 23 `?s=detail` #141, #142, #335, #337, #427): the library entry's and the game dialog's (#443).
 // „Zum Shop“ (#1025) follows the Price in the facts' list, with or without a Price: wherever the facts show the Price, they show the Store link.
@@ -34,17 +35,17 @@ const tagChips = computed(() => colorTags(props.tags))
   >
     <li
       v-if="players"
-      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-[13px] font-bold"
+      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 text-small font-bold"
     >
       <AppIcon
-        :icon="Users"
+        :icon="PawnsIcon"
         :size="14"
       />
       {{ players }}
     </li>
     <li
       v-if="suitabilities"
-      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-[13px] font-bold"
+      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 text-small font-bold"
     >
       <AppIcon
         :icon="Swords"
@@ -54,7 +55,7 @@ const tagChips = computed(() => colorTags(props.tags))
     </li>
     <li
       v-if="clipLength !== null"
-      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-[13px] font-bold"
+      class="inline-flex h-8 items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 text-small font-bold"
     >
       <AppIcon
         :icon="Clock"
@@ -65,7 +66,7 @@ const tagChips = computed(() => colorTags(props.tags))
     <!-- The price line can be long („19,99 € bei Epic Games Store · Stand 3. Nov. 2025“): the pill wraps instead of a fixed height (#337). -->
     <li
       v-if="priceText"
-      class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 py-1 text-[13px] font-bold"
+      class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-pill border-2 border-edge bg-surface px-3 py-1 text-small font-bold"
     >
       <AppIcon
         :icon="Euro"
@@ -90,7 +91,7 @@ const tagChips = computed(() => colorTags(props.tags))
       :key="tag.key"
       as="li"
       :color="tag.color"
-      class="inline-flex h-8 max-w-full items-center gap-1.5 px-3 text-[13px]"
+      class="inline-flex h-8 max-w-full items-center gap-1.5 px-3 text-small"
     >
       <AppIcon
         :icon="Tag"

@@ -1,6 +1,6 @@
 {
   "name": "compies",
-  "version": "0.36.2",
+  "version": "0.41.2",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -18,10 +18,11 @@
     "lint": "eslint .",
     "knip": "knip --production",
     "test": "vitest run",
-    "test:guards": "vitest run test/unit/ secrecy hidden-wheel-draw finished-readonly test-app",
+    "test:guards": "vitest run test/unit/ secrecy hidden-wheel-draw finished-readonly test-app sends-nothing",
     "test:build":"nuxt build && vitest run -c vitest.build.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:admins": "node scripts/apply-admin-role.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
@@ -56,7 +57,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.10",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/gabarito": "^5.3.1",
     "@fontsource/bungee": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/lilita-one": "^5.3.0",

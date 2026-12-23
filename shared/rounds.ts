@@ -6,6 +6,7 @@
 import type { Seats } from './board'
 import { windowOpen } from './draw-timeline'
 import type { Instant } from './instant'
+import type { NextPairing } from './pairing-plan'
 import { runningOf, teamsRejection, type SessionTimes, type TeamsRejection } from './session-state'
 import type { Phase } from './phase'
 import { hasWheel, knowsVetoes, type EventSettings } from './settings'
@@ -124,7 +125,7 @@ export function gamesTakenFromPool(draws: readonly DrawFacts[], rounds: readonly
 }
 
 /** Why the Host cannot set the next game now, in the order they are checked. */
-export type SetRejection = 'not_host' | 'not_set_up' | 'no_running_session' | TeamsRejection | 'turn_running' | 'game_count_reached' | 'round_being_drawn'
+export type SetRejection = 'not_host' | 'not_set_up' | 'no_running_session' | TeamsRejection | 'turn_running' | 'pairing_waits' | 'game_count_reached' | 'round_being_drawn'
 
 export interface SetInput {
   isHost: boolean
@@ -137,22 +138,26 @@ export interface SetInput {
   draws: readonly Pick<DrawFacts, 'roundId' | 'outcome'>[]
   /** Whether a turn of Pick & Ban runs (#1068, shared/pick-ban.ts `runningTurn`): the Host sets no game meanwhile. Absent in every other Selection mode. */
   turnRunning?: boolean
+  /** Under a Pairing plan (#693, shared/pairing-plan.ts `nextPairing`): the Pairing the game is for, or why there is none now. Absent in every other Event. */
+  next?: NextPairing
 }
 
 /**
  * The reason the next game cannot be set now, or null when it can (#228): the Host asks, a Session is running, the
  * teams are equally big (the rule that starts a Session, teamsRejection), no turn of Pick & Ban runs (#1068), the Event has not started as many Rounds as its
  * Game count (a Round waiting for a respin takes the draw, #231), and no Round is being drawn. Spinning (0.7-04) follows the same rule and adds an empty pool.
+ * Under a Pairing plan (#693) the teams are the next Pairing's two, and what has to be left is a Pairing that can be played, in place of the Game count.
  */
-export function setRejection({ isHost, settings, sessions, seats, rounds, draws, turnRunning = false }: SetInput): SetRejection | null {
+export function setRejection({ isHost, settings, sessions, seats, rounds, draws, turnRunning = false, next }: SetInput): SetRejection | null {
   if (!isHost) return 'not_host'
   if (!runningOf(sessions)) return 'no_running_session'
   if (settings === null) return 'not_set_up'
-  const teams = teamsRejection(settings.teamCount, seats)
+  const teams = typeof next === 'string' ? null : teamsRejection(settings.teamCount, seats, next?.parties)
   if (teams) return teams
   if (turnRunning) return 'turn_running'
+  if (typeof next === 'string') return next
   // A Round that waits for a respin takes the next draw itself, so the Game count does not stand in its way (#231).
-  if (roundsStarted(rounds) >= settings.gameCount && !rounds.some(round => waitsForRespin(round, draws))) return 'game_count_reached'
+  if (next === undefined && roundsStarted(rounds) >= settings.gameCount && !rounds.some(round => waitsForRespin(round, draws))) return 'game_count_reached'
   return rounds.some(round => isBeingDrawn(round, draws)) ? 'round_being_drawn' : null
 }
 
@@ -207,7 +212,7 @@ export function drawOutcome(vetoCount: number): DrawOutcome {
 }
 
 /** Why a Veto cannot be cast now, in the order they are checked. */
-export type VetoRejection = 'not_a_player' | 'no_running_session' | 'no_veto_window' | 'veto_window_closed' | 'own_pick' | 'veto_already_cast' | 'no_vetoes_left'
+export type VetoRejection = 'not_a_player' | 'no_running_session' | 'no_veto_window' | 'veto_window_closed' | 'not_in_pairing' | 'own_pick' | 'veto_already_cast' | 'no_vetoes_left'
 
 export interface VetoInput {
   /** The viewer's Party; null for the Stands and a viewer without a Member. */
@@ -217,6 +222,8 @@ export interface VetoInput {
   now: Instant
   /** Whether a Session is running: a Veto window does not outlive its Session (review 0.7, F15). */
   running: boolean
+  /** Under a Pairing plan (#693): the two Parties of the Pairing the draw is for, the only ones that cast. Absent in every other Event. */
+  parties?: readonly number[]
   /** The teams that cast a Veto on this draw. */
   castTeams: readonly number[]
   /** The viewer's Party's Vetoes left (vetoesLeftByParty). */
@@ -225,14 +232,15 @@ export interface VetoInput {
 
 /**
  * The reason the viewer cannot cast a Veto on the draw now, or null (#231): they are no Player, no Session runs, the draw has no window (or is
- * unknown), the window is closed (not windowOpen: from its end on, before the stop, or the draw settled), their Party picked the game itself
+ * unknown), the window is closed (not windowOpen: from its end on, before the stop, or the draw settled), their Party only watches this Pairing (#693), it picked the game itself
  * (#665, spec #1060 story 31), their Party cast on this draw already, or their Party has no Veto left.
  */
-export function vetoRejection({ viewerTeam, draw, now, running, castTeams, left }: VetoInput): VetoRejection | null {
+export function vetoRejection({ viewerTeam, draw, now, running, parties, castTeams, left }: VetoInput): VetoRejection | null {
   if (viewerTeam === null) return 'not_a_player'
   if (!running) return 'no_running_session'
   if (draw === null || draw.vetoEndsAt === null) return 'no_veto_window'
   if (draw.outcome !== null || !windowOpen(draw, now)) return 'veto_window_closed'
+  if (parties && !parties.includes(viewerTeam)) return 'not_in_pairing'
   if (draw.team === viewerTeam) return 'own_pick'
   if (castTeams.includes(viewerTeam)) return 'veto_already_cast'
   return left < 1 ? 'no_vetoes_left' : null

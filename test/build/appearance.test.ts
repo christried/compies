@@ -84,9 +84,9 @@ describe('Appearance in the built page', () => {
 
     expect(html).toMatch(/<html[^>]*\sdata-theme="dark"/)
     expect(metas).toHaveLength(2)
-    expect(metas[0]).toContain('content="#17121d"')
+    expect(metas[0]).toContain('content="#1c1b19"')
     expect(metas[0]).toContain('media="(prefers-color-scheme: light)"')
-    expect(metas[1]).toContain('content="#17121d"')
+    expect(metas[1]).toContain('content="#1c1b19"')
     expect(metas[1]).toContain('media="(prefers-color-scheme: dark)"')
   })
 
@@ -97,7 +97,7 @@ describe('Appearance in the built page', () => {
     expect(metas).toHaveLength(2)
     expect(metas[0]).toContain('content="#fff3df"')
     expect(metas[0]).toContain('media="(prefers-color-scheme: light)"')
-    expect(metas[1]).toContain('content="#17121d"')
+    expect(metas[1]).toContain('content="#1c1b19"')
     expect(metas[1]).toContain('media="(prefers-color-scheme: dark)"')
   })
 

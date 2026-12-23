@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { CalendarDays, House } from '@lucide/vue'
 import type { ConstructionArea } from '~/utils/construction/construction'
 import { eventPath } from '~~/shared/links'
+import { CalendarIcon, HouseIcon } from '~/utils/common/memphis-icons'
 
 // Full page for every route that is not built yet (M4). The CTA leads to the User's latest open
 // poll when they have one (`latestPollSlug`), otherwise to Home.
@@ -12,8 +12,8 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 const cta = computed(() => props.latestPollSlug
-  ? { to: eventPath(props.latestPollSlug), label: t('mvp.site.toPoll'), icon: CalendarDays }
-  : { to: '/', label: t('mvp.site.toHome'), icon: House })
+  ? { to: eventPath(props.latestPollSlug), label: t('mvp.site.toPoll'), icon: CalendarIcon }
+  : { to: '/', label: t('mvp.site.toHome'), icon: HouseIcon })
 const heading = useTemplateRef('heading')
 const nuxtApp = useNuxtApp()
 
@@ -24,16 +24,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="outline-memphis relative flex min-h-[686px] flex-1 flex-col overflow-hidden rounded-xl bg-paper-2 text-ink max-md:min-h-[640px]">
+  <div class="outline-slab relative flex min-h-[686px] flex-1 flex-col overflow-hidden rounded-xl bg-paper-2 text-ink max-md:min-h-[640px]">
     <ConstructionTape variant="hero" />
 
     <div class="relative layer-sticky flex flex-1 items-center justify-center gap-12 px-12 pt-24 pb-3 max-md:flex-col max-md:gap-3.5 max-md:px-[18px] max-md:pt-22 max-md:pb-2">
-      <div class="w-[250px] flex-none max-md:w-[170px]">
-        <Compibert
-          variant="full"
-          accessory="hardhat"
-        />
-      </div>
+      <CompibertPicture
+        pose="hardhat"
+        class="w-[250px] max-md:w-[170px]"
+      />
 
       <div class="flex max-w-[520px] flex-col items-start gap-3 text-left max-md:items-center max-md:text-center">
         <ConstructionChip size="md">
@@ -42,11 +40,11 @@ onMounted(() => {
         <h1
           ref="heading"
           tabindex="-1"
-          class="m-0 text-[56px] leading-[.98] max-md:text-[36px]"
+          class="m-0 text-title md:text-display"
         >
           {{ t(`mvp.site.${area}.title`) }}
         </h1>
-        <p class="m-0 text-[16px] leading-normal text-ink-2">
+        <p class="m-0 text-body-lg leading-normal text-ink-2">
           {{ t(`mvp.site.${area}.text`) }}
         </p>
         <div class="mt-1.5 flex flex-wrap gap-2.5 max-md:justify-center">

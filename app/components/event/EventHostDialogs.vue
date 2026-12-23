@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Dices, Lock, Play, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
 import { joinNames } from '~/utils/common/list'
 import { teamsText } from '~/utils/setup/settings-summary'
@@ -11,7 +11,9 @@ import { isFullPoolGame } from '~~/shared/game'
 import { hasStarted } from '~~/shared/session-state'
 import { opensWindow } from '~~/shared/rounds'
 import { eventHasWheel, eventKnowsVetoes } from '~~/shared/settings'
+import type { SeenSeat } from '~~/shared/board'
 import type { DatedSessionView, EventView } from '~~/shared/event'
+import { WheelIcon, PadlockIcon, PlayIcon } from '~/utils/common/memphis-icons'
 
 // The Host's dialogs and sheets of the Event page (#52, #55, #164): the Date confirm dialog, the reschedule dialog, the
 // Slot editor, the add-Session sheet, the start dialog and the picker of the next game (#228). The page opens them (from the dock, the poll and the Sessions
@@ -176,8 +178,8 @@ function setCountdown(seconds: number, title: string | null) {
 }
 
 // The Bonus Veto (#233): the sheet grants one per hold and stays open; the refetch shows the new count. The hold learns whether it was taken.
-function grantBonusVeto(team: number) {
-  return send('POST', 'bonus-vetoes', { body: { team } })
+function grantBonusVeto(team: number, seen?: SeenSeat[]) {
+  return send('POST', 'bonus-vetoes', { body: { team, seen } })
 }
 
 // „Event löschen“ (#333): the sheet's hold deletes. Once the server took it the page reads nothing more (its read answers 410 from now on):
@@ -288,7 +290,7 @@ defineExpose({
     v-if="view.settings"
     :open="startOpen"
     :title="t('dock.startDialog.title')"
-    :icon="Play"
+    :icon="PlayIcon"
     :confirm-label="startLabel"
     :loading="starting"
     @confirm="startSession"
@@ -299,20 +301,27 @@ defineExpose({
     </p>
     <p
       v-if="firstStart"
-      class="mt-3 mb-0 flex items-center gap-2 text-[14px] text-ink"
+      class="mt-3 mb-0 flex items-center gap-2 text-ui text-ink"
     >
       <AppIcon
-        :icon="Lock"
+        :icon="PadlockIcon"
         :size="16"
       />
-      {{ ffa ? teamsText(view.settings, t) : t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
+      {{ ffa || view.pairingPlan ? teamsText(view.settings, t) : t('dock.startDialog.lock', { teams: view.settings.teamCount, size: view.settings.teamSize }) }}
+    </p>
+    <!-- A Pairing plan is drawn by this very start (#693, ADR 0022). -->
+    <p
+      v-if="firstStart && view.pairingPlan"
+      class="mt-2 mb-0 text-ui text-ink"
+    >
+      {{ t('dock.startDialog.draw') }}
     </p>
   </ConfirmModal>
 
   <ConfirmModal
     :open="spinNoBanOpen"
     :title="t('dock.noBan.title')"
-    :icon="Dices"
+    :icon="WheelIcon"
     :confirm-label="t('dock.noBan.ok')"
     :loading="spinningNoBan"
     @confirm="spinNoBan"

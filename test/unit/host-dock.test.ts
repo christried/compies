@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAME_ACTIONS, ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, type DockInput, type DockKey, type DockLayout } from '../../app/utils/event/host-dock'
+import { GAME_ACTIONS, ceremonyRejectionAt, coinRejectionAt, dockLayout, hostDockState, vetoWindowKeys, type DockInput, type DockKey, type DockLayout } from '../../app/utils/event/host-dock'
 
 // The state of the Host dock (#164, 11-event-seite § HostDock): which primary action the Event offers now, derived from
 // the Event read, and which actions sit where (the layout, review 1.4 A4, #228).
@@ -235,6 +235,14 @@ describe('the uncover in the dock (#957)', () => {
     expect(primary).toEqual(['finish'])
     expect(secondary).toEqual(['uncover', 'end', 'invite'])
     expect(more).not.toContain('uncover')
+  })
+
+  it('has no last game to offer in a League, whose Tie ends the Event (#694)', () => {
+    const { primary, secondary, more } = layout({ settings, sessions: RUNNING, end: { ...TIE!, lastGame: { rejection: 'no_last_game' } } })
+
+    expect(primary).toEqual(['finishTie'])
+    expect(secondary).toEqual(['end', 'invite'])
+    expect(more).not.toContain('lastGame')
   })
 
   it('waits first in Mehr in the Tie layout, where the pill keeps both holds and the last game', () => {
@@ -676,6 +684,23 @@ describe('dockLayout', () => {
     const pinned = PINNED[name]
     expect(pinned).toBeDefined()
     for (const open of OPENS) expect(layout(fields, open)).toEqual(pinned?.(open))
+  })
+})
+
+// What the Host can still do while a Veto window runs (#1111): the server takes each of these then, and nothing else is offered.
+describe('vetoWindowKeys (#1111)', () => {
+  const layout: DockLayout = { primary: ['spin'], secondary: ['end', 'invite'], more: ['setGame', 'slots', 'bonusVeto', 'coin', 'countdown', 'settings', 'finishEarly', 'delete'] }
+
+  it('keeps what still applies of the dock\'s actions, and leaves out the spin, the set, the Session\'s end, the Finish and the delete', () => {
+    expect(vetoWindowKeys(layout, { clip: false })).toEqual(['bonusVeto', 'coin', 'countdown', 'invite', 'slots', 'settings'])
+  })
+
+  it('offers the skip, which ends the window sooner, only while a Clip runs', () => {
+    expect(vetoWindowKeys(layout, { clip: true })[0]).toBe('skipClip')
+  })
+
+  it('offers no Bonus Veto where the dock has none', () => {
+    expect(vetoWindowKeys({ ...layout, more: ['settings'] }, { clip: false })).toEqual(['invite', 'settings'])
   })
 })
 

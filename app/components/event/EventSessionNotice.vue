@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarPlus } from '@lucide/vue'
+import { CalendarPlusIcon } from '~/utils/common/memphis-icons'
 
 // The dead end after the last Session (#278, the s5 decision 5 revisited): the Game count is not reached and no open Round fills it,
 // so the last game needs a new Session. Host only, closable for this visit. „Session hinzufügen“ emits `add`: the page opens the same
@@ -18,7 +18,7 @@ const closed = ref(false)
   <NoticeBanner
     v-if="!closed"
     tone="info"
-    :icon="CalendarPlus"
+    :icon="CalendarPlusIcon"
     host-only
     closable
     @close="closed = true"

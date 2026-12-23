@@ -19,7 +19,7 @@ const term = computed(() => query.value.trim())
   >
     <h2
       id="admin-events-title"
-      class="m-0 font-display text-[26px] leading-none font-normal"
+      class="m-0 font-display text-h2 leading-none font-normal"
     >
       {{ t('admin.events') }}
     </h2>

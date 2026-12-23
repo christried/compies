@@ -94,7 +94,7 @@ Renders a NoteDoc (TipTap `generateHTML` with the same extensions, or the saniti
   - p: margin-bottom 6 / 8 / 10
   - heading: `font-display` (Lilita) 17 / 18 / 20, line-height 1.15, `text-wrap: balance`, margin-top 12 / 14 / 16, margin-bottom 4
   - ul: `list-style: square`, padding-left 20 / 22 / 24 · ol: `decimal`, tabular numbers, padding-left +2 · li: margin 2 / 3 / 3 px 0, padding-left 2. Markers inherit `ink`.
-  - strong 800 · em `font-style: italic` (Bricolage has no italic; keep `font-synthesis: style`)
+  - strong 800 · em `font-style: italic` (Gabarito, like Bricolage before it, has no italic; keep `font-synthesis: style`)
   - a: `color: var(--cp-info-fg)`, 650, underline 2 px, offset 3 px, `overflow-wrap: anywhere`; after the text a word joiner (U+2060) + `arrow-up-right` icon at 12 / 13 / 14 px, stroke 2.75, so the ↗ never wraps alone; hover `ink` + underline 3 px; focus-visible DS ring. Always `target="_blank" rel="noopener noreferrer nofollow"`; `title` = full address; visually hidden „(öffnet in neuem Tab)“ appended for screen readers.
   - Display rule: if a link's text equals its address, show it without `https://`, `http://` and `www.` (the `href` stays full).
   - first block margin-top 0, last block margin-bottom 0.

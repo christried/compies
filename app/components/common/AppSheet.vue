@@ -67,8 +67,8 @@ function onLeave(el: Element, done: () => void) {
           role="dialog"
           aria-modal="true"
           :aria-labelledby="titleId"
-          class="relative flex flex-col gap-4 overflow-y-auto border-line bg-surface p-5 text-ink shadow-modal max-md:w-full max-md:border-t-(length:--cp-bw) md:h-full md:w-[400px] md:max-w-full md:border-l-(length:--cp-bw)"
-          :class="full ? 'max-md:h-full max-md:max-h-none max-md:rounded-none' : [tall ? 'max-md:h-[90%] max-md:max-h-[90%]' : 'max-md:max-h-[76%]', 'max-md:rounded-t-[24px]']"
+          class="relative flex flex-col gap-4 overflow-y-auto border-edge bg-surface p-5 text-ink shadow-modal max-md:w-full max-md:border-t-(length:--cp-bw) md:h-full md:w-[400px] md:max-w-full md:border-l-(length:--cp-bw)"
+          :class="full ? 'max-md:h-full max-md:max-h-none max-md:rounded-none' : [tall ? 'max-md:h-[90%] max-md:max-h-[90%]' : 'max-md:max-h-[76%]', 'max-md:rounded-t-xl']"
           @keydown="onKeydown"
         >
           <span
@@ -79,7 +79,7 @@ function onLeave(el: Element, done: () => void) {
           <header class="flex items-center gap-3">
             <h2
               :id="titleId"
-              class="m-0 min-w-0 flex-1 font-display text-[26px] leading-none font-normal [overflow-wrap:anywhere]"
+              class="m-0 min-w-0 flex-1 font-display text-h2 leading-none font-normal [overflow-wrap:anywhere]"
             >
               {{ title }}
             </h2>
@@ -94,7 +94,7 @@ function onLeave(el: Element, done: () => void) {
                sheet's edges, where its own padding puts the content back, so it is flush whether it sticks or follows the content. -->
           <footer
             v-if="$slots.footer"
-            class="sticky -bottom-5 layer-sticky mt-auto -mx-5 -mb-5 border-t-(length:--cp-bw) border-line bg-surface px-5 pt-3 pb-5"
+            class="sticky -bottom-5 layer-sticky mt-auto -mx-5 -mb-5 border-t-(length:--cp-bw) border-edge bg-surface px-5 pt-3 pb-5"
           >
             <slot name="footer" />
           </footer>

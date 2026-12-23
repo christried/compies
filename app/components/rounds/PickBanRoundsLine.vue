@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Ban, Check, FerrisWheel, Hourglass } from '@lucide/vue'
+import { Ban, Check, Hourglass } from '@lucide/vue'
 import { clockText } from '~/utils/rounds/veto-bar'
-import { drawEnd, drawSpins, drawStep, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
+import { drawEnd, drawSpins, drawStep, needsLastGame, turnSecondsLeft, turnWordKey } from '~/utils/rounds/pick-ban-stage'
+import { gamesToPlay } from '~/utils/rounds/pick-ban-places'
 import { msOf } from '~~/shared/instant'
 import type { EventView } from '~~/shared/event'
+import { WheelIcon } from '~/utils/common/memphis-icons'
 
 // The status line of „Läuft aktuell“ under Pick & Ban (#1069, 25-pick-und-ban § EventPage „Offene Runden stays thin and in place“, decision 5 on #1066):
 // while a turn runs, its kind and the time to the reveal (and the game that is played on meanwhile); while the places are drawn, the place being drawn;
@@ -22,7 +24,7 @@ const hostName = computed(() => props.view.members.find(member => member.isHost)
 const until = computed(() => (pb.value.turn ? msOf(pb.value.turn.endsAt) : drawEnd(pb.value)))
 const ticker = useServerTicker(props.serverNow, { until: () => until.value, every: 250 })
 const now = computed(() => ticker.value ?? props.serverNow())
-const gameCount = computed(() => props.view.settings?.gameCount ?? 0)
+const gameCount = computed(() => gamesToPlay(props.view))
 const hostForm = (key: string) => (isHost.value ? t(`${key}Host`) : t(key, { host: hostName.value }))
 
 const line = computed(() => {
@@ -37,10 +39,10 @@ const line = computed(() => {
   if (last?.draw && end !== null && now.value < end) {
     const spins = drawSpins(last.draw, last.at)
     const step = drawStep(spins, now.value)
-    return { icon: FerrisWheel, disc: 'bg-paper-2 text-ink', name: t('pickBan.rounds.draw'), text: t('pickBan.rounds.drawLine', { n: step.placed + 1, total: spins.length }) }
+    return { icon: WheelIcon, disc: 'bg-paper-2 text-ink', name: t('pickBan.rounds.draw'), text: t('pickBan.rounds.drawLine', { n: step.placed + 1, total: spins.length }) }
   }
   // The game that decides a Tie (#1070): the Host spins the Glücksrad for it.
-  if (pb.value.tieGame || props.view.end?.tie != null) return { icon: FerrisWheel, disc: 'bg-primary text-on-primary', name: t('pickBan.rounds.lastGame'), text: hostForm('pickBan.rounds.lastGameLine') }
+  if (pb.value.tieGame || needsLastGame(props.view)) return { icon: WheelIcon, disc: 'bg-primary text-on-primary', name: t('pickBan.rounds.lastGame'), text: hostForm('pickBan.rounds.lastGameLine') }
   return {
     icon: Hourglass,
     disc: 'bg-paper-2 text-ink',
@@ -53,7 +55,7 @@ const line = computed(() => {
 <template>
   <div
     data-rounds-line
-    class="flex min-h-[52px] items-center gap-3 rounded-[16px] border-(length:--cp-bw) border-line bg-surface px-4 py-2 shadow-sm"
+    class="flex min-h-[52px] items-center gap-3 rounded-card border-(length:--cp-bw) border-edge bg-surface px-4 py-2 shadow-sm"
   >
     <span
       aria-hidden="true"
@@ -65,10 +67,10 @@ const line = computed(() => {
         :size="17"
       />
     </span>
-    <span class="flex min-w-0 flex-1 flex-col leading-[1.3]">
-      <b class="text-[15px]">{{ line.name }}</b>
-      <span class="text-[13px] font-semibold text-pretty text-ink-2">{{ line.text }}</span>
+    <span class="flex min-w-0 flex-1 flex-col leading-tight">
+      <b class="text-body">{{ line.name }}</b>
+      <span class="text-small font-semibold text-pretty text-ink-2">{{ line.text }}</span>
     </span>
-    <span class="flex-none text-[13px] font-semibold text-ink-2">{{ t('pickBan.rounds.meta', { n: Math.min(pb.started + 1, Math.max(gameCount, 1)), total: gameCount }) }}</span>
+    <span class="flex-none text-small font-semibold text-ink-2">{{ t('pickBan.rounds.meta', { n: Math.min(pb.started + 1, Math.max(gameCount, 1)), total: gameCount }) }}</span>
   </div>
 </template>

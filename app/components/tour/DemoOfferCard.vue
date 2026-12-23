@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Play, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import type { Reaction } from '~/utils/compibert/rig-reaction'
+import { PlayIcon } from '~/utils/common/memphis-icons'
 
 // The demo's offer on the Event page (#1098, spec #1095 § The offer, 27-rundgang-2 § DemoOfferCard): „Erster Spieleabend? Kurz erklärt“, right under the
 // Head. The Stage module lists it (the piece `offer`: a Session with a Date, none running, not finished, Members only) and the page says whether the
@@ -36,7 +37,7 @@ function dismiss() {
     ref="card"
     data-testid="demo-offer"
     :aria-labelledby="headingId"
-    class="relative grid grid-cols-[52px_1fr] items-center gap-2.5 rounded-[16px] border-(length:--cp-bw) border-line bg-surface p-3.5 text-ink sm:grid-cols-[64px_1fr_auto_auto] sm:gap-x-[18px] sm:gap-y-1 sm:py-3.5 sm:pr-4 sm:pl-[18px]"
+    class="relative grid grid-cols-[52px_1fr] items-center gap-2.5 rounded-card border-(length:--cp-bw) border-edge bg-surface p-3.5 text-ink sm:grid-cols-[64px_1fr_auto_auto] sm:gap-x-[18px] sm:gap-y-1 sm:py-3.5 sm:pr-4 sm:pl-[18px]"
   >
     <span
       aria-hidden="true"
@@ -52,11 +53,11 @@ function dismiss() {
     </span>
     <h2
       :id="headingId"
-      class="m-0 pr-9 font-display text-[20px] leading-[1.05] font-normal text-balance sm:self-end sm:pr-0 sm:text-[23px]"
+      class="m-0 pr-9 font-display text-h3 font-normal text-balance sm:self-end sm:pr-0"
     >
       {{ t('demo.offer.title') }}
     </h2>
-    <p class="col-span-2 m-0 max-w-[560px] text-[15px] leading-[1.45] text-pretty text-ink-2 sm:col-span-1 sm:col-start-2 sm:self-start">
+    <p class="col-span-2 m-0 max-w-[560px] text-body leading-normal text-pretty text-ink-2 sm:col-span-1 sm:col-start-2 sm:self-start">
       {{ t('demo.offer.text') }}
     </p>
     <AppButton
@@ -66,7 +67,7 @@ function dismiss() {
       class="col-span-2 w-full sm:col-span-1 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:w-auto"
     >
       <template #icon>
-        <AppIcon :icon="Play" />
+        <AppIcon :icon="PlayIcon" />
       </template>
       {{ t('demo.offer.start') }}
     </AppButton>

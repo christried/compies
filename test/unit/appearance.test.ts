@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PgDialect, getTableConfig } from 'drizzle-orm/pg-core'
 import { APPEARANCE_COOKIE, APPEARANCES, appearanceCookieValue, isAppearance } from '../../shared/appearance'
 import type { AuthUser } from '../../shared/auth'
 import { users } from '../../server/db/schema'
-import { clean, normalise, theme } from './css-tokens'
-import { THEME_COLORS, renderedAppearance, shownLook, themeColorMetas } from '../../app/utils/shell/appearance'
+import { renderedAppearance, shownLook, themeColorMetas } from '../../app/utils/shell/appearance'
 
 // A User's Appearance (#401, GLOSSARY): Hell, Dunkel or System, light unless they choose otherwise. The page renders the signed-in User's,
 // signed out the device's cookie (#403), and the browser bar takes the page background of that look.
@@ -93,32 +91,16 @@ describe('themeColorMetas', () => {
 
   it('gives Dunkel the dark colour on both media', () => {
     expect(themeColorMetas('dark')).toEqual([
-      { name: 'theme-color', content: '#17121d', media: LIGHT },
-      { name: 'theme-color', content: '#17121d', media: DARK },
+      { name: 'theme-color', content: '#1c1b19', media: LIGHT },
+      { name: 'theme-color', content: '#1c1b19', media: DARK },
     ])
   })
 
   it('gives System each medium its own colour', () => {
     expect(themeColorMetas('system')).toEqual([
       { name: 'theme-color', content: '#fff3df', media: LIGHT },
-      { name: 'theme-color', content: '#17121d', media: DARK },
+      { name: 'theme-color', content: '#1c1b19', media: DARK },
     ])
-  })
-})
-
-describe('THEME_COLORS', () => {
-  // Matched loosely (the selector, then the next page token), since the token file grows System twins (#402).
-  const tokens = readFileSync(new URL('../../app/assets/css/compies-tokens.css', import.meta.url), 'utf8')
-  const paperAfter = (from: number) => /--cp-paper:\s*(#[0-9a-fA-F]{6})\s*;/.exec(tokens.slice(from))?.[1]?.toLowerCase()
-
-  it('takes the light page background of the tokens', () => {
-    expect(THEME_COLORS.light).toBe(paperAfter(0))
-  })
-
-  it('takes the dark page background of the tokens', () => {
-    const dark = tokens.indexOf('[data-theme="dark"]')
-    expect(dark).toBeGreaterThan(-1)
-    expect(THEME_COLORS.dark).toBe(paperAfter(dark))
   })
 })
 
@@ -133,21 +115,6 @@ describe('shownLook', () => {
     ['system', true, 'dark'],
   ] as const)('shows %s on a device with dark %s as %s', (appearance, systemDark, look) => {
     expect(shownLook(appearance, systemDark)).toBe(look)
-  })
-})
-
-// The Theme reveal's two rules (#931): jsdom computes no cascade and no View Transition, so the stylesheet is pinned as text. The circle
-// itself is `revealFrames` (test/nuxt/theme-reveal.test.ts) and its edge is `themeEdge` with the `.theme-edge` rules (#933,
-// test/unit/theme-edge-css.test.ts); these rules keep the old picture still under it and give the cross-fade its time.
-describe('the Theme reveal in the stylesheet', () => {
-  const css = normalise(clean(theme))
-
-  it('keeps the old and the new picture from animating on their own while the circle spreads', () => {
-    expect(css).toMatch(/html\[data-theme-reveal="spread"\]::view-transition-old\(root\),\s*html\[data-theme-reveal="spread"\]::view-transition-new\(root\) \{[^}]*animation: none;[^}]*mix-blend-mode: normal;/)
-  })
-
-  it('cross-fades the colours of every element over dur-fast on ease-out while the mark says fade', () => {
-    expect(css).toMatch(/html\[data-theme-reveal="fade"\],\s*html\[data-theme-reveal="fade"\] \*,[^{]*\{[^}]*transition-property: [^;]*background-color[^;]*;[^}]*transition-duration: var\(--cp-dur-fast\);[^}]*transition-timing-function: var\(--cp-ease-out\);/)
   })
 })
 

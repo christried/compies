@@ -24,7 +24,7 @@ const { t } = useI18n()
   >
     <h1
       id="standings-title"
-      class="m-0 font-display text-[34px] leading-none font-normal"
+      class="m-0 font-display text-title leading-none font-normal"
     >
       {{ t('table.title') }}
     </h1>

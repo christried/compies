@@ -19,6 +19,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const countOf = useCeremonyCount()
 /** The Winner's face (`partyFace`): the Player, or the colour's mark for a Seat that was empty at the Finish. */
 const face = computed((): PartyFace => props.winner.face ?? { kind: 'free', position: props.winner.team, name: props.winner.name })
 /** The picture's hook for the run, by stage. */
@@ -30,7 +31,7 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
     :is="stage === 'grid' ? 'li' : 'div'"
     data-testid="winner-card"
     data-part="card"
-    class="relative box-border max-w-full flex-none overflow-hidden rounded-[16px] border-(length:--cp-bw) border-line bg-surface shadow-card"
+    class="relative box-border max-w-full flex-none overflow-hidden rounded-card border-(length:--cp-bw) border-edge bg-surface shadow-now"
     :style="{ width: `${card.cardWidth}px`, height: `${card.cardHeight}px` }"
   >
     <div
@@ -39,7 +40,7 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
     >
       <div
         aria-hidden="true"
-        class="flex-none border-b-(length:--cp-bw) border-line"
+        class="flex-none border-b-(length:--cp-bw) border-edge"
         :style="{ height: `${card.bandHeight}px`, backgroundColor: teamVar(winner.team), backgroundImage: teamVar(winner.team, 'pattern') }"
       />
       <div
@@ -63,13 +64,13 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
         </div>
         <span
           data-part="winner-name"
-          class="line-clamp-2 max-w-full font-display leading-[1.05] text-balance [overflow-wrap:break-word]"
+          class="line-clamp-2 max-w-full font-display leading-none text-balance [overflow-wrap:break-word]"
           :style="{ fontSize: `${card.nameFontSize}px` }"
         >{{ winner.name }}</span>
         <span
           class="font-num leading-none"
           :style="{ fontSize: `${card.pointsFontSize}px` }"
-        >{{ t('ceremony.pts', { n: winner.points }) }}</span>
+        >{{ countOf(winner.points) }}</span>
       </div>
       <YouTag
         v-if="isOwn(face)"
@@ -82,12 +83,12 @@ const picturePart = computed(() => (props.stage === 'single' ? 'person' : props.
       aria-hidden="true"
       class="absolute inset-0 flex flex-col items-center justify-center bg-paper-2 opacity-0"
     >
-      <span class="font-num text-[40px] leading-none">???</span>
+      <span class="font-num text-title leading-none">???</span>
     </div>
     <!-- The stamp is a physical sticker: fixed in both modes. -->
     <span
       data-part="stamp"
-      class="absolute right-2.5 -rotate-8 rounded-[6px] border-[3px] border-hot bg-surface px-2 py-px font-num leading-[1.15] text-hot"
+      class="absolute right-2.5 -rotate-8 rounded-chip border-[3px] border-hot bg-surface dark:bg-paper px-2 py-px font-num leading-tight text-hot"
       :style="{ top: `${card.bandHeight + 10}px`, fontSize: `${card.stampFontSize}px` }"
     >{{ t('ceremony.stamp') }}</span>
   </component>

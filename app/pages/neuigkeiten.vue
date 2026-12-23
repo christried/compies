@@ -49,22 +49,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', spy))
 
       <div class="mt-2 mb-5 flex items-center gap-2.5 md:mb-8 md:gap-8">
         <div class="flex min-w-0 flex-1 flex-col gap-2.5">
-          <h1 class="m-0 text-[44px] leading-[.95] md:text-[64px]">
+          <!-- Below 375 px „Neuigkeiten“ at the display size would run under the bust. -->
+          <h1 class="m-0 text-display max-[374px]:text-title">
             {{ t('news.title') }}
           </h1>
-          <p class="m-0 max-w-[34ch] text-[16px] leading-[1.4] font-semibold text-ink-2 md:text-[19px]">
+          <p class="m-0 max-w-[34ch] text-body leading-snug font-semibold text-ink-2 md:text-h4">
             {{ t('news.intro') }}
           </p>
         </div>
-        <Compibert
-          variant="bust"
-          :size="104"
-          class="md:hidden"
-        />
-        <Compibert
-          variant="bust"
-          :size="168"
-          class="max-md:hidden"
+        <CompibertPicture
+          pose="bust"
+          class="w-[104px] md:w-[168px]"
         />
       </div>
 

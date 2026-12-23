@@ -119,6 +119,7 @@
     "setBlocked": {
       "game_count_reached": "Alle Spiele dieses Events sind schon gestartet.",
       "round_being_drawn": "Gerade wird ein Spiel gezogen.",
+      "pairing_waits": "Die Begegnung steht erst fest, wenn das Ergebnis davor da ist.",
       "turn_running": "Geht wieder, wenn der Zug vorbei ist.",
       "no_wheel": "Geht nur mit dem Glücksrad.",
       "party_picks": "Gerade sucht das Team aus, das hinten liegt.",
@@ -132,7 +133,8 @@
       "textLater": "Die Teams bleiben, wie sie sind.",
       "textFirstFfa": "Mit dem Start werden die Slots gesperrt. Umsetzen kannst du als Host weiterhin.",
       "textLaterFfa": "Die Slots bleiben, wie sie sind.",
-      "lock": "{teams} Teams à {size}"
+      "lock": "{teams} Teams à {size}",
+      "draw": "Mit dem Start wird ausgelost, wer gegen wen spielt."
     },
     "more": "Mehr",
     "group": {
@@ -205,7 +207,8 @@
       "teamsStayMemberNextFfa": "Die Slots bleiben fürs ganze Event. Wenn du bei der nächsten Session nicht kannst, setz dich auf die Tribüne.",
       "tie": "Gleichstand auf Platz 1. Der Host entscheidet, wie es weitergeht mit euch.",
       "sessionNeededTitle": "Noch {n} Spiel offen | Noch {n} Spiele offen",
-      "sessionNeeded": "Dafür braucht es eine neue Session. Leg sie an und starte sie, wenn ihr so weit seid."
+      "sessionNeeded": "Dafür braucht es eine neue Session. Leg sie an und starte sie, wenn ihr so weit seid.",
+      "tieLeague": "Gleichstand auf Platz 1. Beendet der Host das Event, gewinnen alle auf Platz 1 gemeinsam."
     },
     "poll": {
       "title": "Termin für Session {n}",
@@ -251,6 +254,22 @@
     "seatFree": "Slot {color}, frei",
     "moveToSeat": "Auf Slot {color}",
     "seatOccupied": "Besetzt: {name}",
+    "dropSwap": "Tauschen",
+    "dropReplace": "Auswechseln",
+    "swapNote": "Tauscht mit {name}",
+    "swapNoteStarted": "Tauscht mit {name}, beide behalten ihre Punkte",
+    "swapNoteBracket": "Tauscht mit {name}, beide behalten ihre Siege",
+    "replaceNote": "{name} geht auf die Tribüne",
+    "replaceNoteStarted": "Schickt {name} auf die Tribüne und übernimmt die Punkte",
+    "replaceNoteBracket": "Schickt {name} auf die Tribüne und übernimmt den Platz im Turnierbaum",
+    "takeNoteStarted": "Übernimmt die Punkte von diesem Slot",
+    "takeNoteBracket": "Übernimmt den Platz im Turnierbaum",
+    "takeNoteLeavingStarted": "Übernimmt die Punkte von diesem Slot und lässt die eigenen zurück",
+    "takeNoteLeavingBracket": "Übernimmt diesen Platz im Turnierbaum und gibt den eigenen auf",
+    "dropSwapPoints": "beide behalten ihre Punkte",
+    "dropReplacePoints": "übernimmt die Punkte",
+    "dropSwapBracket": "beide behalten ihre Siege",
+    "dropReplaceBracket": "übernimmt den Platz",
     "remove": {
       "entry": "Aus dem Event entfernen",
       "title": "{name} aus dem Event entfernen?",
@@ -265,6 +284,16 @@
     "movedTeam": "{name} ist jetzt in {team}.",
     "movedStands": "{name} ist jetzt auf der Tribüne.",
     "movedSeat": "{name} sitzt jetzt auf Slot {color}.",
+    "swapped": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}.",
+    "swappedStarted": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}. Beide behalten ihre Punkte.",
+    "swappedBracket": "{name} sitzt jetzt auf Slot {color}, {other} auf Slot {otherColor}. Beide behalten ihre Siege.",
+    "replaced": "{name} sitzt jetzt auf Slot {color}, {other} auf der Tribüne.",
+    "replacedStarted": "{name} sitzt jetzt auf Slot {color} und übernimmt die Punkte. {other} ist auf der Tribüne.",
+    "replacedBracket": "{name} sitzt jetzt auf Slot {color} und übernimmt den Platz im Turnierbaum. {other} ist auf der Tribüne.",
+    "tookStarted": "{name} sitzt jetzt auf Slot {color} und übernimmt die Punkte.",
+    "tookBracket": "{name} sitzt jetzt auf Slot {color} und übernimmt den Platz im Turnierbaum.",
+    "tookLeavingStarted": "{name} sitzt jetzt auf Slot {color} und übernimmt die Punkte. Die eigenen bleiben auf Slot {otherColor}.",
+    "tookLeavingBracket": "{name} sitzt jetzt auf Slot {color} und übernimmt den Platz im Turnierbaum. Der eigene bleibt bei Slot {otherColor}.",
     "dragHint": "Ziehen oder Enter zum Verschieben",
     "cancelled": "Abgebrochen.",
     "reason": {
@@ -276,6 +305,7 @@
       "leaveRunning": "Nur der Host kann dich aus dem Team holen.",
       "lostRace": "{name} war schneller. Der letzte Slot in {team} ist weg.",
       "lostSeat": "{name} war schneller. {team} ist weg.",
+      "seatChanged": "Auf dem Spielbrett hat sich gerade etwas geändert. Schau es dir nochmal an.",
       "pollLockedFfa": "Die Slotwahl öffnet, sobald der Termin steht.",
       "runningLockedFfa": "Die Slots sind gesperrt, das Event läuft.",
       "fullFfa": "Auf dem Slot sitzt schon jemand."
@@ -294,6 +324,7 @@
       "unevenMember": "{team} sucht noch jemanden. Dich vielleicht?",
       "poll": "Teamwahl öffnet, sobald der Termin steht. Bis dahin bleibst du auf der Tribüne.",
       "uneven": "{team} hat {small}, die anderen haben {big}. Die Session startet erst, wenn alle Teams gleich groß sind.",
+      "unevenPlan": "{team} hat {small}, andere haben {big}. Die Session startet erst, wenn alle Teams, die noch spielen, gleich groß sind.",
       "running": "Das Event läuft. Die Teams sind gesperrt, nur der Host setzt dich noch in ein Team.",
       "runningHost": "Event läuft: nur du kannst noch tauschen.",
       "runningPlayer": "Teams sind gesperrt. Dein Teamwort kannst du weiter ändern.",
@@ -302,6 +333,7 @@
       "runningPlayerFfa": "Die Slots stehen seit dem Start und bleiben fürs ganze Event. Nur der Host kann noch umsetzen.",
       "emptyTitleFfa": "{n} Slot ist frei | {n} Slots sind frei",
       "emptyFfa": "Die Session startet erst, wenn auf jedem Slot jemand sitzt.",
+      "emptyPlanFfa": "Die Session startet erst, wenn alle, die noch spielen, auf ihrem Slot sitzen.",
       "emptyMemberFfa": "Slot {color} ist noch frei. Für dich vielleicht?"
     },
     "conflict": "{name} war schneller."
@@ -374,7 +406,7 @@
     },
     "disconnect": "Trennen",
     "disconnectTitle": "{service} trennen?",
-    "disconnectText": "Danach meldest du dich nur noch mit dem anderen Dienst an. Meldest du dich später wieder mit {service} an, fängst du bei Compies von vorn an, außer {service} meldet dieselbe bestätigte E-Mail-Adresse, die wir für dich gespeichert haben.",
+    "disconnectText": "Danach meldest du dich nur noch mit dem anderen Dienst an. Auf allen anderen Geräten wirst du abgemeldet, hier bleibst du angemeldet. Meldest du dich später wieder mit {service} an, fängst du bei Compies von vorn an, außer {service} meldet dieselbe bestätigte E-Mail-Adresse, die wir für dich gespeichert haben.",
     "disconnected": "{service} ist getrennt.",
     "disconnectFailed": "Das Trennen hat nicht geklappt. Versuch’s nochmal.",
     "lastOne": "Ein Dienst muss verbunden bleiben, sonst kannst du dich nicht mehr anmelden."
@@ -443,6 +475,7 @@
       "poolPreviewHidden": "Mit Pseudo-Games sieht niemand den Pool von Spielen.",
       "poolPreviewFixed": "Bei Loser’s Pick immer an: Wer aussucht, muss den Pool kennen.",
       "loserPickNote": "Pseudo-Games gibt es bei Loser’s Pick nicht: Wer aussucht, muss die echten Spiele sehen. Liegt niemand oder liegen mehrere gleichauf hinten, dreht das Glücksrad mit dem Pool.",
+      "planNote": "Loser’s Pick und Loser’s Advantage gibt es im Turnierbaum nicht: Hier liegt niemand hinten, wer verliert, ist raus.",
       "poolPreviewFixedPickBan": "Bei Pick & Ban immer an: Alle wählen aus dem Pool, also sehen ihn alle.",
       "turnTime": "Zeit pro Zug",
       "turnTimeUnit": "s",
@@ -475,7 +508,8 @@
         "5": "Der Host entscheidet, welches wartende Spiel als Nächstes läuft. Es startet mit seinem Clip, ohne Veto."
       },
       "spinDuration": "Drehdauer",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "leagueNote": "In der Liga zählt für die nächste Begegnung, wer von den beiden in der Tabelle hinten liegt."
     },
     "points": {
       "title": "Punktetabelle",
@@ -518,6 +552,12 @@
         "good": "1v1 bis 6v6, z. B. Counter-Strike 2 im 2v2.",
         "warn": "Eine Session oder ein Spiel startet nur, wenn alle Teams gleich groß sind. Fehlt jemand, kannst du Leute von der Tribüne nachziehen."
       },
+      "bracket": {
+        "title": "Turnierbaum",
+        "how": "Je zwei Parteien spielen gegeneinander. Wer gewinnt, kommt weiter, bis zum Finale. Wer gegen wen spielt, wird ausgelost, sobald du die erste Session startest. Geht es nicht auf, haben einige Parteien ein Freilos und steigen später ein. Jede Begegnung ist ein Spiel aus dem Spielepool, Unentschieden gibt es nicht. Gezählt werden Siege statt Punkte.",
+        "good": "1v1-Abende und Duelle, die auf ein Finale hinauslaufen.",
+        "warn": "Wer verliert, ist raus und schaut zu. Fällt eine Partei aus, lässt du die andere kampflos weiterkommen. Loser’s Pick und Loser’s Advantage gibt es hier nicht, denn im Turnierbaum liegt niemand hinten."
+      },
       "admin": {
         "title": "Host-Wahl",
         "how": "Du als Host bestimmst jedes Spiel selbst. Ohne Vetos steht jedes Spiel, das du setzt. Gibst du den Parteien Vetos, kann jede Partei ein Spiel, das du setzt, während des Clips und noch {s} Sekunden danach ablehnen. Jede Partei hat ihre Vetos für das ganze Event und kann pro Spiel höchstens 1 Veto einlegen. Beim Setzen entscheidest du, ob ein Veto erlaubt ist. Gibt es ein Veto, wählst du neu.",
@@ -554,6 +594,12 @@
         "vetoHidden": "Die Teilnehmenden sehen die Zahl der Vetos erst, wenn die erste Session startet.",
         "good": "Aufholjagden. Wer hinten liegt, spielt sein Lieblingsspiel.",
         "warn": "Es läuft keine Uhr. Du kannst jederzeit selbst das nächste Spiel setzen, auch während eine Partei aussucht."
+      },
+      "league": {
+        "title": "Liga",
+        "how": "Jede Partei spielt einmal gegen jede andere, immer zwei Parteien in einem Spiel aus dem Spielepool. Die Begegnungen verteilen sich auf Spieltage, an denen jede Partei höchstens einmal spielt. Bei einer ungeraden Zahl hat an jedem Spieltag eine Partei spielfrei. Der Spielplan wird ausgelost, sobald du die erste Session startest. Sieg, Unentschieden und Niederlage bringen die Punkte, die du festlegst. Bei gleich vielen Punkten entscheidet der direkte Vergleich, danach die Zahl der Siege.",
+        "good": "Abende, an denen alle bis zum Schluss dabei sind, und Events über mehrere Sessions.",
+        "warn": "Die Zahl der Spiele wächst schnell: Mit 4 Parteien sind es 6, mit 6 schon 15 und mit 8 dann 28. Fällt eine Partei aus, entscheidest du ihre offenen Begegnungen kampflos. Ein letztes Spiel gibt es nicht. Teilen sich am Ende mehrere Parteien Platz 1, gewinnen sie gemeinsam."
       }
     }
   },
@@ -780,6 +826,7 @@
     "standings": "Endstand",
     "players": "Die Leute der Sieger",
     "pts": "{n} P.",
+    "wins": "{n} Sieg | {n} Siege",
     "more": "{n} weitere",
     "live": "Gewonnen hat {list}, {points}.",
     "tie": {
@@ -812,7 +859,12 @@
       "text": "{host} startet den nächsten Zug, wenn ihr so weit seid.",
       "textHost": "Du startest den nächsten Zug, wenn ihr so weit seid.",
       "fullTitle": "Alle Plätze sind belegt",
-      "fullText": "Jedes Spiel der Session hat seinen Platz. Es gibt keinen Zug mehr, jetzt wird gespielt."
+      "fullText": "Jedes Spiel der Session hat seinen Platz. Es gibt keinen Zug mehr, jetzt wird gespielt.",
+      "waitsTitle": "Ein Pick wartet",
+      "waitsText": "{pairing}: {game} wartet aufs Spielen.",
+      "waitsNext": "Der nächste Zug ist dann für die nächste Begegnung.",
+      "resultTitle": "Erst fehlt ein Ergebnis",
+      "resultText": "Die nächste Begegnung steht fest, sobald es da ist. Dann geht es mit dem nächsten Zug weiter."
     },
     "count": {
       "open": "Offen",
@@ -835,8 +887,12 @@
     "noticeHostOut": "Du sitzt in keiner Partei und wählst nicht mit. Im Zug siehst du so viel wie die Tribüne.",
     "noticeLater": "Ihr seid ab dem nächsten Zug dabei. In diesem Zug seht ihr so viel wie die Tribüne.",
     "noticeLaterFfa": "Du bist ab dem nächsten Zug dabei. In diesem Zug siehst du so viel wie die Tribüne.",
+    "noticeOther": "In dieser Begegnung spielt ihr nicht mit. Ihr seht so viel wie die Tribüne.",
+    "noticeOtherFfa": "In dieser Begegnung spielst du nicht mit. Du siehst so viel wie die Tribüne.",
     "cancelled": "{host} hat den {turn} abgebrochen. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.",
     "cancelledHost": "Du hast den {turn} abgebrochen. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.",
+    "dropped": "Der {turn} ist abgebrochen: Seine Begegnung hat sich geändert. Nichts davon zählt: Keine Wahl wird gezeigt, kein Spiel ist raus oder wartet.",
+    "dropToast": "Der {turn} ist abgebrochen: Seine Begegnung hat sich geändert.",
     "cancelToast": "{host} hat den {turn} abgebrochen.",
     "cancelToastHost": "Du hast den {turn} abgebrochen.",
     "starts": "Zug starten",
@@ -844,12 +900,15 @@
     "startPick": "Picken starten",
     "startBanHelp": "Jede Partei bannt ein offenes Spiel. {s} s pro Zug.",
     "startPickHelp": "Jede Partei pickt ein offenes Spiel, für den freien Platz. {s} s pro Zug. | Jede Partei pickt ein offenes Spiel, für {n} freie Plätze. {s} s pro Zug.",
+    "startBanHelpPairing": "Beide Parteien bannen ein offenes Spiel. {s} s pro Zug.",
+    "startPickHelpPairing": "Beide Parteien picken ein offenes Spiel, eins davon wird gespielt. {s} s pro Zug.",
     "blockedFull": "Alle Plätze sind belegt: {games}, {started} gestartet, {waiting}.",
     "blockedGames": "{n} Spiel | {n} Spiele",
     "blockedWaiting": "{n} wartet | {n} warten",
     "blockedFew": "Bannen geht nur mit mehr offenen Spielen als Parteien: mindestens {need}, offen ist {n}. | Bannen geht nur mit mehr offenen Spielen als Parteien: mindestens {need}, offen sind {n}.",
     "blockedNone": "Kein offenes Spiel mehr im Pool.",
     "blockedFullShort": "Alle Plätze belegt",
+    "blockedWaitsShort": "Ein Pick wartet",
     "blockedFewShort": "Zu wenig offene Spiele",
     "blockedNoneShort": "Kein offenes Spiel",
     "doBan": "Bannt ein Spiel",
@@ -872,6 +931,8 @@
     "watchTitle": "{turn} läuft",
     "watchBan": "Alle Parteien bannen gleichzeitig, jede ein Spiel. Was sie wählen und wer schon fertig ist, sieht niemand, bis der Zug endet.",
     "watchPick": "Alle Parteien picken gleichzeitig, jede ein Spiel. Was sie wählen und wer schon fertig ist, sieht niemand, bis der Zug endet.",
+    "watchBanPairing": "{parties} bannt ein Spiel. Welches und ob schon gewählt ist, sieht niemand, bis der Zug endet. | {parties} bannen gleichzeitig, jede Partei ein Spiel. Was sie wählen und wer schon fertig ist, sieht niemand, bis der Zug endet.",
+    "watchPickPairing": "{parties} pickt ein Spiel. Welches und ob schon gewählt ist, sieht niemand, bis der Zug endet. | {parties} picken gleichzeitig, jede Partei ein Spiel. Was sie wählen und wer schon fertig ist, sieht niemand, bis der Zug endet.",
     "timerLabel": "Zeit für diesen Zug",
     "timerAct": "Wer zu spät ist, geht leer aus",
     "timerActFfa": "Zu spät heißt: leer ausgehen",
@@ -1051,7 +1112,11 @@
     "colRank": "Rang",
     "colParty": "Partei",
     "colPoints": "Punkte",
+    "colWins": "Siege",
     "after": "Nach Spiel {n} von {total}",
+    "afterLeft": "Nach Spiel {n} von {total}, noch {left} dabei",
+    "left": "Noch {left} dabei",
+    "stillIn": "noch dabei",
     "games": "Spiele",
     "fewer": "Weniger Spiele",
     "more": "Mehr Spiele",
@@ -1060,11 +1125,89 @@
     "announceCorrected": "Spiel {n} wurde korrigiert. Die Tabelle ist neu berechnet.",
     "rankNow": "{team} ist jetzt auf Rang {rank}.",
     "points": "{n} Punkt | {n} Punkte",
+    "wins": "{n} Sieg | {n} Siege",
     "winStamp": "Sieg in Spiel {n}!",
     "wonStamp": "Spiel {n} gewonnen",
     "takesFirst": "{team} übernimmt Platz 1.",
+    "pairingWon": "{pairing}: {team} gewinnt.",
     "lead": "führt",
-    "shared": "Rang {n}, geteilt"
+    "shared": "Rang {n}, geteilt",
+    "colPlayed": "Spiele",
+    "colWon": "Siege",
+    "colLevel": "Unentschieden",
+    "colLost": "Niederlagen",
+    "short": {
+      "played": "Sp",
+      "won": "S",
+      "level": "U",
+      "lost": "N"
+    },
+    "legend": "Sp Spiele, S Siege, U Unentschieden, N Niederlagen",
+    "tally": "{played}, {won}, {level}, {lost}",
+    "tallyPlayed": "{n} Spiel | {n} Spiele",
+    "tallyLevel": "{n} unentschieden",
+    "tallyLost": "{n} Niederlage | {n} Niederlagen",
+    "tie": {
+      "title": "Gleich viele Punkte",
+      "direct": "{first} steht vor {second}: Der direkte Vergleich ging an {first}.",
+      "directMany": "{list}: Es zählen die Punkte aus den Spielen dieser Parteien gegeneinander.",
+      "wins": "{list}: Der direkte Vergleich entscheidet es nicht, also zählen die Siege.",
+      "count": "{name} ({n})"
+    },
+    "pairingLevel": "{pairing}: {list} spielen unentschieden."
+  },
+  "bracket": {
+    "title": "Turnierbaum",
+    "stage": {
+      "quarter": "Viertelfinale",
+      "semi": "Halbfinale",
+      "third": "Spiel um Platz 3",
+      "final": "Finale"
+    },
+    "wonLine": "{team} gewinnt das Finale."
+  },
+  "pairing": {
+    "nth": "{stage} {n}",
+    "short": "Nr. {n}",
+    "versus": "gegen",
+    "matchup": "{one} gegen {two}",
+    "running": "Läuft",
+    "next": "Als Nächstes",
+    "walkover": "Kampflos",
+    "bye": "Freilos",
+    "won": "Gewonnen",
+    "open": "Wird ausgelost",
+    "fromWinner": "Wer {pairing} gewinnt",
+    "fromLoser": "Wer {pairing} verliert",
+    "drawLine": "Wer gegen wen spielt, wird beim ersten Start ausgelost.",
+    "runningLine": "Läuft: {pairing}, {matchup}.",
+    "nextLine": "Als Nächstes: {pairing}, {matchup}.",
+    "action": "{action}, {pairing}",
+    "give": {
+      "open": "Kampflos entscheiden",
+      "change": "Kampflos ändern",
+      "text": "{pairing}, {matchup}. In der Tabelle zählt das nicht als Sieg.",
+      "textChange": "{pairing}: {team} hat kampflos gewonnen.",
+      "until": "Ändern geht, bis die nächste Begegnung der beiden beginnt.",
+      "untilFinish": "Ändern geht, bis du das Event abschließt.",
+      "label": "Wer gewinnt ohne Spiel?",
+      "labelChange": "Was soll jetzt gelten?",
+      "wins": "{team} gewinnt",
+      "play": "Doch spielen",
+      "missing": "Wähl zuerst aus, wer gewinnt.",
+      "save": "Änderung speichern",
+      "textLeague": "{pairing}, {matchup}. In der Tabelle zählt das als Sieg und als Niederlage, mit den Punkten dafür."
+    },
+    "result": {
+      "kicker": "{pairing}, Spiel {n} von {total}",
+      "help": "Der Score ist freiwillig und zählt nicht.",
+      "winner": "Wer hat gewonnen?",
+      "missing": "Wähl zuerst aus, wer gewonnen hat.",
+      "fixed": "Wer gewonnen hat, steht fest: Die nächste Begegnung hat schon begonnen. Den Score kannst du noch ändern.",
+      "correctionNote": "Der Turnierbaum rechnet nach dem Speichern neu, für alle sichtbar. In der Aktivität steht, dass du Spiel {n} korrigiert hast.",
+      "level": "Niemand, unentschieden"
+    },
+    "level": "Unentschieden"
   },
   "history": {
     "title": "Spielverlauf",
@@ -1072,7 +1215,8 @@
     "correct": "Spiel {n} korrigieren",
     "corrected": "korrigiert",
     "moreWinners": "{name} +{n}",
-    "empty": "Noch kein Spiel gespielt."
+    "empty": "Noch kein Spiel gespielt.",
+    "levelBy": "Unentschieden: {names}"
   },
   "chat": {
     "logAria": "Chatverlauf",
@@ -1129,6 +1273,11 @@
     "moveStands": "{name} ist jetzt auf der Tribüne",
     "movedTeam": "{actor} hat {name} nach {team} verschoben",
     "movedTeamFfa": "{actor} hat {name} auf Slot {team} gesetzt",
+    "swapFfa": "{name} hat mit {other} den Slot getauscht",
+    "swappedFfa": "{actor} hat {name} und {other} die Slots tauschen lassen",
+    "replaceFfa": "{name} sitzt jetzt für {other} auf Slot {team}",
+    "replacedFfa": "{actor} hat {name} für {other} auf Slot {team} gesetzt",
+    "handedSeatFfa": "{other} hat Slot {team} an {name} abgegeben",
     "movedStands": "{actor} hat {name} auf die Tribüne verschoben",
     "date": "Termin steht: {date}",
     "start": "{name} hat die Session gestartet",
@@ -1144,6 +1293,10 @@
     "turnPick": "{team} hat {game} gepickt",
     "turnPickNotDrawn": "{team} hat {game} gepickt, aber das Glücksrad hat es nicht gezogen: Es bleibt offen",
     "pickTakenOut": "{name} hat {game} herausgenommen",
+    "pairingsDrawn": "Die Begegnungen sind ausgelost",
+    "walkoverGiven": "{name} hat {team} kampflos gewinnen lassen",
+    "walkoverRevoked": "{name} hat einen kampflosen Sieg zurückgenommen",
+    "turnDropped": "Der laufende {turn} ist abgebrochen: Seine Begegnung hat sich geändert",
     "fix": "{name} hat Spiel {n} korrigiert",
     "hostSet": "{name} hat {game} gesetzt",
     "gamePutBack": "{name} hat {game} zurückgelegt",
@@ -1157,7 +1310,8 @@
     "resultCorrected": "{name} hat Spiel {n} ({game}) korrigiert",
     "eventFinished": "Event beendet: {list} gewinnt | Event beendet: {list} gewinnen",
     "eventFinishedTie": "Unentschieden: {list}",
-    "eventFinishedPlain": "Event beendet"
+    "eventFinishedPlain": "Event beendet",
+    "resultLevel": "Spiel {n}: {game}, unentschieden zwischen {list}"
   },
   "emote": {
     "label": "Emotes",
@@ -1187,7 +1341,7 @@
     "confirm": "Termin fixieren: {slot}",
     "confirmed": "Termin steht",
     "confirmedBanner": "Termin steht: {slot} Uhr",
-    "confirmedText": "Alle wurden benachrichtigt. Erinnerung 1 Stunde vorher. Die Teamwahl ist jetzt offen.",
+    "confirmedText": "Alle wurden benachrichtigt. Die Teamwahl ist jetzt offen.",
     "ics": "In den Kalender",
     "reschedule": "Verschieben",
     "propose": "Termin vorschlagen"
@@ -1196,8 +1350,7 @@
     "dateSet": "Termin steht: {day} um {time} Uhr.",
     "dateRescheduled": "Neuer Termin: {day} um {time} Uhr.",
     "dateReopened": "Neue Terminsuche: Der Termin ist wieder offen.",
-    "sessionStarted": "Die Session hat begonnen.",
-    "reminder": "Bald geht’s los: {day} um {time} Uhr."
+    "sessionStarted": "Die Session hat begonnen."
   },
   "admin": {
     "title": "Admin",
@@ -1343,7 +1496,8 @@
     "title": "Vorzeitig abschließen?",
     "lead": "{team} kann nicht mehr eingeholt werden.",
     "one": "Spiel {n} wird nicht mehr gespielt.",
-    "many": "Die Spiele {from} bis {to} werden nicht mehr gespielt."
+    "many": "Die Spiele {from} bis {to} werden nicht mehr gespielt.",
+    "thirdPlace": "Das Spiel um Platz 3 wird nicht mehr gespielt."
   },
   "eventDelete": {
     "title": "Event löschen?",
@@ -1354,7 +1508,6 @@
   "pushAsk": {
     "title": "Danke fürs Abstimmen! Sollen wir Bescheid sagen?",
     "whatDate": "Wenn der Termin steht, sich verschiebt oder neu gesucht wird",
-    "whatReminder": "Eine Stunde vor dem Start",
     "whatStart": "Wenn die Session losgeht",
     "note": "Für alle deine Events, auf diesem Gerät. Abstellen geht jederzeit unter „Profil“.",
     "yes": "Ja, gern",
@@ -1681,6 +1834,8 @@
       "people": "{n} Leute",
       "points": "Punkt | Punkten",
       "pointsLabel": "Punkt | Punkte",
+      "wins": "Sieg | Siegen",
+      "winsLabel": "Sieg | Siege",
       "games": "{n} Spiel | {n} Spiele",
       "more": "+{n} weitere",
       "moreParties": "+{n} weitere Parteien",
@@ -1770,7 +1925,7 @@
     "title": "Einstellungen",
     "soundHelp": "Rad, Fanfare, Emotes und Clip auf diesem Gerät.",
     "push": "Push",
-    "pushHelp": "Termin, Erinnerung und Start deiner Events, nur auf diesem Gerät.",
+    "pushHelp": "Termin und Start deiner Events, nur auf diesem Gerät.",
     "pushBlocked": "Dein Browser blockiert Push für Compies. Erlaube „Benachrichtigungen“ in den Website-Einstellungen deines Browsers, meist hinter dem Symbol links neben der Adresse, und lade die Seite neu.",
     "pushUnavailable": "Push geht in diesem Browser nicht.",
     "pushGuide": "Anleitung",
@@ -1804,7 +1959,8 @@
     "saved": "Gespeichert.",
     "locked": "Gesperrt, seit die erste Session läuft: Schon gespielte Spiele behalten ihre Regeln.",
     "lockedDrawing": "Gesperrt, solange ein Spiel gezogen wird: Pseudo-Games und Vetos lassen sich wieder ändern, sobald das Spiel feststeht.",
-    "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern."
+    "wrongPhase": "Das Event ist beendet. Die Einstellungen lassen sich nicht mehr ändern.",
+    "seatChanged": "Auf dem Spielbrett hat sich gerade etwas geändert. Schau dir das Handicap nochmal an."
   },
   "connectionG": {
     "lostTitle": "Wir hören nichts mehr vom Server.",
@@ -1816,17 +1972,6 @@
   },
   "post10": {
     "_scope": "[Post-1.0]",
-    "bracket": {
-      "title": "Turnierbaum",
-      "quarter": "Viertelfinale",
-      "semi": "Halbfinale",
-      "final": "Finale",
-      "open": "offen"
-    },
-    "league": {
-      "title": "Liga",
-      "matchday": "Spieltag {n} von {total}"
-    },
     "report": {
       "title": "Ergebnis melden",
       "confirmTitle": "Ergebnis bestätigen",
@@ -2127,11 +2272,11 @@
       },
       "fonts": {
         "heading": "13. Schriftarten, Symbole und Tracking",
-        "text": "Die Schriftarten (Lilita One, Bricolage Grotesque, Bungee, JetBrains Mono) werden selbst gehostet ausgeliefert; es wird keine Verbindung zu Google Fonts hergestellt. Symbole und Illustrationen sind fest in die Anwendung eingebunden und werden nicht von externen Diensten nachgeladen; Ausnahme sind die Videos und Vorschaubilder von YouTube (Abschnitt 8). Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz und es findet kein Profiling statt. Ein Cookie-Banner ist daher nicht erforderlich."
+        "text": "Die Schriftarten (Lilita One, Gabarito, Bungee, JetBrains Mono) werden selbst gehostet ausgeliefert; es wird keine Verbindung zu Google Fonts hergestellt. Symbole und Illustrationen sind fest in die Anwendung eingebunden und werden nicht von externen Diensten nachgeladen; Ausnahme sind die Videos und Vorschaubilder von YouTube (Abschnitt 8). Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz und es findet kein Profiling statt. Ein Cookie-Banner ist daher nicht erforderlich."
       },
       "recipients": {
         "heading": "14. Empfänger",
-        "text": "Deine Daten werden nicht verkauft und nicht zu Werbezwecken weitergegeben. Empfänger sind ausschließlich die in dieser Erklärung genannten Dienstleister im jeweils beschriebenen Umfang sowie die Mitglieder der Events, denen du angehörst, und die Hosts, die einen Link öffnen, mit dem du Spiele teilst (Abschnitt 11). Eine Weitergabe an Behörden erfolgt nur, wenn eine gesetzliche Pflicht dazu besteht.\n\nSchaltest du Push-Nachrichten ein, gehen sie über den Push-Dienst des Herstellers deines Browsers: Google (Chrome, Android), Apple (Safari, installierte App auf iPhone und iPad), Mozilla (Firefox) oder Microsoft (Edge). Dieser Dienst ist Empfänger der Nachricht: Er erfährt die Adresse deines Geräts und den Zeitpunkt, den Inhalt erhält er nur verschlüsselt, und nur dein Gerät kann ihn lesen. Eine Push-Nachricht nennt den Namen des Events, so wie der Host ihn eingegeben hat, die Adresse der Event-Seite, die sich beim Antippen öffnet, und eine technische Kennung der Session, mit der eine neuere Nachricht zur selben Session eine ältere ersetzt. Die Nachrichten zu einem festgelegten oder verschobenen Termin und die Erinnerung nennen außerdem den Tag und die Uhrzeit des Termins (Europe/Berlin). Den Namen eines Mitglieds oder des Hosts fügt Compies nie ein. Wir schicken sie, wenn der Host den Termin einer Session festlegt, verschiebt oder neu suchen lässt, wenn der Host eine Session startet und etwa eine Stunde vor ihrem Start. Die Person, die den Anlass auslöst, bekommt dazu keine Nachricht, die Erinnerung ausgenommen. Für Mitglieder, die der Host entfernt hat, und für gelöschte oder abgeschlossene Events gibt es keine. Wir signieren die Nachrichten mit einem eigenen Schlüsselpaar; die Kontaktadresse in der Signatur ist die aus Abschnitt 1.\n\nSchickst du Feedback (Abschnitt 22), ist der Feedback-Dienst des Betreibers, der bei Vercel läuft (Abschnitt 3), Empfänger und über ihn Resend, Inc. (USA), die es als E-Mail zustellt, sowie, für einen Fehler oder eine Idee, solange das Code-Repository von Compies privat ist, die GitHub, Inc. (USA), bei der es als Issue angelegt wird. Eine Antwortadresse, die du bei einer Nachricht angibst, geht mit ihr an diese Empfänger."
+        "text": "Deine Daten werden nicht verkauft und nicht zu Werbezwecken weitergegeben. Empfänger sind ausschließlich die in dieser Erklärung genannten Dienstleister im jeweils beschriebenen Umfang sowie die Mitglieder der Events, denen du angehörst, und die Hosts, die einen Link öffnen, mit dem du Spiele teilst (Abschnitt 11). Eine Weitergabe an Behörden erfolgt nur, wenn eine gesetzliche Pflicht dazu besteht.\n\nSchaltest du Push-Nachrichten ein, gehen sie über den Push-Dienst des Herstellers deines Browsers: Google (Chrome, Android), Apple (Safari, installierte App auf iPhone und iPad), Mozilla (Firefox) oder Microsoft (Edge). Dieser Dienst ist Empfänger der Nachricht: Er erfährt die Adresse deines Geräts und den Zeitpunkt, den Inhalt erhält er nur verschlüsselt, und nur dein Gerät kann ihn lesen. Eine Push-Nachricht nennt den Namen des Events, so wie der Host ihn eingegeben hat, die Adresse der Event-Seite, die sich beim Antippen öffnet, und eine technische Kennung der Session, mit der eine neuere Nachricht zur selben Session eine ältere ersetzt. Die Nachrichten zu einem festgelegten oder verschobenen Termin nennen außerdem den Tag und die Uhrzeit des Termins (Europe/Berlin). Den Namen eines Mitglieds oder des Hosts fügt Compies nie ein. Wir schicken sie, wenn der Host den Termin einer Session festlegt, verschiebt oder neu suchen lässt und wenn der Host eine Session startet. Die Person, die den Anlass auslöst, bekommt dazu keine Nachricht. Für Mitglieder, die der Host entfernt hat, und für gelöschte oder abgeschlossene Events gibt es keine. Wir signieren die Nachrichten mit einem eigenen Schlüsselpaar; die Kontaktadresse in der Signatur ist die aus Abschnitt 1.\n\nSchickst du Feedback (Abschnitt 22), ist der Feedback-Dienst des Betreibers, der bei Vercel läuft (Abschnitt 3), Empfänger und über ihn Resend, Inc. (USA), die es als E-Mail zustellt, sowie, für einen Fehler oder eine Idee, solange das Code-Repository von Compies privat ist, die GitHub, Inc. (USA), bei der es als Issue angelegt wird. Eine Antwortadresse, die du bei einer Nachricht angibst, geht mit ihr an diese Empfänger."
       },
       "transfer": {
         "heading": "15. Übermittlung in Drittländer",
@@ -2139,7 +2284,7 @@
       },
       "retention": {
         "heading": "16. Speicherdauer",
-        "text": "Kontodaten, Events, Terminvorschläge, Stimmen und Anmerkungen werden gespeichert, solange dein Nutzerkonto besteht bzw. bis sie gelöscht werden. Plätze, Teamwörter, Runden mit ihren Vetos und Ergebnissen, Bans, Picks, Münzwürfe und der Aktivitäts-Feed eines Events bleiben gespeichert, solange das Event besteht. Die Nachrichten des Chats bleiben ebenfalls gespeichert, solange das Event besteht. Löschst du eine Nachricht oder löscht der Host sie, wird ihr Text sofort in der Datenbank überschrieben und ist in Compies nirgends mehr gespeichert; es bleiben nur, wer die Nachricht geschrieben hat, wann sie geschrieben und wann sie gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Auf einem Gerät, das die Löschung nicht sofort erreicht, bleibt der Text bis zum nächsten Laden der Seite sichtbar. Die Daten eines gelöschten Events bleiben zunächst gespeichert, als gelöscht markiert, aber in Compies für niemanden mehr abrufbar. Auf Anfrage an die unter Abschnitt 1 genannte Adresse entfernen wir sie aus der Datenbank. Eine automatische Löschung gibt es nicht. Ein Teamwort wird gelöscht, sobald du dein Team verlässt; im aktuellen Namen des Teams steht es dann nicht mehr. Ausgenommen sind die Einträge des Aktivitäts-Feeds: Sie behalten den Teamnamen von damals, das Wort bleibt dort, solange das Event besteht (Abschnitt 11). In Events, die vor Version 0.12 abgeschlossen wurden, bleibt außerdem der Teamname gespeichert, der beim Start der ersten Session eingefroren wurde, mit den Teamwörtern darin, solange das Event besteht. Spiele der Bibliothek bleiben mit ihren Notizen gespeichert, auch archiviert; ihre Notizen kann der Host jederzeit ändern oder leeren. Ein Link, mit dem ein Host Spiele teilt, bleibt gespeichert, bis der Host ihn beendet; von selbst läuft er nicht ab. Die Notizen eines Hosts für ein Event bleiben gespeichert, solange das Event besteht. Ein Spielbild bleibt gespeichert, solange ein Spiel es nutzt (Abschnitt 5). Entfernt ein Host einen Terminvorschlag, werden die Stimmen und Anmerkungen dazu mitgelöscht. Entfernt der Host dich aus einem Event, werden deine Mitgliedschaft mit Platz und Teamwort sowie deine Stimmen und Anmerkungen in diesem Event gelöscht. Deine Nachrichten im Chat und die Einträge des Aktivitäts-Feeds, die dich nennen, bleiben gespeichert, solange das Event besteht. Anmeldesitzungen werden mit ihrem Ablauf bzw. beim Abmelden gelöscht. Die Registrierung eines Geräts für Push-Nachrichten (Abschnitt 4) wird gelöscht, wenn du Push dort auf der Seite „Profil“ ausschaltest, wenn du dich auf dem Gerät abmeldest, wenn du dein Nutzerkonto löschst (dann alle deine Registrierungen) und wenn der Push-Dienst meldet, dass die Registrierung nicht mehr gilt. Für ein Nutzerkonto bleiben höchstens zehn Geräte registriert: Registrierst du ein elftes, wird die älteste deiner Registrierungen gelöscht. Registriert ein anderes Nutzerkonto dasselbe Gerät, geht die Registrierung auf dieses über. Missbrauchszähler gelten nur für kurze Zeitfenster (Abschnitt 10). Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten und danach automatisch gelöscht. Dein Nutzerkonto löschst du selbst auf der Seite „Profil“ („Konto löschen“); kannst du dich nicht mehr anmelden, genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Wir löschen dein Nutzerkonto dann für dich, mit derselben Wirkung. Die Löschung gilt sofort und lässt sich nicht rückgängig machen. Gelöscht werden: dein Name, deine E-Mail-Adresse, dein Anzeigename, dein Profilbild, deine Verknüpfungen mit Discord bzw. Twitch und deine Anmeldesitzungen; alle Events, die du als Host angelegt hast, mit allem, was dazugehört, auch für die anderen Mitglieder und auch die abgeschlossenen; deine Bibliothek mit ihren Spielen, Notizen und Bildern (ein Bild erst, wenn keine Kopie eines anderen Hosts es mehr nutzt, Abschnitt 5) und die Links, mit denen du Spiele teilst; der Text deiner Nachrichten im Chat; deine Stimmen und Anmerkungen; dein Teamwort im aktuellen Teamnamen. Kopien deiner Spiele, die sich andere Hosts über einen solchen Link geholt haben, gehören ihnen und bleiben. Es bleibt ein leerer Eintrag ohne Namen, der nur festhält, wann das Konto gelöscht wurde. An ihm hängt, was in Events anderer Hosts nicht dir allein gehört: dein Platz in einem abgeschlossenen Event, die Vetos deines Teams und die Einträge des Aktivitäts-Feeds über dich; statt deines Namens steht dort „Gelöschtes Konto“. Die Einträge des Aktivitäts-Feeds behalten den Teamnamen von damals und damit auch dein Teamwort darin (Abschnitt 11). Aus Events anderer Hosts, die noch nicht abgeschlossen sind, scheidest du aus. Meldest du dich danach wieder an, entsteht ein neues Nutzerkonto ohne Verbindung zum alten. In den Wiederherstellungsdaten unseres Datenbankanbieters (Abschnitt 4) bleiben gelöschte Daten noch bis zu 6 Stunden enthalten."
+        "text": "Kontodaten, Events, Terminvorschläge, Stimmen und Anmerkungen werden gespeichert, solange dein Nutzerkonto besteht bzw. bis sie gelöscht werden. Plätze, Teamwörter, Runden mit ihren Vetos und Ergebnissen, Bans, Picks, Münzwürfe und der Aktivitäts-Feed eines Events bleiben gespeichert, solange das Event besteht. Die Nachrichten des Chats bleiben ebenfalls gespeichert, solange das Event besteht. Löschst du eine Nachricht oder löscht der Host sie, wird ihr Text sofort in der Datenbank überschrieben und ist in Compies nirgends mehr gespeichert; es bleiben nur, wer die Nachricht geschrieben hat, wann sie geschrieben und wann sie gelöscht wurde und ob der Host oder die Person selbst sie gelöscht hat. Auf einem Gerät, das die Löschung nicht sofort erreicht, bleibt der Text bis zum nächsten Laden der Seite sichtbar. Die Daten eines gelöschten Events bleiben zunächst gespeichert, als gelöscht markiert, aber in Compies für niemanden mehr abrufbar. Auf Anfrage an die unter Abschnitt 1 genannte Adresse entfernen wir sie aus der Datenbank. Eine automatische Löschung gibt es nicht. Ein Teamwort wird gelöscht, sobald du dein Team verlässt; im aktuellen Namen des Teams steht es dann nicht mehr. Ausgenommen sind die Einträge des Aktivitäts-Feeds: Sie behalten den Teamnamen von damals, das Wort bleibt dort, solange das Event besteht (Abschnitt 11). In Events, die vor Version 0.12 abgeschlossen wurden, bleibt außerdem der Teamname gespeichert, der beim Start der ersten Session eingefroren wurde, mit den Teamwörtern darin, solange das Event besteht. Spiele der Bibliothek bleiben mit ihren Notizen gespeichert, auch archiviert; ihre Notizen kann der Host jederzeit ändern oder leeren. Ein Link, mit dem ein Host Spiele teilt, bleibt gespeichert, bis der Host ihn beendet; von selbst läuft er nicht ab. Die Notizen eines Hosts für ein Event bleiben gespeichert, solange das Event besteht. Ein Spielbild bleibt gespeichert, solange ein Spiel es nutzt (Abschnitt 5). Entfernt ein Host einen Terminvorschlag, werden die Stimmen und Anmerkungen dazu mitgelöscht. Entfernt der Host dich aus einem Event, werden deine Mitgliedschaft mit Platz und Teamwort sowie deine Stimmen und Anmerkungen in diesem Event gelöscht. Deine Nachrichten im Chat und die Einträge des Aktivitäts-Feeds, die dich nennen, bleiben gespeichert, solange das Event besteht. Anmeldesitzungen werden mit ihrem Ablauf, beim Abmelden oder beim Trennen eines Dienstes (Abschnitt 18) gelöscht. Die Registrierung eines Geräts für Push-Nachrichten (Abschnitt 4) wird gelöscht, wenn du Push dort auf der Seite „Profil“ ausschaltest, wenn du dich auf dem Gerät abmeldest, wenn du dein Nutzerkonto löschst (dann alle deine Registrierungen) und wenn der Push-Dienst meldet, dass die Registrierung nicht mehr gilt. Für ein Nutzerkonto bleiben höchstens zehn Geräte registriert: Registrierst du ein elftes, wird die älteste deiner Registrierungen gelöscht. Registriert ein anderes Nutzerkonto dasselbe Gerät, geht die Registrierung auf dieses über. Missbrauchszähler gelten nur für kurze Zeitfenster (Abschnitt 10). Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten und danach automatisch gelöscht. Dein Nutzerkonto löschst du selbst auf der Seite „Profil“ („Konto löschen“); kannst du dich nicht mehr anmelden, genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Wir löschen dein Nutzerkonto dann für dich, mit derselben Wirkung. Die Löschung gilt sofort und lässt sich nicht rückgängig machen. Gelöscht werden: dein Name, deine E-Mail-Adresse, dein Anzeigename, dein Profilbild, deine Verknüpfungen mit Discord bzw. Twitch und deine Anmeldesitzungen; alle Events, die du als Host angelegt hast, mit allem, was dazugehört, auch für die anderen Mitglieder und auch die abgeschlossenen; deine Bibliothek mit ihren Spielen, Notizen und Bildern (ein Bild erst, wenn keine Kopie eines anderen Hosts es mehr nutzt, Abschnitt 5) und die Links, mit denen du Spiele teilst; der Text deiner Nachrichten im Chat; deine Stimmen und Anmerkungen; dein Teamwort im aktuellen Teamnamen. Kopien deiner Spiele, die sich andere Hosts über einen solchen Link geholt haben, gehören ihnen und bleiben. Es bleibt ein leerer Eintrag ohne Namen, der nur festhält, wann das Konto gelöscht wurde. An ihm hängt, was in Events anderer Hosts nicht dir allein gehört: dein Platz in einem abgeschlossenen Event, die Vetos deines Teams und die Einträge des Aktivitäts-Feeds über dich; statt deines Namens steht dort „Gelöschtes Konto“. Die Einträge des Aktivitäts-Feeds behalten den Teamnamen von damals und damit auch dein Teamwort darin (Abschnitt 11). Aus Events anderer Hosts, die noch nicht abgeschlossen sind, scheidest du aus. Meldest du dich danach wieder an, entsteht ein neues Nutzerkonto ohne Verbindung zum alten. In den Wiederherstellungsdaten unseres Datenbankanbieters (Abschnitt 4) bleiben gelöschte Daten noch bis zu 6 Stunden enthalten."
       },
       "obligation": {
         "heading": "17. Pflicht zur Bereitstellung und automatisierte Entscheidungen",
@@ -2147,7 +2292,7 @@
       },
       "rights": {
         "heading": "18. Deine Rechte",
-        "text": "Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20 DSGVO). Eine erteilte Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO); die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt. Zur Ausübung genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Dein Nutzerkonto kannst du außerdem selbst auf der Seite „Profil“ löschen (Abschnitt 16). Einen verbundenen Dienst kannst du dort ebenfalls selbst trennen, solange ein zweiter verbunden bleibt: Wir entfernen dann, was wir eigens für diesen Dienst gespeichert haben, also seine Benutzerkennung und die OAuth-Token, bei Twitch auch den ID-Token mit deiner E-Mail-Adresse dort (Abschnitt 6); stammt die Adresse deines Profilbilds von diesem Dienst, entfernen wir auch sie (Abschnitt 7). Dein Name, dein Anzeigename, die E-Mail-Adresse deines Nutzerkontos und deine Anmeldesitzungen bleiben, Name und E-Mail-Adresse auch dann, wenn sie von diesem Dienst stammen, bis deine nächste Anmeldung sie nach Abschnitt 6 ändert. Meldest du dich später wieder mit dem getrennten Dienst an, entsteht ein neues Nutzerkonto, es sei denn, der Dienst meldet dieselbe, von ihm bestätigte E-Mail-Adresse wie dein Nutzerkonto; dann gehört er wieder dazu. Der letzte verbundene Dienst lässt sich nicht trennen.\n\nWiderspruchsrecht (Art. 21 DSGVO): Soweit eine Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO beruht, kannst du ihr aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die deine Interessen, Rechte und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen."
+        "text": "Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20 DSGVO). Eine erteilte Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO); die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt. Zur Ausübung genügt eine Nachricht an die unter Abschnitt 1 genannte Adresse. Dein Nutzerkonto kannst du außerdem selbst auf der Seite „Profil“ löschen (Abschnitt 16). Einen verbundenen Dienst kannst du dort ebenfalls selbst trennen, solange ein zweiter verbunden bleibt: Wir entfernen dann, was wir eigens für diesen Dienst gespeichert haben, also seine Benutzerkennung und die OAuth-Token, bei Twitch auch den ID-Token mit deiner E-Mail-Adresse dort (Abschnitt 6); stammt die Adresse deines Profilbilds von diesem Dienst, entfernen wir auch sie (Abschnitt 7). Deine Anmeldesitzungen auf anderen Geräten löschen wir dabei auch; die, in der du trennst, bleibt. Dein Name, dein Anzeigename und die E-Mail-Adresse deines Nutzerkontos bleiben, Name und E-Mail-Adresse auch dann, wenn sie von diesem Dienst stammen, bis deine nächste Anmeldung sie nach Abschnitt 6 ändert. Meldest du dich später wieder mit dem getrennten Dienst an, entsteht ein neues Nutzerkonto, es sei denn, der Dienst meldet dieselbe, von ihm bestätigte E-Mail-Adresse wie dein Nutzerkonto; dann gehört er wieder dazu. Der letzte verbundene Dienst lässt sich nicht trennen.\n\nWiderspruchsrecht (Art. 21 DSGVO): Soweit eine Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO beruht, kannst du ihr aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die deine Interessen, Rechte und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen."
       },
       "complaint": {
         "heading": "19. Beschwerderecht",
@@ -2159,7 +2304,7 @@
       },
       "realtime": {
         "heading": "21. Live-Verbindung (Cloudflare Workers)",
-        "text": "Damit sich die Event-Seite von selbst aktualisiert, öffnet dein Browser, solange du ein Event offen hast, eine WebSocket-Verbindung zu einem Dienst von Cloudflare Workers. Anbieter ist die Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA. Der Dienst läuft in der EU-Jurisdiktion von Cloudflare, also auf Servern in der Europäischen Union. Cloudflare verarbeitet die Daten in unserem Auftrag; mit Cloudflare besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO).\n\nAnders als bei den Spielbildern (Abschnitt 5) verbindet sich hier dein Browser selbst mit Cloudflare. Cloudflare erhält deshalb deine IP-Adresse und deine Browserangaben als Teil der Verbindung. Zum Verbindungsaufbau schickt dein Browser ein Zugangstoken mit, das Compies nur für Mitglieder des Events ausstellt. Es enthält deine Benutzerkennung, die Kennung des Events und ob du der Host bist, gilt eine Minute und wird nur beim Verbindungsaufbau geprüft.\n\nÜber die Verbindung schickt Compies den Mitgliedern des Events sofort, was sich gerade geändert hat. Dazu gehört, wer beigetreten ist, wer auf welchen Platz im Spielbrett gewechselt ist und wer ihn dorthin verschoben hat. Ebenso gehören dazu Teamwörter, das Zurücksetzen von Teamnamen, Start und Ende einer Session und neue Einträge im Aktivitäts-Feed mit dem Anzeigenamen der handelnden Person. Auch die Nachrichten des Chats gehen so an die Mitglieder: neue mit ihrem Text und der Person, die sie geschrieben hat, gelöschte nur als Hinweis, dass sie gelöscht wurden. Ebenso erfahren alle Mitglieder, die das Event gerade geöffnet haben, welchen Emote ein Mitglied gesendet hat und wer es war. Außerdem sehen die Mitglieder, wer von ihnen die Event-Seite gerade geöffnet hat („online“). Dein Browser gleicht über die Verbindung zudem seine Uhr mit der des Dienstes ab. Diese Nachrichten erhalten nur Mitglieder des Events. Alles Weitere lädt dein Browser wie gewohnt bei Compies.\n\nDer Dienst speichert keine Inhalte deines Events, auch keine Nachrichten des Chats und keine Emotes; er reicht sie nur weiter. Solange deine Verbindung besteht, merkt er sich deine Benutzerkennung und ob du der Host bist, damit die anderen sehen, wer online ist. Endet die Verbindung, ist beides weg. Außerdem merkt er sich, wann du zuletzt einen Emote gesendet hast, damit zwischen zwei Emotes mindestens zwei Sekunden liegen, und wann zuletzt Emotes mit Ton gesendet wurden, damit nicht mehr als drei pro Sekunde zu hören sind. Diese Zeitpunkte liegen nur im Arbeitsspeicher des Dienstes, nie in einer Datenbank oder Datei. Ohne die Verbindung lädt sich die Seite alle 15 Sekunden neu; der Chat holt verpasste Nachrichten nach, sobald die Verbindung wieder steht.\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der Event-Seite mit aktuellem Stand)."
+        "text": "Damit sich die Event-Seite von selbst aktualisiert, öffnet dein Browser, solange du ein Event offen hast, eine WebSocket-Verbindung zu einem Dienst von Cloudflare Workers. Anbieter ist die Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA. Der Dienst läuft in der EU-Jurisdiktion von Cloudflare, also auf Servern in der Europäischen Union. Cloudflare verarbeitet die Daten in unserem Auftrag; mit Cloudflare besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO).\n\nAnders als bei den Spielbildern (Abschnitt 5) verbindet sich hier dein Browser selbst mit Cloudflare. Cloudflare erhält deshalb deine IP-Adresse und deine Browserangaben als Teil der Verbindung. Zum Verbindungsaufbau schickt dein Browser ein Zugangstoken mit, das Compies nur für Mitglieder des Events ausstellt. Es enthält deine Benutzerkennung, die Kennung des Events und ob du der Host bist, gilt eine Minute und wird nur beim Verbindungsaufbau geprüft.\n\nÜber die Verbindung schickt Compies den Mitgliedern des Events sofort, was sich gerade geändert hat. Dazu gehört, wer beigetreten ist, wer auf welchen Platz im Spielbrett gewechselt ist und wer ihn dorthin verschoben hat. Ebenso gehören dazu Teamwörter, das Zurücksetzen von Teamnamen, Start und Ende einer Session und neue Einträge im Aktivitäts-Feed mit dem Anzeigenamen der handelnden Person. Auch die Nachrichten des Chats gehen so an die Mitglieder: neue mit ihrem Text und der Person, die sie geschrieben hat, gelöschte nur als Hinweis, dass sie gelöscht wurden. Ebenso erfahren alle Mitglieder, die das Event gerade geöffnet haben, welchen Emote ein Mitglied gesendet hat und wer es war. Außerdem sehen die Mitglieder, wer von ihnen die Event-Seite gerade geöffnet hat („online“). Dein Browser gleicht über die Verbindung zudem seine Uhr mit der des Dienstes ab. Diese Nachrichten erhalten nur Mitglieder des Events. Alles Weitere lädt dein Browser wie gewohnt bei Compies.\n\nDer Dienst speichert keine Inhalte deines Events, auch keine Nachrichten des Chats und keine Emotes; er reicht sie nur weiter. Solange deine Verbindung besteht, merkt er sich deine Benutzerkennung und ob du der Host bist, damit die anderen sehen, wer online ist. Endet die Verbindung, ist beides weg. Entfernt dich der Host aus dem Event oder löschst du dein Nutzerkonto, speichert er deine Benutzerkennung und den Zeitpunkt noch etwa eine Minute lang, damit ein davor ausgestelltes Zugangstoken keine neue Verbindung mehr öffnet. Außerdem merkt er sich, wann du zuletzt einen Emote gesendet hast, damit zwischen zwei Emotes mindestens zwei Sekunden liegen, und wann zuletzt Emotes mit Ton gesendet wurden, damit nicht mehr als drei pro Sekunde zu hören sind. Die Zeitpunkte der Emotes liegen nur im Arbeitsspeicher des Dienstes, nie in einer Datenbank oder Datei. Ohne die Verbindung lädt sich die Seite alle 15 Sekunden neu; der Chat holt verpasste Nachrichten nach, sobald die Verbindung wieder steht.\n\nRechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der Event-Seite mit aktuellem Stand)."
       },
       "feedback": {
         "heading": "22. Feedback",
@@ -2167,7 +2312,7 @@
       },
       "changes": {
         "heading": "23. Änderungen und Stand",
-        "text": "Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: 21. Dezember 2026."
+        "text": "Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: 22. Dezember 2026."
       }
     }
   },
@@ -2362,10 +2507,23 @@
       "label": "Format",
       "ffa": { "name": "Alle gegen alle (FFA)", "desc": "Jede Person ist eine eigene Partei. 2 bis 8." },
       "teams": { "name": "Teams", "desc": "2 bis 8 gleich große Teams, max. 6 pro Team." },
-      "bracket": { "name": "Turnierbaum", "desc": "K.-o.-Runden bis zum Finale." },
-      "league": { "name": "Liga", "desc": "Alle gegen alle in Spieltagen." },
+      "bracket": { "name": "Turnierbaum", "desc": "K.-o.-Runden bis zum Finale. 3 bis 8 Parteien." },
+      "league": {
+        "name": "Liga",
+        "desc": "Jede Partei einmal gegen jede andere. 3 bis 8 Parteien."
+      },
+      "who": "Wer spielt?",
+      "whoTeams": {
+        "name": "Teams",
+        "desc": "Gleich große Teams, max. 6 pro Team."
+      },
+      "whoFfa": {
+        "name": "Einzelne",
+        "desc": "Jede Person spielt für sich."
+      },
       "teamCount": "Anzahl Teams",
       "teamCountHelp": "2 bis 8",
+      "planCountHelp": "3 bis 8",
       "teamSize": "Spielende pro Team",
       "teamSizeHelp": "1 bis 6, alle gleich groß",
       "teamCountMin": "Mindestens 2 Teams.",
@@ -2381,7 +2539,37 @@
       "toStandsFfa": "Beim Speichern geht {n} Person von den entfernten Slots auf die Tribüne. | Beim Speichern gehen {n} Leute von den entfernten Slots auf die Tribüne.",
       "toStandsSwitch": "Mit dem neuen Format geht beim Speichern {n} Person auf die Tribüne. | Mit dem neuen Format gehen beim Speichern alle {n} Leute auf die Tribüne.",
       "playersMax": "Höchstens 24 Leute in Teams.",
-      "total": "{teams} Teams à {size} = {players} Leute in Teams (max. 24)"
+      "total": "{teams} Teams à {size} = {players} Leute in Teams (max. 24)",
+      "thirdPlace": "Spiel um Platz 3",
+      "thirdPlaceHelp": "Vor dem Finale spielen die beiden, die im Halbfinale ausgeschieden sind, um Platz 3.",
+      "thirdPlaceFew": "Geht ab 4 Parteien. Mit 3 steht Platz 3 schon nach dem Halbfinale fest.",
+      "rounds": "{n} Spiel, los geht’s im {stage}. | {n} Spiele, los geht’s im {stage}.",
+      "byes": "{n} Partei hat ein Freilos und steigt erst im {stage} ein. | {n} Parteien haben ein Freilos und steigen erst im {stage} ein.",
+      "countMinPlan": {
+        "bracket": {
+          "teams": "Ein Turnierbaum braucht mindestens 3 Teams.",
+          "ffa": "Ein Turnierbaum braucht mindestens 3 Spielende."
+        },
+        "league": {
+          "teams": "Eine Liga braucht mindestens 3 Teams.",
+          "ffa": "Eine Liga braucht mindestens 3 Spielende."
+        }
+      },
+      "leaguePoints": {
+        "title": "Punkte pro Spiel",
+        "help": "0 bis 99. Vorgeschlagen sind 3, 1 und 0.",
+        "win": "Sieg",
+        "level": "Unentschieden",
+        "lost": "Niederlage",
+        "for": "Punkte: {outcome}",
+        "winMin": "Ein Sieg bringt mehr als ein Unentschieden.",
+        "winMax": "Höchstens 99 Punkte.",
+        "levelMin": "Ein Unentschieden bringt nicht weniger als eine Niederlage.",
+        "levelMax": "Ein Unentschieden bringt weniger als ein Sieg.",
+        "lostMin": "Mindestens 0 Punkte.",
+        "lostMax": "Eine Niederlage bringt nicht mehr als ein Unentschieden."
+      },
+      "leagueMany": "{games} sind viel für einen Abend. Verteilt sie auf mehrere Sessions oder spielt mit weniger Parteien."
     },
     "games": {
       "label": "Anzahl Spiele",
@@ -2441,7 +2629,10 @@
     "summary": {
       "teams": "{n} Teams à {s}",
       "ffa": "Alle gegen alle mit {n} Spielenden",
+      "bracket": "Turnierbaum mit {n} Teams à {s}",
+      "bracketFfa": "Turnierbaum mit {n} Spielenden",
       "games": "{n} Spiel | {n} Spiele",
+      "withThirdPlace": "{games}, mit Spiel um Platz 3",
       "hidden": "{mode} (verdeckt)",
       "withAdvantage": "{mode} · Loser’s Advantage",
       "turnTime": "{mode} · {s} s pro Zug",
@@ -2462,7 +2653,11 @@
       "pool": "Pool",
       "poolValue": "{n} Spiel | {n} Spiele",
       "pointsValue": "{preset} {values}",
-      "dates": "Termin"
+      "dates": "Termin",
+      "league": "Liga mit {n} Teams à {s}",
+      "leagueFfa": "Liga mit {n} Spielenden",
+      "onMatchdays": "{games} an {days} Spieltagen",
+      "leaguePoints": "Sieg {win}, Unentschieden {level}, Niederlage {lost}"
     },
     "number": {
       "less": "{label}: weniger",
@@ -2638,6 +2833,7 @@
     "tieGamePending": "Erst wird das letzte Spiel gespielt.",
     "noPartyPlaying": "Gerade sitzt in keiner Partei jemand.",
     "placesFull": "Alle Plätze sind belegt.",
+    "pickWaits": "Es wartet schon ein Pick. Spiel ihn zuerst oder nimm ihn heraus.",
     "tooFewOpenGames": "Bannen geht nur mit mehr offenen Spielen als Parteien.",
     "noOpenGame": "Kein offenes Spiel mehr im Pool.",
     "turnOver": "Der Zug ist schon vorbei.",
@@ -2662,6 +2858,7 @@
     "roundWaiting": "Ein Spiel wartet noch auf sein Ergebnis.",
     "standingsChanged": "Die Tabelle hat sich geändert. Schau sie dir nochmal an.",
     "noTie": "Gerade steht kein Gleichstand an. Die Seite zeigt den neuen Stand.",
+    "noLastGame": "Eine Liga hat kein letztes Spiel. Bei Gleichstand gewinnen alle auf Platz 1.",
     "wheelNotHidden": "Das Rad ist nicht verdeckt.",
     "wheelUncovered": "Das Rad ist schon aufgedeckt.",
     "wheelEmpty": "Auf dem Rad ist kein Spiel mehr.",
@@ -2689,6 +2886,10 @@
     "unevenTeams": "Alle Teams müssen gleich groß sein.",
     "notAPlayer": "Ein Veto können nur Spielende in einem Team einlegen.",
     "notAPlayerFfa": "Ein Veto kann nur einlegen, wer einen Slot hat.",
+    "notInPairing": "Ein Veto können nur die beiden Teams einlegen, die gerade dran sind.",
+    "notInPairingFfa": "Ein Veto können nur die beiden einlegen, die gerade dran sind.",
+    "pairingNotFound": "Diese Begegnung gibt es nicht.",
+    "pairingBegun": "Geht nicht mehr: Die Begegnung oder die danach hat schon begonnen.",
     "noVetoWindow": "Dafür läuft gerade kein Veto-Fenster.",
     "vetoWindowClosed": "Das Veto-Fenster ist zu.",
     "lockedWhileDrawn": "Das lässt sich nicht ändern, solange ein Spiel gezogen wird.",
@@ -2700,6 +2901,10 @@
     "uploadTooLarge": "Das Bild ist zu groß (max. {max} MB).",
     "youtubeInvalid": "Das sieht nicht nach einem YouTube-Link aus.",
     "clipTooShort": "Der Clip muss mindestens 10 Sekunden lang sein.",
+    "bracketTooSmall": "Ein Turnierbaum braucht mindestens 3 Parteien.",
+    "leagueTooSmall": "Eine Liga braucht mindestens 3 Parteien.",
+    "leaguePoints": "In der Liga gibt es 0 bis 99 Punkte. Ein Sieg bringt mehr als ein Unentschieden, und das nicht weniger als eine Niederlage.",
+    "nobodyTrails": "Im Turnierbaum liegt niemand hinten. Loser’s Pick und Loser’s Advantage gehen hier nicht.",
     "pointsOrder": "Ein schlechterer Platz kann nicht mehr Punkte bekommen als ein besserer.",
     "pointsFlat": "Mindestens ein Platz muss weniger Punkte bekommen als Platz 1, sonst zählt die Platzierung nicht.",
     "formatUnavailable": "Dieses Format gibt es noch nicht.",
@@ -2752,5 +2957,16 @@
   },
   "staging": {
     "badge": "STAGING"
+  },
+  "league": {
+    "title": "Spieltage",
+    "matchday": "Spieltag {n}",
+    "of": "Spieltag {n} von {total}",
+    "rounds": "{games} an {days} Spieltagen. Jede Partei trifft einmal auf jede andere.",
+    "nth": "{matchday}, Begegnung {n}",
+    "off": "{team} hat spielfrei.",
+    "oneOff": "An jedem Spieltag hat eine Partei spielfrei.",
+    "decided": "{n} von {total} entschieden",
+    "allDecided": "Alle entschieden"
   }
 }

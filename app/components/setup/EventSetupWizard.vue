@@ -57,7 +57,7 @@ const STEPS: Record<StepKey, { component: Component, props?: Record<string, unkn
 }
 
 const current = ref(0)
-/** The furthest step the Host has been on; the steps up to it are links. */
+/** The furthest step the Host has been on, by its place in the page's own list (`props.steps`); the steps up to it are links. */
 const reached = ref(0)
 /** Why the current step cannot go on; each step reports it through `v-model:blocker`. */
 const blocker = ref<string | null>(null)
@@ -68,13 +68,17 @@ const saving = ref(false)
 /** The info topic of each Selection mode; Loser's Pick has its own since #1064, Pick & Ban since #1071. */
 const MODE_TOPIC: Record<SelectionMode, InfoTopic> = { lucky_wheel: 'wheel', admin_pick: 'admin', losers_pick: 'loserPick', pick_ban: 'pickBan' }
 
-const stepList = computed(() => props.steps.map(key => ({ key, label: t(`stepper.steps.${key}.label`) })))
-const stepKey = computed(() => props.steps[current.value]!)
-const isLast = computed(() => current.value === props.steps.length - 1)
-// The info column explains the Format or, on the Selection mode step, the chosen mode (#145), and on the Game count step how an
+/** What a Pairing plan answers by itself (#693): how many games there are, and what they bring: wins in a bracket, the League's own three numbers on the Format step (#694). Both come after the Format, so `current` keeps its step. */
+const PLANNED_STEPS: readonly StepKey[] = ['games', 'points']
+const shownSteps = computed(() => (draft.value.settings.pairingPlan ? props.steps.filter(key => !PLANNED_STEPS.includes(key)) : props.steps))
+const stepList = computed(() => shownSteps.value.map(key => ({ key, label: t(`stepper.steps.${key}.label`) })))
+const reachedShown = computed(() => (props.reachAll ? shownSteps.value.length - 1 : shownSteps.value.findLastIndex(key => props.steps.indexOf(key) <= reached.value)))
+const stepKey = computed(() => shownSteps.value[current.value]!)
+const isLast = computed(() => current.value === shownSteps.value.length - 1)
+// The info column explains the Format (or the Pairing plan, #693, #694) or, on the Selection mode step, the chosen mode (#145), and on the Game count step how an
 // Event ends (#279). The pool steps have none (#173).
 const infoTopic = computed(() => {
-  if (stepKey.value === 'format') return draft.value.settings.format
+  if (stepKey.value === 'format') return draft.value.settings.pairingPlan?.kind ?? draft.value.settings.format
   if (stepKey.value === 'mode') return MODE_TOPIC[draft.value.settings.selectionMode]
   if (stepKey.value === 'games') return 'end'
   return null
@@ -95,7 +99,7 @@ async function next() {
   if (blocker.value || saving.value) return
   if (!isLast.value) {
     go(current.value + 1)
-    reached.value = Math.max(reached.value, current.value)
+    reached.value = Math.max(reached.value, props.steps.indexOf(stepKey.value))
     return
   }
   saving.value = true
@@ -116,7 +120,7 @@ async function next() {
   <EventStepper
     :steps="stepList"
     :current="current"
-    :reached="reachAll ? steps.length - 1 : reached"
+    :reached="reachedShown"
     :nav-title="navTitle"
     :kicker="kicker"
     :title="t(`stepper.steps.${stepKey}.title`)"

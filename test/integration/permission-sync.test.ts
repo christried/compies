@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { authAccounts, users } from '../../server/db/schema'
 import { createTestApp } from './app'
 import { createTestDb, resetDatabase } from './harness'
+import { syncAllPermissions } from '../../server/utils/permissions'
 import { linkAccount, setAllowlist, signIn, stubAuthEnv, unlinkAccount, type ProviderProfile } from './sign-in'
 
 describe('sign-in and the permission sync', () => {
@@ -75,6 +76,65 @@ describe('sign-in and the permission sync', () => {
     await signIn(testDb.db, kitty)
 
     expect(await userRow('kitty@example.com')).toMatchObject({ canHost: true, isAdmin: false })
+  })
+
+  // Every deployment runs it after the migrations (scripts/apply-admin-role.mjs, #1172).
+  describe('the admin list applied to every User', () => {
+    const larsi: ProviderProfile = { provider: 'twitch', id: '9', name: 'larsi', email: 'larsi@example.com' }
+    const admins = async () => (await testDb.db.select({ email: users.email }).from(users).where(eq(users.isAdmin, true))).map(user => user.email).sort()
+
+    it('takes the role from the User who left the list and gives it to the one who came on it, without a sign-in', async () => {
+      setAllowlist({ admins: `discord:${kitty.id}` })
+      await signIn(testDb.db, kitty)
+      await signIn(testDb.db, larsi)
+      expect(await admins()).toEqual(['kitty@example.com'])
+
+      setAllowlist({ admins: `twitch:${larsi.id}` })
+      await syncAllPermissions(testDb.db)
+
+      expect(await admins()).toEqual(['larsi@example.com'])
+      expect(await userRow('larsi@example.com')).toMatchObject({ isAdmin: true, canHost: true })
+      // The Host permission stays, as at a sign-in that takes the role.
+      expect(await userRow('kitty@example.com')).toMatchObject({ isAdmin: false, canHost: true })
+    })
+
+    it('leaves nobody with the role when the list is empty or not set', async () => {
+      for (const list of ['', undefined]) {
+        setAllowlist({ admins: `discord:${kitty.id}` })
+        await signIn(testDb.db, kitty)
+        vi.stubEnv('ADMIN_PROVIDER_IDS', list)
+
+        await syncAllPermissions(testDb.db)
+
+        expect(await admins()).toEqual([])
+      }
+    })
+
+    it('counts every service of a User, and finds a listed one that is not the last they signed in with', async () => {
+      await signIn(testDb.db, kittyOnTwitch)
+      await signIn(testDb.db, kitty)
+      setAllowlist({ admins: `twitch:${kittyOnTwitch.id}` })
+
+      await syncAllPermissions(testDb.db)
+
+      expect(await admins()).toEqual(['kitty@example.com'])
+    })
+
+    it('has the same result the second time, and leaves every other User as they are', async () => {
+      await signIn(testDb.db, kitty)
+      await signIn(testDb.db, larsi)
+      await setCanHost('larsi@example.com', true)
+      const before = await userRow('larsi@example.com')
+      setAllowlist({ admins: `discord:${kitty.id}` })
+
+      expect(await syncAllPermissions(testDb.db)).toEqual({ holders: 1, taken: 0 })
+      expect(await syncAllPermissions(testDb.db)).toEqual({ holders: 1, taken: 0 })
+      expect(await userRow('kitty@example.com')).toMatchObject({ isAdmin: true, canHost: true })
+      expect(await userRow('larsi@example.com')).toEqual(before)
+
+      setAllowlist({})
+      expect(await syncAllPermissions(testDb.db)).toEqual({ holders: 0, taken: 1 })
+    })
   })
 
   it('leaves a Host permission that was set in the database as it is at the next sign-in, on and off', async () => {

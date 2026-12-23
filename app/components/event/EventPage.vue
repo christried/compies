@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { Link as LinkIcon } from '@lucide/vue'
 import { formatScreen } from '~/utils/common/api-error'
 import { formatSlotDay, formatSlotTime } from '~/utils/common/berlin-time'
 import { feedSessions } from '~/utils/chat/activity'
 import { ceremonyAwaitsSound } from '~/utils/ceremony/ceremony'
 import { partiesOf, type Parties } from '~/utils/board/party-face'
 import { createClipDuck } from '~/utils/sound/clip-duck'
-import { stageInstants, stageUnsettled } from '~/utils/event/event-stage'
+import { STAGE_COLUMN_CLASS, stageInstants, stageUnsettled } from '~/utils/event/event-stage'
 import { dateBlockedKey, eventPageState, headerPill, waitsForCeremony, wearsPartyhat } from '~/utils/event/event-page'
 import { historyCorrections } from '~/utils/standings/history-corrections'
 import { demoOffered } from '~/utils/tour/demo-offer'
@@ -17,6 +16,7 @@ import type { EmoteId } from '~~/shared/emote'
 import { DEMO_TOUR, tourMayGoOn, type TourStep } from '~~/shared/tour'
 import { datePollOpen, sessionsEditable } from '~~/shared/event'
 import { isFfa } from '~~/shared/settings'
+import { InviteIcon } from '~/utils/common/memphis-icons'
 
 // The Event link (`/e/<slug>`, ADR 0006) in the event shell (screen M3): useEventView loads the Event (live, #156), the stage is the
 // Head and the blocks of `eventPageState(...).blocks` in its order (#166, A4), and the page holds the Host's dialogs and the error
@@ -58,6 +58,8 @@ const cues = useCuePlayer({
 // How a Party is shown (#1057): every component below that names one asks `useParties`, which reads the Format, the Members and the viewer here.
 const parties = computed((): Parties => (data.value ? partiesOf(data.value) : { format: 'teams', teams: [], members: [], viewerId: null }))
 provideParties(() => parties.value)
+// The Event's Pairing plan (#693), which the blocks below ask who plays now (`usePairingPlan`).
+providePairingPlan(() => data.value?.pairingPlan ?? null)
 // What this device shows is heard through the same player (#741): the Standings' sequence asks for its sounds with the function handed down here.
 provideImmediateCue(cues.playNow)
 // An Emote is heard through the same player (#770): its cue is the rule `emoteCue`'s, at the volume it gives, and the player's own Ton and context gates
@@ -162,10 +164,7 @@ const reopenClip = computed(() => (clipClosed.value && clipReopenable.value ? ()
 provideClipReopen(() => reopenClip.value)
 // The flights in the air stop under a player that opens in their way (#1027): the page measures again when the Clip shows or goes, once more when its enter (`animate-clip-in`,
 // which scales it) is over, and when the window changes.
-watch(clipShown, () => {
-  emotes.measure()
-  setTimeout(emotes.measure, motionMs('--cp-dur-slow', '360ms') + 40)
-}, { flush: 'post' })
+watch(clipShown, () => emotes.measureTwice(motionMs('--cp-dur-slow', '360ms') + 40), { flush: 'post' })
 onMounted(() => window.addEventListener('resize', emotes.measure))
 onBeforeUnmount(() => window.removeEventListener('resize', emotes.measure))
 
@@ -175,7 +174,7 @@ const setBlocked = computed(() => {
   return key === null ? null : t(key)
 })
 
-const hostActions = useHostActions(
+const { dock: hostActions, veto: vetoHostActions } = useHostActions(
   () => data.value,
   slug,
   { pollOpen, setBlocked, serverNow: serverClock.now },
@@ -220,8 +219,14 @@ const pill = computed(() => headerPill(pageState.value, data.value?.event.phase,
 const { wide, panelTab, activeView, tabs, panelTabs, selectView } = useEventTabs(room, () => data.value?.viewerId, { demo: !!demo })
 /** The phone shows the Chat view: the Host's crown would cover its send button, so the dock is not shown there (#765). */
 const chatOnPhone = computed(() => wide.value === false && activeView.value === 'chat')
-/** Where the stage is, for the stage and the smoke behind it (#675): not on a phone's other views, nor in the load and error states. Null elsewhere. */
+/** The Host dock is on the page: not on the phone's Chat, and not while the Host's own Veto bar covers its place and carries what still applies (#1111). */
+const dockShown = computed(() => data.value?.event.isHost === true && !chatOnPhone.value && !(vetoBarShown.value && data.value.vetoes))
+/** Where the stage is, for the stage and the shapes behind it (#1138): not on a phone's other views, nor in the load and error states. Null elsewhere. */
 const stageShown = computed(() => (data.value && pageState.value && (wide.value !== false || activeView.value === 'event') ? { view: data.value, state: pageState.value } : null))
+
+// A finished Event opened from the Archive (#1106): „Archiv › {Event}“ above the stage. Opened any other way it has no trail, and neither has a phone's other view.
+const archive = useArchiveOrigin()
+const crumbs = computed(() => (archive.value && !demo && data.value?.event.phase === 'finished' ? [{ label: t('nav.archive'), to: archive.value }, { label: data.value.event.name, cuttable: true }] : null))
 
 // What is new on the Standings (#276): a Result the page has not seen. One owner for the stage block and the panel's tab, which are mounted
 // together, and for the live region below.
@@ -295,7 +300,7 @@ watch(() => tour.shown.value, (isShown) => {
       v-if="data"
       #title
     >
-      <p class="m-0 min-w-0 truncate text-[22px] leading-none">
+      <p class="m-0 min-w-0 truncate text-h3 leading-none">
         {{ data.event.name }}
       </p>
       <PhasePill
@@ -316,13 +321,13 @@ watch(() => tour.shown.value, (isShown) => {
         @click="inviteOpen = true"
       >
         <AppIcon
-          :icon="LinkIcon"
+          :icon="InviteIcon"
           :size="16"
         />
         {{ t('common.invite') }}
       </AppButton>
       <IconButton
-        :icon="LinkIcon"
+        :icon="InviteIcon"
         :label="t('common.invite')"
         aria-haspopup="dialog"
         class="max-md:hidden min-[64rem]:hidden"
@@ -422,17 +427,25 @@ watch(() => tour.shown.value, (isShown) => {
       {{ news?.announcement }}
     </p>
 
-    <!-- The smoke behind the stage (#675): where the stage is, so not on a phone's other views nor in the load and error states. -->
+    <!-- The lively shapes behind the stage (#1138): where the stage is; a phone's other views and the load and error states have the shell's calm ones. -->
     <template
       v-if="stageShown"
       #decor
     >
-      <StageSmoke
+      <StageShapes
         :view="stageShown.view"
         :server-now="serverClock.now"
         :clip-shown="clipShown"
       />
     </template>
+
+    <div
+      v-if="stageShown && crumbs"
+      class="md:-mb-1.5"
+      :class="STAGE_COLUMN_CLASS"
+    >
+      <PageBreadcrumb :crumbs="crumbs" />
+    </div>
 
     <EventStage
       v-if="stageShown"
@@ -547,7 +560,7 @@ watch(() => tour.shown.value, (isShown) => {
 
     <!-- The Battle replay (#684, #1076): mounted always (`useDialog` watches `open`); nothing is sent, it plays on this device alone. -->
     <BattleReplayLayer
-      v-if="data"
+      v-if="data && data.pairingPlan == null"
       :open="replayOpen"
       :view="data"
       @close="replayOpen = false"
@@ -599,6 +612,8 @@ watch(() => tour.shown.value, (isShown) => {
         :server-now="serverClock.now"
         :cast="actions.castVeto"
         :reopen-clip="reopenClip"
+        :host-actions="data.event.isHost ? vetoHostActions : undefined"
+        :clip-shown="clipShown"
         @shown="vetoBarShown = $event"
       />
 
@@ -613,10 +628,10 @@ watch(() => tour.shown.value, (isShown) => {
         @show="tourShows"
       />
 
-      <!-- The Host has the dock in every Phase; in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). The Host tour points at it and
+      <!-- The Host has the dock in every Phase, less their own Veto window (`dockShown`); in a finished Event it holds Siegerehrung starten and Einladen (#277, #309). The Host tour points at it and
            never asks the Host to act (#462): while a Tour shows the dock is inert, its shortcut H included. -->
       <HostDock
-        v-if="data?.event.isHost && !chatOnPhone"
+        v-if="dockShown"
         :actions="hostActions"
         :inert="tour.shown.value || undefined"
         panel

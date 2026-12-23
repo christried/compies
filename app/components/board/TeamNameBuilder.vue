@@ -166,26 +166,29 @@ async function reset() {
       <div
         v-if="showName"
         key="name"
-        class="flex min-w-0 flex-1 items-center gap-2 transition-opacity dur-fast ease-out motion-reduce:transition-none reduced:transition-none"
+        class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 transition-opacity dur-fast ease-out motion-reduce:transition-none reduced:transition-none"
       >
-        <p
-          ref="nameEl"
-          class="m-0 min-w-0 flex-1 break-words text-[15px] font-extrabold text-ink"
-        >
-          {{ name }}
-        </p>
-        <IconButton
-          v-if="canWrite"
-          ref="pencil"
-          :icon="Pencil"
-          :label="t('team.word.change')"
-          :size="32"
-          @click="openField"
-        />
+        <!-- The name keeps room for a Team word of full length; where the reset does not fit beside it, the reset wraps below. -->
+        <div class="flex min-w-0 flex-[1_1_9rem] items-center gap-2">
+          <p
+            ref="nameEl"
+            class="m-0 min-w-0 flex-1 break-words text-body font-extrabold text-ink"
+          >
+            {{ name }}
+          </p>
+          <IconButton
+            v-if="canWrite"
+            ref="pencil"
+            :icon="Pencil"
+            :label="t('team.word.change')"
+            :size="32"
+            @click="openField"
+          />
+        </div>
         <button
           v-if="canReset"
           type="button"
-          class="hit-44 inline-flex items-center gap-1.5 rounded-md text-[13px] font-bold underline-offset-4 hover:underline"
+          class="hit-44 inline-flex items-center gap-1.5 rounded-md text-left text-small font-bold underline-offset-4 hover:underline"
           @click="asking = true"
         >
           <AppIcon
@@ -202,7 +205,7 @@ async function reset() {
       >
         <label
           :for="fieldId"
-          class="flex-[1_0_100%] text-[12px] font-extrabold text-ink-2"
+          class="flex-[1_0_100%] text-caption font-extrabold text-ink-2"
         >{{ t('team.word.label') }}</label>
         <input
           :id="fieldId"
@@ -213,18 +216,18 @@ async function reset() {
           autocapitalize="off"
           spellcheck="false"
           :aria-describedby="stripped ? helpId : undefined"
-          class="h-9 min-w-0 flex-1 rounded-[10px] border-[2.5px] border-line bg-surface px-2.5 font-bold text-ink"
+          class="h-9 min-w-0 flex-1 rounded-sm border-[2.5px] border-line bg-surface px-2.5 font-bold text-ink"
           @focus="focused = true"
           @input="onInput"
           @keydown.enter.prevent="submit"
           @keydown.esc="cancel"
           @blur="onBlur"
         >
-        <span class="font-mono text-[11px] text-ink-2">{{ t('common.counter', { n: count, max: TEAM_WORD_MAX }) }}</span>
+        <span class="font-mono text-caption text-ink-2">{{ t('common.counter', { n: count, max: TEAM_WORD_MAX }) }}</span>
         <p
           v-if="stripped"
           :id="helpId"
-          class="m-0 flex-[1_0_100%] text-[12px] font-bold text-error-fg"
+          class="m-0 flex-[1_0_100%] text-caption font-bold text-error-fg"
           aria-live="polite"
         >
           {{ t('team.word.noSpaces') }}

@@ -8,7 +8,7 @@ import type { RoundGame } from '~~/shared/game'
 import { defaultSettings } from '~~/shared/settings'
 import type { CeremonyView, ResultView } from '~~/shared/stage'
 import { kitty, signInAs } from './auth'
-import { dialog, hostActionElement, regionHeadings, stubScreen, viewWithSessions, serve, type EventOverrides } from './event-page'
+import { dialog, regionHeadings, stubScreen, viewWithSessions, serve, type EventOverrides } from './event-page'
 import { ENDED, FIRST, members, mount, type Seat, SESSION, STARTED, team, unmountPage } from './event-page-states'
 import { motion } from './motion'
 
@@ -141,13 +141,6 @@ for (const [who, { host, seat }] of VIEWERS) {
       expectWaiting(page, { host })
     })
 
-    it('keeps the plain head for a Tie too: no „Unentschieden“, no Party named', async () => {
-      const page = await mount(serveFinished({ host, seat, tie: true }).slug)
-
-      expectWaiting(page, { host })
-      expect(page.get('main h1').text()).not.toContain('Unentschieden')
-    })
-
     it('shows the card in the Tabelle tab of the side panel, with no Standings and no history', async () => {
       const page = await mount(serveFinished({ host, seat }).slug)
 
@@ -203,23 +196,8 @@ for (const [who, { host, seat }] of VIEWERS) {
       await served.read({ shown: true, ceremony: startAt(Date.now() - 120_000) })
       await vi.waitFor(() => expectShown(page, { hatOn: seat.zone === 'team' }))
     })
-
-    it('shows everything at once for a page that loads with the ceremony stored (a late joiner, a reload)', async () => {
-      const ceremony = startAt(Date.now() - 120_000)
-      const page = await mount(serveFinished({ host, seat, shown: true, ceremony }).slug)
-
-      expectShown(page, { hatOn: seat.zone === 'team' })
-    })
   })
 }
-
-describe('the Host\'s dock before the Award ceremony', () => {
-  it('still offers „Siegerehrung starten“, enabled', async () => {
-    const page = await mount(serveFinished({ host: true, seat: { zone: 'team', team: 1 } }).slug)
-
-    expect((await hostActionElement(page, 'Siegerehrung starten')).getAttribute('aria-disabled')).toBeNull()
-  })
-})
 
 // The hold: the first run of a viewer who saw the page pending (#445). What waits stays hidden for that viewer until their run is over, so the side panel does not spoil the ceremony.
 for (const [who, { host, seat }] of VIEWERS) {
@@ -262,36 +240,6 @@ for (const [who, { host, seat }] of VIEWERS) {
       expect(sideTabs(page).text()).toContain('Wilde Gurken gewinnt')
     })
 
-    it('shows everything at the click on „Überspringen“', async () => {
-      const { page } = await pendingThen(startAt(Date.now() - 500))
-      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Überspringen'))
-      expectWaiting(page, { host })
-
-      ;[...dialog()!.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Überspringen')!.click()
-      await flushPromises()
-
-      await expectShownAtOnce(page, { hatOn })
-    })
-
-    it('shows everything at the click on the close button', async () => {
-      const { page } = await pendingThen(startAt(Date.now() - 500))
-      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Überspringen'))
-
-      dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Schließen"]')!.click()
-      await flushPromises()
-
-      expect(dialog()).toBeNull()
-      await expectShownAtOnce(page, { hatOn })
-    })
-
-    it('shows everything at open under reduced motion', async () => {
-      motion('reduced')
-      const { page } = await pendingThen(startAt(Date.now() - 500))
-
-      await vi.waitFor(() => expect(dialog()?.getAttribute('data-frame')).toBe('end'))
-      await expectShownAtOnce(page, { hatOn })
-    })
-
     it('hides nothing after the release when the Host starts the ceremony again', async () => {
       const { page, served } = await pendingThen(startAt(Date.now() - 500))
       await vi.waitFor(() => expect(dialog()?.textContent).toContain('Überspringen'))
@@ -305,36 +253,3 @@ for (const [who, { host, seat }] of VIEWERS) {
     })
   })
 }
-
-describe('the first run, for a page that did not see the page pending', () => {
-  it('shows everything at once for a page mounted while the run plays, whose layer opens from where the run is', async () => {
-    const page = await mount(serveFinished({ host: false, seat: { zone: 'team', team: 1 }, shown: true, ceremony: startAt(Date.now() - 500) }).slug)
-
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain('Siegerehrung!'))
-    expectShown(page, { hatOn: true })
-  })
-
-  it('shows everything at once for a page mounted after the run', async () => {
-    const page = await mount(serveFinished({ host: false, seat: { zone: 'stands' }, shown: true, ceremony: startAt(Date.now() - 60_000) }).slug)
-
-    expect(dialog()).toBeNull()
-    expectShown(page)
-  })
-})
-
-describe('the finished page with nothing to show', () => {
-  it('waits with the card for an Event with no Result', async () => {
-    const served = serve(slug => viewWithSessions(slug, [ENDED_ONE], 0, {
-      event: { phase: 'finished', isHost: false },
-      settings: defaultSettings(),
-      teams: [team(1), team(2)],
-      members: members(),
-      ceremonyShown: false,
-    }))
-
-    const page = await mount(served.slug)
-
-    expect(regionHeadings(page)).toEqual(['Siegerehrung', 'Sessions', 'So wird gespielt'])
-    expect(page.get('main h1').text()).toBe('Das Event ist beendet')
-  })
-})

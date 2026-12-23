@@ -108,7 +108,7 @@ async function take() {
       </FullScreenState>
 
       <template v-else-if="noHost">
-        <h1 class="m-0 font-display text-[32px] leading-none md:text-[44px]">
+        <h1 class="m-0 font-display text-title leading-none">
           {{ t('gameShare.sharedTitle') }}
         </h1>
         <NoticeBanner>
@@ -125,7 +125,7 @@ async function take() {
           :image="share.owner.image"
           :size="64"
         />
-        <h1 class="m-0 min-w-0 font-display text-[32px] leading-none text-balance break-words md:text-[44px]">
+        <h1 class="m-0 min-w-0 font-display text-title leading-none text-balance break-words">
           {{ t('gameShare.pageTitle', { name: share.owner.name }) }}
         </h1>
       </header>
@@ -137,13 +137,13 @@ async function take() {
         <!-- A share whose games are all Archived offers none: a line, and no empty list under a waiting button. -->
         <p
           v-if="offered.length === 0"
-          class="m-0 text-[14px] text-pretty text-ink-2"
+          class="m-0 text-ui text-pretty text-ink-2"
         >
           {{ t('gameShare.empty') }}
         </p>
         <p
           v-else-if="!own"
-          class="m-0 text-[14px] text-pretty text-ink-2"
+          class="m-0 text-ui text-pretty text-ink-2"
         >
           {{ t('gameShare.pageText') }}
         </p>
@@ -178,7 +178,7 @@ async function take() {
                 <div class="flex items-center gap-2">
                   <span
                     v-if="owned.has(game.id)"
-                    class="min-w-0 flex-1 text-[12px] font-bold text-ink-2"
+                    class="min-w-0 flex-1 text-caption font-bold text-ink-2"
                   >
                     {{ t('gameShare.have') }}
                   </span>

@@ -1,5 +1,7 @@
 # 01 Tokens
 
+> **Superseded in parts by [28-gedrucktes-dunkel.md](28-gedrucktes-dunkel.md) (0.37):** the UI font (Gabarito), every value of the Dark column below, the dark signature, the dark paper texture, the outlines and the dark shadows. The places are marked „→ 28“. The Light column and all else stand.
+
 Files: `tokens/compies-tokens.css` (all CSS variables, framework-agnostic) and `tokens/compies-theme.css` (Tailwind v4 `@theme`, imports Tailwind + tokens). Copy both into `assets/css/` and import the theme once:
 
 ```css
@@ -12,9 +14,11 @@ Files: `tokens/compies-tokens.css` (all CSS variables, framework-agnostic) and `
 - **Mode:** `data-theme` on `<html>`: `light` (or none) draws the light set, `dark` the dark set, `system` the dark set only under `@media (prefers-color-scheme: dark)`, with no script (#402). Every `[data-theme=dark]` rule has a `[data-theme=system]` twin under that media query, the dark token block included; `test/unit/system-appearance.test.ts` keeps the copies equal. The server renders the attribute from the User's Appearance (Hell / Dunkel / System, #398).
 - **Cookie:** `compies-appearance` mirrors the signed-in User's Appearance for the signed-out pages and exists only for Dunkel and System (`dark` or `system`, never `light`): the server sets it from the Appearance route and `GET /api/me`, removes it for Hell, and a page without a User renders it (#403).
 - **Motion:** `data-motion="reduced"` from the in-app toggle; the OS setting is covered by `@media (prefers-reduced-motion)` inside the token file. JS reads `getComputedStyle(document.documentElement).getPropertyValue('--cp-motion')` → `full | reduced`. Tailwind variant: `reduced:`.
-- **Fonts** (self-host in production): Lilita One 400 (display + timers), Bricolage Grotesque 400–800 with optical sizing (UI), Bungee 400 (scores), JetBrains Mono 500/700 (codes, links).
+- **Fonts** (self-host in production): Lilita One 400 (display + timers), ~~Bricolage Grotesque 400–800 with optical sizing~~ Gabarito 400–900 (UI, → 28), Bungee 400 (scores), JetBrains Mono 500/700 (codes, links).
 
 ## Colour (light / dark)
+
+The Dark column is the look before 0.37: → 28 for paper, surfaces, inks, offline and every `on-*`; line, fills and focus still hold.
 
 | Token | Utility | Light | Dark | Use |
 |---|---|---|---|---|
@@ -33,7 +37,7 @@ Files: `tokens/compies-tokens.css` (all CSS variables, framework-agnostic) and `
 | success / warning / error / info | `bg-success`, `text-success-fg` … | fill + on-* + fg per tone | | states (always with an icon) |
 | `--cp-online` / `--cp-offline` | | #06b46b / #a39a90 | #45d483 / #6f6478 | presence dot, fence feet |
 
-Dark mode has one signature: `--cp-shadow-card` and `--cp-shadow-modal` are **orange** (#ff5a36) instead of ink.
+~~Dark mode has one signature: `--cp-shadow-card` and `--cp-shadow-modal` are **orange** (#ff5a36) instead of ink.~~ → 28: shadows are ink in both looks; orange are only the card in focus (`shadow-now`) and a dialog (`shadow-modal`).
 
 ## Team colours, symbols, patterns (identical in both modes)
 
@@ -52,25 +56,51 @@ Utilities: `bg-team-N`, `text-team-N-ink`, `pattern-team-N` (16 px tile). Assign
 
 ## Type scale
 
+One scale, and nothing beside it (0.37, #1140): a size, a line height and a radius come from here. The rule `look/on-the-scale` (`eslint/on-the-scale.mjs`) refuses `text-[13px]`, `leading-[1.3]`, `rounded-[16px]` and Tailwind's own `text-sm` or `rounded-2xl` in any string under `app/`; a one-off goes on its allow list with its reason. The floor is 12 px.
+
 | Token | Utility | Size | Font |
 |---|---|---|---|
-| display-xl / display / title | `text-display-xl` … | clamp 56–96 / 40–64 / 32–46 | Lilita One |
-| h2 / h3 / h4 | `text-h2` … | clamp 26–32 / 20–24 / 18 | Lilita One |
-| body-lg / body / small / caption | | 17 / 15 / 13 / 12 | Bricolage 500 (floor 12 px) |
-| label | `label` | 12, 700, caps, +0.08em | Bricolage |
-| num-hero … num-xs | `text-num-*` + `num` | clamp 96–160 … 15 | Bungee, fixed digit slots (`num-slot` .74em, `num-sep` .34em) |
+| display-xl / display / title | `text-display-xl` … | clamp 56–96 / 40–60 / 32–44 | Lilita One |
+| h2 / h3 / h4 | `text-h2` … | clamp 24–28 / 20–22 / 18 | Lilita One |
+| body-lg / body / ui / small / caption | `text-body-lg` … | 17 / 15 / 14 / 13 / 12 | Gabarito 500 (floor 12 px, → 28) |
+| label | `label` | 12, 700, caps, +0.08em | Gabarito (→ 28) |
+| num-hero … num-xs | `text-num-*` + `num` | clamp 96–160 / 68–96 / 48–64, then 32 / 20 / 15 | Bungee, fixed digit slots (`num-slot` .74em, `num-sep` .34em) |
 | timer | `timer` | | Lilita One, slots .6em / .3em |
 
-**Section heading (one style):** „Wer kann wann?“ and „Deine Events“ are h2 in Lilita One, 26 px (22 px on phones). Inside sheets the sub-heading is one step smaller: h3 in Lilita One, 20 px („Vorgeschlagene Termine“). Headings keep their levels.
+A clamp is at its small end on a phone and at its large end from 980 px (`md`), so a heading needs no `md:` size. `body` is for reading, `ui` for controls, list rows and names, `small` for a second line, `caption` for chips and tabs. A field is `body-lg`: iOS zooms into one below 16 px.
+
+**Line height:** headings (display-xl to h3), label and numbers bring their own. The reading sizes (h4 to caption) inherit: the page's 1.5, or the group's `leading-tight` 1.25, `leading-snug` 1.375, `leading-none` 1. A fixed one is a step of the 4 px base (`leading-4.5` = 18 px).
+
+**What the old values became:**
+
+| Was | Is |
+|---|---|
+| 10, 11, 12 px | caption |
+| 13 · 14 · 15 px | small · ui · body |
+| 16, 17 px | body-lg |
+| 18, 19 px | h4 |
+| 20 to 23 px | h3 |
+| 24 to 32 px | h2 |
+| 34 to 46 px, and a page's title | title |
+| 44/64 · 56/104 px | display · display-xl |
+| numbers 48/52 · 68 to 96 px | num-lg · num-xl |
+| line height 1.15 to 1.3 · 1.35, 1.4 · 1.45 | tight · snug · normal |
+| radius 1, 2 · 3, 4 · 5, 6 px | none · xs · chip |
+| radius 7 to 10 · 12 · 14 px | sm (the inside of `md` 9: md-in) · md · lg (the inside of `lg` 11: lg-in) |
+| radius 16, 18 · 20 to 24 px | card · xl |
+
+**Section heading (one style):** „Wer kann wann?“ and „Deine Events“ are h2 in Lilita One, 28 px (24 px on phones). Inside sheets the sub-heading is one step smaller: h3 in Lilita One („Vorgeschlagene Termine“). Headings keep their levels.
 
 No „·“ separators in kickers, headers or timers.
 
 ## Space, size, radius, elevation, layers
 
 - Space: 4 px base (`--spacing: 4px` → `p-4` = 16 px). Gutter 24 (mobile 16). Header 64 (mobile 56). Side panel 340. Max shell 1440. Touch 44. Controls 36 / 44 / 52.
-- Radius: xs 4 · sm 8 · md 12 · lg 14 · xl 20 · pill 999.
-- Borders: `border-memphis` 3 px light / 2.5 px dark, thin 2 px.
-- Shadows (hard, no blur): sm 3/3 · btn 4/4 · card 6/6 · modal 10/10 · lift 9/13 (dragged avatar) · soft (tooltips, toasts only) · sticker (confetti, emotes).
+- Controls on the tokens (#1140): `AppButton`'s `card` and `xl` are both 52 px high (were 48 and 56), and so are the hold button and the fields that stand next to them.
+- Radius: xs 4 · chip 6 · sm 8 · md 12 · lg 14 · bubble 14 (chat, with one xs corner) · card 16 (cards and panels) · xl 20 · pill 999.
+- **Nested radii follow their parent:** inner = outer minus the gap between them, on the nearest named step (a card 16 with a 4 px gap holds md 12, with 8 px sm 8). A fill that lies directly inside a Memphis outline takes `rounded-md-in` or `rounded-lg-in`: the radius minus the outline's own width, in Hell and Dunkel.
+- Borders: `border-memphis` 3 px light / 2.5 px dark, thin 2 px. Two outlines, edge and line: → 28.
+- Shadows (hard, no blur): sm 3/3 · btn 4/4 · card 6/6 · now 6/6, float 10/10 (→ 28) · modal 10/10 · lift 9/13 (dragged avatar) · soft (tooltips, toasts only) · sticker (confetti, emotes).
 - Layers (`layer-*`, never raw z-index): decor 1 · content 2 · sticky 10 · header 20 · backdrop 25 · dock 30 · sheet 40 · clip 44 · veto 46 · modal 50 · popover 55 · toast 60 · confetti 70. **The veto bar always sits above the clip.**
 - **Deviation (0.14, #621):** the Clip's backdrop (#587) has its own colour token, `--cp-backdrop` (`bg-backdrop`), `rgba(8,5,12,.85)`, about 85 % black, the same in Hell, Dunkel and System. The sheets' scrim `--cp-overlay` stays as it is.
 - Breakpoints: `sm` 600 (tablet), `md` 980 (desktop shell: side panel + floating dock; below = tab bar + crown button), `lg` 1280 (reference), `xl` 1440 (shell stops growing). Inside stage and panel use **container queries**.

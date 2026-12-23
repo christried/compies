@@ -31,7 +31,7 @@ useRefreshOnReturn(() => viewer.value && refresh())
     kind="hub"
   >
     <div class="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
-      <h1 class="m-0 text-[32px] leading-none md:text-[44px]">
+      <h1 class="m-0 text-title leading-none">
         {{ t('admin.title') }}
       </h1>
 

@@ -31,7 +31,7 @@ watch(() => props.open, (open) => {
     :title="t('board.remove.title', { name })"
     @close="emit('close')"
   >
-    <p class="m-0 text-[14px] text-pretty text-ink-2">
+    <p class="m-0 text-ui text-pretty text-ink-2">
       {{ t(ffa ? 'board.remove.textFfa' : 'board.remove.text') }}
     </p>
 

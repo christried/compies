@@ -4,6 +4,7 @@ import { formatActivityTime } from '~/utils/common/berlin-time'
 import { membershipEnded } from '~/utils/chat/members'
 import type { ActivityEntry, ActivityPage } from '~~/shared/activity'
 import type { BoardTeam } from '~~/shared/event'
+import { eventRequestPath } from '~~/shared/links'
 
 // The Activity feed (#159, GLOSSARY: Activity feed, 11-event-seite § SidePanel): what happened in the Event, oldest
 // at the top and the newest at the bottom, scrolled to the end on load. It reads the first page from the feed
@@ -66,7 +67,7 @@ const scrollToEnd = () => void nextTick(() => scroller.value?.scrollTo({ top: sc
 
 async function loadFirst() {
   try {
-    const page = await $fetch<ActivityPage>(`/api/e/${props.slug}/activity`)
+    const page = await $fetch<ActivityPage>(eventRequestPath(props.slug, 'activity'))
     const first = status.value !== 'ready'
     merge(pageEntries(page))
     if (first) next.value = page.next
@@ -83,7 +84,7 @@ async function loadOlder() {
   if (!next.value || loadingOlder.value) return
   loadingOlder.value = true
   try {
-    const page = await $fetch<ActivityPage>(`/api/e/${props.slug}/activity`, { query: { before: next.value } })
+    const page = await $fetch<ActivityPage>(eventRequestPath(props.slug, 'activity'), { query: { before: next.value } })
     // The list grows above what is read: keep what the reader looks at where it is.
     const before = scroller.value?.scrollHeight ?? 0
     merge(pageEntries(page))
@@ -168,7 +169,7 @@ const groups = computed(() => {
   <div class="flex min-h-0 flex-1 flex-col gap-3">
     <div
       v-if="status === 'failed'"
-      class="m-3 flex flex-col items-start gap-3 rounded-[12px] border-2 border-dashed border-line-soft p-3.5"
+      class="m-3 flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-line-soft p-3.5"
     >
       <p class="m-0 text-ink-2">
         {{ t('activity.loadFailed') }}
@@ -201,7 +202,7 @@ const groups = computed(() => {
       >
         <p
           v-if="status === 'ready' && shown.length === 0"
-          class="mx-0 my-4 rounded-[12px] border-2 border-dashed border-line-soft p-3.5 text-[14px] font-semibold text-pretty text-ink-2"
+          class="mx-0 my-4 rounded-md border-2 border-dashed border-line-soft p-3.5 text-ui font-semibold text-pretty text-ink-2"
         >
           {{ t('activity.empty') }}
         </p>
@@ -210,7 +211,7 @@ const groups = computed(() => {
           v-for="group in groups"
           :key="group.key"
         >
-          <h3 class="sticky top-0 z-10 m-0 bg-surface pt-3 pb-1.5 text-[12px] font-extrabold tracking-[.04em] text-ink-2 uppercase">
+          <h3 class="sticky top-0 z-10 m-0 bg-surface pt-3 pb-1.5 text-caption font-extrabold tracking-[.04em] text-ink-2 uppercase">
             {{ group.title }}
           </h3>
           <ol class="m-0 flex list-none flex-col p-0">
@@ -229,7 +230,7 @@ const groups = computed(() => {
                   :size="14"
                 />
               </span>
-              <span class="min-w-0 flex-1 pt-[3px] text-[14px] leading-[1.4] text-pretty break-words">
+              <span class="min-w-0 flex-1 pt-[3px] text-ui leading-snug text-pretty break-words">
                 <template
                   v-for="(part, index) in item.parts"
                   :key="index"
@@ -246,7 +247,7 @@ const groups = computed(() => {
               </span>
               <time
                 :datetime="item.entry.at"
-                class="w-[4.75rem] flex-none pt-[5px] text-right text-[12px] text-ink-2 tabular-nums"
+                class="w-[4.75rem] flex-none pt-[5px] text-right text-caption text-ink-2 tabular-nums"
               >{{ item.time }}</time>
             </li>
           </ol>

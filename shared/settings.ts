@@ -2,6 +2,9 @@
 
 import type { VetoChange } from './activity'
 import type { Seats } from './board'
+import { BRACKET_PARTIES_MIN, THIRD_PLACE_PARTIES_MIN, bracketGames } from './bracket'
+import { LEAGUE_PARTIES_MIN, LEAGUE_POINTS_DEFAULT, leagueGames, leaguePointsValid } from './league'
+import type { LeaguePoints, PairingPlan } from './pairing-plan'
 import { beforeFinish, type Phase } from './phase'
 import { isRecord } from './record'
 import { TEAM_COUNT_MAX } from './team-position'
@@ -101,6 +104,12 @@ export interface EventSettings {
    * Null in a payload means „not chosen“: a mode with Vetoes starts at VETO_SECONDS_DEFAULT. A change applies from the next Veto window: a Draw stores its own.
    */
   vetoSeconds: number | null
+  /**
+   * The Pairing plan (#693, GLOSSARY: Pairing plan, ADR 0022): who plays whom, beside the Format, which says who a Party is. Null for an Event in which
+   * every Party plays every Round. A plan brings its own Game count (one Round per Pairing) and Points table (a bracket's: one point per win; a League's: `leaguePointsTable`):
+   * both are stored as any Event's are, and the parser takes no others.
+   */
+  pairingPlan: PairingPlan | null
 }
 
 export type SettingsError
@@ -121,6 +130,10 @@ export type SettingsError
     | 'loser_advantage_hidden_wheel' // Loser's Advantage together with a Hidden wheel (#666): each locks the other, neither is switched off for the Host
     | 'pool_preview_hidden_wheel' // poolPreview true together with a Hidden wheel (#225)
     | 'pool_preview_fixed' // poolPreview false under Loser's Pick (#665) or Pick & Ban (#664): the Parties have to see what they pick
+    | 'bracket_too_small' // a bracket of two Parties (#693)
+    | 'league_too_small' // a League of two Parties (#694)
+    | 'league_points' // a League's points out of 0 to 99, or a level game worth as much as a win or less than a lost one (#694)
+    | 'nobody_trails' // Loser's Pick or Loser's Advantage together with a bracket, in which nobody trails (#693)
 
 /** The Selection modes in which a Lucky Wheel spins: the Lucky Wheel itself, and Loser's Pick, whose wheel decides while no single Party trails (#665). */
 const WHEEL_MODES: readonly SelectionMode[] = ['lucky_wheel', 'losers_pick']
@@ -274,12 +287,32 @@ export function risingPlace(values: number[]): number | null {
   return null
 }
 
+/** A bracket's Points table (#693): one point per win, so a Party's points are the games it has won. */
+export function bracketPoints(teamCount: number): PointsTable {
+  return { preset: 'custom', values: pointsFor('custom', teamCount, [1]) }
+}
+
+/**
+ * The Points table stored with a League (#694): what a win and a lost game bring. The League itself counts its plan's points (shared/league.ts), which know a
+ * level game too; the table only keeps the row valid for whoever reads an Event without its plan.
+ */
+function leaguePointsTable(teamCount: number, { win, lost }: LeaguePoints): PointsTable {
+  return { preset: 'custom', values: pointsFor('custom', teamCount, [win, lost]) }
+}
+
+/** The Game count and the Points table a Pairing plan brings: one Round per Pairing, and its own points. */
+export function plannedSettings(plan: PairingPlan, teamCount: number): Pick<EventSettings, 'gameCount' | 'pointsTable'> {
+  return plan.kind === 'bracket'
+    ? { gameCount: bracketGames(teamCount, plan.thirdPlace), pointsTable: bracketPoints(teamCount) }
+    : { gameCount: leagueGames(teamCount), pointsTable: leaguePointsTable(teamCount, plan.points) }
+}
+
 /** Two or more places and every one earns what the first place earns: the table does not rank anyone (#175). */
 export function isFlat(values: number[]): boolean {
   return values.length >= 2 && values.every(value => value === values[0])
 }
 
-/** Defaults for a new Event: 2 teams × 3 (a 3v3), Game count 10, linear, Host pick (`admin_pick`), visible wheel, no Veto allowance, Pool preview on, no turn time, a Veto time of 30 s. */
+/** Defaults for a new Event: 2 teams × 3 (a 3v3), Game count 10, linear, Host pick (`admin_pick`), visible wheel, no Veto allowance, Pool preview on, no turn time, a Veto time of 30 s, no Pairing plan. */
 export function defaultSettings(): EventSettings {
   return {
     format: 'teams',
@@ -295,6 +328,7 @@ export function defaultSettings(): EventSettings {
     poolPreview: true,
     turnSeconds: null,
     vetoSeconds: VETO_SECONDS_DEFAULT,
+    pairingPlan: null,
   }
 }
 
@@ -320,18 +354,18 @@ export function tiePossible(gameCount: number, teamCount: number): boolean {
 }
 
 /** The settings the recommended Game pool size is counted from; no `handicap` counts as a Handicap that is off. */
-type PoolSettings = Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'> & Partial<Pick<EventSettings, 'handicap' | 'loserAdvantage'>>
+type PoolSettings = Pick<EventSettings, 'gameCount' | 'teamCount' | 'selectionMode' | 'vetoAllowance'> & Partial<Pick<EventSettings, 'handicap' | 'loserAdvantage' | 'pairingPlan'>>
 
 /**
  * The parts of the recommended Game pool size (#288): the Game count, the vetoes of all Parties (every Party's Veto allowance added up:
  * the common number × team count, or the teams' own numbers under a Handicap, #817) in a Selection mode that knows Vetoes (#816: Host pick too),
  * the bans under Loser's Advantage (#666: one per Round after the first, the Game count less one; a Round in which several Parties trail together
- * brings more, which the live pool warning counts), and one game when a Tie is possible (the last game of ADR 0014).
+ * brings more, which the live pool warning counts), and one game when a Tie is possible (the last game of ADR 0014), which no Pairing plan has (#693, #694).
  */
 export function poolNeed(settings: PoolSettings): { games: number, vetoes: number, bans: number, extra: 0 | 1 } {
   const vetoes = knowsVetoes(settings.selectionMode) ? partyVetoAllowances(settings).reduce((sum, allowance) => sum + allowance, 0) : 0
   const bans = settings.loserAdvantage ? settings.gameCount - 1 : 0
-  return { games: settings.gameCount, vetoes, bans, extra: tiePossible(settings.gameCount, settings.teamCount) ? 1 : 0 }
+  return { games: settings.gameCount, vetoes, bans, extra: !settings.pairingPlan && tiePossible(settings.gameCount, settings.teamCount) ? 1 : 0 }
 }
 
 /**
@@ -376,15 +410,33 @@ function oneOf<T extends string>(list: readonly T[], value: unknown): value is T
   return typeof value === 'string' && (list as readonly string[]).includes(value)
 }
 
+/** The Pairing plan of a payload (#693): absent or null is none. A League without points gets the suggested ones (#694). */
+function parsePairingPlan(input: unknown): { ok: true, plan: PairingPlan | null } | { ok: false, error: SettingsError } {
+  if (input === undefined || input === null) return { ok: true, plan: null }
+  if (!isRecord(input)) return { ok: false, error: 'invalid_settings' }
+  if (input.kind === 'league') {
+    const { points = LEAGUE_POINTS_DEFAULT } = input
+    if (!isRecord(points)) return { ok: false, error: 'invalid_settings' }
+    const { win, level, lost } = points
+    if (!isInt(win) || !isInt(level) || !isInt(lost)) return { ok: false, error: 'invalid_settings' }
+    const numbers = { win, level, lost }
+    return leaguePointsValid(numbers) ? { ok: true, plan: { kind: 'league', points: numbers } } : { ok: false, error: 'league_points' }
+  }
+  const { kind, thirdPlace = false } = input
+  if (kind !== 'bracket' || typeof thirdPlace !== 'boolean') return { ok: false, error: 'invalid_settings' }
+  return { ok: true, plan: { kind, thirdPlace } }
+}
+
 /**
  * Validates a full settings payload (create, and „Event einrichten“ in #147). Names the first broken rule, in
  * the order Format, teams (free-for-all's one Seat per Party with them), Game count, points table, Selection mode, wheel options (the Hidden wheel, the
- * Pool preview, then Loser's Advantage), Veto allowance, Handicap, turn time, Veto time.
+ * Pool preview, then Loser's Advantage), Veto allowance, Handicap, turn time, Veto time. A Pairing plan (#693) is checked with the teams, and gives the Game
+ * count and the Points table itself: another one that is sent is a malformed payload.
  */
 export function parseSettings(input: unknown): Parsed {
   if (!isRecord(input)) return fail('invalid_settings')
 
-  const { format, teamCount, teamSize, gameCount, pointsTable, selectionMode } = input
+  const { format, teamCount, teamSize, selectionMode } = input
   if (!oneOf(FORMATS, format)) return fail('invalid_settings')
   if (!oneOf(AVAILABLE_FORMATS, format)) return fail('format_unavailable')
 
@@ -395,6 +447,16 @@ export function parseSettings(input: unknown): Parsed {
   if (format === 'ffa' && teamSize !== FFA_TEAM_SIZE) return fail('invalid_settings')
   if (teamSize < TEAM_SIZE_MIN || teamSize > TEAM_SIZE_MAX) return fail('team_size_range')
   if (teamCount * teamSize > TEAM_PLAYERS_MAX) return fail('too_many_players')
+
+  const parsedPlan = parsePairingPlan(input.pairingPlan)
+  if (!parsedPlan.ok) return fail(parsedPlan.error)
+  const { plan } = parsedPlan
+  if (plan?.kind === 'bracket' && teamCount < BRACKET_PARTIES_MIN) return fail('bracket_too_small')
+  if (plan?.kind === 'bracket' && plan.thirdPlace && teamCount < THIRD_PLACE_PARTIES_MIN) return fail('invalid_settings')
+  if (plan?.kind === 'league' && teamCount < LEAGUE_PARTIES_MIN) return fail('league_too_small')
+  const planned = plan && plannedSettings(plan, teamCount)
+  if (planned && ((input.gameCount !== undefined && input.gameCount !== planned.gameCount) || (input.pointsTable !== undefined && !sameValue(input.pointsTable, planned.pointsTable)))) return fail('invalid_settings')
+  const { gameCount, pointsTable } = planned ?? input
 
   if (!isInt(gameCount)) return fail('invalid_settings')
   if (gameCount < GAME_COUNT_MIN || gameCount > GAME_COUNT_MAX) return fail('game_count_range')
@@ -414,6 +476,8 @@ export function parseSettings(input: unknown): Parsed {
   }
 
   if (!oneOf(SELECTION_MODES, selectionMode)) return fail('invalid_settings')
+  // Whoever is still in a bracket has won everything, so no Party trails (#693). In a League one of a Pairing's two can (#694).
+  if (plan?.kind === 'bracket' && (selectionMode === 'losers_pick' || input.loserAdvantage === true)) return fail('nobody_trails')
 
   const base = { format, teamCount, teamSize, gameCount, pointsTable: { preset, values: points }, selectionMode }
   const { hiddenWheel, loserAdvantage, vetoAllowance, poolPreview } = input
@@ -472,7 +536,7 @@ export function parseSettings(input: unknown): Parsed {
     if (!isInt(vetoTime)) return fail('invalid_settings')
     if (!onSecondsStep(vetoTime, VETO_SECONDS_MIN, VETO_SECONDS_MAX, VETO_SECONDS_STEP)) return fail('veto_time_range')
   }
-  return { ok: true, settings: { ...base, hiddenWheel: hidden, loserAdvantage: advantage, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? partyAllowances : null, poolPreview: preview, turnSeconds: seconds, vetoSeconds: vetoTime } }
+  return { ok: true, settings: { ...base, hiddenWheel: hidden, loserAdvantage: advantage, vetoAllowance: vetoes ? allowance : null, handicap: vetoes ? partyAllowances : null, poolPreview: preview, turnSeconds: seconds, vetoSeconds: vetoTime, pairingPlan: plan } }
 }
 
 /** The Hidden wheel of a stored row: a null counts as hidden, so a row that lost the value never shows a pool it should hide (N11). */
@@ -499,7 +563,7 @@ export function storedPoolPreview(stored: boolean | null, hiddenWheel: boolean |
  * before 0.30, and what the previous deployment keeps writing; it counts only with the Selection mode it belongs to. A turn time that is not stored
  * reads as 60 under Pick & Ban (#664): what the previous deployment writes when it changes the settings (it does not know the column); another mode
  * has none, whatever the column holds. A Veto time that is not stored reads as 30 in a mode with Vetoes (#1123): every row from before 0.31, and what the
- * previous deployment writes; Pick & Ban has none, whatever the column holds.
+ * previous deployment writes; Pick & Ban has none, whatever the column holds. No stored Pairing plan is none (#693): every row from before 0.39.
  */
 export function settingsFromRow(row: {
   format: Format | null
@@ -515,6 +579,7 @@ export function settingsFromRow(row: {
   poolPreview: boolean | null
   turnSeconds?: number | null
   vetoSeconds?: number | null
+  pairingPlan?: PairingPlan | null
 }): EventSettings | null {
   const { format, teamCount, teamSize, gameCount, pointsTable, selectionMode } = row
   if (format === null || teamCount === null || teamSize === null || gameCount === null || pointsTable === null || selectionMode === null) return null
@@ -524,13 +589,13 @@ export function settingsFromRow(row: {
   const loserAdvantage = hasWheelOptions(selectionMode) && row.loserAdvantage === true
   const turnSeconds = isPickBan(row) ? turnSecondsOf(row) : null
   const vetoSeconds = vetoes ? vetoSecondsOf(row) : null
-  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), loserAdvantage, vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel), turnSeconds, vetoSeconds }
+  return { format, teamCount, teamSize, gameCount, pointsTable, selectionMode, hiddenWheel: storedHiddenWheel(row.hiddenWheel), loserAdvantage, vetoAllowance, handicap, poolPreview: storedPoolPreview(row.poolPreview, row.hiddenWheel), turnSeconds, vetoSeconds, pairingPlan: row.pairingPlan ?? null }
 }
 
 // Changing the settings of an Event that exists (#147).
 
 /** Settings that stay fixed once the first Session has started (spec): games already played keep their rules. */
-export const LOCKED_WHEN_RUNNING = ['format', 'teamCount', 'pointsTable', 'selectionMode'] as const
+export const LOCKED_WHEN_RUNNING = ['format', 'teamCount', 'pointsTable', 'selectionMode', 'pairingPlan'] as const
 
 /** Whether any of the settings stays fixed once the first Session has started: the lock a row of „So wird gespielt“ carries (#225). */
 export function lockedWhenRunning(keys: readonly (keyof EventSettings)[]): boolean {
@@ -636,6 +701,8 @@ export type SettingsChangeError = SettingsError | 'setting_locked' | 'locked_whi
  * preview that was off: the mode fixes it to on. What the change itself sends against the mode stays and fails. A change to Pick & Ban (#664) does the
  * same, and drops the Veto allowance and the Handicap with the mode before (it has none). A change from Pick & Ban drops its turn time.
  * The Veto time (#1123) stays while the mode knows Vetoes, from one such mode to another too; a change to Pick & Ban drops it, so a change back starts at 30.
+ * A Pairing plan (#693) brings its own Game count and Points table, so those carried over go with every change; a change that takes the plan away starts
+ * at a new Event's. A match for third place carried over goes when the Parties are too few for one.
  */
 export function mergeSettings(current: EventSettings, change: Record<string, unknown>): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...current, ...change }
@@ -651,6 +718,16 @@ export function mergeSettings(current: EventSettings, change: Record<string, unk
   if (current.handicap !== null && !('handicap' in change)) {
     if (freshVetoes) delete merged.handicap
     else if (isInt(merged.teamCount) && isInt(merged.vetoAllowance)) merged.handicap = handicapFor(merged.teamCount, merged.vetoAllowance, current.handicap)
+  }
+  const teamCount = isInt(merged.teamCount) ? merged.teamCount : current.teamCount
+  if (merged.pairingPlan) {
+    if (!('gameCount' in change)) delete merged.gameCount
+    if (!('pointsTable' in change)) delete merged.pointsTable
+    if (current.pairingPlan?.kind === 'bracket' && !('pairingPlan' in change) && teamCount < THIRD_PLACE_PARTIES_MIN) merged.pairingPlan = { ...current.pairingPlan, thirdPlace: false }
+  }
+  else if (current.pairingPlan) {
+    if (!('gameCount' in change)) merged.gameCount = GAME_COUNT_DEFAULT
+    if (!('pointsTable' in change)) merged.pointsTable = { preset: 'linear', values: linearPoints(teamCount) }
   }
   return merged
 }
@@ -716,9 +793,9 @@ export function changedKeys(before: EventSettings | null, after: EventSettings):
   return before === null ? keys : keys.filter(key => !sameValue(before[key], after[key]))
 }
 
-/** Same value; a points table counts as the same with the same preset and places, whatever its key order. */
+/** Same value; a points table or a Pairing plan counts as the same with the same parts, whatever its key order. `b` is a value of the settings: a key only `a` has does not count. */
 function sameValue(a: unknown, b: unknown): boolean {
-  if (isRecord(a) && isRecord(b)) return sameValue(a.preset, b.preset) && sameValue(a.values, b.values)
+  if (isRecord(a) && isRecord(b)) return Object.keys(b).every(key => sameValue(a[key], b[key]))
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((value, index) => value === b[index])
   return a === b
 }

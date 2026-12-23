@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Crown } from '@lucide/vue'
+import { CrownIcon } from '~/utils/common/memphis-icons'
 
 // One Member on the Game board: avatar and name, a button that opens the MoveToMenu (Enter or click) and that
 // the GameBoard makes draggable through its pointer handlers (#160, 02-components § GameBoard). Everyone's person is
@@ -29,6 +29,8 @@ const props = defineProps<{
   draggable: boolean
   /** Sits on a free-for-all Seat (#1056, hand-off 23 § A): the Seat's width, a 48 px picture on a phone and 56 px from md, and the name on up to two lines. */
   seat?: boolean
+  /** Somebody is held over the Seat they sit on (#1120): the name takes the text colour of the Seat's `primary` fill. */
+  onTarget?: boolean
 }>()
 
 const { t } = useI18n()
@@ -40,8 +42,8 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
 <template>
   <button
     type="button"
-    class="relative flex touch-manipulation flex-col items-center rounded-md text-ink select-none [-webkit-touch-callout:none]"
-    :class="[seat ? 'w-full gap-1.5' : 'w-12 gap-1 pt-1 md:w-[60px]', draggable ? 'cursor-grab' : 'cursor-pointer', lifted ? 'layer-sticky cursor-grabbing' : '']"
+    class="relative flex touch-manipulation flex-col items-center rounded-md select-none [-webkit-touch-callout:none]"
+    :class="[onTarget ? 'text-on-primary' : 'text-ink', seat ? 'w-full gap-1.5' : 'w-12 gap-1 pt-1 md:w-[60px]', draggable ? 'cursor-grab' : 'cursor-pointer', lifted ? 'layer-sticky cursor-grabbing' : '']"
     :data-user-id="userId"
     :data-tour-anchor="you ? 'me' : undefined"
     :aria-label="label"
@@ -62,7 +64,7 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
     />
     <span
       class="relative flex max-w-full items-center gap-0.5"
-      :class="seat ? 'h-9 text-[14px] leading-[18px] font-extrabold' : ['text-[12px] leading-tight', you ? 'font-extrabold' : 'font-semibold']"
+      :class="seat ? 'h-9 text-ui leading-4.5 font-extrabold' : ['text-caption leading-tight', you ? 'font-extrabold' : 'font-semibold']"
     >
       <!-- The plate behind a lifted name (#609): the avatar's lift shadow falls on the name row below it, and a positioned row paints over that shadow. Absolute, so the row keeps its size. -->
       <span
@@ -74,7 +76,7 @@ const label = computed(() => t(props.online === undefined ? 'board.personAria' :
       <AppIcon
         v-if="isHost"
         class="relative"
-        :icon="Crown"
+        :icon="CrownIcon"
         :size="11"
       />
       <span

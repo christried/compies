@@ -1,4 +1,5 @@
 import { inject, provide, toValue, type InjectionKey, type MaybeRefOrGetter } from 'vue'
+import { eventRequestPath } from '~~/shared/links'
 
 // The one way the Event page's writes leave it (#624, spec #1095 story 13): every change a page makes to its Event, `useEventMutation`'s `send` and the
 // Votes' own loop (`useOptimisticVotes`) alike, goes through `useEventWrite`. On a real page it is the request to `/api/e/<slug>/<path>`; on the Tour's
@@ -32,7 +33,6 @@ export function useEventWrite(slug: MaybeRefOrGetter<string>) {
   const sink = inject(eventWritesKey, null)
   return <Answer>(write: EventWrite): Promise<Answer> => {
     if (sink) return sink(write) as Promise<Answer>
-    const url = write.path === '' ? `/api/e/${toValue(slug)}` : `/api/e/${toValue(slug)}/${write.path}`
-    return $fetch<Answer>(url, { method: write.method, body: write.body }) as Promise<Answer>
+    return $fetch<Answer>(eventRequestPath(toValue(slug), write.path), { method: write.method, body: write.body }) as Promise<Answer>
   }
 }

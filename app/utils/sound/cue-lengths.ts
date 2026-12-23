@@ -1,6 +1,6 @@
 import type { CueId } from './cue-ids'
 
-// The one table of the cues' lengths (#740), read by the file test (test/unit/sound-files.test.ts). A leaf: a type import and nothing at
+// The one table of the cues' lengths (#740), read by the Clip's duck. A leaf: a type import and nothing at
 // runtime, no alias. Its rows are the Length column of `reference/docs/compibert-sound.md` where the document has a clean row.
 
 export interface CueLength {
@@ -9,8 +9,8 @@ export interface CueLength {
   /** The cue loops until it is stopped ("1.2 s loop"). */
   loop: boolean
   /**
-   * The document has a row whose Cue-id cell is exactly this id and whose Length cell is this `ms` and `loop`: test/unit/cue-lengths.test.ts
-   * checks it both ways. `false` for a cue with no clean row (a cell that names several ids, or no row at all); say which in a comment.
+   * The document has a row whose Cue-id cell is exactly this id and whose Length cell is this `ms` and `loop`.
+   * `false` for a cue with no clean row (a cell that names several ids, or no row at all); say which in a comment.
    */
   docRow: boolean
 }

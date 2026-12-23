@@ -116,7 +116,7 @@ export function finishRejection({ isHost, phase, end, waiting, standings, outcom
 }
 
 /** Why the last game cannot be added now (#278), in the order they are checked. */
-export type LastGameRejection = 'not_host' | 'wrong_phase' | 'results_missing' | 'no_tie' | 'game_count_range'
+export type LastGameRejection = 'not_host' | 'wrong_phase' | 'results_missing' | 'no_tie' | 'no_last_game' | 'game_count_range'
 
 export interface LastGameInput {
   isHost: boolean
@@ -124,18 +124,21 @@ export interface LastGameInput {
   end: Pick<EndFacts, 'complete' | 'tie'>
   /** The Event's Game count now. */
   gameCount: number
+  /** Whether a Pairing plan says which games there are (#694): a last game would be nobody's Pairing. */
+  planned?: boolean
 }
 
 /**
  * The reason the Host cannot add the last game now, or null (#278, GLOSSARY: Tie), in the order they are checked: the Host asks, the Phase is
  * `running`, every Round up to the Game count has its Result (a second press finds the count incomplete: `results_missing`, which the client
- * treats as done), a Tie stands, and the Game count is below GAME_COUNT_MAX (at the maximum the Host can still end „Unentschieden“). The
- * refusal `game_count_range` keeps its 400 (#278, as the settings stepper's code for the same maximum); the other four are 409.
+ * treats as done), a Tie stands, no Pairing plan fixes the games (a League ends with several Winners, #694), and the Game count is below GAME_COUNT_MAX (at the maximum the Host can still end „Unentschieden“). The
+ * refusal `game_count_range` keeps its 400 (#278, as the settings stepper's code for the same maximum); the others are 409.
  */
-export function lastGameRejection({ isHost, phase, end, gameCount }: LastGameInput): LastGameRejection | null {
+export function lastGameRejection({ isHost, phase, end, gameCount, planned = false }: LastGameInput): LastGameRejection | null {
   if (!isHost) return 'not_host'
   if (phase !== 'running') return 'wrong_phase'
   if (!end.complete) return 'results_missing'
   if (end.tie === null) return 'no_tie'
+  if (planned) return 'no_last_game'
   return gameCount >= GAME_COUNT_MAX ? 'game_count_range' : null
 }

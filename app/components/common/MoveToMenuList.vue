@@ -13,6 +13,8 @@ export interface MoveTarget {
   team?: number
   /** Why the person cannot go there; null when they can. */
   reason: string | null
+  /** What picking it does besides, under the label (#1120: „Tauscht mit Bo“); a reason stands in its place. */
+  note?: string
   /** An entry that is held for a second instead of clicked (#74); it resolves to whether it worked, and never has a reason. */
   hold?: () => Promise<boolean>
   /** A destructive entry (#896, „Aus dem Event entfernen“): set apart from the rows above by a rule (none when it is the first) and in the red text of a surface. */
@@ -71,7 +73,7 @@ defineExpose({ focusFirst: () => list.value?.querySelector<HTMLElement>('[role="
         v-else
         type="button"
         role="menuitem"
-        class="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-[15px]"
+        class="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-body"
         :class="target.reason ? 'cursor-not-allowed text-ink-3' : ['font-semibold hover:bg-surface-2', target.danger ? 'text-error-fg' : 'text-ink']"
         :aria-disabled="target.reason ? 'true' : undefined"
         @click="!target.reason && emit('pick', target.key)"
@@ -89,9 +91,9 @@ defineExpose({ focusFirst: () => list.value?.querySelector<HTMLElement>('[role="
         <span class="flex min-w-0 flex-1 flex-col">
           <span>{{ target.label }}</span>
           <span
-            v-if="target.reason"
-            class="text-[13px] font-normal"
-          >{{ target.reason }}</span>
+            v-if="target.reason ?? target.note"
+            class="text-small font-normal"
+          >{{ target.reason ?? target.note }}</span>
         </span>
       </button>
     </li>

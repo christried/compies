@@ -1,5 +1,92 @@
 # Changelog
 
+## [0.41.2] - 2026-12-23 – Staffelstab
+
+### Geändert
+
+- Alle gegen alle: Das Spielbrett zeigt, wenn jemand mit einem freien Slot dessen Punkte übernimmt
+
+## [0.41.1] - 2026-12-22 – Türsteher
+
+### Geändert
+
+- Das Trennen eines Dienstes meldet dich auf allen anderen Geräten ab, hier bleibst du angemeldet ([#1170](https://github.com/christried/compies/issues/1170))
+- Namen, Nachrichten und andere Texte haben zusätzlich zur Zeichenzahl jetzt eine Höchstgröße ([#1171](https://github.com/christried/compies/issues/1171))
+
+### Behoben
+
+- Wer aus einem Event entfernt wird, bekommt dort sofort nichts mehr live mit ([#1169](https://github.com/christried/compies/issues/1169))
+- Ein kaputter Event-Link zeigt jetzt immer die Seite „Link ungültig“ ([#1168](https://github.com/christried/compies/issues/1168))
+
+## [0.41.0] - 2026-12-22 – Frisch geschlüpft
+
+### Geändert
+
+- Das Maskottchen sieht neu aus: runder, mit zwei Augen, Krallen und breitem Grinsen, überall in der App, bei den Emotes, auf der Münze und als App-Icon ([#1159](https://github.com/christried/compies/issues/1159))
+- Auf der Anmeldeseite, der Baustelle, in den Neuigkeiten und neben dem Sieger auf dem Ergebnis-Bild steht es jetzt in 3D ([#1159](https://github.com/christried/compies/issues/1159))
+
+## [0.40.0] - 2026-12-22 – Ligabetrieb
+
+### Neu
+
+- Liga: 3 bis 8 Teams oder Einzelne spielen jeder gegen jeden an Spieltagen, mit Punkten für Sieg, Unentschieden und Niederlage und einer Tabelle ([#694](https://github.com/christried/compies/issues/694))
+
+### Behoben
+
+- Wird ein Pick-&-Ban-Zug abgebrochen, weil sich die Begegnung geändert hat, steht das jetzt auch so auf der Bühne ([#694](https://github.com/christried/compies/issues/694))
+
+## [0.39.1] - 2026-12-22 – Funkstille
+
+### Geändert
+
+- Keine Push-Nachricht mehr eine Stunde vor einer Session ([#1156](https://github.com/christried/compies/issues/1156))
+
+## [0.39.0] - 2026-12-22 – K.-o.-Nacht
+
+### Neu
+
+- Turnierbaum: 3 bis 8 Teams oder Einzelne spielen in K.-o.-Runden bis zum Finale, auf Wunsch mit Spiel um Platz 3. Wer gegen wen spielt, wird beim ersten Start ausgelost ([#693](https://github.com/christried/compies/issues/693))
+
+### Behoben
+
+- Teamnamen brechen auf dem Spielbrett des Hosts nicht mehr Buchstabe für Buchstabe um ([#693](https://github.com/christried/compies/issues/693))
+
+## [0.38.0] - 2026-12-22 – Bäumchen, wechsel dich
+
+### Neu
+
+- Bei Alle gegen alle kann der Host zwei Leute auf dem Spielbrett tauschen, auch mitten im Event. Beim Tausch behalten beide ihre Punkte. Wer von der Tribüne auf einen besetzten Slot kommt, übernimmt die Punkte von dort ([#1120](https://github.com/christried/compies/issues/1120))
+- Wer ein Event aus dem Archiv öffnet, sieht oben „Archiv › Event“ und kommt so zurück zur Liste ([#1106](https://github.com/christried/compies/issues/1106))
+
+## [0.37.0] - 2026-12-22 – Frischer Anstrich
+
+### Neu
+
+- Eigene Icons: Navigation, Host-Leiste und die wichtigsten Knöpfe haben selbst gezeichnete Symbole, von der Spielfigur bis zum Glücksrad ([#1135](https://github.com/christried/compies/issues/1135))
+- Am Rand jeder Seite treiben bunte Formen: Glücksrad-Ring, Zickzack, Partyhut und Würfelaugen. Auf der Event-Seite ersetzen sie den Rauch ([#1138](https://github.com/christried/compies/issues/1138), [#1112](https://github.com/christried/compies/issues/1112))
+
+### Geändert
+
+- Ein neues Dunkel, wie auf schwarzes Papier gedruckt: harte Schatten, Punktraster, und Orange nur da, wo gerade was läuft ([#1139](https://github.com/christried/compies/issues/1139))
+- Eine neue Schrift: Gabarito ([#1136](https://github.com/christried/compies/issues/1136))
+- Kleine Beschriftungen, etwa in der Leiste auf dem Handy und auf Etiketten, sind größer und besser lesbar ([#1140](https://github.com/christried/compies/issues/1140))
+
+### Behoben
+
+- Die Siegerehrung passt bei Gleichstand auf jeden Bildschirm ([#1140](https://github.com/christried/compies/issues/1140))
+- „Profil“ läuft auf sehr schmalen Handys nicht mehr seitlich über ([#1140](https://github.com/christried/compies/issues/1140))
+
+## [0.36.3] - 2026-12-22 – Feinschliff
+
+### Geändert
+
+- Der Lautstärke-Knopf am Clip öffnet dasselbe Menü wie oben rechts ([#1110](https://github.com/christried/compies/issues/1110))
+
+### Behoben
+
+- Im Chat bleibt der Name lesbar, auch neben langen Teamnamen ([#1137](https://github.com/christried/compies/issues/1137))
+- Im Veto-Fenster erreichst du als Host unter „Mehr“ alles, was dann noch geht ([#1111](https://github.com/christried/compies/issues/1111))
+
 ## [0.36.2] - 2026-12-21 – Briefkasten
 
 ### Neu

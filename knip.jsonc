@@ -16,9 +16,14 @@
         // Registered by the inline module in nuxt.config.ts through addServerHandler with a path string; dev server and
         // staging build only (#178, #247).
         "server/dev/sign-in.ts!",
+        // The rule look/on-the-scale, imported by eslint.config.mjs, which knip does not follow in production mode (#1140).
+        "eslint/on-the-scale.mjs!",
         // The push and click handlers of Push messages, imported by the generated service worker through `pwa.workbox.importScripts`
         // in nuxt.config.ts with a path string (#672).
         "public/sw-push.js!",
+        // The last step of a deployment, run by vercel.json's build command through the script `db:admins` (#1172); knip leaves that script out in
+        // production mode.
+        "scripts/apply-admin-role.mjs!",
         // Run by hand with node by the operator's skill christried-tag-review (#619); nothing imports it.
         ".claude/skills/christried-tag-review/library-tags.mjs!"
       ],
@@ -35,8 +40,6 @@
     "realtime": {
       // vitest.config.ts imports @cloudflare/vitest-plugin, which is not installed when knip runs, and knip would fail loading it.
       "vitest": false,
-      // `cloudflare:workers` (the timer of the reminders extends its DurableObject) is a module of the Workers runtime, not a package.
-      "ignoreDependencies": ["cloudflare"],
       // The Worker's own tests and their config are not shipped.
       "ignore": ["test/**", "vitest.config.ts"]
     }

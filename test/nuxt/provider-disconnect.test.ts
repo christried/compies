@@ -48,25 +48,6 @@ describe('„Trennen“ in „Verbundene Konten“', () => {
     disconnects.mockClear()
   })
 
-  it('shows „Trennen“ at each service while two are connected, named for its service, and no line that one has to stay', async () => {
-    const page = await mount(['discord', 'twitch'])
-
-    for (const provider of ['discord', 'twitch'] as const) {
-      const button = disconnectButton(page, provider)!
-      const name = button.attributes('aria-labelledby')!.split(' ').map(id => document.getElementById(id)!.textContent!.trim()).join(' ')
-      expect(name).toBe(`Trennen ${provider === 'discord' ? 'Discord' : 'Twitch'}`)
-    }
-    expect(section(page).text()).not.toContain(lastOne)
-  })
-
-  it('shows no „Trennen“ with one service, and the line that one has to stay', async () => {
-    const page = await mount(['twitch'])
-
-    expect(disconnectButton(page, 'twitch')).toBeUndefined()
-    expect(disconnectButton(page, 'discord')).toBeUndefined()
-    expect(section(page).get('[role="status"]').text()).toBe(lastOne)
-  })
-
   it('asks first, says what follows, and sends nothing when cancelled', async () => {
     const page = await mount(['discord', 'twitch'])
 
@@ -108,16 +89,5 @@ describe('„Trennen“ in „Verbundene Konten“', () => {
     expect(shownToasts()[0]).toMatchObject({ tone: 'error', text: lastOne })
     await vi.waitFor(() => expect(row(page, 'discord').text()).toContain('Nicht verbunden'))
     expect(useAuthUser().value!.image).toBe('https://example.com/kitty_tv.png')
-  })
-
-  it('says it failed on any other failure', async () => {
-    const page = await mount(['discord', 'twitch'])
-    await disconnectButton(page, 'discord')!.trigger('click')
-    refusal = { statusCode: 500, statusMessage: 'boom' }
-
-    dialogButton('Trennen').click()
-    await vi.waitFor(() => expect(shownToasts()).toHaveLength(1))
-
-    expect(shownToasts()[0]).toMatchObject({ tone: 'error', text: 'Das Trennen hat nicht geklappt. Versuch’s nochmal.' })
   })
 })

@@ -39,7 +39,7 @@ const spinOf = (x: number, z: number) => `rotateX(${x}deg) rotateY(0deg) rotateZ
  * Where each face sits on the coin (review 0.7, F3). The landed camera (rotateX 90°) looks at the coin from the side that lies on
  * the ground, so the face toward the viewer is the one whose normal points down the flip axis, and 04-motion's final rotation
  * (finalTilt, faceRoll) turns the drawn face that way. With these transforms the drawn face then lies upright and unmirrored in
- * front of the camera, for Kopf and Schwanz alike (test/unit/coin-flight.test.ts composes them). The head face is the back of the
+ * front of the camera, for Kopf and Schwanz alike. The head face is the back of the
  * coin as the component builds it, so it carries the half turn; the tail face is the front.
  */
 export const HEAD_FACE_TRANSFORM = 'rotateY(180deg) translateZ(7px)'
