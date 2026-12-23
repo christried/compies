@@ -94,7 +94,7 @@ Only `staging` and `main` build on Vercel (`vercel.json`); feature branches don'
 | `staging` | https://staging.compies.christried.me (behind Vercel login) | Neon `staging` branch |
 | `main` | https://compies.christried.me | Neon `main` branch |
 
-**Until January 2027 nothing can be tested live** (Chris, 2026-12-23). Neon's quota is used up, and until then neither the plan nor the database changes. Every deploy fails at `drizzle-kit migrate`, whose output does not name the reason, and the deployment before it stays. Specs still merge into `staging` once CI is green. In January: redeploy `staging`, so that all the waiting migrations run there, check every version since 0.36.3 on it, and only then release into `main`. Then delete this paragraph and its line in `AGENTS.md`.
+**Until January 2027 nothing can be tested live** (Chris, 2026-12-23). Neon's quota is used up, and until then neither the plan nor the database changes. Every deploy fails at `drizzle-kit migrate`, whose output does not name the reason, and the deployment before it stays. Specs still merge into `staging` once CI is green. 0.41.2 is in `main` already, with Chris's approval of the same day, but its deploy failed too, as 0.36.2's did, so production still serves 0.36.1. In January: redeploy `staging`, so that all the waiting migrations run there, and check every version since 0.36.3 on it. Then redeploy `main`, or release what is on `staging` by then. Then delete this paragraph and its line in `AGENTS.md`.
 
 Flow: feature branch cut from `staging` → PR into `staging` → check on staging → release PR `staging` → `main`. Both branches are protected: changes land only through a PR with green CI, and force pushes are blocked.
 
