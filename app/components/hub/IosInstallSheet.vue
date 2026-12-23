@@ -2,8 +2,7 @@
 import { Check, Plus, Share2 } from '@lucide/vue'
 
 // The three steps to put Compies on the Home screen of an iPhone or iPad (#929, screen 29 state „iOS-Anleitung“), in an `AppSheet`. Opened by Home's install
-// hint, by the Event page's question about push and by the Profil row „Push“ (#1089), since push needs the installed app there: so the sheet says that too
-// (decision 11 of 0.34 brings back the line 0.23 dropped). The opener decides what closing it stores.
+// hint, which decides what closing it stores.
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -40,8 +39,5 @@ const steps = [
         />
       </li>
     </ol>
-    <p class="m-0 mt-4 text-small text-pretty text-ink-2">
-      {{ t('pwa.iosNote') }}
-    </p>
   </AppSheet>
 </template>

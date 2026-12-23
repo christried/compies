@@ -194,6 +194,9 @@ describe('the integration test app', () => {
   })
 
   describe('resetDatabase', () => {
+    // Tables that left the schema and wait in the database, empty, for the follow-up migration that drops them (ADR 0007): Push messages' (#1176).
+    const AWAITING_DROP = ['push_registrations']
+
     async function tablesOfDatabase() {
       const { rows } = await testDb.client.query<{ table_name: string }>(
         `select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'`,
@@ -202,7 +205,7 @@ describe('the integration test app', () => {
     }
 
     it('knows every table of the migrated database and no other', async () => {
-      expect([...resetOrder()].sort()).toEqual(await tablesOfDatabase())
+      expect([...resetOrder(), ...AWAITING_DROP].sort()).toEqual(await tablesOfDatabase())
     })
 
     it('empties a table before the tables it references', async () => {
