@@ -138,15 +138,30 @@ const { plan, countsWins } = usePairingPlan()
  */
 const withPoints = (key: 'board.swapped' | 'board.replaced' | 'board.swapNote' | 'board.replaceNote') => (!started.value ? key : countsWins.value ? `${key}Bracket` : `${key}Started`)
 
+/**
+ * Whether a move puts this Member onto a free Seat whose Party has already played (ADR 0021): they take over what it has, and from another Seat they
+ * leave their own behind. Null for any other move, and before the Event has started, when a Seat holds nothing yet.
+ */
+function takeoverFor(userId: string, to: Place) {
+  if (!ffa.value || !started.value || to.zone !== 'team' || playerOn(to.team) || rejectionFor(userId, to)) return null
+  return { from: currentPlace(userId) }
+}
+const takeoverKey = <Key extends 'board.took' | 'board.takeNote'>(key: Key, from: Place) => `${key}${from.zone === 'team' ? 'Leaving' as const : '' as const}${countsWins.value ? 'Bracket' as const : 'Started' as const}` as const
+
 /** Moves somebody, from a drop or from the menu: drawn at once, announced and heard when the server took it, heard bouncing when it did not. */
 async function requestMove(userId: string, to: Place) {
   if (rejectionFor(userId, to)) return
   const swap = swapFor(userId, to)
+  const takeover = takeoverFor(userId, to)
   const taken = places.move(userId, to, swap && { from: swap.from, other: swap.player.id })
   if (await taken) {
     if (swap && to.zone === 'team') {
       const names = { name: nameOf(userId), color: colourOf(to.team), other: swap.player.name }
       announce(swap.from.zone === 'team' ? t(withPoints('board.swapped'), { ...names, otherColor: colourOf(swap.from.team) }) : t(withPoints('board.replaced'), names))
+    }
+    else if (takeover && to.zone === 'team') {
+      const names = { name: nameOf(userId), color: colourOf(to.team), otherColor: takeover.from.zone === 'team' ? colourOf(takeover.from.team) : '' }
+      announce(t(takeoverKey('board.took', takeover.from), names))
     }
     else if (ffa.value && to.zone === 'team') announce(t('board.movedSeat', { name: nameOf(userId), color: colourOf(to.team) }))
     else announce(t(to.zone === 'team' ? 'board.movedTeam' : 'board.movedStands', { name: nameOf(userId), team: to.zone === 'team' ? nameOfTeam(to.team) : '' }))
@@ -265,14 +280,22 @@ const playerOn = (position: number) => inPlace({ zone: 'team', team: position })
 /** A Seat as assistive technology hears it: „Slot Rot, frei“ or „Slot Rot: Kitty“. */
 const seatLabel = (position: number) => seatStateLabel(position, playerOn(position)?.name ?? null, t)
 
-/** A Seat with somebody held over it, for assistive technology: its label, or on a taken one what letting go does (#1120). */
+/** A Seat with somebody held over it, for assistive technology: its label, on a taken one what letting go does (#1120), on a free one what they take over. */
 function dropLabel(place: Extract<Place, { zone: 'team' }>) {
   const swap = drag.dragging.value ? swapFor(drag.dragging.value.userId, place) : null
-  return swap ? `${t('board.seat', { color: colourOf(place.team) })}: ${swapNote(swap)}` : seatLabel(place.team)
+  if (swap) return `${t('board.seat', { color: colourOf(place.team) })}: ${swapNote(swap)}`
+  const note = drag.dragging.value ? takeoverNote(drag.dragging.value.userId, place) : undefined
+  return note ? `${seatLabel(place.team)}. ${note}` : seatLabel(place.team)
 }
 
 /** What becomes of the Player on the Seat: „Tauscht mit Bo“, or „Bo geht auf die Tribüne“; once the Event has started, of the points too. */
 const swapNote = ({ player, from }: { player: { name: string }, from: Place }) => t(withPoints(from.zone === 'team' ? 'board.swapNote' : 'board.replaceNote'), { name: player.name })
+
+/** What somebody who moves onto a free Seat takes over: „Übernimmt die Punkte von diesem Slot“; undefined while there is nothing to take. */
+function takeoverNote(userId: string, place: Place) {
+  const takeover = takeoverFor(userId, place)
+  return takeover ? t(takeoverKey('board.takeNote', takeover.from)) : undefined
+}
 
 /**
  * A Seat in the MoveToMenu (hand-off 23 § A): „Auf Slot Rot“, for the Host on a taken one with what becomes of its Player (#1120); for a Player a taken
@@ -284,7 +307,7 @@ function seatTarget(position: number): MoveTarget {
   const swap = menu.value ? swapFor(menu.value.userId, place) : null
   const rejection = menu.value ? rejectionFor(menu.value.userId, place) : null
   const reason = rejection === 'team_full' && player ? t('board.seatOccupied', { name: player.name }) : rejection ? t(reasonKey(rejection, 'ffa')) : null
-  return { key: placeKey(place), label: t(player && !swap ? 'board.seat' : 'board.moveToSeat', { color: colourOf(position) }), reason, note: swap ? swapNote(swap) : undefined, team: position }
+  return { key: placeKey(place), label: t(player && !swap ? 'board.seat' : 'board.moveToSeat', { color: colourOf(position) }), reason, note: swap ? swapNote(swap) : menu.value ? takeoverNote(menu.value.userId, place) : undefined, team: position }
 }
 
 // „Aus dem Event entfernen“ (#896): the Host's last row on every Member but the Host, on a Seat and on the Stands, in every Phase before the Finish.

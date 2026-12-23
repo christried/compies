@@ -9,7 +9,7 @@ import { PadlockIcon } from '~/utils/common/memphis-icons'
 // never the only cue. A free Seat reads „Frei“, „Zu“ while the viewer cannot sit down (with the reason), and „Hier rein“ while a person is held
 // over it. It is a drop target of the board's drag by `data-drop-zone`, as a TeamZone is. A taken Seat takes the Host's drop alone (#1120): its Player
 // stays in sight on the target's fill, and the colour's line says what the drop does, „Tauschen“ or „Auswechseln“,
-// and once the Event has started what becomes of the points.
+// and once the Event has started what becomes of the points; on a free Seat it then says that they are taken over.
 const props = defineProps<{
   /** The Seat's position, which is its Team colour index. */
   position: number
@@ -110,6 +110,11 @@ const LOOK = {
           :class="replaces ? '-mx-2 -mb-2 font-bold tracking-tight' : 'max-md:hidden'"
         >{{ t(countsWins ? (replaces ? 'board.dropReplaceBracket' : 'board.dropSwapBracket') : replaces ? 'board.dropReplacePoints' : 'board.dropSwapPoints') }}</span>
       </span>
+      <!-- A free Seat whose Party has already played: whoever sits down takes over what it has (ADR 0021). -->
+      <span
+        v-else-if="state === 'target' && started"
+        class="-mx-2 -mb-2 text-center text-caption font-bold tracking-tight text-on-primary"
+      >{{ t(countsWins ? 'board.dropReplaceBracket' : 'board.dropReplacePoints') }}</span>
       <span
         v-else
         class="inline-flex items-center gap-1.5 text-caption font-bold"

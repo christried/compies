@@ -8,5 +8,5 @@ Rejected: 3D everywhere, which would cost the running, the moods and the reactio
 
 - The boot splash, the Award ceremony, the Lucky Wheel and the Battle replay stay flat, also as the still pose under Reduced motion or when GSAP does not load: a place shows one drawing, not one per device setting.
 - The Share image holds both: the flat head beside the brand, the 3D figure beside the Winner.
-- A 3D picture carries neither the hard shadow of Hell nor the Sticker rim of Dunkel.
+- In the app a 3D picture carries neither the hard shadow of Hell nor the Sticker rim of Dunkel. The one exception is the figure on the Share image: it leaves the app as a picture of its own and keeps the hard shadow of the rest of the design, drawn into the file as delivered (Chris, 2026-12-23).
 - A new pose of the 3D figure is a new render from the model in the design hand-off, not code.
