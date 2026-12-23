@@ -116,6 +116,26 @@ describe('GameBoard in free-for-all', () => {
       await vi.waitFor(() => expect(status(page)).toBe('Kitty sitzt jetzt auf Slot Orange und übernimmt die Punkte. Larsi ist auf der Tribüne.'))
     })
 
+    it('says the same of a free Seat, and that somebody from another Seat leaves their own points behind', async () => {
+      const { page } = await asHost({ started: true, members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf Slot Rot').textContent).toContain('Übernimmt die Punkte von diesem Slot')
+      expect(menuItem('Auf Slot Rot').textContent).not.toContain('lässt die eigenen zurück')
+      menuItem('Auf Slot Rot').click()
+      await vi.waitFor(() => expect(status(page)).toBe('Kitty sitzt jetzt auf Slot Rot und übernimmt die Punkte.'))
+
+      await page.get(`[data-user-id="${LARSI}"]`).trigger('click')
+      expect(menuItems().some(item => item.textContent?.includes('Übernimmt die Punkte von diesem Slot und lässt die eigenen zurück'))).toBe(true)
+    })
+
+    it('says nothing of points on a free Seat before the Event has started', async () => {
+      const { page } = await asHost({ members: [kittyAt(), larsiAt(seat(2)), sanneAt()] })
+
+      await page.get(`[data-user-id="${kitty.id}"]`).trigger('click')
+      expect(menuItem('Auf Slot Rot').textContent).not.toContain('Punkte')
+    })
+
     it('stays the Host\'s: over a taken Seat a Player\'s drag does nothing', async () => {
       const { page, posted } = await mountBoard({ members: [kittyAt(seat(1)), larsiAt(seat(2)), sanneAt()] })
       await holdOverOrange(page)

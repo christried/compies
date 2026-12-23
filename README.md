@@ -98,6 +98,8 @@ Only `staging` and `main` build on Vercel (`vercel.json`); feature branches don'
 | `staging` | https://staging.compies.christried.me (behind Vercel login) | Neon `staging` branch |
 | `main` | https://compies.christried.me | Neon `main` branch |
 
+**Until January 2027 nothing can be tested live** (Chris, 2026-12-23). Neon's quota is used up, and until then neither the plan nor the database changes. Every deploy fails at `drizzle-kit migrate`, whose output does not name the reason, and the deployment before it stays. Specs still merge into `staging` once CI is green. In January: redeploy `staging`, so that all the waiting migrations run there, check every version since 0.36.3 on it, and only then release into `main`. Then delete this paragraph and its line in `AGENTS.md`.
+
 Flow: feature branch cut from `staging` → PR into `staging` → check on staging → release PR `staging` → `main`. Both branches are protected: changes land only through a PR with green CI, and force pushes are blocked.
 
 The Vercel build command is `pnpm db:migrate && pnpm build && pnpm db:admins`, so each deploy first applies the committed migrations to that environment's `DATABASE_URL`. drizzle-kit runs all pending migrations in one transaction. If one fails, nothing is applied, the build fails, and the previous deployment keeps serving. Fix forward with a new migration; never edit a migration that has already run on staging. The last step applies the admin list to all Users (ADR 0002); if it fails, the deploy fails.

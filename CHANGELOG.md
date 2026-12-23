@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.41.2] - 2026-12-23 – Staffelstab
+
+### Geändert
+
+- Alle gegen alle: Das Spielbrett zeigt, wenn jemand mit einem freien Slot dessen Punkte übernimmt
+
 ## [0.41.1] - 2026-12-22 – Türsteher
 
 ### Geändert
