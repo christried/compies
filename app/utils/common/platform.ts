@@ -8,7 +8,7 @@ export function isApplePlatform(userAgent: string): boolean {
 export type Platform = 'ios' | 'android' | 'computer'
 
 /**
- * The device's platform (#676; the install hint on Home and push, #1089). iPhone and iPad by the user agent, an iPad that reports itself as a Mac by its
+ * The device's platform (#676; the install hint on Home). iPhone and iPad by the user agent, an iPad that reports itself as a Mac by its
  * touch points; any other device whose primary pointer is coarse is Android's case (a phone is its pointer, the user agent is not consulted); the rest is a computer.
  */
 export function platformOf(device: { userAgent: string, maxTouchPoints: number, coarsePointer: boolean }): Platform {

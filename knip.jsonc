@@ -18,9 +18,6 @@
         "server/dev/sign-in.ts!",
         // The rule look/on-the-scale, imported by eslint.config.mjs, which knip does not follow in production mode (#1140).
         "eslint/on-the-scale.mjs!",
-        // The push and click handlers of Push messages, imported by the generated service worker through `pwa.workbox.importScripts`
-        // in nuxt.config.ts with a path string (#672).
-        "public/sw-push.js!",
         // The last step of a deployment, run by vercel.json's build command through the script `db:admins` (#1172); knip leaves that script out in
         // production mode.
         "scripts/apply-admin-role.mjs!",

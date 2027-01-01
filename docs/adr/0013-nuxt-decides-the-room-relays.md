@@ -67,3 +67,11 @@ Rejected: keeping the reminder with longer waits between the retries (still a ti
 - This is no list of Members and no Event state: the room knows only whom Nuxt cut off within the last minute, and a lost note costs what an old token could do before. Nuxt still decides who is a Member. The call's shape is unchanged; the Worker deploys before Nuxt, as always.
 
 Rejected: an issue time or a membership version in the token (a new claim both sides must know, for what the expiry already says), and a list of used or refused token ids (the room would have to know every token Nuxt issued).
+
+## Nothing is sent to a device any more (amendment, 2026-12-23)
+
+- Push messages are removed (#1176), with the devices' registrations, the sender and the app's key pair. They were too much for this app and did not help it (Chris, 2026-12-23).
+- What the amendments of 2026-12-01 and 2026-12-22 say about Push messages no longer holds. A write of an Event tells the Event's room and nobody else: a Member who has no page of the Event open learns of a new Date or a started Session when they next open COMPIES.
+- That the app calls nothing on a timer stays as it is. The service worker keeps the installed app and its offline page, and receives nothing.
+
+Rejected: keeping them switched off by default (the sender, the keys, the stored addresses and the push services in the Datenschutzerklärung would stay for whoever turns them on).

@@ -26,7 +26,7 @@ Rejected:
 - These guards live only in a test that mounts something, so it stays:
   - the hold before a deletion (`hold-to-confirm`), and what it stands in front of: deleting an account, a User or an Event, removing a Member, a Session or a Slot with Votes, a new Invite link, finishing an Event early;
   - the question before a Profile picture goes, a Game share ends or a provider is disconnected;
-  - signing out: the device's push registration goes first, and a lost login clears what the browser kept;
+  - a lost login clears what the browser kept (until 0.42.0 also that signing out drops the device's push registration first, #1176);
   - the coin's side, the Hidden wheel's games and the Winner stay off the page and out of the sounds until their moment. The Event read carries the coin's side early (ADR 0013), so only the page keeps it;
   - formatted notes put out no markup and no `javascript:` link (ADR 0019);
   - the demo sends nothing (ADR 0017), and Feedback sends the pattern of the page it opened over, never the page's real address.

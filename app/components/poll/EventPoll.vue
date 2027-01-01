@@ -12,8 +12,7 @@ import { PawnsIcon } from '~/utils/common/memphis-icons'
 // useOptimisticVotes holds them, so a press shows at once. The Host picks a Slot on its card ("Termin fixieren"), and the
 // "−" next to "N Termine gesucht" removes an undated Session (#55); the Event page runs both. `compact` is the poll of a
 // later Session below the Game board: "Wer kann wann?" is folded behind a button, and the pick is no primary (the dock
-// owns it). Its heading is where the Head's link and the Sessions card jump to; the Head carries "Wann Zockung?". Under the saved notice, the question
-// about Push messages after the first Vote (#1089, `PushAsk`); the stage has one poll at a time, so the page asks once.
+// owns it). Its heading is where the Head's link and the Sessions card jump to; the Head carries "Wann Zockung?".
 const props = withDefaults(defineProps<{
   view: EventView
   /** The open Slots in time order, with their day and time in Berlin. */
@@ -34,7 +33,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 // The page keeps the same votes for its whole life, so its parts are taken once.
-const { shown, savedNote, voted, countsFor, myVoteFor, myNoteFor, notesFor, vote, saveNote } = props.votes
+const { shown, savedNote, countsFor, myVoteFor, myNoteFor, notesFor, vote, saveNote } = props.votes
 
 const headingId = computed(() => pollHeadingId(props.number))
 const matrixId = useId()
@@ -87,8 +86,6 @@ function removeMissing() {
       >
         {{ t('mvp.poll.savedNote') }}
       </NoticeBanner>
-
-      <PushAsk :voted="voted" />
 
       <div
         v-if="missing > 0"
